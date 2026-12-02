@@ -272,6 +272,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.3.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.2.0
 [0.1.2]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.1.2
 [0.1.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.1.1

@@ -29,7 +29,7 @@
   },
   "components": [
     {
-      "bom-ref": "crypto/b7d7cf1152b367ac",
+      "bom-ref": "crypto/800b4bede6559a81",
       "type": "cryptographic-asset",
       "name": "FortiOS IPsec phase1-interface to-dc (vdom branch)",
       "properties": [
@@ -143,26 +143,26 @@
           "version": "2",
           "ikev2TransformTypes": {
             "encr": [
-              "crypto/7f9bccfa5d043367"
+              "crypto/b7d4b703362d958a"
             ],
             "prf": [
-              "crypto/ae7ffd90304dad17"
+              "crypto/ff2c236058a0c3b8"
             ],
             "integ": [
-              "crypto/a1a484bf4febb015"
+              "crypto/c4b2ac61732c1dbe"
             ],
             "ke": [
-              "crypto/a50a0b35fe4af72a"
+              "crypto/d537b5f1d2c45978"
             ],
             "auth": [
-              "crypto/c845b5bb873f85bb"
+              "crypto/c64284e6b7684bc7"
             ]
           }
         }
       }
     },
     {
-      "bom-ref": "crypto/56580a2aedd4abb0",
+      "bom-ref": "crypto/0af6cdc2bad0fd65",
       "type": "cryptographic-asset",
       "name": "FortiOS IPsec phase1-interface to-dc (vdom root)",
       "properties": [
@@ -274,26 +274,26 @@
           "version": "2",
           "ikev2TransformTypes": {
             "encr": [
-              "crypto/7f9bccfa5d043367"
+              "crypto/b7d4b703362d958a"
             ],
             "prf": [
-              "crypto/ae7ffd90304dad17"
+              "crypto/ff2c236058a0c3b8"
             ],
             "integ": [
-              "crypto/a1a484bf4febb015"
+              "crypto/c4b2ac61732c1dbe"
             ],
             "ke": [
-              "crypto/c9465c587d430197"
+              "crypto/e8ce1ad7b8ae2ddb"
             ],
             "auth": [
-              "crypto/186f21b8499460cd"
+              "crypto/7cdcbd811f9030a5"
             ]
           }
         }
       }
     },
     {
-      "bom-ref": "crypto/c8aec748565171a8",
+      "bom-ref": "crypto/950dee9d3319bfd4",
       "type": "cryptographic-asset",
       "name": "FortiOS IPsec phase2-interface to-dc-p2 (vdom root)",
       "properties": [
@@ -374,20 +374,20 @@
           "type": "ipsec",
           "ikev2TransformTypes": {
             "encr": [
-              "crypto/7f9bccfa5d043367"
+              "crypto/b7d4b703362d958a"
             ],
             "integ": [
-              "crypto/a1a484bf4febb015"
+              "crypto/c4b2ac61732c1dbe"
             ],
             "ke": [
-              "crypto/c9465c587d430197"
+              "crypto/e8ce1ad7b8ae2ddb"
             ]
           }
         }
       }
     },
     {
-      "bom-ref": "crypto/7f9bccfa5d043367",
+      "bom-ref": "crypto/b7d4b703362d958a",
       "type": "cryptographic-asset",
       "name": "AES-256-CBC",
       "evidence": {
@@ -428,7 +428,7 @@
       }
     },
     {
-      "bom-ref": "crypto/c9465c587d430197",
+      "bom-ref": "crypto/e8ce1ad7b8ae2ddb",
       "type": "cryptographic-asset",
       "name": "ECP-384",
       "properties": [
@@ -452,7 +452,7 @@
       }
     },
     {
-      "bom-ref": "crypto/a1a484bf4febb015",
+      "bom-ref": "crypto/c4b2ac61732c1dbe",
       "type": "cryptographic-asset",
       "name": "HMAC-SHA256",
       "evidence": {
@@ -490,7 +490,7 @@
       }
     },
     {
-      "bom-ref": "crypto/a50a0b35fe4af72a",
+      "bom-ref": "crypto/d537b5f1d2c45978",
       "type": "cryptographic-asset",
       "name": "MODP-2048",
       "properties": [
@@ -523,7 +523,7 @@
       }
     },
     {
-      "bom-ref": "crypto/ae7ffd90304dad17",
+      "bom-ref": "crypto/ff2c236058a0c3b8",
       "type": "cryptographic-asset",
       "name": "PRF-HMAC-SHA256",
       "evidence": {
@@ -554,7 +554,7 @@
       }
     },
     {
-      "bom-ref": "crypto/c845b5bb873f85bb",
+      "bom-ref": "crypto/c64284e6b7684bc7",
       "type": "cryptographic-asset",
       "name": "FortiOS IPsec phase1-interface to-dc (vdom branch) pre-shared key",
       "properties": [
@@ -585,7 +585,7 @@
       }
     },
     {
-      "bom-ref": "crypto/186f21b8499460cd",
+      "bom-ref": "crypto/7cdcbd811f9030a5",
       "type": "cryptographic-asset",
       "name": "FortiOS IPsec phase1-interface to-dc (vdom root) pre-shared key",
       "properties": [
@@ -618,9 +618,9 @@
   ],
   "dependencies": [
     {
-      "ref": "crypto/c8aec748565171a8",
+      "ref": "crypto/950dee9d3319bfd4",
       "dependsOn": [
-        "crypto/56580a2aedd4abb0"
+        "crypto/0af6cdc2bad0fd65"
       ]
     }
   ]

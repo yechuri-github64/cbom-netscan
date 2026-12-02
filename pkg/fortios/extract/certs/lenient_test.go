@@ -234,7 +234,7 @@ func TestLenientRef(t *testing.T) {
 	p := forge(t, forgery{spki: spki(t, oidECPublicKey, asn1.ObjectIdentifier{1, 3, 132, 0, 10}, ecPoint(256))})
 	tr, inv := extract(t, certConfig(map[string]string{"a": p}), now)
 	c := find(t, inv, local+"a")
-	r := certs.Ref(tr, "fw.conf", tr.Scopes()[0], "a")
+	r := certs.Ref(tr, tr.Scopes()[0], "a")
 	if r.Cert != c.ID || r.KeyAlg != byID(t, inv, c.Cert.SubjectPublicKeyRef).Mat.AlgorithmRef {
 		t.Errorf("Ref = %+v, want the certificate %s and its key algorithm", r, c.ID)
 	}

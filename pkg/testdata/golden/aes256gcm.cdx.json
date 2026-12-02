@@ -23,7 +23,7 @@
   },
   "components": [
     {
-      "bom-ref": "crypto/49a34631d3aa0efc",
+      "bom-ref": "crypto/23e617a2530aec6e",
       "type": "cryptographic-asset",
       "name": "AES-256-GCM",
       "cryptoProperties": {

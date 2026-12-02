@@ -45,7 +45,7 @@ func FuzzExtract(f *testing.F) {
 		}
 		inv := model.NewInventory()
 		certs.Extract(tr, "fw.conf", inv, now)
-		certs.Ref(tr, "fw.conf", tree.ScopeSingle, "f")
+		certs.Ref(tr, tree.ScopeSingle, "f")
 		dump, err := json.Marshal(struct {
 			A []*model.Asset
 			W []model.Warning

@@ -1008,3 +1008,34 @@ func TestFortiOS_EmptyOutputFlag(t *testing.T) {
 		}
 	}
 }
+
+// TestFortiOS_BOMRefsDoNotDependOnFileName: the same backup saved under two
+// names (as nightly backups are) gives the same bom-refs, so two CBOMs of a
+// device can be compared ref by ref. With --reproducible the CBOMs are
+// byte-identical apart from the file name in the evidence occurrences.
+func TestFortiOS_BOMRefsDoNotDependOnFileName(t *testing.T) {
+	const ipsecFixture = "../../pkg/fortios/extract/ipsec/testdata/ipsec-7.6.conf"
+	t.Setenv("SOURCE_DATE_EPOCH", "1791676800")
+	data, err := os.ReadFile(ipsecFixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	out := map[string]string{}
+	for _, name := range []string{"fw-2026-12-01.conf", "fw-2026-12-02.conf"} {
+		in := filepath.Join(dir, name)
+		writeFile(t, in, string(data))
+		stdout, _, err := run(t, "fortios", "--reproducible", in)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		out[name] = stdout
+	}
+	first := strings.ReplaceAll(out["fw-2026-12-01.conf"], `"fw-2026-12-01.conf"`, `"fw-2026-12-02.conf"`)
+	if first != out["fw-2026-12-02.conf"] {
+		t.Error("CBOMs of the same backup under two names differ beyond the evidence file name")
+	}
+	if !strings.Contains(out["fw-2026-12-01.conf"], `"fw-2026-12-01.conf"`) {
+		t.Error("evidence does not name the backup file")
+	}
+}

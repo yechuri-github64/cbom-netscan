@@ -151,7 +151,7 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 	groupRefs, classicalRefs, pqNames := x.groups(grps)
 	var certRefs []string
 	for _, name := range server.Tokens {
-		r := certs.Ref(x.t, x.r.Loc, scope, name)
+		r := certs.Ref(x.t, scope, name)
 		if r.Missing && r.Reported {
 			continue // the certificate extractor already warned
 		}
@@ -310,7 +310,7 @@ func (x *extractor) algorithm(g alg, v field.Value, dependsOn []string) string {
 	def := g.a
 	algo.Complete(g.name, &def)
 	a := &model.Asset{
-		ID:        model.BOMRef(model.AssetTypeAlgorithm, g.name, x.r.Loc),
+		ID:        model.BOMRef(model.AssetTypeAlgorithm, g.name),
 		Type:      model.AssetTypeAlgorithm,
 		Name:      g.name,
 		OID:       algo.OID(g.name),

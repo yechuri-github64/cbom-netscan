@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "crypto/b1dcd3b156391316",
+      "bom-ref": "crypto/0f34a94eec2c894c",
       "type": "cryptographic-asset",
       "name": "FortiOS admin HTTPS TLS 1.2",
       "properties": [
@@ -134,7 +134,7 @@
       }
     },
     {
-      "bom-ref": "crypto/7a7dafb0a95f66f1",
+      "bom-ref": "crypto/65a6cd6b8e04073c",
       "type": "cryptographic-asset",
       "name": "FortiOS admin HTTPS TLS 1.3",
       "properties": [
@@ -223,7 +223,7 @@
       }
     },
     {
-      "bom-ref": "crypto/93622b7e29345653",
+      "bom-ref": "crypto/25da7361c512f1e5",
       "type": "cryptographic-asset",
       "name": "FortiOS admin SSH",
       "properties": [
@@ -303,23 +303,23 @@
         "protocolProperties": {
           "type": "ssh",
           "cryptoRefArray": [
-            "crypto/b86e97422ff7df94",
-            "crypto/271a02857dd63f8e",
-            "crypto/22c2f736c6dce1d0",
-            "crypto/50f3be2e55e99813",
-            "crypto/e49c154de18ce9e3",
-            "crypto/dd8ff599bf7166f2",
-            "crypto/24d308ff656b980f",
-            "crypto/9309bba9aba9bc7a",
-            "crypto/179bd718b489d521",
-            "crypto/66bcc81114b8520c",
-            "crypto/ac5f16f80c0853b0"
+            "crypto/64e52eb932e0d1b8",
+            "crypto/a1618bff840d6ff8",
+            "crypto/23e617a2530aec6e",
+            "crypto/c4b2ac61732c1dbe",
+            "crypto/73ebdd2ee0b41a0f",
+            "crypto/d5da775dfc4caa1f",
+            "crypto/a319d22c8970763c",
+            "crypto/ef307ddf63c96114",
+            "crypto/b8197dc0662c1de3",
+            "crypto/ac90e820ab78db62",
+            "crypto/2fe77155c0fc8ca1"
           ]
         }
       }
     },
     {
-      "bom-ref": "crypto/22c2f736c6dce1d0",
+      "bom-ref": "crypto/23e617a2530aec6e",
       "type": "cryptographic-asset",
       "name": "AES-256-GCM",
       "evidence": {
@@ -347,7 +347,7 @@
       }
     },
     {
-      "bom-ref": "crypto/50f3be2e55e99813",
+      "bom-ref": "crypto/c4b2ac61732c1dbe",
       "type": "cryptographic-asset",
       "name": "HMAC-SHA256",
       "cryptoProperties": {
@@ -363,7 +363,7 @@
       }
     },
     {
-      "bom-ref": "crypto/e49c154de18ce9e3",
+      "bom-ref": "crypto/73ebdd2ee0b41a0f",
       "type": "cryptographic-asset",
       "name": "HMAC-SHA512",
       "cryptoProperties": {
@@ -379,7 +379,7 @@
       }
     },
     {
-      "bom-ref": "crypto/b86e97422ff7df94",
+      "bom-ref": "crypto/64e52eb932e0d1b8",
       "type": "cryptographic-asset",
       "name": "curve25519-sha256@libssh.org",
       "evidence": {
@@ -405,7 +405,7 @@
       }
     },
     {
-      "bom-ref": "crypto/271a02857dd63f8e",
+      "bom-ref": "crypto/a1618bff840d6ff8",
       "type": "cryptographic-asset",
       "name": "ecdh-sha2-nistp384",
       "evidence": {
@@ -431,7 +431,7 @@
       }
     },
     {
-      "bom-ref": "crypto/9309bba9aba9bc7a",
+      "bom-ref": "crypto/ef307ddf63c96114",
       "type": "cryptographic-asset",
       "name": "ecdsa-sha2-nistp256",
       "cryptoProperties": {
@@ -449,7 +449,7 @@
       }
     },
     {
-      "bom-ref": "crypto/24d308ff656b980f",
+      "bom-ref": "crypto/a319d22c8970763c",
       "type": "cryptographic-asset",
       "name": "ecdsa-sha2-nistp384",
       "cryptoProperties": {
@@ -467,7 +467,7 @@
       }
     },
     {
-      "bom-ref": "crypto/dd8ff599bf7166f2",
+      "bom-ref": "crypto/d5da775dfc4caa1f",
       "type": "cryptographic-asset",
       "name": "ecdsa-sha2-nistp521",
       "cryptoProperties": {
@@ -485,7 +485,7 @@
       }
     },
     {
-      "bom-ref": "crypto/179bd718b489d521",
+      "bom-ref": "crypto/b8197dc0662c1de3",
       "type": "cryptographic-asset",
       "name": "rsa-sha2-256",
       "cryptoProperties": {
@@ -501,7 +501,7 @@
       }
     },
     {
-      "bom-ref": "crypto/66bcc81114b8520c",
+      "bom-ref": "crypto/ac90e820ab78db62",
       "type": "cryptographic-asset",
       "name": "rsa-sha2-512",
       "cryptoProperties": {
@@ -517,7 +517,7 @@
       }
     },
     {
-      "bom-ref": "crypto/ac5f16f80c0853b0",
+      "bom-ref": "crypto/2fe77155c0fc8ca1",
       "type": "cryptographic-asset",
       "name": "ssh-ed25519",
       "cryptoProperties": {

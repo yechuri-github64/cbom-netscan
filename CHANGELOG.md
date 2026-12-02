@@ -5,6 +5,16 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Fixed
+
+- The SBOMs of the Windows archives listed a `cbom-netscan` component with
+  version `UNKNOWN`, added by syft's PE cataloger, which looks for a
+  Windows version resource that a Go binary does not have. That cataloger
+  is left out. The binary is still listed as the Go module
+  `github.com/yechuri-github64/cbom-netscan` with its version.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

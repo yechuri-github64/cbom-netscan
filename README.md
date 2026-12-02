@@ -5,7 +5,7 @@ cbom-netscan turns a network appliance's configuration backup into a
 Materials (CBOM): the protocols, algorithms, certificates, and keys the
 device is configured to use, with the config line each one comes from.
 
-> **Status: cbom-netscan 0.1.x supports FortiOS configuration backups only.** It reads the
+> **Status: cbom-netscan 0.x supports FortiOS configuration backups only.** It reads the
 > backup file offline. There is **no live TLS scanning yet**, and no other
 > vendors. See [what it does not do](#limitations).
 
@@ -99,7 +99,7 @@ go install github.com/yechuri-github64/cbom-netscan/cmd/cbom-netscan@latest
 ```
 
 (`cbom-netscan version` then reports the module version, for example
-`0.1.2`, as release binaries do.)
+`0.2.0`, as release binaries do.)
 
 **From source:**
 

@@ -25,7 +25,7 @@ body:
     attributes:
       label: Version
       description: Output of `cbom-netscan version`.
-      placeholder: cbom-netscan 0.1.2 (commit ..., built ...)
+      placeholder: cbom-netscan 0.2.0 (commit ..., built ...)
     validations:
       required: true
   - type: input

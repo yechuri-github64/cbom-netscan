@@ -250,7 +250,12 @@ type parsed struct {
 	cert    *x509.Certificate
 	sigOID  string
 	keyOID  string
-	dsaBits int // size of a DSA key's prime p; 0 for other keys
+	dsaBits int      // size of a DSA key's prime p; 0 for other keys
+	pssBits int      // modulus size of an RSASSA-PSS key, which crypto/x509 does not parse; 0 for other keys
+	curve   *ecCurve // the named curve of an EC key crypto/x509 does not implement; nil otherwise
+	// lenient says why crypto/x509 refused the certificate when it was read
+	// with parseLenient instead; empty when crypto/x509 parsed it.
+	lenient string
 }
 
 // pemText is the certificate field's value, or "" if it is not set.
@@ -264,6 +269,10 @@ func pemText(attr *tree.Attr) string {
 // parsePEM parses the first CERTIFICATE block of a certificate field. Blocks
 // are told apart by their BEGIN lines first (scanCertField), so only
 // certificate text is ever base64-decoded, wherever a key block sits.
+//
+// A certificate crypto/x509 refuses (a key on a curve Go does not implement,
+// a negative serial number) is read with parseLenient, so it keeps its
+// details; p.lenient then says why crypto/x509 refused it.
 func parsePEM(attr *tree.Attr) (*parsed, error) {
 	text := pemText(attr)
 	if text == "" {
@@ -280,11 +289,14 @@ func parsePEM(attr *tree.Attr) (*parsed, error) {
 	if block == nil || block.Type != "CERTIFICATE" {
 		return nil, fmt.Errorf("PEM CERTIFICATE block does not decode")
 	}
+	p := &parsed{}
 	c, err := x509.ParseCertificate(block.Bytes)
 	if err != nil {
-		return nil, fmt.Errorf("X.509 parse failed")
+		if c, p.lenient, err = parseLenient(block.Bytes); err != nil {
+			return nil, fmt.Errorf("X.509 parse failed")
+		}
 	}
-	p := &parsed{cert: c}
+	p.cert = c
 	var outer struct {
 		TBS    asn1.RawValue
 		SigAlg pkix.AlgorithmIdentifier
@@ -299,14 +311,32 @@ func parsePEM(attr *tree.Attr) (*parsed, error) {
 	}
 	if _, err := asn1.Unmarshal(c.RawSubjectPublicKeyInfo, &spki); err == nil {
 		p.keyOID = spki.Alg.Algorithm.String()
-		if c.PublicKeyAlgorithm == x509.DSA {
+		switch {
+		case c.PublicKeyAlgorithm == x509.DSA:
 			// The size of a DSA key is that of the prime p in its
 			// parameters (Dss-Parms, RFC 3279 §2.3.2), which crypto/x509
 			// has already checked. Reading them here avoids crypto/dsa,
 			// which is deprecated.
 			var params struct{ P, Q, G *big.Int }
-			if _, err := asn1.Unmarshal(spki.Alg.Parameters.FullBytes, &params); err == nil {
+			if _, err := asn1.Unmarshal(spki.Alg.Parameters.FullBytes, &params); err == nil && params.P != nil {
 				p.dsaBits = params.P.BitLen()
+			}
+		case p.keyOID == oidRSASSAPSS:
+			// An RSA key restricted to RSASSA-PSS (RFC 4055 §1.2) holds the
+			// same RSAPublicKey as rsaEncryption; crypto/x509 leaves it
+			// unparsed. Only the modulus size is read.
+			if k, err := x509.ParsePKCS1PublicKey(spki.Key.RightAlign()); err == nil {
+				p.pssBits = k.N.BitLen()
+			}
+		case p.keyOID == oidECPublicKey && c.PublicKey == nil:
+			// Read leniently: an EC key on a named curve crypto/x509 does
+			// not implement (RFC 5480 §2.1.1). The curve's name and size
+			// come from its OID; the point itself is not read.
+			var curve asn1.ObjectIdentifier
+			if _, err := asn1.Unmarshal(spki.Alg.Parameters.FullBytes, &curve); err == nil {
+				if ec, ok := ecCurves[curve.String()]; ok {
+					p.curve = &ec
+				}
 			}
 		}
 	}
@@ -344,11 +374,73 @@ func ed448Alg(oid string) alg {
 
 var curveNames = map[string]string{"P-224": "secp224r1", "P-256": "secp256r1", "P-384": "secp384r1", "P-521": "secp521r1"}
 
+// Key and signature algorithm OIDs crypto/x509 does not turn into a key or a
+// signature algorithm of its own.
+const (
+	// oidRSASSAPSS is id-RSASSA-PSS (RFC 4055): as a key algorithm, an RSA
+	// key that may only make PSS signatures; as a signature algorithm, PSS.
+	oidRSASSAPSS = "1.2.840.113549.1.1.10"
+	// oidECPublicKey is id-ecPublicKey (RFC 5480): an EC key, whose named
+	// curve is in the algorithm parameters.
+	oidECPublicKey = "1.2.840.10045.2.1"
+)
+
+// mlDSA is pure ML-DSA (FIPS 204), by its NIST CSOR OID. Like Ed25519
+// and Ed448 it uses one OID for the key and the signature. level is the
+// NIST security category FIPS 204 gives each parameter set.
+var mlDSA = map[string]struct {
+	name, psi string
+	level     int
+}{
+	"2.16.840.1.101.3.4.3.17": {"ML-DSA-44", "44", 2},
+	"2.16.840.1.101.3.4.3.18": {"ML-DSA-65", "65", 3},
+	"2.16.840.1.101.3.4.3.19": {"ML-DSA-87", "87", 5},
+}
+
+// mlDSAAlg is ML-DSA as both a key algorithm and a signature algorithm, so
+// both uses give the same definition (see ed25519Alg). It is post-quantum, so
+// it gets its NIST category and no classical level (no SP 800-57 Table 2 row),
+// and no key size: FIPS 204 names keys by parameter set, not by bits.
+func mlDSAAlg(oid string) (alg, bool) {
+	d, ok := mlDSA[oid]
+	if !ok {
+		return alg{}, false
+	}
+	level := d.level
+	return alg{name: d.name, oid: oid, a: model.Algorithm{Primitive: "signature", ParameterSetIdentifier: d.psi, NISTQuantumLevel: &level}}, true
+}
+
+// ecCurve is a named curve crypto/x509 does not implement, read from an EC
+// key's parameters when the certificate is read leniently.
+type ecCurve struct {
+	label string // in the algorithm name: ECDSA-<label>
+	name  string // CycloneDX curve
+	bits  int
+}
+
+// ecCurves are the named curves of SEC 2 and RFC 5639 that crypto/x509 does
+// not implement, by OID. P-192 is labelled like the NIST curves Go has.
+var ecCurves = map[string]ecCurve{
+	"1.2.840.10045.3.1.1":   {"P192", "secp192r1", 192}, // prime192v1 (X9.62, SEC 2)
+	"1.3.132.0.10":          {"secp256k1", "secp256k1", 256},
+	"1.3.36.3.3.2.8.1.1.1":  {"brainpoolP160r1", "brainpoolP160r1", 160},
+	"1.3.36.3.3.2.8.1.1.3":  {"brainpoolP192r1", "brainpoolP192r1", 192},
+	"1.3.36.3.3.2.8.1.1.5":  {"brainpoolP224r1", "brainpoolP224r1", 224},
+	"1.3.36.3.3.2.8.1.1.7":  {"brainpoolP256r1", "brainpoolP256r1", 256},
+	"1.3.36.3.3.2.8.1.1.9":  {"brainpoolP320r1", "brainpoolP320r1", 320},
+	"1.3.36.3.3.2.8.1.1.11": {"brainpoolP384r1", "brainpoolP384r1", 384},
+	"1.3.36.3.3.2.8.1.1.13": {"brainpoolP512r1", "brainpoolP512r1", 512},
+}
+
 // keyAlgorithm names the certificate key's algorithm. RSA keys are pke (they
-// can encrypt as well as sign); EC, Ed25519, DSA, and Ed448 keys are
-// signature keys. DSA is named by the size of its prime p, as RSA is by the
-// size of its modulus.
+// can encrypt as well as sign); EC, Ed25519, DSA, Ed448, RSASSA-PSS, and
+// ML-DSA keys are signature keys. DSA is named by the size of its prime p,
+// as RSA and RSASSA-PSS are by the size of their modulus.
 func keyAlgorithm(p *parsed) alg {
+	// ML-DSA by OID, whatever crypto/x509 makes of the key (Go 1.27 parses it).
+	if a, ok := mlDSAAlg(p.keyOID); ok {
+		return a
+	}
 	switch k := p.cert.PublicKey.(type) {
 	case *rsa.PublicKey:
 		bits := k.N.BitLen()
@@ -368,11 +460,26 @@ func keyAlgorithm(p *parsed) alg {
 			a: model.Algorithm{Primitive: "signature", ParameterSetIdentifier: bits}}
 	case p.keyOID == oidEd448:
 		return ed448Alg(p.keyOID)
+	case p.pssBits > 0:
+		// Signature only, so not pke like an rsaEncryption key; the
+		// distinct name keeps it apart from RSA-<bits>, which has another OID.
+		bits := strconv.Itoa(p.pssBits)
+		return alg{name: "RSASSA-PSS-" + bits, oid: p.keyOID, bits: p.pssBits,
+			a: model.Algorithm{Primitive: "signature", ParameterSetIdentifier: bits}}
+	case p.curve != nil:
+		return alg{name: "ECDSA-" + p.curve.label, oid: p.keyOID, bits: p.curve.bits,
+			a: model.Algorithm{Primitive: "signature", Curve: p.curve.name}}
 	}
 	return alg{name: "OID " + p.keyOID, oid: p.keyOID, a: model.Algorithm{Primitive: "unknown"}}
 }
 
 func signatureAlgorithm(p *parsed) alg {
+	// ML-DSA first, by OID: Go 1.27's crypto/x509 knows ML-DSA and names it
+	// itself, without the NIST category, which would give the signature a
+	// definition other than the key's under one name (a merge conflict).
+	if a, ok := mlDSAAlg(p.sigOID); ok {
+		return a
+	}
 	sa := p.cert.SignatureAlgorithm
 	if sa == x509.UnknownSignatureAlgorithm {
 		if p.sigOID == oidEd448 {
@@ -505,6 +612,10 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 		return
 	}
 	cert := p.cert
+	if p.lenient != "" {
+		c.Properties["cbom-netscan:cert:parse"] = "lenient"
+		c.Properties["cbom-netscan:cert:lenient-reason"] = p.lenient
+	}
 
 	key, sig := keyAlgorithm(p), signatureAlgorithm(p)
 	keyID := addAlgorithm(inv, location, key, ev)

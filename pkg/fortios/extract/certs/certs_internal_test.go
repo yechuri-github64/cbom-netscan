@@ -5,7 +5,13 @@
 package certs
 
 import (
+	"bytes"
 	"crypto/x509"
+	"encoding/asn1"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -73,29 +79,169 @@ func TestValidityDays(t *testing.T) {
 // TestSignatureNamesDoNotShadowKeyNames: key and signature algorithm
 // components share one namespace of bom-refs, so a signature algorithm may
 // share a key algorithm's name only if it is the same algorithm with the
-// same definition (pure Ed25519 and Ed448). Covers every signature algorithm
-// crypto/x509 knows, and Ed448, which it does not.
+// same definition (pure Ed25519, Ed448, and ML-DSA). Covers every signature
+// algorithm crypto/x509 knows, and Ed448 and ML-DSA, which it does not.
 func TestSignatureNamesDoNotShadowKeyNames(t *testing.T) {
 	dsaKeyName := regexp.MustCompile(`^DSA-[0-9]+$`) // DSA-SHA256 is a signature name
+	keyPrefixes := []string{"RSA-", "RSASSA-PSS-", "ECDSA-P", "ECDSA-secp", "ECDSA-brainpool", "ML-DSA-", "OID "}
 	for sa := x509.SignatureAlgorithm(1); sa < 64; sa++ {
 		name := sa.String()
 		if _, err := strconv.Atoi(name); err == nil {
 			continue // not a known algorithm
 		}
 		got := signatureAlgorithm(&parsed{cert: &x509.Certificate{SignatureAlgorithm: sa}, sigOID: "oid"})
-		switch {
-		case got.name == "Ed25519":
+		if got.name == "Ed25519" {
 			if want := ed25519Alg("oid"); !reflect.DeepEqual(got, want) {
 				t.Errorf("Ed25519 signature = %+v, key = %+v; want one definition", got, want)
 			}
-		case strings.HasPrefix(got.name, "RSA-"), strings.HasPrefix(got.name, "ECDSA-P"), strings.HasPrefix(got.name, "OID "),
-			dsaKeyName.MatchString(got.name):
+			continue
+		}
+		if strings.HasPrefix(got.name, "ML-DSA-") {
+			// Go 1.27 knows ML-DSA. A real certificate carries the ML-DSA
+			// OID, which signatureAlgorithm checks first, so it gets the
+			// key's definition; the OID loop below checks that.
+			continue
+		}
+		for _, p := range keyPrefixes {
+			if strings.HasPrefix(got.name, p) {
+				t.Errorf("signature algorithm %v is named %q, like a key algorithm", sa, got.name)
+			}
+		}
+		if dsaKeyName.MatchString(got.name) {
 			t.Errorf("signature algorithm %v is named %q, like a key algorithm", sa, got.name)
 		}
 	}
-	ed448 := &parsed{cert: &x509.Certificate{}, sigOID: oidEd448, keyOID: oidEd448}
-	if sig, key := signatureAlgorithm(ed448), keyAlgorithm(ed448); sig.name != "Ed448" || !reflect.DeepEqual(sig, key) {
-		t.Errorf("Ed448 signature = %+v, key = %+v; want one Ed448 definition", sig, key)
+	for _, oid := range []string{oidEd448, "2.16.840.1.101.3.4.3.17", "2.16.840.1.101.3.4.3.18", "2.16.840.1.101.3.4.3.19"} {
+		// Whatever crypto/x509 makes of the signature algorithm: unknown
+		// (Go 1.26), or any constant (Go 1.27 has ML-DSA ones).
+		for sa := x509.SignatureAlgorithm(0); sa < 64; sa++ {
+			p := &parsed{cert: &x509.Certificate{SignatureAlgorithm: sa}, sigOID: oid, keyOID: oid}
+			if oid == oidEd448 && sa != x509.UnknownSignatureAlgorithm {
+				break // Ed448 is recognised only when Go does not know the algorithm
+			}
+			if sig, key := signatureAlgorithm(p), keyAlgorithm(p); strings.HasPrefix(sig.name, "OID ") || !reflect.DeepEqual(sig, key) {
+				t.Errorf("%s (x509 %v): signature = %+v, key = %+v; want one definition", oid, sa, sig, key)
+			}
+		}
+	}
+}
+
+// fixtureDER returns the DER of every test certificate, by file name.
+func fixtureDER(t *testing.T) map[string][]byte {
+	t.Helper()
+	files, err := filepath.Glob("testdata/*.pem")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no test certificates: %v", err)
+	}
+	out := map[string][]byte{}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		block, _ := pem.Decode(data)
+		if block == nil {
+			t.Fatalf("%s: no PEM block", f)
+		}
+		out[f] = block.Bytes
+	}
+	return out
+}
+
+// withSerial re-encodes a certificate with another serial number.
+func withSerial(t *testing.T, der []byte, serial *big.Int) []byte {
+	t.Helper()
+	var c rawCert
+	if _, err := asn1.Unmarshal(der, &c); err != nil {
+		t.Fatal(err)
+	}
+	s, err := asn1.Marshal(serial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := patchTBS(c, s, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// TestLenientMatchesStrict: every test certificate, given a negative serial
+// number, is read leniently and described exactly as crypto/x509 describes
+// the original, except for the serial number's sign and the raw bytes.
+// Certificates crypto/x509 accepts are not read leniently at all.
+func TestLenientMatchesStrict(t *testing.T) {
+	for f, der := range fixtureDER(t) {
+		strict, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatalf("%s: crypto/x509: %v", f, err)
+		}
+		if _, _, err := parseLenient(der); err == nil {
+			t.Errorf("%s: parseLenient accepted a certificate with no lenient cause", f)
+		}
+		neg := withSerial(t, der, new(big.Int).Neg(strict.SerialNumber))
+		if _, err := x509.ParseCertificate(neg); err == nil {
+			t.Fatalf("%s: crypto/x509 accepted a negative serial number; the test needs another cause", f)
+		}
+		lenient, reason, err := parseLenient(neg)
+		if err != nil || reason != reasonNegativeSerial {
+			t.Fatalf("%s: parseLenient = %v, %q; want the negative serial read", f, err, reason)
+		}
+		for _, d := range []struct {
+			what      string
+			got, want any
+		}{
+			{"subject", lenient.Subject.String(), strict.Subject.String()},
+			{"issuer", lenient.Issuer.String(), strict.Issuer.String()},
+			{"serial", lenient.SerialNumber.Text(16), "-" + strict.SerialNumber.Text(16)},
+			{"notBefore", lenient.NotBefore.UTC(), strict.NotBefore.UTC()},
+			{"notAfter", lenient.NotAfter.UTC(), strict.NotAfter.UTC()},
+			{"is-ca", lenient.IsCA, strict.IsCA},
+			{"signature algorithm", lenient.SignatureAlgorithm, strict.SignatureAlgorithm},
+			{"key algorithm", lenient.PublicKeyAlgorithm, strict.PublicKeyAlgorithm},
+			{"version", lenient.Version, strict.Version},
+			{"raw", string(lenient.Raw), string(neg)},
+			{"spki", string(lenient.RawSubjectPublicKeyInfo), string(strict.RawSubjectPublicKeyInfo)},
+			{"public key present", lenient.PublicKey != nil, strict.PublicKey != nil},
+		} {
+			if !reflect.DeepEqual(d.got, d.want) {
+				t.Errorf("%s: %s: lenient %v, crypto/x509 %v", f, d.what, d.got, d.want)
+			}
+		}
+	}
+}
+
+// TestLenientRejectsCorruption flips every byte of every test certificate
+// three ways. Lenient reading may take a corrupted certificate only when the
+// corruption makes the serial number negative and nothing else is wrong:
+// the serial's sign is the one change crypto/x509 refuses and lenient
+// reading covers on a certificate whose key Go implements.
+func TestLenientRejectsCorruption(t *testing.T) {
+	for f, der := range fixtureDER(t) {
+		var tried, refused, lenient int
+		for i := range der {
+			for _, mask := range []byte{0x01, 0x80, 0xff} {
+				m := bytes.Clone(der)
+				m[i] ^= mask
+				if _, err := x509.ParseCertificate(m); err == nil {
+					continue
+				}
+				tried++
+				c, reason, err := parseLenient(m)
+				if err != nil {
+					refused++
+					continue
+				}
+				lenient++
+				if reason != reasonNegativeSerial || c.SerialNumber.Sign() >= 0 {
+					t.Errorf("%s: byte %d ^ %#x read leniently as %q (serial %v); only a negative serial may be", f, i, mask, reason, c.SerialNumber)
+				}
+				if _, err := x509.ParseCertificate(withSerial(t, m, new(big.Int).Neg(c.SerialNumber))); err != nil {
+					t.Errorf("%s: byte %d ^ %#x read leniently, but is damaged beyond its serial: %v", f, i, mask, err)
+				}
+			}
+		}
+		t.Logf("%s: %d corruptions crypto/x509 refused: %d refused leniently too, %d read as a negative serial", f, tried, refused, lenient)
 	}
 }
 

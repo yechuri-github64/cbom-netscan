@@ -910,3 +910,101 @@ func TestFortiOS_CoverageWarningCountsTowardLimit(t *testing.T) {
 		t.Errorf("10 occurrences + 1 warning with limit 10: err = %v, want refused", err)
 	}
 }
+
+// runStdin is run with the given standard input.
+func runStdin(t *testing.T, stdin string, args ...string) (string, string, error) {
+	t.Helper()
+	root := newRootCmd("test", "none", "unknown")
+	var stdout, stderr bytes.Buffer
+	root.SetIn(strings.NewReader(stdin))
+	root.SetOut(&stdout)
+	root.SetErr(&stderr)
+	root.SetArgs(args)
+	err := execute(root)
+	return stdout.String(), stderr.String(), err
+}
+
+// occurrenceLocations returns every evidence occurrence's location in a CBOM,
+// and the components' names in order.
+func occurrenceLocations(t *testing.T, cbom string) (locations map[string]int, names []string, serial string) {
+	t.Helper()
+	var doc struct {
+		SerialNumber string `json:"serialNumber"`
+		Components   []struct {
+			Name     string `json:"name"`
+			Evidence struct {
+				Occurrences []struct {
+					Location string `json:"location"`
+				} `json:"occurrences"`
+			} `json:"evidence"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal([]byte(cbom), &doc); err != nil {
+		t.Fatalf("output is not JSON: %v", err)
+	}
+	locations = map[string]int{}
+	for _, c := range doc.Components {
+		names = append(names, c.Name)
+		for _, o := range c.Evidence.Occurrences {
+			locations[o.Location]++
+		}
+	}
+	return locations, names, doc.SerialNumber
+}
+
+// TestFortiOS_Stdin: "-" reads the backup from standard input. The CBOM has
+// the same components as from the file and, from the same bytes, the same
+// reproducible serial number; evidence and warnings name the backup "stdin".
+func TestFortiOS_Stdin(t *testing.T) {
+	const certsFixture = "../../pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf"
+	t.Setenv("SOURCE_DATE_EPOCH", "1791676800")
+	data, err := os.ReadFile(certsFixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fromFile, fileErrs, err := run(t, "fortios", "--reproducible", certsFixture)
+	if err != nil {
+		t.Fatalf("from file: %v", err)
+	}
+	fromStdin, stdinErrs, err := runStdin(t, string(data), "fortios", "--reproducible", "-")
+	if err != nil {
+		t.Fatalf("from stdin: %v", err)
+	}
+	fileLocs, fileNames, fileSerial := occurrenceLocations(t, fromFile)
+	stdinLocs, stdinNames, stdinSerial := occurrenceLocations(t, fromStdin)
+	if strings.Join(stdinNames, "\n") != strings.Join(fileNames, "\n") {
+		t.Errorf("components differ:\nstdin %q\nfile  %q", stdinNames, fileNames)
+	}
+	if stdinSerial != fileSerial {
+		t.Errorf("serialNumber %s from stdin, %s from the file; want the same", stdinSerial, fileSerial)
+	}
+	if len(stdinLocs) != 1 || stdinLocs["stdin"] == 0 || stdinLocs["stdin"] != fileLocs["certs-sslvpn-7.6.conf"] {
+		t.Errorf("evidence locations from stdin = %v (file: %v), want every one to be \"stdin\"", stdinLocs, fileLocs)
+	}
+	want := strings.ReplaceAll(fileErrs, "certs-sslvpn-7.6.conf:", "stdin:")
+	if stdinErrs == "" || stdinErrs != want {
+		t.Errorf("warnings from stdin:\n%s\nwant the file's, named stdin:\n%s", stdinErrs, want)
+	}
+}
+
+// TestFortiOS_StdinMaxSize: --max-size applies to standard input too.
+func TestFortiOS_StdinMaxSize(t *testing.T) {
+	_, _, err := runStdin(t, strings.Repeat("x", 1<<20+1), "fortios", "--max-size", "1", "-")
+	if err == nil || !strings.Contains(err.Error(), "stdin is larger than --max-size (1 MiB)") {
+		t.Errorf("error = %v, want stdin over --max-size", err)
+	}
+}
+
+// TestFortiOS_EmptyOutputFlag: -o with an empty name is an error, not a quiet
+// write to stdout.
+func TestFortiOS_EmptyOutputFlag(t *testing.T) {
+	for _, args := range [][]string{{"fortios", fixture, "-o", ""}, {"fortios", fixture, "--output="}} {
+		stdout, _, err := run(t, args...)
+		if err == nil || !strings.Contains(err.Error(), "needs a file name") {
+			t.Errorf("%q: error = %v, want -o needs a file name", args, err)
+		}
+		if stdout != "" {
+			t.Errorf("%q: wrote %d bytes to stdout, want none", args, len(stdout))
+		}
+	}
+}

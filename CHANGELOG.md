@@ -7,8 +7,16 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+### Added
+
+- `fortios -` reads the backup from standard input, with the same
+  `--max-size` limit; evidence, warnings, and errors name it `stdin`.
+  Before, `-` was taken as a file name (`/dev/stdin` worked).
+
 ### Fixed
 
+- `-o ""` (or `--output=`) wrote the CBOM to stdout, as if `-o` had not
+  been given. It is now an error.
 - The SBOMs of the Windows archives listed a `cbom-netscan` component with
   version `UNKNOWN`, added by syft's PE cataloger, which looks for a
   Windows version resource that a Go binary does not have. That cataloger

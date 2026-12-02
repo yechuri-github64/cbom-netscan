@@ -30,13 +30,49 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   `duplicate-edit-name` warning. Protocols and certificates that share a
   name but not details are kept as separate components (`… (line N)`),
   so a weaker duplicate tunnel is not dropped.
+- Certificate keys that Go's `crypto/x509` leaves unparsed are classified
+  by OID instead of showing up as `OID …` with primitive `unknown`:
+  ML-DSA-44/65/87 (FIPS 204) are post-quantum signatures with NIST
+  category 2, 3, or 5 (one component for the key and the signature, like
+  Ed448), and an RSA key restricted to PSS is `RSASSA-PSS-<bits>`, a
+  signature key with quantum level 0.
+- Certificates that `crypto/x509` refuses only because of a key on a curve
+  Go does not implement (brainpool, secp256k1, P-192) or a negative serial
+  number are read leniently and keep their subject, issuer, validity,
+  serial, and algorithms, instead of being listed without details. They
+  carry `cbom-netscan:cert:parse=lenient` and `cert:lenient-reason`. A
+  certificate is read leniently only if `crypto/x509` accepts it with that
+  one field replaced, so one damaged in any other way still gives
+  `cert-unparseable`.
 
 ### Changed
+
+- The IPsec ARIA, SEED, and SM4 ciphers record mode `cbc` and are named
+  `ARIA-128-CBC`, `ARIA-192-CBC`, `ARIA-256-CBC`, `SEED-CBC`, and
+  `SM4-CBC`, like `AES-128-CBC`. They were the only block ciphers without
+  a mode.
 
 - Inventory merge unions `DependsOn` (first-seen order). The emitter
   sorts those refs so the CBOM does not depend on extractor order.
 - `merge-conflict` warnings include the file and line of the second copy
   when it has evidence.
+
+### Fixed
+
+- Two algorithms with the same name but different OIDs became two
+  components with one bom-ref. The second now gets its own bom-ref.
+- A duplicate tunnel or certificate was named after the line of its first
+  `set` (`… (line 9)`), not its `edit` line, so the name disagreed with
+  the `duplicate-edit-name` warning. It is now named after the `edit` line.
+- A backslash before a newline inside a double-quoted value did not count
+  that line, so every later line number (evidence, warnings) was one too
+  low.
+- IPsec phase1 proposal tokens with a `null` half (`aes256-null`,
+  `null-sha256`) are not valid IKE proposals. They were warned about as
+  unknown options but still added `NULL-MAC`, `NULL-PRF`, and their other
+  half; they now add no algorithm.
+- README and MAPPING.md said 4 partial and 5 not-yet Table 9 elements;
+  MAPPING.md's own tables have 5 partial and 4 not yet (2 planned).
 
 ### Security
 

@@ -51,7 +51,7 @@ default has no occurrence, since no line sets it.
 
 ## 2. CERT-In Table 9 → CycloneDX 1.6
 
-Summary: of the 30 elements, **21 covered, 4 partial, 5 not yet** (3 of those
+Summary: of the 30 elements, **21 covered, 5 partial, 4 not yet** (2 of those
 planned, 1 not derivable from a backup, 1 with no defined value).
 
 ### 2.1 Algorithms
@@ -63,7 +63,7 @@ planned, 1 not derivable from a backup, 1 with no defined value).
 | Primitive | `cp.algorithmProperties.primitive` | covered | Token tables in `extract/*/tokens.go`; certificate keys from the parsed key type | `key-agree` (hyphen, as in the schema), `kem`, `combiner`, `ae`, `block-cipher`, `mac`, `kdf`, `signature`, `pke` (RSA certificate keys, which can encrypt as well as sign). Fixtures: 171/171 |
 | Mode | `cp.algorithmProperties.mode` | covered | Token tables (`aes256-ctr` → `ctr`, `aes256gcm` → `gcm`, `3des` → `cbc`) | Set on every block-cipher and AE algorithm that has a mode; omitted where none applies (ChaCha20-Poly1305, MACs, key agreement). Fixtures: 18/171, which is every component a mode applies to |
 | Crypto Functions | `cp.algorithmProperties.cryptoFunctions[]` | covered | By primitive, in `extract/internal/algo`: block-cipher/ae/stream-cipher → encrypt+decrypt; mac → tag; kdf → keyderive; hash → digest; signature → sign+verify; pke → encrypt+decrypt+sign+verify; key-agree → keyderive; kem → encapsulate+decapsulate | Combiners, `other`, and `unknown` have none: a combiner's parts carry the functions (§8.5). Fixtures: 163/171 |
-| Classical security level | `cp.algorithmProperties.classicalSecurityLevel` | covered | NIST SP 800-57 Part 1 Rev. 5: Table 2 for RSA/DSA/MODP/FFDHE/ECC and 3DES; Table 3 (HMAC column) for HMAC and the HMAC PRFs, so HMAC-SHA1 is 128 and HMAC with SHA-256 or longer is 256; the key size for AES, ChaCha20, and the other block ciphers; NULL is 0 | Combiners and NIST KEMs are left unset: a combiner has no single Table 2 number (§8.5). So are RC4 (broken whatever its key size) and the MACs Table 3 does not rate (MD5, RIPEMD-160, SM3, UMAC). Sizes between Table 2 rows use the weaker row (4096-bit RSA is 128). Fixtures: 134/171 |
+| Classical security level | `cp.algorithmProperties.classicalSecurityLevel` | covered | NIST SP 800-57 Part 1 Rev. 5: Table 2 for RSA/DSA/MODP/FFDHE/ECC and 3DES; Table 3 (HMAC column) for HMAC and the HMAC PRFs, so HMAC-SHA1 is 128 and HMAC with SHA-256 or longer is 256; the key size for AES, ChaCha20, and the other block ciphers; NULL is 0 | Combiners and the NIST post-quantum standards (ML-KEM, ML-DSA) are left unset: a combiner has no single Table 2 number (§8.5), and Table 2 has no row for the PQC schemes. So are RC4 (broken whatever its key size) and the MACs Table 3 does not rate (MD5, RIPEMD-160, SM3, UMAC). Sizes between Table 2 rows use the weaker row (4096-bit RSA is 128). Fixtures: 134/171 |
 | OID | `cp.oid` | partial | Certificate algorithms from the certificate's ASN.1; IPsec, SSH, and TLS-group algorithms from a well-known catalog (NIST CSOR, PKCS #1, RFC 8410) | MODP/FFDHE groups, AES in CTR mode (NIST's `aes` arcs 9, 29, and 49 are AES-GMAC, RFC 9044), and Fortinet-private KEMs (Kyber, FrodoKEM, BIKE, HQC) have no OID to give. Fixtures: 76/171 |
 | List | no 1.6 field; the CBOM's set of algorithm components | covered (interpretation) | — | The PDF's layout puts "List" under Algorithms, but its description speaks of the algorithms "employed by the quantum device or system". Read here as the list of algorithm components, which every CBOM with crypto has. See §8.2 |
 
@@ -82,7 +82,7 @@ no `key` asset type; keys are `related-crypto-material` with a
 | Asset Type | `cp.assetType` = `related-crypto-material`, `cp.relatedCryptoMaterialProperties.type` | covered | `public-key` (from the certificate), `private-key` (presence only), `secret-key` (IPsec PSK and RFC 8784 PPK, presence only) | Fixtures: 40/40 (19 public, 15 private, 6 secret) |
 | id | `cp.relatedCryptoMaterialProperties.id` | partial | Public keys: `spki-sha256:<hex>`, the SHA-256 of the SubjectPublicKeyInfo | Private and secret keys get no id on purpose: any id derived from a secret could leak it, and a hashed PSK could be brute-forced. Fixtures: 19/40 |
 | state | `cp.relatedCryptoMaterialProperties.state` | not yet | — | Planned, see §8.3. CERT-In's examples (active, revoked, expired) do not all exist in the 1.6 enum. Fixtures: 0/40 |
-| size | `cp.relatedCryptoMaterialProperties.size` | partial | From the parsed certificate's public key (RSA modulus bits, DSA prime bits, EC curve bits, 256 for Ed25519, 448 for Ed448), also set on that certificate's private key | Never for a PSK (its length could only come from reading it), nor for a private key whose certificate does not parse. Fixtures: 34/40 |
+| size | `cp.relatedCryptoMaterialProperties.size` | partial | From the parsed certificate's public key (RSA and RSASSA-PSS modulus bits, DSA prime bits, EC curve bits, 256 for Ed25519, 448 for Ed448), also set on that certificate's private key | Never for a PSK (its length could only come from reading it), nor for a private key whose certificate does not parse, nor for an ML-DSA key (FIPS 204 names keys by parameter set, which the algorithm records). Fixtures: 34/40 |
 | Creation Date | `cp.relatedCryptoMaterialProperties.creationDate` | not yet (not derivable) | — | A backup does not say when a key was created, and a certificate's notBefore is not the key's creation date (keys are often reused). Fixtures: 0/40 |
 | Activation Date | `cp.relatedCryptoMaterialProperties.activationDate` | not yet | — | Planned as a documented convention (notBefore of the certificate that binds the key), see §8.4. Fixtures: 0/40 |
 
@@ -99,8 +99,15 @@ no `key` asset type; keys are `related-crypto-material` with a
 ### 2.4 Certificates
 
 All ten are filled from the certificate PEM parsed with Go's `crypto/x509`,
-whenever the PEM parses. Fixtures: 19/20 (the twentieth is a deliberately
-broken PEM, which gets `cbom-netscan:cert:parse=failed` and a warning).
+whenever the PEM parses. `crypto/x509` refuses two kinds of otherwise sound
+certificate: a key on a curve Go does not implement (brainpool, secp256k1,
+P-192) and a negative serial number. Such a certificate is read leniently
+and keeps all ten, with `cbom-netscan:cert:parse=lenient` and the reason
+(§4.3), but only if `crypto/x509` accepts it once that one field is replaced
+(the key by a stand-in P-256 key, the serial by its absolute value), so a
+certificate damaged in any other way is still unparseable. Fixtures: 19/20
+(the twentieth is a deliberately broken PEM, which gets
+`cbom-netscan:cert:parse=failed` and a warning).
 
 | Element | CycloneDX 1.6 field | Status | Notes |
 |---|---|---|---|
@@ -227,6 +234,8 @@ hides a key.
 | `cert:expiry-checked-at` | The reference time: the current time, or under `--reproducible` the `SOURCE_DATE_EPOCH` time. With `--reproducible` and no `SOURCE_DATE_EPOCH`, expiry is not evaluated, so reproducible output does not change from day to day |
 | `cert:serial`, `cert:sha256` | Serial number (hex) and SHA-256 fingerprint of the DER certificate |
 | `cert:parse` = `failed` | The PEM did not parse; the component has no certificate details |
+| `cert:parse` = `lenient` | `crypto/x509` refused the certificate for one of the two reasons below and nothing else (it accepts the certificate with that field replaced), so it has all its details, as `crypto/x509` reads them. Nothing is verified either way |
+| `cert:lenient-reason` | Why `crypto/x509` refused it: `negative serial number` (RFC 5280 §4.1.2.2 requires a positive one) or `elliptic curve not implemented by crypto/x509`, or both, separated by `; `. Fixed strings, not Go's error text, so the output does not change with the Go version |
 | `cert:additional-certificate-blocks` | Further CERTIFICATE blocks in the field (a chain); not inventoried (§7.1) |
 | `cert:key-blocks-in-certificate-field` | Private key blocks found in the certificate field, from their BEGIN lines; never decoded |
 | `cert:other-pem-blocks` | Other PEM blocks in the certificate field, for example a CSR |
@@ -237,7 +246,10 @@ Each algorithm is one component per backup, shared by every protocol that
 uses it, with an evidence occurrence for every place it is configured. Its
 bom-ref is `crypto/` plus the first 16 hex digits of SHA-256 over asset type,
 name, and the backup's file name, so every extractor computes the same
-bom-ref for the same algorithm without coordinating.
+bom-ref for the same algorithm without coordinating. The OID is not part of
+that hash, but it is part of the merge key below, so two algorithms with one
+name and different OIDs are two components; the second gets a bom-ref that
+also covers its OID, so bom-refs stay unique.
 
 When a second copy of a component (same type, name, and OID) is added, it is
 merged into the first:
@@ -252,8 +264,9 @@ merged into the first:
   copy are kept; if the second copy's details differ, that is a
   `merge-conflict` warning too, except for protocols and certificates,
   which are kept as separate components named `… (line N)` so a second
-  `edit` with the same name cannot hide weaker crypto. The parser also
-  emits `duplicate-edit-name` for that case. `merge-conflict` warnings
+  `edit` with the same name cannot hide weaker crypto. N is the line of
+  that second `edit`, the line the parser's `duplicate-edit-name` warning
+  for that case also gives. `merge-conflict` warnings
   include the file and line of the second copy when it has evidence.
 
 A merge conflict means two extractors disagree about the same component,
@@ -391,8 +404,24 @@ warning.
   the prime p, read from the key's parameters, as RSA's is from its modulus),
   `Ed25519`, and `Ed448`. Signature algorithms use Go's names (`SHA256-RSA`,
   `ECDSA-SHA384`, `DSA-SHA256`), with OIDs read from the certificate's ASN.1
-  so algorithms Go does not know (ML-DSA in Go 1.26) still get one. Go does
-  not know Ed448 either; it is recognised by its OID (`1.3.101.113`).
+  so algorithms Go does not know still get one. Go does not know Ed448
+  either; it is recognised by its OID (`1.3.101.113`).
+- Keys Go 1.26 does not turn into a key are recognised by OID too:
+  - `RSASSA-PSS-<bits>` (`1.2.840.113549.1.1.10`, RFC 4055): an RSA key
+    that may only make PSS signatures, so `signature`, not `pke`, and
+    quantum level 0 like every RSA key. It has its own name because its OID
+    differs from `RSA-<bits>`'s. Its signatures are Go's `SHA256-RSAPSS`
+    and so on.
+  - `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87` (FIPS 204; NIST OIDs
+    `2.16.840.1.101.3.4.3.17` to `.19`): `signature` with parameter set
+    `44`/`65`/`87` and NIST quantum category 2, 3, or 5. Like Ed448, pure
+    ML-DSA uses one OID for the key and the signature, so it is one
+    component. It has no classical level (Table 2 has no row for it) and no
+    key size (FIPS 204 names keys by parameter set).
+  - In a certificate read leniently (§2.4), an EC key on a curve Go does
+    not implement is named by the curve's OID: `ECDSA-brainpoolP256r1` and
+    the other brainpool r1 curves (RFC 5639), `ECDSA-secp256k1`, and
+    `ECDSA-P192` (curve `secp192r1`), with the curve's size as key size.
 - Pure Ed25519 uses one OID (`1.3.101.112`, RFC 8410) for the key and the
   signature, and Go names both `Ed25519`. They are the same algorithm, so they
   are one component with one definition (`signature`, curve `ed25519`).

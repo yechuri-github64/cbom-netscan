@@ -176,7 +176,7 @@ since the post-quantum groups are defined for TLS 1.3 only.
 ## Usage
 
 ```text
-cbom-netscan fortios <backup.conf> [flags]
+cbom-netscan fortios <backup.conf | -> [flags]
 
   -o, --output string   write the CBOM to this file instead of stdout
       --force           overwrite the output file if it already exists
@@ -211,7 +211,10 @@ the serial number is derived from the backup and the tool version, and the
 timestamp and certificate-expiry reference time come from
 `SOURCE_DATE_EPOCH` (without it, expiry is recorded as "not evaluated").
 
-Evidence records the backup's file name only, never its full path.
+Evidence records the backup's file name only, never its full path. With `-`
+as the backup, it is read from standard input (the same `--max-size`
+applies) and named `stdin`. `-o` needs a file name: `-o ""` is an error,
+not a write to stdout.
 
 ### Treat the CBOM as confidential
 

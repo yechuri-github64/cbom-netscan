@@ -37,10 +37,11 @@ func newFortiOSCmd(version string) *cobra.Command {
 	o.version = version
 
 	cmd := &cobra.Command{
-		Use:   "fortios <backup.conf>",
+		Use:   "fortios <backup.conf | ->",
 		Short: "Build a CBOM from a FortiOS configuration backup",
 		Long: `Reads a FortiOS standard configuration backup (the text file that starts with
-#config-version=) and writes a CycloneDX 1.6 CBOM.
+#config-version=) and writes a CycloneDX 1.6 CBOM. With - as the backup, it
+is read from standard input (the same --max-size applies).
 
 Encrypted backups, YAML exports, and other files are rejected. Warnings, for
 example about fields reported as unknown, go to stderr; they never contain
@@ -48,7 +49,8 @@ secret values. The exit status is non-zero if the backup cannot be parsed or
 the output cannot be written.
 
 Evidence in the CBOM records the backup's file name, not its full path, so
-the output does not depend on where the command is run.
+the output does not depend on where the command is run. A backup read from
+standard input is named "stdin".
 
 By default every run gets a new random serialNumber and the current time, as
 CycloneDX expects. With --reproducible the serialNumber is a UUIDv5 derived
@@ -68,9 +70,16 @@ redirection creates the file with your umask's permissions. The CBOM
 inventories what the configuration says; it is not a compliance
 certification.`,
 		Example: `  cbom-netscan fortios fw01.conf -o fw01.cdx.json   # file readable by you only
-  cbom-netscan fortios fw01.conf | jq .              # stdout, e.g. into another tool`,
+  cbom-netscan fortios fw01.conf | jq .              # stdout, e.g. into another tool
+  gunzip -c fw01.conf.gz | cbom-netscan fortios -    # backup from stdin`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// An empty -o would otherwise mean "no -o" and write to stdout, which
+			// is not what someone who typed -o asked for.
+			if cmd.Flags().Changed("output") && o.out == "" {
+				return errors.New("-o/--output needs a file name; leave it out to write the CBOM to stdout")
+			}
+			o.stdin = cmd.InOrStdin()
 			return runFortiOS(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), args[0], o)
 		},
 	}
@@ -89,7 +98,15 @@ type fortiosOpts struct {
 	maxSizeMiB                 int64
 	maxComponents, maxEvidence int
 	version                    string
+	stdin                      io.Reader // read when the backup argument is "-"
 }
+
+// stdinArg is the backup argument that means standard input, and stdinName
+// the name such a backup gets in evidence, warnings, and errors.
+const (
+	stdinArg  = "-"
+	stdinName = "stdin"
+)
 
 // Default inventory limits, chosen so a backup at them peaks around 2 GB.
 // Measured at these values over at least five runs each (SECURITY.md; peak
@@ -112,8 +129,13 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	if o.maxComponents <= 0 || o.maxEvidence <= 0 {
 		return fmt.Errorf("--max-components and --max-evidence must be positive, got %d and %d", o.maxComponents, o.maxEvidence)
 	}
+	// display names the backup in errors, warnings, and evidence.
+	display, inPath := in, in
+	if in == stdinArg {
+		display, inPath = stdinName, ""
+	}
 	if out != "" {
-		if err := checkOutput(in, out, force); err != nil {
+		if err := checkOutput(inPath, out, force); err != nil {
 			return err
 		}
 	}
@@ -133,7 +155,16 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 
 	// The whole backup is read once so the bytes that are hashed for the
 	// reproducible serial are exactly the bytes that are parsed.
-	data, err := readLimited(in, o.maxSizeMiB)
+	var data []byte
+	var err error
+	if in == stdinArg {
+		if o.stdin == nil {
+			return errors.New("no standard input to read the backup from")
+		}
+		data, err = readLimitedFrom(o.stdin, stdinName, o.maxSizeMiB, -1)
+	} else {
+		data, err = readLimited(in, o.maxSizeMiB)
+	}
 	if err != nil {
 		return err
 	}
@@ -143,15 +174,18 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 
 	tr, err := tree.Parse(bytes.NewReader(data))
 	if err != nil {
-		return fmt.Errorf("%s: %w", in, err)
+		return fmt.Errorf("%s: %w", display, err)
 	}
 
 	name := filepath.Base(in)
+	if in == stdinArg {
+		name = stdinName
+	}
 	// Parser warnings count toward the evidence limit too: a backup can
 	// produce one per line. As many as the limit leave no room for any
 	// evidence, so that is refused as well ("N or more").
 	if len(tr.Warnings) >= o.maxEvidence {
-		return limitErr(in, &model.LimitError{Kind: "evidence", Limit: o.maxEvidence, AtLeast: true})
+		return limitErr(display, &model.LimitError{Kind: "evidence", Limit: o.maxEvidence, AtLeast: true})
 	}
 	inv := model.NewInventory()
 	inv.Limits = model.Limits{Components: o.maxComponents, Evidence: o.maxEvidence}
@@ -167,7 +201,7 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	// Checked after the last addition, the coverage warning, so it is
 	// counted like every other warning.
 	if err := inv.Exceeded(); err != nil {
-		return limitErr(in, err)
+		return limitErr(display, err)
 	}
 	meta.Properties = cov.Properties()
 
@@ -204,6 +238,23 @@ func limitErr(in string, err error) error {
 // regular file is checked by size before reading; anything else (a pipe) is
 // read through a limit. The error never includes file content.
 func readLimited(path string, maxMiB int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	size := int64(-1)
+	if fi, err := f.Stat(); err == nil && fi.Mode().IsRegular() {
+		size = fi.Size()
+	}
+	return readLimitedFrom(f, path, maxMiB, size)
+}
+
+// readLimitedFrom reads r, named name in errors, refusing more than maxMiB.
+// size is r's length when known (a regular file), so an oversized file is
+// refused before reading; -1 for a pipe or standard input, which are read
+// through a limit.
+func readLimitedFrom(r io.Reader, name string, maxMiB, size int64) ([]byte, error) {
 	// maxMiB << 20 overflows for values above about 8 EiB; such a limit is
 	// larger than any file, so it means no limit. One byte of headroom keeps
 	// the limit+1 below from overflowing too.
@@ -211,16 +262,11 @@ func readLimited(path string, maxMiB int64) ([]byte, error) {
 	if maxMiB <= (math.MaxInt64-1)>>20 {
 		limit = maxMiB << 20
 	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	tooBig := fmt.Errorf("%s is larger than --max-size (%d MiB)", path, maxMiB)
-	if fi, err := f.Stat(); err == nil && fi.Mode().IsRegular() && fi.Size() > limit {
+	tooBig := fmt.Errorf("%s is larger than --max-size (%d MiB)", name, maxMiB)
+	if size > limit {
 		return nil, tooBig
 	}
-	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil {
 		return nil, err
 	}

@@ -86,17 +86,21 @@ type alg struct {
 // take its address.
 var classicalNone = 0
 
+// The non-AEAD ciphers are CBC, as in every FortiOS proposal that pairs a
+// cipher with a separate hash: SEED-CBC is RFC 4196's IPsec SEED, and ARIA
+// and SM4 (sm4-sm3, 8.0.1) are taken to be CBC the same way, since FortiOS
+// documents only the token ("aria128", "sm4"), not the mode.
 var ciphers = map[string]alg{
 	"des":              {"DES-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
 	"3des":             {"3DES-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
 	"aes128":           {"AES-128-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "128"}},
 	"aes192":           {"AES-192-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "192"}},
 	"aes256":           {"AES-256-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "256"}},
-	"aria128":          {"ARIA-128", model.Algorithm{Primitive: "block-cipher", ParameterSetIdentifier: "128"}},
-	"aria192":          {"ARIA-192", model.Algorithm{Primitive: "block-cipher", ParameterSetIdentifier: "192"}},
-	"aria256":          {"ARIA-256", model.Algorithm{Primitive: "block-cipher", ParameterSetIdentifier: "256"}},
-	"seed":             {"SEED", model.Algorithm{Primitive: "block-cipher"}},
-	"sm4":              {"SM4", model.Algorithm{Primitive: "block-cipher"}},
+	"aria128":          {"ARIA-128-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "128"}},
+	"aria192":          {"ARIA-192-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "192"}},
+	"aria256":          {"ARIA-256-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "256"}},
+	"seed":             {"SEED-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
+	"sm4":              {"SM4-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
 	"aes128gcm":        {"AES-128-GCM", model.Algorithm{Primitive: "ae", Mode: "gcm", ParameterSetIdentifier: "128"}},
 	"aes256gcm":        {"AES-256-GCM", model.Algorithm{Primitive: "ae", Mode: "gcm", ParameterSetIdentifier: "256"}},
 	"chacha20poly1305": {"ChaCha20-Poly1305", model.Algorithm{Primitive: "ae"}},
@@ -115,8 +119,9 @@ var hashes = map[string]struct{ integ, prf string }{
 	"sha512": {"HMAC-SHA512", "PRF-HMAC-SHA512"},
 	"sm3":    {"HMAC-SM3", "PRF-HMAC-SM3"},
 	// Phase2-only: aes256-null and similar. Integrity without a MAC; the PRF
-	// name is unused (phase1 has no NULL proposals) but must be non-empty so
-	// TestProposalsDecompose can require every hash side to map.
+	// name is never used (proposals skips phase1 tokens with a null half) but
+	// must be non-empty so TestProposalsDecompose can require every hash side
+	// to map.
 	"null": {"NULL-MAC", "NULL-PRF"},
 }
 

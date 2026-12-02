@@ -35,6 +35,45 @@ func TestAdd_ReturnsStoredAsset(t *testing.T) {
 	}
 }
 
+// TestAdd_BOMRefsStayUnique checks that two algorithms with one name and
+// different OIDs, which the merge key keeps apart, do not share a bom-ref,
+// with explicit refs (as the extractors compute them) and with derived ones.
+// The first keeps the plain ref; the same name and OID still merges.
+func TestAdd_BOMRefsStayUnique(t *testing.T) {
+	for _, explicit := range []bool{true, false} {
+		inv := model.NewInventory()
+		alg := func(oid string, ev model.Evidence) *model.Asset {
+			a := asset(nil, ev)
+			a.Name, a.OID = "ECDSA-P256", oid
+			if explicit {
+				a.ID = model.BOMRef(model.AssetTypeAlgorithm, a.Name, ev.Location)
+			}
+			return a
+		}
+		first := inv.Add(alg("1.2.840.10045.2.1", evA))
+		second := inv.Add(alg("1.2.840.10045.3.1.7", evB))
+		third := inv.Add(alg("1.3.132.0.10", evB))
+		again := inv.Add(alg("1.2.840.10045.3.1.7", evA))
+
+		if want := model.BOMRef(model.AssetTypeAlgorithm, "ECDSA-P256", "fw.conf"); first.ID != want {
+			t.Errorf("explicit=%v: first ID = %s, want the plain BOMRef %s", explicit, first.ID, want)
+		}
+		ids := map[string]bool{}
+		for _, a := range inv.Assets {
+			if ids[a.ID] {
+				t.Errorf("explicit=%v: bom-ref %s used twice", explicit, a.ID)
+			}
+			ids[a.ID] = true
+		}
+		if len(inv.Assets) != 3 || second == first || third == second {
+			t.Errorf("explicit=%v: %d assets, want 3 (one per OID)", explicit, len(inv.Assets))
+		}
+		if again != second {
+			t.Errorf("explicit=%v: same name and OID did not merge into the stored asset", explicit)
+		}
+	}
+}
+
 func TestAdd_DedupesEvidence(t *testing.T) {
 	inv := model.NewInventory()
 	inv.Add(asset(nil, evA))
@@ -139,6 +178,26 @@ func TestAdd_SplitsConflictingProtocols(t *testing.T) {
 	}
 	if len(inv.Warnings) != 0 {
 		t.Errorf("warnings = %+v, want none (split, not merge-conflict)", inv.Warnings)
+	}
+}
+
+// TestAdd_SplitDuplicateNamedByEntryLine checks that a split duplicate is
+// named after the line of the entry that defines it (Asset.Line, the edit
+// line), not after its first evidence occurrence (a set line inside it).
+func TestAdd_SplitDuplicateNamedByEntryLine(t *testing.T) {
+	inv := model.NewInventory()
+	inv.Add(&model.Asset{
+		Type: model.AssetTypeProtocol, Name: "FortiOS IPsec phase1-interface vpn", Line: 2,
+		Proto:    &model.Protocol{Type: "ike", Version: "2"},
+		Evidence: []model.Evidence{{Location: "fw.conf", Line: 3, Symbol: "vpn ipsec phase1-interface/vpn/ike-version"}},
+	})
+	second := inv.Add(&model.Asset{
+		Type: model.AssetTypeProtocol, Name: "FortiOS IPsec phase1-interface vpn", Line: 7,
+		Proto:    &model.Protocol{Type: "ike", Version: "1"},
+		Evidence: []model.Evidence{{Location: "fw.conf", Line: 9, Symbol: "vpn ipsec phase1-interface/vpn/ike-version"}},
+	})
+	if second.Name != "FortiOS IPsec phase1-interface vpn (line 7)" {
+		t.Errorf("second name = %q, want the edit line 7", second.Name)
 	}
 }
 

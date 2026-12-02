@@ -80,13 +80,19 @@ func functions(primitive string) []string {
 
 // classicalLevel is bits of classical security, from NIST SP 800-57 Part 1
 // Rev. 5: Table 2 for public-key sizes, curves, and 3DES, Table 3 for HMAC,
-// and the key size for the other symmetric ciphers. Combiners and NIST KEMs
-// are left unset: a combiner's level is not a single Table 2 number
-// (MAPPING.md §8.5). So are RC4, which is broken whatever its key size, and
-// the MACs and PRFs Table 3 does not rate (MD5, RIPEMD-160, SM3, UMAC).
+// and the key size for the other symmetric ciphers. Combiners and the NIST
+// post-quantum standards (ML-KEM, ML-DSA: any algorithm with a NIST quantum
+// category of 1 or more) are left unset: a combiner's level is not a single
+// Table 2 number (MAPPING.md §8.5), and Table 2 has no row for the PQC
+// schemes (ML-DSA-65's parameter set "65" is not a modulus size). So are RC4,
+// which is broken whatever its key size, and the MACs and PRFs Table 3 does
+// not rate (MD5, RIPEMD-160, SM3, UMAC).
 func classicalLevel(name string, a *model.Algorithm) (int, bool) {
 	if n, ok := classicalByName[name]; ok {
 		return n, true
+	}
+	if a.NISTQuantumLevel != nil && *a.NISTQuantumLevel > 0 {
+		return 0, false
 	}
 	if a.ParameterSetIdentifier != "" {
 		if bits, err := strconv.Atoi(a.ParameterSetIdentifier); err == nil && bits > 0 {
@@ -115,13 +121,13 @@ func classicalLevel(name string, a *model.Algorithm) (int, bool) {
 var classicalByName = map[string]int{
 	"NULL": 0, "NULL-MAC": 0,
 	"DES-CBC": 56, "3DES-CBC": 112,
-	"SM4": 128, "SEED": 128, "Blowfish-CBC": 128, "CAST-128-CBC": 128,
+	"SM4-CBC": 128, "SEED-CBC": 128, "Blowfish-CBC": 128, "CAST-128-CBC": 128,
 	"HMAC-SHA1": 128, "PRF-HMAC-SHA1": 128,
 	"HMAC-SHA256": 256, "PRF-HMAC-SHA256": 256,
 	"HMAC-SHA384": 256, "PRF-HMAC-SHA384": 256,
 	"HMAC-SHA512": 256, "PRF-HMAC-SHA512": 256,
 	"ChaCha20-Poly1305": 256, "ChaCha20-Poly1305 (OpenSSH)": 256,
-	"ARIA-128": 128, "ARIA-192": 192, "ARIA-256": 256,
+	"ARIA-128-CBC": 128, "ARIA-192-CBC": 192, "ARIA-256-CBC": 256,
 }
 
 // finiteFieldLevel maps an RSA/DSA/MODP/FFDHE modulus size onto Table 2.
@@ -143,11 +149,15 @@ func finiteFieldLevel(bits int) int {
 	}
 }
 
-// curveLevel is Table 2 ECC rows, plus X25519/Ed25519 (128) and
-// X448/Ed448 (224, RFC 7748 / RFC 8032; not a Table 2 row).
+// curveLevel is Table 2 ECC rows (by the curve's size f: 160-223 bits is 80,
+// 224-255 is 112, 256-383 is 128, 384-511 is 192, 512 and up is 256), plus
+// X25519/Ed25519 (128) and X448/Ed448 (224, RFC 7748 / RFC 8032; not a
+// Table 2 row).
 var curveLevel = map[string]int{
+	"secp192r1": 80, "brainpoolP160r1": 80, "brainpoolP192r1": 80,
 	"secp224r1": 112, "brainpoolP224r1": 112,
 	"secp256r1": 128, "x25519": 128, "ed25519": 128, "brainpoolP256r1": 128,
+	"secp256k1": 128, "brainpoolP320r1": 128,
 	"secp384r1": 192, "brainpoolP384r1": 192,
 	"secp521r1": 256, "brainpoolP512r1": 256,
 	"x448": 224, "ed448": 224,

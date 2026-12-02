@@ -21,9 +21,12 @@ From a FortiOS standard configuration backup (the text file that starts with
   key exchanges (ML-KEM and others), authentication by PSK or certificate,
   phase2 proposals (`config vpn ipsec phase1/phase2` and the `-interface`
   variants).
-- **Certificates**: key and signature algorithms, validity, expiry, and the
-  CA/Browser Forum validity limit as information (`config vpn certificate
-  local/ca/remote`, `config certificate …`).
+- **Certificates**: key and signature algorithms (including ML-DSA and
+  RSA-PSS keys), validity, expiry, and the CA/Browser Forum validity limit
+  as information (`config vpn certificate local/ca/remote`,
+  `config certificate …`). A certificate Go's `crypto/x509` refuses only
+  for its curve (brainpool, secp256k1) or a negative serial number is read
+  leniently and keeps its details.
 - **SSL VPN / Agentless VPN**: TLS versions, cipher suites, TLS groups
   including post-quantum hybrids such as X25519MLKEM768, and the server
   certificate (`config vpn ssl settings`).
@@ -40,7 +43,7 @@ value, and warnings never quote them. Encrypted backups are refused, not
 decrypted.
 
 [MAPPING.md](MAPPING.md) maps every field to CERT-In's CBOM minimum elements
-(Table 9) and CycloneDX 1.6: 21 of the 30 elements fully and 4 partially from
+(Table 9) and CycloneDX 1.6: 21 of the 30 elements fully and 5 partially from
 a backup alone.
 
 **The output is an inventory, not a compliance certification.** It records

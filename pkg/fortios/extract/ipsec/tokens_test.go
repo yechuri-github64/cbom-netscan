@@ -74,3 +74,17 @@ func TestProposalsDecompose(t *testing.T) {
 		}
 	}
 }
+
+// TestCiphersHaveMode checks MAPPING.md's Mode row: every block cipher and
+// every AEAD cipher with a mode of operation records it. ChaCha20-Poly1305 is
+// the one cipher here a mode does not apply to, and NULL is not a cipher.
+func TestCiphersHaveMode(t *testing.T) {
+	for tok, c := range ciphers {
+		switch {
+		case c.a.Primitive == "block-cipher" && c.a.Mode == "":
+			t.Errorf("%s (%s): block cipher without a mode", tok, c.name)
+		case c.a.Primitive == "ae" && c.a.Mode == "" && tok != "chacha20poly1305":
+			t.Errorf("%s (%s): AEAD cipher without a mode", tok, c.name)
+		}
+	}
+}

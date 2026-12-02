@@ -910,3 +910,37 @@ func TestLexer_LineNumbers(t *testing.T) {
 	}
 	t.Error("next token not found")
 }
+
+// TestLexer_LineNumbersAfterEscapedNewline checks that a backslash before a
+// newline inside a double-quoted string still counts that newline: the value
+// keeps both characters, and the tokens after it keep their line numbers.
+func TestLexer_LineNumbersAfterEscapedNewline(t *testing.T) {
+	body := "config system admin\n" + // line 2
+		"    edit \"a\"\n" + // line 3
+		"        set comments \"one\\\n" + // line 4: backslash, then the newline
+		"two\"\n" + // line 5 (closes string)
+		"        set accprofile \"super_admin\"\n" + // line 6
+		"    next\n" + // line 7
+		"end\n" // line 8
+
+	toks, _ := tokenize(t, hdr+body)
+
+	lines := map[string]int{}
+	for _, tok := range toks {
+		switch {
+		case tok.Kind == lexer.TokString && tok.Value == "one\\\ntwo":
+			lines["value"] = tok.Line
+		case tok.Kind == lexer.TokWord && tok.Value == "accprofile":
+			lines["accprofile"] = tok.Line
+		case tok.Kind == lexer.TokNext:
+			lines["next"] = tok.Line
+		}
+	}
+	for what, want := range map[string]int{"value": 4, "accprofile": 6, "next": 7} {
+		if got, ok := lines[what]; !ok {
+			t.Errorf("%s token not found (the value should keep the backslash and newline)", what)
+		} else if got != want {
+			t.Errorf("%s token line = %d, want %d", what, got, want)
+		}
+	}
+}

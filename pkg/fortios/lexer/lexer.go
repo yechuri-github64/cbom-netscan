@@ -534,7 +534,12 @@ func (l *Lexer) readDoubleQuoted(startLine int) (string, error) {
 			case '"', '\'', '\\', ' ':
 				b.WriteRune(esc)
 			default:
-				// Unknown escape: pass through as-is.
+				// Unknown escape: pass through as-is. A backslash before a
+				// newline keeps both, and the newline still ends a line, so
+				// later tokens keep their line numbers.
+				if esc == '\n' {
+					l.line++
+				}
 				b.WriteRune('\\')
 				b.WriteRune(esc)
 			}

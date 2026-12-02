@@ -115,13 +115,13 @@ func classicalLevel(name string, a *model.Algorithm) (int, bool) {
 var classicalByName = map[string]int{
 	"NULL": 0, "NULL-MAC": 0,
 	"DES-CBC": 56, "3DES-CBC": 112,
-	"SM4": 128, "SEED": 128, "Blowfish-CBC": 128, "CAST-128-CBC": 128,
+	"SM4-CBC": 128, "SEED-CBC": 128, "Blowfish-CBC": 128, "CAST-128-CBC": 128,
 	"HMAC-SHA1": 128, "PRF-HMAC-SHA1": 128,
 	"HMAC-SHA256": 256, "PRF-HMAC-SHA256": 256,
 	"HMAC-SHA384": 256, "PRF-HMAC-SHA384": 256,
 	"HMAC-SHA512": 256, "PRF-HMAC-SHA512": 256,
 	"ChaCha20-Poly1305": 256, "ChaCha20-Poly1305 (OpenSSH)": 256,
-	"ARIA-128": 128, "ARIA-192": 192, "ARIA-256": 256,
+	"ARIA-128-CBC": 128, "ARIA-192-CBC": 192, "ARIA-256-CBC": 256,
 }
 
 // finiteFieldLevel maps an RSA/DSA/MODP/FFDHE modulus size onto Table 2.

@@ -399,6 +399,34 @@ end
 			},
 		},
 		{
+			// IKE has no NULL transforms: a phase1 token with a null half
+			// is warned about as an unknown option (kept in proposal:value)
+			// and adds no algorithm, so no NULL, NULL-MAC, or NULL-PRF, and
+			// none of its other half either.
+			name: "phase1_null_tokens_add_nothing",
+			cfg: hdr767 + `config vpn ipsec phase1-interface
+    edit "t"
+        set ike-version 2
+        set proposal aes256-null null-sha384 aes128-sha256
+    next
+end
+`,
+			check: func(t *testing.T, inv *model.Inventory) {
+				p := find(t, inv, p1+"t")
+				eq(t, "t encr", names(inv, p.Proto.IKEEncr), []string{"AES-128-CBC"})
+				eq(t, "t integ", names(inv, p.Proto.IKEInteg), []string{"HMAC-SHA256"})
+				eq(t, "t prf", names(inv, p.Proto.IKEPRF), []string{"PRF-HMAC-SHA256"})
+				eq(t, "warnings", warnCodes(inv), []string{"unknown-token", "unknown-token"})
+				prop(t, p, "proposal:value", "aes256-null null-sha384 aes128-sha256")
+				for _, a := range inv.Assets {
+					switch a.Name {
+					case "NULL", "NULL-MAC", "NULL-PRF", "AES-256-CBC", "HMAC-SHA384", "PRF-HMAC-SHA384":
+						t.Errorf("phase1 null token added %q", a.Name)
+					}
+				}
+			},
+		},
+		{
 			name: "policy_based_tables",
 			cfg:  hdr767 + "config vpn ipsec phase1\n    edit \"pb\"\n        set ike-version 2\n        set proposal aes128gcm-prfsha256\n    next\nend\nconfig vpn ipsec phase2\n    edit \"pb2\"\n        set phase1name \"pb\"\n        set proposal aes128gcm\n    next\nend\n",
 			check: func(t *testing.T, inv *model.Inventory) {

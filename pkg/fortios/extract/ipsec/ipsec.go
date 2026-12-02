@@ -181,9 +181,18 @@ func splitProposal(tok string) (cipher, hash string, prf bool) {
 }
 
 // proposals adds the algorithms of each proposal token to rs.
+//
+// NULL encryption and NULL integrity exist only in phase2 (ESP, RFC 2410).
+// IKE has no NULL transforms, and FortiOS offers no phase1 NULL proposal, so
+// a phase1 token with a null half is not a real proposal: Resolve has already
+// warned about it as an unknown option, and it adds no algorithm at all
+// (otherwise "aes256-null" would invent a NULL-MAC and a NULL-PRF for IKE).
 func (x *extractor) proposals(v field.Value, phase1 bool, rs *refs) {
 	for _, tok := range v.Tokens {
 		cipher, hash, prfOnly := splitProposal(tok)
+		if phase1 && (cipher == "null" || hash == "null") {
+			continue
+		}
 		if c, ok := ciphers[cipher]; ok {
 			rs.add(&rs.encr, x.algorithm(c, v))
 		}

@@ -203,8 +203,9 @@ policy-based tunnels needs about 2.3 GB). The measurements are in
 
 Warnings go to stderr as `file:line: warning: message [code]`; the codes are
 listed in [MAPPING.md §5](MAPPING.md#5-warnings). Warnings do not change the
-exit status; it is non-zero when the backup cannot be read or parsed, the CBOM
-cannot be written, or an option is invalid.
+exit status; it is non-zero when the backup cannot be read or parsed, has no
+configuration (a header-only file gives no CBOM rather than one made only of
+firmware defaults), the CBOM cannot be written, or an option is invalid.
 
 With `--reproducible`, two runs on the same backup give byte-identical output:
 the serial number is derived from the backup and the tool version, and the

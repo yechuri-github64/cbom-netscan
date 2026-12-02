@@ -176,6 +176,13 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	if err != nil {
 		return fmt.Errorf("%s: %w", display, err)
 	}
+	// A header with no config block would give a CBOM made only of firmware
+	// defaults, which reads like a real device's inventory. A real FortiOS
+	// backup always has config blocks, so this is a truncated or wrong file.
+	if !hasConfig(tr) {
+		return fmt.Errorf("%s: the backup has a header but no configuration (no config blocks); no CBOM was written. "+
+			"A FortiOS backup always has some, so the file is probably truncated or not the backup you meant", display)
+	}
 
 	name := filepath.Base(in)
 	if in == stdinArg {
@@ -224,6 +231,17 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 		return err
 	}
 	return writeOutput(out, buf.Bytes(), force)
+}
+
+// hasConfig reports whether the backup has at least one config block in any
+// scope.
+func hasConfig(tr *tree.Tree) bool {
+	for _, s := range tr.Scopes() {
+		if len(tr.Roots(s)) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // limitErr explains a reached inventory limit. No CBOM is written: the

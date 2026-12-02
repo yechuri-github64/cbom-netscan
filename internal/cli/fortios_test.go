@@ -1039,3 +1039,48 @@ func TestFortiOS_BOMRefsDoNotDependOnFileName(t *testing.T) {
 		t.Error("evidence does not name the backup file")
 	}
 }
+
+// TestFortiOS_RefusesBackupWithoutConfig: a backup with only its header (with
+// or without the #conf_file_ver lines) has no configuration, so it is refused
+// and no CBOM is written, rather than a CBOM made only of firmware defaults.
+// An empty file was already refused by the lexer.
+func TestFortiOS_RefusesBackupWithoutConfig(t *testing.T) {
+	const hdr = "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\n"
+	for name, content := range map[string]string{
+		"header":      hdr,
+		"header-meta": hdr + "#conf_file_ver=1\n#buildno=3704\n#global_vdom=1\n\n",
+		"empty":       "",
+	} {
+		dir := t.TempDir()
+		in, out := filepath.Join(dir, name+".conf"), filepath.Join(dir, name+".cdx.json")
+		writeFile(t, in, content)
+		stdout, _, err := run(t, "fortios", in, "-o", out)
+		if err == nil {
+			t.Errorf("%s: no error, want the backup refused", name)
+			continue
+		}
+		want := "no configuration"
+		if name == "empty" {
+			want = "empty file"
+		}
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: error = %v, want it to say %q", name, err, want)
+		}
+		if _, statErr := os.Stat(out); statErr == nil || stdout != "" {
+			t.Errorf("%s: a CBOM was written (file exists: %v, stdout %d bytes)", name, statErr == nil, len(stdout))
+		}
+	}
+}
+
+// TestFortiOS_RefusesStdinWithoutConfig: the same refusal for a header-only
+// backup read from standard input, which the error names "stdin".
+func TestFortiOS_RefusesStdinWithoutConfig(t *testing.T) {
+	const hdr = "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\n"
+	stdout, _, err := runStdin(t, hdr, "fortios", "-")
+	if err == nil || !strings.HasPrefix(err.Error(), "stdin: the backup has a header but no configuration") {
+		t.Errorf("error = %v, want stdin refused for having no configuration", err)
+	}
+	if stdout != "" {
+		t.Errorf("wrote %d bytes to stdout, want none", len(stdout))
+	}
+}

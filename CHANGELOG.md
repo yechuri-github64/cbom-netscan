@@ -20,6 +20,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   (`fw-2026-12-01.conf`, `fw-2026-12-02.conf`) can be compared ref by ref.
   The file name stays in each evidence occurrence. Every bom-ref changes
   once; nothing else in the CBOM does.
+- A backup with a header but no configuration (no `config` block) is
+  refused with an error and no CBOM. It used to exit 0 with a CBOM made
+  only of firmware defaults, which read like a real device's inventory.
+  A FortiOS backup always has config blocks, so such a file is truncated
+  or the wrong one. (An empty file was already refused.)
 
 ### Fixed
 

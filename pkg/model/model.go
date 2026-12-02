@@ -156,6 +156,13 @@ type Asset struct {
 
 	Evidence []Evidence
 
+	// Line is the source line of the config entry that defines the asset
+	// (the edit line of an IPsec tunnel or a certificate), or 0. It is not
+	// emitted: Add names a split duplicate after it (" (line N)"), the line
+	// the parser's duplicate-edit-name warning gives, rather than after the
+	// first evidence occurrence, which is a set line inside the entry.
+	Line int
+
 	// Properties keys follow the pattern "cbom-netscan:<area>:<key>".
 	Properties map[string]string
 
@@ -174,6 +181,10 @@ type Inventory struct {
 	// byKey deduplicates on (Type, Name, OID).  Unexported so callers
 	// must go through Add(); the emitter reads only Assets.
 	byKey map[string]*Asset
+
+	// byID holds the bom-refs in use, so two stored assets never share one
+	// (see uniqueID).
+	byID map[string]*Asset
 
 	// Limits bounds what the inventory holds; see Limits and Exceeded.
 	Limits Limits

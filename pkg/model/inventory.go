@@ -18,6 +18,7 @@ import (
 func NewInventory() *Inventory {
 	return &Inventory{
 		byKey:  make(map[string]*Asset),
+		byID:   make(map[string]*Asset),
 		seen:   make(map[*Asset]*evidenceSet),
 		Limits: Limits{Components: NoLimit, Evidence: NoLimit},
 	}
@@ -36,7 +37,9 @@ func NewInventory() *Inventory {
 //
 // A new asset with an empty ID gets one from BOMRef(), using its first
 // evidence location, so callers do not have to compute bom-refs. A duplicate
-// is not given an ID: use the returned asset's.
+// is not given an ID: use the returned asset's. A new asset whose ID is
+// already taken by another stored asset (same type and name, different OID)
+// gets a different one; see uniqueID.
 //
 // Add is O(1) per call, also for an asset that is a duplicate of one already
 // stored many times (see merge).
@@ -70,10 +73,34 @@ func (inv *Inventory) Add(a *Asset) *Asset {
 		return a
 	}
 	inv.setID(a)
+	inv.uniqueID(a)
 	inv.byKey[key] = a
+	inv.byID[a.ID] = a
 	inv.Assets = append(inv.Assets, a)
 	inv.countEvidence(len(a.Evidence))
 	return a
+}
+
+// uniqueID keeps bom-refs unique, as CycloneDX requires. BOMRef hashes the
+// type, name, and location but not the OID, while the merge key includes the
+// OID, so two algorithms with one name and different OIDs are two components
+// that would share a bom-ref. The first keeps its ref, so refs other
+// extractors computed with BOMRef still point at it; a later one gets a ref
+// that also covers its OID (and a counter, should even that be taken). The
+// result depends only on the order of Add calls, which is fixed.
+func (inv *Inventory) uniqueID(a *Asset) {
+	if _, taken := inv.byID[a.ID]; !taken {
+		return
+	}
+	base := a.ID
+	id := BOMRef(a.Type, a.Name+"\x00oid:"+a.OID, base)
+	for n := 2; ; n++ {
+		if _, taken := inv.byID[id]; !taken {
+			break
+		}
+		id = BOMRef(a.Type, a.Name+"\x00oid:"+a.OID+"\x00"+strconv.Itoa(n), base)
+	}
+	a.ID = id
 }
 
 // setID gives a new asset its bom-ref if it has none; a duplicate keeps the
@@ -213,9 +240,13 @@ func splitDuplicate(existing, a *Asset) bool {
 	return false
 }
 
+// disambiguate names a split duplicate after the line of the entry that
+// defines it (Asset.Line), or else its first evidence occurrence.
 func disambiguate(a *Asset) string {
 	suffix := " (duplicate)"
-	if ev := firstEvidence(a); ev.Line > 0 {
+	if a.Line > 0 {
+		suffix = " (line " + strconv.Itoa(a.Line) + ")"
+	} else if ev := firstEvidence(a); ev.Line > 0 {
 		suffix = " (line " + strconv.Itoa(ev.Line) + ")"
 	}
 	if strings.Contains(a.Name, " (line ") || strings.HasSuffix(a.Name, " (duplicate)") {

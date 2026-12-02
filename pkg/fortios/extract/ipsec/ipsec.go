@@ -286,6 +286,7 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 		Type:       model.AssetTypeProtocol,
 		Name:       en.label,
 		Proto:      &model.Protocol{Type: "ike"},
+		Line:       e.Line,
 		Properties: map[string]string{},
 	}
 	field.MarkConfiguredView(a)
@@ -472,6 +473,7 @@ func (x *extractor) phase2(scope tree.Scope, section string, e *tree.Entry, tunn
 		Type:       model.AssetTypeProtocol,
 		Name:       en.label,
 		Proto:      &model.Protocol{Type: "ipsec"},
+		Line:       e.Line,
 		Properties: map[string]string{},
 	}
 	field.MarkConfiguredView(a)

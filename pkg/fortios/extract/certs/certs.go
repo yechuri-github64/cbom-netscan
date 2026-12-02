@@ -436,6 +436,7 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 		Type:       model.AssetTypeCertificate,
 		Name:       name,
 		Cert:       &model.Cert{Format: "X.509", Extension: "pem"},
+		Line:       e.Line,
 		Properties: map[string]string{field.Prefix + "certificate-kind": tb.kind},
 	}
 	var ev []model.Evidence

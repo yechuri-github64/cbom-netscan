@@ -586,6 +586,12 @@ end
 				if weak == nil || weak.Proto.Version != "1" {
 					t.Fatalf("second vpn not kept as its own component")
 				}
+				// Named after its edit line (7), the line the
+				// duplicate-edit-name warning gives, not after its first
+				// set line (8).
+				if weak.Name != p1+"vpn (line 7)" {
+					t.Errorf("second vpn name = %q, want %q", weak.Name, p1+"vpn (line 7)")
+				}
 				if !slices.Contains(names(inv, strong.Proto.IKEEncr), "AES-256-CBC") {
 					t.Errorf("first vpn encr = %v, want AES-256-CBC", names(inv, strong.Proto.IKEEncr))
 				}

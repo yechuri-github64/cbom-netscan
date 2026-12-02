@@ -180,7 +180,7 @@ func (x *extractor) certRefs(cert field.Value) []string {
 	}
 	var refs []string
 	for _, name := range cert.Tokens {
-		r := certs.Ref(x.t, x.r.Loc, x.scope, name)
+		r := certs.Ref(x.t, x.scope, name)
 		if r.Missing && r.Reported {
 			continue
 		}
@@ -281,7 +281,7 @@ func (x *extractor) ssh() {
 func (x *extractor) algorithm(name string, alg model.Algorithm, v field.Value) *model.Asset {
 	algo.Complete(name, &alg)
 	a := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeAlgorithm, name, x.r.Loc),
+		ID:         model.BOMRef(model.AssetTypeAlgorithm, name),
 		Type:       model.AssetTypeAlgorithm,
 		Name:       name,
 		OID:        algo.OID(name),

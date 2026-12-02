@@ -29,7 +29,7 @@
   },
   "components": [
     {
-      "bom-ref": "crypto/41d57e7235dd1d77",
+      "bom-ref": "crypto/a4d5f9229422f7e9",
       "type": "cryptographic-asset",
       "name": "FortiOS IPsec phase1-interface root-sig (vdom root)",
       "properties": [
@@ -175,23 +175,23 @@
           "version": "2",
           "ikev2TransformTypes": {
             "encr": [
-              "crypto/b7a1e5f1fc9e3ba0"
+              "crypto/23e617a2530aec6e"
             ],
             "prf": [
-              "crypto/3d47ab2515914841"
+              "crypto/800c70bb11750d99"
             ],
             "ke": [
-              "crypto/29a9552f0522e52d"
+              "crypto/911da47096bbcfb3"
             ],
             "auth": [
-              "crypto/e5bb00387fa38b25"
+              "crypto/a791ed94ecfe872a"
             ]
           }
         }
       }
     },
     {
-      "bom-ref": "crypto/3a30514bf67ea496",
+      "bom-ref": "crypto/3c2b16d4aea5211b",
       "type": "cryptographic-asset",
       "name": "FortiOS SSL VPN TLS 1.2 (vdom root)",
       "properties": [
@@ -304,19 +304,19 @@
           "type": "tls",
           "version": "1.2",
           "cryptoRefArray": [
-            "crypto/29a9552f0522e52d",
-            "crypto/9dd2adc455f38ce3",
-            "crypto/bb3f5b7e94957f3b",
-            "crypto/06a395a25edfed04",
-            "crypto/aae9092bb8e53951",
-            "crypto/9355484994337dd3",
-            "crypto/394277b317f4760d"
+            "crypto/911da47096bbcfb3",
+            "crypto/e8ce1ad7b8ae2ddb",
+            "crypto/e50df05d1b22e903",
+            "crypto/16e3d2083ed51378",
+            "crypto/7bf7cf50168df07e",
+            "crypto/f1f543d8c12b353c",
+            "crypto/cb7f734ca4ac5ba0"
           ]
         }
       }
     },
     {
-      "bom-ref": "crypto/b8f3f6a0d0d961c1",
+      "bom-ref": "crypto/0369695da348c2fe",
       "type": "cryptographic-asset",
       "name": "FortiOS SSL VPN TLS 1.3 (vdom branch)",
       "properties": [
@@ -438,26 +438,26 @@
             }
           ],
           "cryptoRefArray": [
-            "crypto/29a9552f0522e52d",
-            "crypto/9dd2adc455f38ce3",
-            "crypto/dc542b213daef156",
-            "crypto/7fb9dd08b659e8d2",
-            "crypto/7511a4d6a4feea22",
-            "crypto/c552314faa5a70e6",
-            "crypto/66188298c19869b6",
-            "crypto/e5784a5556a8de7a",
-            "crypto/1f1ba936b5ac6eae",
-            "crypto/bb3f5b7e94957f3b",
-            "crypto/06a395a25edfed04",
-            "crypto/aae9092bb8e53951",
-            "crypto/9355484994337dd3",
-            "crypto/e1ce3855e88f78f7"
+            "crypto/911da47096bbcfb3",
+            "crypto/e8ce1ad7b8ae2ddb",
+            "crypto/bf6e68be7225cb30",
+            "crypto/bc6221b04c1d80ae",
+            "crypto/f2681a9ab1c856cc",
+            "crypto/ae8ddc9c03f4b491",
+            "crypto/ffb5821780cbd448",
+            "crypto/b0df0ed9edef6157",
+            "crypto/214549abe0a189a6",
+            "crypto/e50df05d1b22e903",
+            "crypto/16e3d2083ed51378",
+            "crypto/7bf7cf50168df07e",
+            "crypto/f1f543d8c12b353c",
+            "crypto/e21e5d2fdef68c63"
           ]
         }
       }
     },
     {
-      "bom-ref": "crypto/d379327662ae802a",
+      "bom-ref": "crypto/ae9d18a4f902b686",
       "type": "cryptographic-asset",
       "name": "FortiOS SSL VPN TLS 1.3 (vdom root)",
       "properties": [
@@ -573,26 +573,26 @@
             }
           ],
           "cryptoRefArray": [
-            "crypto/29a9552f0522e52d",
-            "crypto/9dd2adc455f38ce3",
-            "crypto/dc542b213daef156",
-            "crypto/7fb9dd08b659e8d2",
-            "crypto/7511a4d6a4feea22",
-            "crypto/c552314faa5a70e6",
-            "crypto/66188298c19869b6",
-            "crypto/e5784a5556a8de7a",
-            "crypto/1f1ba936b5ac6eae",
-            "crypto/bb3f5b7e94957f3b",
-            "crypto/06a395a25edfed04",
-            "crypto/aae9092bb8e53951",
-            "crypto/9355484994337dd3",
-            "crypto/394277b317f4760d"
+            "crypto/911da47096bbcfb3",
+            "crypto/e8ce1ad7b8ae2ddb",
+            "crypto/bf6e68be7225cb30",
+            "crypto/bc6221b04c1d80ae",
+            "crypto/f2681a9ab1c856cc",
+            "crypto/ae8ddc9c03f4b491",
+            "crypto/ffb5821780cbd448",
+            "crypto/b0df0ed9edef6157",
+            "crypto/214549abe0a189a6",
+            "crypto/e50df05d1b22e903",
+            "crypto/16e3d2083ed51378",
+            "crypto/7bf7cf50168df07e",
+            "crypto/f1f543d8c12b353c",
+            "crypto/cb7f734ca4ac5ba0"
           ]
         }
       }
     },
     {
-      "bom-ref": "crypto/78d008e5ae05793d",
+      "bom-ref": "crypto/0f34a94eec2c894c",
       "type": "cryptographic-asset",
       "name": "FortiOS admin HTTPS TLS 1.2",
       "properties": [
@@ -674,7 +674,7 @@
       }
     },
     {
-      "bom-ref": "crypto/d8b79c2ae19c647b",
+      "bom-ref": "crypto/65a6cd6b8e04073c",
       "type": "cryptographic-asset",
       "name": "FortiOS admin HTTPS TLS 1.3",
       "properties": [
@@ -747,7 +747,7 @@
       }
     },
     {
-      "bom-ref": "crypto/13feb77212ad8eae",
+      "bom-ref": "crypto/25da7361c512f1e5",
       "type": "cryptographic-asset",
       "name": "FortiOS admin SSH",
       "properties": [
@@ -822,26 +822,26 @@
         "protocolProperties": {
           "type": "ssh",
           "cryptoRefArray": [
-            "crypto/d0a3dd9d813029ec",
-            "crypto/69bcd9bcb73d8996",
-            "crypto/6fc9d4a0963c58b8",
-            "crypto/526955b0234d8461",
-            "crypto/9b026de011152cbd",
-            "crypto/b844bad1e2c0087e",
-            "crypto/778d428b24f1096e",
-            "crypto/d44a0b2371d9b413",
-            "crypto/7e9870017bb46e40",
-            "crypto/b7a1e5f1fc9e3ba0",
-            "crypto/422e91b8a35b6874",
-            "crypto/4888dea69c2bff2b",
-            "crypto/7f382a544a66b639",
-            "crypto/817d39a8b7e3e7d8"
+            "crypto/89500a5025371442",
+            "crypto/534060fd0ea8540e",
+            "crypto/f6205a1bb96e3fdb",
+            "crypto/76faedf91f88ae34",
+            "crypto/64e52eb932e0d1b8",
+            "crypto/e1209155da42c06d",
+            "crypto/a1618bff840d6ff8",
+            "crypto/93ef95143fc805eb",
+            "crypto/43a768dbc7fb95bb",
+            "crypto/23e617a2530aec6e",
+            "crypto/c4b2ac61732c1dbe",
+            "crypto/73ebdd2ee0b41a0f",
+            "crypto/2fe77155c0fc8ca1",
+            "crypto/ef307ddf63c96114"
           ]
         }
       }
     },
     {
-      "bom-ref": "crypto/7e9870017bb46e40",
+      "bom-ref": "crypto/43a768dbc7fb95bb",
       "type": "cryptographic-asset",
       "name": "AES-256-CTR",
       "cryptoProperties": {
@@ -859,7 +859,7 @@
       }
     },
     {
-      "bom-ref": "crypto/b7a1e5f1fc9e3ba0",
+      "bom-ref": "crypto/23e617a2530aec6e",
       "type": "cryptographic-asset",
       "name": "AES-256-GCM",
       "evidence": {
@@ -888,7 +888,7 @@
       }
     },
     {
-      "bom-ref": "crypto/78e6fdee8eb8a24d",
+      "bom-ref": "crypto/14ae9b91f0ec2d76",
       "type": "cryptographic-asset",
       "name": "DSA-1024",
       "evidence": {
@@ -917,7 +917,7 @@
       }
     },
     {
-      "bom-ref": "crypto/b52e7fc0d8f1cb06",
+      "bom-ref": "crypto/b42b3de72de87dd6",
       "type": "cryptographic-asset",
       "name": "DSA-2048",
       "evidence": {
@@ -946,7 +946,7 @@
       }
     },
     {
-      "bom-ref": "crypto/f698d4227ec988ad",
+      "bom-ref": "crypto/e2461a1adc8bbb16",
       "type": "cryptographic-asset",
       "name": "DSA-SHA1",
       "evidence": {
@@ -973,7 +973,7 @@
       }
     },
     {
-      "bom-ref": "crypto/e34e88aef18e89fe",
+      "bom-ref": "crypto/7f948194d32acb0c",
       "type": "cryptographic-asset",
       "name": "DSA-SHA256",
       "evidence": {
@@ -1000,7 +1000,7 @@
       }
     },
     {
-      "bom-ref": "crypto/b41928f802282499",
+      "bom-ref": "crypto/fc06ee2b12e9d575",
       "type": "cryptographic-asset",
       "name": "ECDSA-P256",
       "evidence": {
@@ -1029,7 +1029,7 @@
       }
     },
     {
-      "bom-ref": "crypto/861c3962215c2414",
+      "bom-ref": "crypto/4e3d2e26782196ca",
       "type": "cryptographic-asset",
       "name": "ECDSA-P384",
       "evidence": {
@@ -1058,7 +1058,7 @@
       }
     },
     {
-      "bom-ref": "crypto/4ef73820334f6d9b",
+      "bom-ref": "crypto/626db6c75b13e9e0",
       "type": "cryptographic-asset",
       "name": "ECDSA-SHA384",
       "evidence": {
@@ -1097,7 +1097,7 @@
       }
     },
     {
-      "bom-ref": "crypto/66188298c19869b6",
+      "bom-ref": "crypto/ffb5821780cbd448",
       "type": "cryptographic-asset",
       "name": "ECP-256",
       "cryptoProperties": {
@@ -1115,7 +1115,7 @@
       }
     },
     {
-      "bom-ref": "crypto/9dd2adc455f38ce3",
+      "bom-ref": "crypto/e8ce1ad7b8ae2ddb",
       "type": "cryptographic-asset",
       "name": "ECP-384",
       "cryptoProperties": {
@@ -1133,7 +1133,7 @@
       }
     },
     {
-      "bom-ref": "crypto/29a9552f0522e52d",
+      "bom-ref": "crypto/911da47096bbcfb3",
       "type": "cryptographic-asset",
       "name": "ECP-521",
       "properties": [
@@ -1167,7 +1167,7 @@
       }
     },
     {
-      "bom-ref": "crypto/502aaae510974abf",
+      "bom-ref": "crypto/7bf9290e87b98615",
       "type": "cryptographic-asset",
       "name": "Ed25519",
       "evidence": {
@@ -1196,7 +1196,7 @@
       }
     },
     {
-      "bom-ref": "crypto/6bb84e8664634d99",
+      "bom-ref": "crypto/646090fa017bba74",
       "type": "cryptographic-asset",
       "name": "Ed448",
       "evidence": {
@@ -1225,7 +1225,7 @@
       }
     },
     {
-      "bom-ref": "crypto/06a395a25edfed04",
+      "bom-ref": "crypto/16e3d2083ed51378",
       "type": "cryptographic-asset",
       "name": "FFDHE-4096",
       "cryptoProperties": {
@@ -1242,7 +1242,7 @@
       }
     },
     {
-      "bom-ref": "crypto/aae9092bb8e53951",
+      "bom-ref": "crypto/7bf7cf50168df07e",
       "type": "cryptographic-asset",
       "name": "FFDHE-6144",
       "cryptoProperties": {
@@ -1259,7 +1259,7 @@
       }
     },
     {
-      "bom-ref": "crypto/9355484994337dd3",
+      "bom-ref": "crypto/f1f543d8c12b353c",
       "type": "cryptographic-asset",
       "name": "FFDHE-8192",
       "cryptoProperties": {
@@ -1276,7 +1276,7 @@
       }
     },
     {
-      "bom-ref": "crypto/422e91b8a35b6874",
+      "bom-ref": "crypto/c4b2ac61732c1dbe",
       "type": "cryptographic-asset",
       "name": "HMAC-SHA256",
       "cryptoProperties": {
@@ -1292,7 +1292,7 @@
       }
     },
     {
-      "bom-ref": "crypto/4888dea69c2bff2b",
+      "bom-ref": "crypto/73ebdd2ee0b41a0f",
       "type": "cryptographic-asset",
       "name": "HMAC-SHA512",
       "cryptoProperties": {
@@ -1308,7 +1308,7 @@
       }
     },
     {
-      "bom-ref": "crypto/7fb9dd08b659e8d2",
+      "bom-ref": "crypto/bc6221b04c1d80ae",
       "type": "cryptographic-asset",
       "name": "ML-KEM-1024",
       "cryptoProperties": {
@@ -1326,7 +1326,7 @@
       }
     },
     {
-      "bom-ref": "crypto/dc542b213daef156",
+      "bom-ref": "crypto/bf6e68be7225cb30",
       "type": "cryptographic-asset",
       "name": "ML-KEM-768",
       "cryptoProperties": {
@@ -1344,7 +1344,7 @@
       }
     },
     {
-      "bom-ref": "crypto/3d47ab2515914841",
+      "bom-ref": "crypto/800c70bb11750d99",
       "type": "cryptographic-asset",
       "name": "PRF-HMAC-SHA384",
       "evidence": {
@@ -1369,7 +1369,7 @@
       }
     },
     {
-      "bom-ref": "crypto/e5bb00387fa38b25",
+      "bom-ref": "crypto/a791ed94ecfe872a",
       "type": "cryptographic-asset",
       "name": "RSA-2048",
       "evidence": {
@@ -1400,7 +1400,7 @@
       }
     },
     {
-      "bom-ref": "crypto/c552314faa5a70e6",
+      "bom-ref": "crypto/ae8ddc9c03f4b491",
       "type": "cryptographic-asset",
       "name": "SecP256r1MLKEM768",
       "cryptoProperties": {
@@ -1411,7 +1411,7 @@
       }
     },
     {
-      "bom-ref": "crypto/7511a4d6a4feea22",
+      "bom-ref": "crypto/f2681a9ab1c856cc",
       "type": "cryptographic-asset",
       "name": "SecP384r1MLKEM1024",
       "cryptoProperties": {
@@ -1422,7 +1422,7 @@
       }
     },
     {
-      "bom-ref": "crypto/1f1ba936b5ac6eae",
+      "bom-ref": "crypto/214549abe0a189a6",
       "type": "cryptographic-asset",
       "name": "X25519",
       "cryptoProperties": {
@@ -1440,7 +1440,7 @@
       }
     },
     {
-      "bom-ref": "crypto/e5784a5556a8de7a",
+      "bom-ref": "crypto/b0df0ed9edef6157",
       "type": "cryptographic-asset",
       "name": "X25519MLKEM768",
       "cryptoProperties": {
@@ -1451,7 +1451,7 @@
       }
     },
     {
-      "bom-ref": "crypto/bb3f5b7e94957f3b",
+      "bom-ref": "crypto/e50df05d1b22e903",
       "type": "cryptographic-asset",
       "name": "X448",
       "cryptoProperties": {
@@ -1469,7 +1469,7 @@
       }
     },
     {
-      "bom-ref": "crypto/9b026de011152cbd",
+      "bom-ref": "crypto/64e52eb932e0d1b8",
       "type": "cryptographic-asset",
       "name": "curve25519-sha256@libssh.org",
       "cryptoProperties": {
@@ -1486,7 +1486,7 @@
       }
     },
     {
-      "bom-ref": "crypto/526955b0234d8461",
+      "bom-ref": "crypto/76faedf91f88ae34",
       "type": "cryptographic-asset",
       "name": "diffie-hellman-group-exchange-sha256",
       "cryptoProperties": {
@@ -1501,7 +1501,7 @@
       }
     },
     {
-      "bom-ref": "crypto/d0a3dd9d813029ec",
+      "bom-ref": "crypto/89500a5025371442",
       "type": "cryptographic-asset",
       "name": "diffie-hellman-group14-sha256",
       "cryptoProperties": {
@@ -1518,7 +1518,7 @@
       }
     },
     {
-      "bom-ref": "crypto/69bcd9bcb73d8996",
+      "bom-ref": "crypto/534060fd0ea8540e",
       "type": "cryptographic-asset",
       "name": "diffie-hellman-group16-sha512",
       "cryptoProperties": {
@@ -1535,7 +1535,7 @@
       }
     },
     {
-      "bom-ref": "crypto/6fc9d4a0963c58b8",
+      "bom-ref": "crypto/f6205a1bb96e3fdb",
       "type": "cryptographic-asset",
       "name": "diffie-hellman-group18-sha512",
       "cryptoProperties": {
@@ -1552,7 +1552,7 @@
       }
     },
     {
-      "bom-ref": "crypto/b844bad1e2c0087e",
+      "bom-ref": "crypto/e1209155da42c06d",
       "type": "cryptographic-asset",
       "name": "ecdh-sha2-nistp256",
       "cryptoProperties": {
@@ -1569,7 +1569,7 @@
       }
     },
     {
-      "bom-ref": "crypto/778d428b24f1096e",
+      "bom-ref": "crypto/a1618bff840d6ff8",
       "type": "cryptographic-asset",
       "name": "ecdh-sha2-nistp384",
       "cryptoProperties": {
@@ -1586,7 +1586,7 @@
       }
     },
     {
-      "bom-ref": "crypto/d44a0b2371d9b413",
+      "bom-ref": "crypto/93ef95143fc805eb",
       "type": "cryptographic-asset",
       "name": "ecdh-sha2-nistp521",
       "cryptoProperties": {
@@ -1603,7 +1603,7 @@
       }
     },
     {
-      "bom-ref": "crypto/817d39a8b7e3e7d8",
+      "bom-ref": "crypto/ef307ddf63c96114",
       "type": "cryptographic-asset",
       "name": "ecdsa-sha2-nistp256",
       "evidence": {
@@ -1630,7 +1630,7 @@
       }
     },
     {
-      "bom-ref": "crypto/7f382a544a66b639",
+      "bom-ref": "crypto/2fe77155c0fc8ca1",
       "type": "cryptographic-asset",
       "name": "ssh-ed25519",
       "evidence": {
@@ -1657,7 +1657,7 @@
       }
     },
     {
-      "bom-ref": "crypto/48773d239aef9f76",
+      "bom-ref": "crypto/b841811e45d3a192",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate ca Fortinet_CA (global)",
       "properties": [
@@ -1743,15 +1743,15 @@
           "issuerName": "CN=Example Lab Root CA,O=Example Lab",
           "notValidBefore": "2025-01-01T00:00:00Z",
           "notValidAfter": "2035-01-01T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/4ef73820334f6d9b",
-          "subjectPublicKeyRef": "crypto/fc71ef3b08b8abb2",
+          "signatureAlgorithmRef": "crypto/626db6c75b13e9e0",
+          "subjectPublicKeyRef": "crypto/37ade2b76258ceec",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/5a95cc505381f048",
+      "bom-ref": "crypto/5cd372d64b74f9f7",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_Factory (global)",
       "properties": [
@@ -1845,15 +1845,15 @@
           "issuerName": "CN=Example Lab Root CA,O=Example Lab",
           "notValidBefore": "2026-10-01T00:00:00Z",
           "notValidAfter": "2027-01-29T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/4ef73820334f6d9b",
-          "subjectPublicKeyRef": "crypto/b169a5d67833bafd",
+          "signatureAlgorithmRef": "crypto/626db6c75b13e9e0",
+          "subjectPublicKeyRef": "crypto/1068c78edc02e443",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/038e77a43cf298a2",
+      "bom-ref": "crypto/7c89ea1d79a876c2",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_DSA1024 (global)",
       "properties": [
@@ -1947,15 +1947,15 @@
           "issuerName": "CN=dsa1024.example.org,O=Example Lab",
           "notValidBefore": "2026-01-01T00:00:00Z",
           "notValidAfter": "2027-01-01T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/f698d4227ec988ad",
-          "subjectPublicKeyRef": "crypto/5f13e4e0e2af8d65",
+          "signatureAlgorithmRef": "crypto/e2461a1adc8bbb16",
+          "subjectPublicKeyRef": "crypto/f1c60d31559fc099",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/2d47ce67adfb8aa4",
+      "bom-ref": "crypto/462533fef179fd34",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_DSA2048 (global)",
       "properties": [
@@ -2049,15 +2049,15 @@
           "issuerName": "CN=dsa2048.example.org,O=Example Lab",
           "notValidBefore": "2026-01-01T00:00:00Z",
           "notValidAfter": "2027-01-01T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/e34e88aef18e89fe",
-          "subjectPublicKeyRef": "crypto/16952d92f373eb93",
+          "signatureAlgorithmRef": "crypto/7f948194d32acb0c",
+          "subjectPublicKeyRef": "crypto/814a69f1d6b0a711",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/394277b317f4760d",
+      "bom-ref": "crypto/cb7f734ca4ac5ba0",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ECDSA256 (global)",
       "properties": [
@@ -2151,15 +2151,15 @@
           "issuerName": "CN=Example Lab Root CA,O=Example Lab",
           "notValidBefore": "2026-09-15T00:00:00Z",
           "notValidAfter": "2027-03-14T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/4ef73820334f6d9b",
-          "subjectPublicKeyRef": "crypto/9ce6863d441792d1",
+          "signatureAlgorithmRef": "crypto/626db6c75b13e9e0",
+          "subjectPublicKeyRef": "crypto/0251c9a58dafc418",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/e1ce3855e88f78f7",
+      "bom-ref": "crypto/e21e5d2fdef68c63",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ED25519 (global)",
       "properties": [
@@ -2253,15 +2253,15 @@
           "issuerName": "CN=ed.example.org,O=Example Lab",
           "notValidBefore": "2026-01-01T00:00:00Z",
           "notValidAfter": "2027-01-01T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/502aaae510974abf",
-          "subjectPublicKeyRef": "crypto/76582b25efddd676",
+          "signatureAlgorithmRef": "crypto/7bf9290e87b98615",
+          "subjectPublicKeyRef": "crypto/d4356aa4f6a88dbf",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/4739012de80b658d",
+      "bom-ref": "crypto/a81b8ff5abf9b7af",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ED448 (global)",
       "properties": [
@@ -2355,15 +2355,15 @@
           "issuerName": "CN=ed448.example.org,O=Example Lab",
           "notValidBefore": "2026-01-01T00:00:00Z",
           "notValidAfter": "2027-01-01T00:00:00Z",
-          "signatureAlgorithmRef": "crypto/6bb84e8664634d99",
-          "subjectPublicKeyRef": "crypto/809a5fbae223875b",
+          "signatureAlgorithmRef": "crypto/646090fa017bba74",
+          "subjectPublicKeyRef": "crypto/1aa348e8a9f37f25",
           "certificateFormat": "X.509",
           "certificateExtension": "pem"
         }
       }
     },
     {
-      "bom-ref": "crypto/fc71ef3b08b8abb2",
+      "bom-ref": "crypto/37ade2b76258ceec",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate ca Fortinet_CA (global) public key",
       "evidence": {
@@ -2381,13 +2381,13 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:828eab5347527dd5fa26f4ea7f2ae7df1ebd6a3eeba951a4630598368b987ce4",
-          "algorithmRef": "crypto/861c3962215c2414",
+          "algorithmRef": "crypto/4e3d2e26782196ca",
           "size": 384
         }
       }
     },
     {
-      "bom-ref": "crypto/b362692684471809",
+      "bom-ref": "crypto/8199336f5c73bdc6",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_Factory (global) private key",
       "properties": [
@@ -2414,13 +2414,13 @@
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "type": "private-key",
-          "algorithmRef": "crypto/e5bb00387fa38b25",
+          "algorithmRef": "crypto/a791ed94ecfe872a",
           "size": 2048
         }
       }
     },
     {
-      "bom-ref": "crypto/b169a5d67833bafd",
+      "bom-ref": "crypto/1068c78edc02e443",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_Factory (global) public key",
       "evidence": {
@@ -2438,13 +2438,13 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:a81101e3af74af177bb2ba0a7e9282d68abff31941a72a7d58615c46c37e948f",
-          "algorithmRef": "crypto/e5bb00387fa38b25",
+          "algorithmRef": "crypto/a791ed94ecfe872a",
           "size": 2048
         }
       }
     },
     {
-      "bom-ref": "crypto/7d98f5afb600c28b",
+      "bom-ref": "crypto/66bdac5a6fc138e4",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_DSA1024 (global) private key",
       "properties": [
@@ -2471,13 +2471,13 @@
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "type": "private-key",
-          "algorithmRef": "crypto/78e6fdee8eb8a24d",
+          "algorithmRef": "crypto/14ae9b91f0ec2d76",
           "size": 1024
         }
       }
     },
     {
-      "bom-ref": "crypto/5f13e4e0e2af8d65",
+      "bom-ref": "crypto/f1c60d31559fc099",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_DSA1024 (global) public key",
       "evidence": {
@@ -2495,13 +2495,13 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:2608e66b7e0f8cdbfdc5e627e1a71d532d711b65daff8db0c645090797effb83",
-          "algorithmRef": "crypto/78e6fdee8eb8a24d",
+          "algorithmRef": "crypto/14ae9b91f0ec2d76",
           "size": 1024
         }
       }
     },
     {
-      "bom-ref": "crypto/7e1fd0dd71e5ac29",
+      "bom-ref": "crypto/85dc687d6428af1e",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_DSA2048 (global) private key",
       "properties": [
@@ -2528,13 +2528,13 @@
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "type": "private-key",
-          "algorithmRef": "crypto/b52e7fc0d8f1cb06",
+          "algorithmRef": "crypto/b42b3de72de87dd6",
           "size": 2048
         }
       }
     },
     {
-      "bom-ref": "crypto/16952d92f373eb93",
+      "bom-ref": "crypto/814a69f1d6b0a711",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_DSA2048 (global) public key",
       "evidence": {
@@ -2552,13 +2552,13 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:68fc21813c20567cc78ab1e4680a0dbec75bf290aeb1dd0a5ac5066ef1bcfe11",
-          "algorithmRef": "crypto/b52e7fc0d8f1cb06",
+          "algorithmRef": "crypto/b42b3de72de87dd6",
           "size": 2048
         }
       }
     },
     {
-      "bom-ref": "crypto/a5f82ec290707da9",
+      "bom-ref": "crypto/98d875d41d6e6c1c",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ECDSA256 (global) private key",
       "properties": [
@@ -2585,13 +2585,13 @@
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "type": "private-key",
-          "algorithmRef": "crypto/b41928f802282499",
+          "algorithmRef": "crypto/fc06ee2b12e9d575",
           "size": 256
         }
       }
     },
     {
-      "bom-ref": "crypto/9ce6863d441792d1",
+      "bom-ref": "crypto/0251c9a58dafc418",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ECDSA256 (global) public key",
       "evidence": {
@@ -2609,13 +2609,13 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:ce7f303b9e07539e46183f90c16461178e2192c85fe076345851aa77b24c1968",
-          "algorithmRef": "crypto/b41928f802282499",
+          "algorithmRef": "crypto/fc06ee2b12e9d575",
           "size": 256
         }
       }
     },
     {
-      "bom-ref": "crypto/f96725ad0ff372a8",
+      "bom-ref": "crypto/ef7e071b23fafd2d",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ED25519 (global) private key",
       "properties": [
@@ -2642,13 +2642,13 @@
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "type": "private-key",
-          "algorithmRef": "crypto/502aaae510974abf",
+          "algorithmRef": "crypto/7bf9290e87b98615",
           "size": 256
         }
       }
     },
     {
-      "bom-ref": "crypto/76582b25efddd676",
+      "bom-ref": "crypto/d4356aa4f6a88dbf",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ED25519 (global) public key",
       "evidence": {
@@ -2666,13 +2666,13 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:90ea15901ddc47aa9444cd775c00d4a5241af4563ee55960d02de70da1ef8aca",
-          "algorithmRef": "crypto/502aaae510974abf",
+          "algorithmRef": "crypto/7bf9290e87b98615",
           "size": 256
         }
       }
     },
     {
-      "bom-ref": "crypto/a93a9f323d6593d7",
+      "bom-ref": "crypto/e6e70c6074b73dd0",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ED448 (global) private key",
       "properties": [
@@ -2699,13 +2699,13 @@
         "assetType": "related-crypto-material",
         "relatedCryptoMaterialProperties": {
           "type": "private-key",
-          "algorithmRef": "crypto/6bb84e8664634d99",
+          "algorithmRef": "crypto/646090fa017bba74",
           "size": 448
         }
       }
     },
     {
-      "bom-ref": "crypto/809a5fbae223875b",
+      "bom-ref": "crypto/1aa348e8a9f37f25",
       "type": "cryptographic-asset",
       "name": "FortiOS certificate local Fortinet_SSL_ED448 (global) public key",
       "evidence": {
@@ -2723,7 +2723,7 @@
         "relatedCryptoMaterialProperties": {
           "type": "public-key",
           "id": "spki-sha256:2391990aa611e5e333a6a37af8921d263faab93b55ea293bc124a7bbab5ebc61",
-          "algorithmRef": "crypto/6bb84e8664634d99",
+          "algorithmRef": "crypto/646090fa017bba74",
           "size": 448
         }
       }
@@ -2731,48 +2731,48 @@
   ],
   "dependencies": [
     {
-      "ref": "crypto/3a30514bf67ea496",
+      "ref": "crypto/0369695da348c2fe",
       "dependsOn": [
-        "crypto/394277b317f4760d"
+        "crypto/e21e5d2fdef68c63"
       ]
     },
     {
-      "ref": "crypto/41d57e7235dd1d77",
+      "ref": "crypto/3c2b16d4aea5211b",
       "dependsOn": [
-        "crypto/5a95cc505381f048"
+        "crypto/cb7f734ca4ac5ba0"
       ]
     },
     {
-      "ref": "crypto/7511a4d6a4feea22",
+      "ref": "crypto/a4d5f9229422f7e9",
       "dependsOn": [
-        "crypto/7fb9dd08b659e8d2",
-        "crypto/9dd2adc455f38ce3"
+        "crypto/5cd372d64b74f9f7"
       ]
     },
     {
-      "ref": "crypto/b8f3f6a0d0d961c1",
+      "ref": "crypto/ae8ddc9c03f4b491",
       "dependsOn": [
-        "crypto/e1ce3855e88f78f7"
+        "crypto/bf6e68be7225cb30",
+        "crypto/ffb5821780cbd448"
       ]
     },
     {
-      "ref": "crypto/c552314faa5a70e6",
+      "ref": "crypto/ae9d18a4f902b686",
       "dependsOn": [
-        "crypto/66188298c19869b6",
-        "crypto/dc542b213daef156"
+        "crypto/cb7f734ca4ac5ba0"
       ]
     },
     {
-      "ref": "crypto/d379327662ae802a",
+      "ref": "crypto/b0df0ed9edef6157",
       "dependsOn": [
-        "crypto/394277b317f4760d"
+        "crypto/214549abe0a189a6",
+        "crypto/bf6e68be7225cb30"
       ]
     },
     {
-      "ref": "crypto/e5784a5556a8de7a",
+      "ref": "crypto/f2681a9ab1c856cc",
       "dependsOn": [
-        "crypto/1f1ba936b5ac6eae",
-        "crypto/dc542b213daef156"
+        "crypto/bc6221b04c1d80ae",
+        "crypto/e8ce1ad7b8ae2ddb"
       ]
     }
   ]

@@ -46,7 +46,7 @@ func TestAdd_BOMRefsStayUnique(t *testing.T) {
 			a := asset(nil, ev)
 			a.Name, a.OID = "ECDSA-P256", oid
 			if explicit {
-				a.ID = model.BOMRef(model.AssetTypeAlgorithm, a.Name, ev.Location)
+				a.ID = model.BOMRef(model.AssetTypeAlgorithm, a.Name)
 			}
 			return a
 		}
@@ -55,7 +55,7 @@ func TestAdd_BOMRefsStayUnique(t *testing.T) {
 		third := inv.Add(alg("1.3.132.0.10", evB))
 		again := inv.Add(alg("1.2.840.10045.3.1.7", evA))
 
-		if want := model.BOMRef(model.AssetTypeAlgorithm, "ECDSA-P256", "fw.conf"); first.ID != want {
+		if want := model.BOMRef(model.AssetTypeAlgorithm, "ECDSA-P256"); first.ID != want {
 			t.Errorf("explicit=%v: first ID = %s, want the plain BOMRef %s", explicit, first.ID, want)
 		}
 		ids := map[string]bool{}

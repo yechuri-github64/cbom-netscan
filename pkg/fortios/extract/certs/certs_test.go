@@ -363,17 +363,17 @@ func TestSecretsNeverInInventory(t *testing.T) {
 
 func TestRef(t *testing.T) {
 	tr, inv := extract(t, config(t), now)
-	r := certs.Ref(tr, "fw.conf", tree.ScopeSingle, "gw-ecdsa")
+	r := certs.Ref(tr, tree.ScopeSingle, "gw-ecdsa")
 	if r.Missing || byID(t, inv, r.Cert).Name != local+"gw-ecdsa" || byID(t, inv, r.KeyAlg).Name != "ECDSA-P256" {
 		t.Errorf("Ref(gw-ecdsa) = %+v", r)
 	}
-	if r := certs.Ref(tr, "fw.conf", tree.ScopeSingle, "broken"); r.Missing || r.Cert == "" || r.KeyAlg != "" {
+	if r := certs.Ref(tr, tree.ScopeSingle, "broken"); r.Missing || r.Cert == "" || r.KeyAlg != "" {
 		t.Errorf("Ref(broken) = %+v; want the certificate without a key algorithm", r)
 	}
 	// Only local certificates can identify this device; CA and remote names
 	// and unknown names are missing.
 	for _, name := range []string{"lab-root-ca", "long-lived", "Fortinet_Factory"} {
-		if r := certs.Ref(tr, "fw.conf", tree.ScopeSingle, name); !r.Missing || r.Cert != "" {
+		if r := certs.Ref(tr, tree.ScopeSingle, name); !r.Missing || r.Cert != "" {
 			t.Errorf("Ref(%s) = %+v, want missing", name, r)
 		}
 	}
@@ -412,13 +412,13 @@ end
 	if shared.Evidence[0].Context != "global" || rootOnly.Evidence[0].Context != "vdom root" {
 		t.Errorf("evidence contexts = %q, %q", shared.Evidence[0].Context, rootOnly.Evidence[0].Context)
 	}
-	if r := certs.Ref(tr, "fw.conf", tree.VDOM("root"), "shared"); r.Cert != shared.ID {
+	if r := certs.Ref(tr, tree.VDOM("root"), "shared"); r.Cert != shared.ID {
 		t.Errorf("root → shared = %+v, want the global certificate", r)
 	}
-	if r := certs.Ref(tr, "fw.conf", tree.VDOM("root"), "root-only"); r.Cert != rootOnly.ID {
+	if r := certs.Ref(tr, tree.VDOM("root"), "root-only"); r.Cert != rootOnly.ID {
 		t.Errorf("root → root-only = %+v", r)
 	}
-	if r := certs.Ref(tr, "fw.conf", tree.VDOM("branch"), "root-only"); !r.Missing {
+	if r := certs.Ref(tr, tree.VDOM("branch"), "root-only"); !r.Missing {
 		t.Errorf("branch → root-only = %+v, want missing (another VDOM's certificate)", r)
 	}
 }
@@ -507,7 +507,7 @@ func TestVDOMGlobalReferences(t *testing.T) {
 	}
 	global := find(t, inv, "FortiOS certificate local Fortinet_Factory (global)")
 	for _, vdom := range []string{"root", "branch"} {
-		r := certs.Ref(tr, "fw.conf", tree.VDOM(vdom), "Fortinet_Factory")
+		r := certs.Ref(tr, tree.VDOM(vdom), "Fortinet_Factory")
 		if r.Missing || r.Cert != global.ID || byID(t, inv, r.KeyAlg).Name != "RSA-2048" {
 			t.Errorf("Ref from vdom %s = %+v, want the global certificate", vdom, r)
 		}
@@ -564,10 +564,10 @@ end
 	}
 	// The dangling reference is missing and already reported by Extract, so
 	// callers do not warn again; a name with no entry at all is not reported.
-	if r := certs.Ref(tr, "fw.conf", tree.VDOM("root"), "dangling"); !r.Missing || !r.Reported {
+	if r := certs.Ref(tr, tree.VDOM("root"), "dangling"); !r.Missing || !r.Reported {
 		t.Errorf("Ref(dangling) = %+v, want missing and reported", r)
 	}
-	if r := certs.Ref(tr, "fw.conf", tree.VDOM("root"), "no-such-cert"); !r.Missing || r.Reported {
+	if r := certs.Ref(tr, tree.VDOM("root"), "no-such-cert"); !r.Missing || r.Reported {
 		t.Errorf("Ref(no-such-cert) = %+v, want missing and not reported", r)
 	}
 }

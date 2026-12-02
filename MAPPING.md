@@ -244,9 +244,11 @@ hides a key.
 
 Each algorithm is one component per backup, shared by every protocol that
 uses it, with an evidence occurrence for every place it is configured. Its
-bom-ref is `crypto/` plus the first 16 hex digits of SHA-256 over asset type,
-name, and the backup's file name, so every extractor computes the same
-bom-ref for the same algorithm without coordinating. The OID is not part of
+bom-ref is `crypto/` plus the first 16 hex digits of SHA-256 over asset type
+and name, so every extractor computes the same bom-ref for the same algorithm
+without coordinating. The backup's file name is not part of it (it is in the
+evidence), so the same component gets the same bom-ref in every backup of a
+device, and CBOMs of nightly backups can be compared ref by ref. The OID is not part of
 that hash, but it is part of the merge key below, so two algorithms with one
 name and different OIDs are two components; the second gets a bom-ref that
 also covers its OID, so bom-refs stay unique.

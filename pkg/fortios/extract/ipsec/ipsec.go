@@ -142,14 +142,14 @@ func (r *refs) apply(p *model.Protocol, ikev2 bool) {
 }
 
 // algorithm adds (or reuses) the component for a and returns its bom-ref.
-// The bom-ref is fixed from the type, name, and location, not from the first
+// The bom-ref is fixed from the type and name, not from the first
 // evidence, so every tunnel gets the same ref for the same algorithm. A
 // configured value adds an evidence occurrence; a default adds none.
 func (x *extractor) algorithm(a alg, v field.Value) string {
 	alg := a.a
 	algo.Complete(a.name, &alg)
 	asset := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeAlgorithm, a.name, x.r.Loc),
+		ID:         model.BOMRef(model.AssetTypeAlgorithm, a.name),
 		Type:       model.AssetTypeAlgorithm,
 		Name:       a.name,
 		OID:        algo.OID(a.name),
@@ -346,7 +346,7 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 // the backup (for example a built-in one) gives a warning.
 func (x *extractor) certificates(scope tree.Scope, cert field.Value, tunnel *model.Asset, rs *refs) {
 	for _, name := range cert.Tokens {
-		r := certs.Ref(x.t, x.r.Loc, scope, name)
+		r := certs.Ref(x.t, scope, name)
 		if r.Missing && r.Reported {
 			continue // the certificate extractor already warned
 		}

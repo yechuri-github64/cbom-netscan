@@ -35,8 +35,8 @@ func NewInventory() *Inventory {
 // asset from elsewhere must use the returned asset's ID, since the existing
 // asset keeps its own ID.
 //
-// A new asset with an empty ID gets one from BOMRef(), using its first
-// evidence location, so callers do not have to compute bom-refs. A duplicate
+// A new asset with an empty ID gets one from BOMRef() (its type and name),
+// so callers do not have to compute bom-refs. A duplicate
 // is not given an ID: use the returned asset's. A new asset whose ID is
 // already taken by another stored asset (same type and name, different OID)
 // gets a different one; see uniqueID.
@@ -93,12 +93,12 @@ func (inv *Inventory) uniqueID(a *Asset) {
 		return
 	}
 	base := a.ID
-	id := BOMRef(a.Type, a.Name+"\x00oid:"+a.OID, base)
+	id := BOMRef(a.Type, base+"\x00"+a.Name+"\x00oid:"+a.OID)
 	for n := 2; ; n++ {
 		if _, taken := inv.byID[id]; !taken {
 			break
 		}
-		id = BOMRef(a.Type, a.Name+"\x00oid:"+a.OID+"\x00"+strconv.Itoa(n), base)
+		id = BOMRef(a.Type, base+"\x00"+a.Name+"\x00oid:"+a.OID+"\x00"+strconv.Itoa(n))
 	}
 	a.ID = id
 }
@@ -107,11 +107,7 @@ func (inv *Inventory) uniqueID(a *Asset) {
 // stored asset's.
 func (inv *Inventory) setID(a *Asset) {
 	if a.ID == "" {
-		loc := ""
-		if len(a.Evidence) > 0 {
-			loc = a.Evidence[0].Location
-		}
-		a.ID = BOMRef(a.Type, a.Name, loc)
+		a.ID = BOMRef(a.Type, a.Name)
 	}
 }
 

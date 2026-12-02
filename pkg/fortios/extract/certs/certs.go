@@ -192,7 +192,7 @@ type Refs struct {
 // certificates there). A VDOM entry that only refers to the global
 // certificate (range global, no PEM) resolves to the global one. It returns the bom-refs Extract gives that
 // certificate, without adding anything to an inventory.
-func Ref(t *tree.Tree, location string, scope tree.Scope, name string) Refs {
+func Ref(t *tree.Tree, scope tree.Scope, name string) Refs {
 	scopes := []tree.Scope{scope}
 	if scope.Kind == tree.KindVDOM {
 		scopes = append(scopes, tree.ScopeGlobal)
@@ -211,9 +211,9 @@ func Ref(t *tree.Tree, location string, scope tree.Scope, name string) Refs {
 					reference = true
 					continue
 				}
-				r := Refs{Cert: model.BOMRef(model.AssetTypeCertificate, certName(s, tb, e), location)}
+				r := Refs{Cert: model.BOMRef(model.AssetTypeCertificate, certName(s, tb, e))}
 				if p, err := parsePEM(e.Attr(tb.pemField)); err == nil {
-					r.KeyAlg = model.BOMRef(model.AssetTypeAlgorithm, keyAlgorithm(p).name, location)
+					r.KeyAlg = model.BOMRef(model.AssetTypeAlgorithm, keyAlgorithm(p).name)
 				}
 				return r
 			}
@@ -539,7 +539,7 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 	sym := tb.path + "/" + e.Name + "/" + tb.pemField
 
 	c := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeCertificate, name, location),
+		ID:         model.BOMRef(model.AssetTypeCertificate, name),
 		Type:       model.AssetTypeCertificate,
 		Name:       name,
 		Cert:       &model.Cert{Format: "X.509", Extension: "pem"},
@@ -623,7 +623,7 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 
 	spki := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
 	pub := &model.Asset{
-		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, name+" public key", location),
+		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, name+" public key"),
 		Type: model.AssetTypeRelatedMaterial,
 		Name: name + " public key",
 		Mat: &model.Material{
@@ -703,7 +703,7 @@ func addPrivateKey(inv *model.Inventory, location, ctx string, tb table, e *tree
 		})
 	}
 	inv.Add(&model.Asset{
-		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, certName+" private key", location),
+		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, certName+" private key"),
 		Type: model.AssetTypeRelatedMaterial,
 		Name: certName + " private key",
 		Mat:  m,
@@ -723,7 +723,7 @@ func addAlgorithm(inv *model.Inventory, location string, a alg, ev []model.Evide
 		oid = algo.OID(a.name)
 	}
 	return inv.Add(&model.Asset{
-		ID:       model.BOMRef(model.AssetTypeAlgorithm, a.name, location),
+		ID:       model.BOMRef(model.AssetTypeAlgorithm, a.name),
 		Type:     model.AssetTypeAlgorithm,
 		Name:     a.name,
 		OID:      oid,

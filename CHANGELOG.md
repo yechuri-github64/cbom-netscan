@@ -13,6 +13,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   `--max-size` limit; evidence, warnings, and errors name it `stdin`.
   Before, `-` was taken as a file name (`/dev/stdin` worked).
 
+### Changed
+
+- bom-refs no longer include the backup's file name, so the same component
+  gets the same bom-ref in every backup of a device: CBOMs of nightly backups
+  (`fw-2026-12-01.conf`, `fw-2026-12-02.conf`) can be compared ref by ref.
+  The file name stays in each evidence occurrence. Every bom-ref changes
+  once; nothing else in the CBOM does.
+
 ### Fixed
 
 - `-o ""` (or `--output=`) wrote the CBOM to stdout, as if `-o` had not

@@ -264,6 +264,10 @@ design questions are in [§8](MAPPING.md#8-open-decisions).
 - [docs/fortios-parser-research.md](docs/fortios-parser-research.md): the
   FortiOS fields, defaults, and versions the parser is built on, with
   sources.
+- [docs/samples/assessment-sample.md](docs/samples/assessment-sample.md):
+  a hand-written sample of what the planned `assess` command will report.
+  Feedback is welcome through the
+  [practitioner feedback form](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml).
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md),
   [SECURITY.md](SECURITY.md).
 

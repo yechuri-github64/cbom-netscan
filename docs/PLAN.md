@@ -6,6 +6,61 @@ Fixed inputs (your decisions): Go, CycloneDX 1.6 CBOM, Phase 1 = FortiGate offli
 
 ---
 
+## Revised plan, 4 Dec 2026 (replaces §1 from Week 9)
+
+*Written 4 Dec 2026 (IST). It replaces the Week 9–13 entries in §1; everything else in this plan stands. The facts about this week's news come from the secondary sources at the end of this section. The NSA documents themselves still need reading before any rule is based on them, so treat those details as **⚠ UNVERIFIED** until then.*
+
+### Why the plan changes
+
+- **Engineering is ahead of §1.** Signed v0.3.0 shipped on 2 Dec; §1 had it in Week 12. It reads six FortiOS sections, including IPsec phase 2 and admin SSH, with firmware defaults for 7.4.12, 7.6.3–7.6.7 and 8.0.1.
+- **Adoption is behind §6.** On 4 Dec: 0 GitHub stars, 0 forks and no recorded practitioner sessions, against day-60 targets of ≥50 stars, ≥3 outside users and ≥10 conversations. Each release has about 45 downloads, most likely our own checks and bots.
+- **Not built yet from §1:** the testssl.sh collector (Week 3), the CERT-In assessor (Week 6) and `merge` (Week 8).
+- **This week's news makes the inventory step urgent:**
+  - 30 Nov: Anthropic published four theoretical lattice-cryptography papers, with results found by unreleased Claude models and Lean 4 proofs. The quantum algorithm is "galactic": "not practical for the parameter sets of ML-KEM and ML-DSA". Anthropic says the results lower its long-term confidence in structured lattices. The Cryptography Incident Review Group's advice: keep migrating, choose the highest security level each application supports, use hybrids, design for agility.
+  - 2 Dec: the NSA, with CISA and the Office of the National Cyber Director, told owners and vendors of National Security Systems to "immediately accelerate" the move to post-quantum cryptography. Its first step is an inventory of public-key use across TLS, IPsec, SSH, certificates and code signing. It sets no new deadline.
+  - 3 Dec: Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle backed that guidance in a joint statement.
+
+### The design: four steps
+
+1. **Collect.** FortiOS backups (now), testssl.sh JSON files (v0.5), then a second vendor picked from user feedback (v0.6+). The tool still only reads files; it never scans.
+2. **Inventory.** The CBOM, unchanged: evidence only, no verdicts in it (the principle of MAPPING.md §6.7).
+3. **Assess (new `assess` command).** It reads a CycloneDX 1.6 CBOM and checks it against rule sets kept as data files, each rule citing its source and date. Our own CBOMs are supported; CBOMs from other generators (CBOMkit) are best effort, tested against samples. Assessment stays separate from scanning, as the cbomkit maintainers asked (V13).
+   - `pqc` (v0.4): for each protocol (IKE tunnel, IPsec phase 2, TLS version, admin SSH), whether key exchange and authentication are classical-only, hybrid or post-quantum, with the NIST category. Where key exchange relies on ML-KEM alone, an informational note carries the review group's advice (hybrid, highest level, agility). ML-KEM itself is never reported as weak.
+   - `classical` (v0.4): the five rules of PR #10 (3DES, SHA-1, MODP-1024, RSA keys below 2048 bits, TLS 1.0 and 1.1), moved from CBOM properties into `assess`.
+   - `certin-t9` (v0.5): which CERT-In Table 9 elements the CBOM fills (§5).
+   - Later, if users ask: NIST IR 8547 (the 2030/2035 transition; check whether it is final first) and CNSA 2.0 (the strictest; only after reading the NSA documents).
+4. **Report and track.** Markdown for auditors and JSON for tools in v0.4. Every report names the version and date of its rule set, so an audit can be repeated. `diff` in v0.5 compares two CBOMs of the same device, using the stable bom-refs of v0.3.0. SARIF and a `--fail-on` exit code only if users ask: they suit teams that keep configs in git, and SARIF in GitHub code scanning would expose config details the README asks to keep confidential.
+
+### Timeline
+
+| Week | Dates | Work | Release |
+|---|---|---|---|
+| 8 | 30 Nov–6 Dec | Housekeeping: the golden-test fix (PR #25), the certs.Ref same-name case, ARIA/SM4-CBC marked as inferred, the open Dependabot PRs, the timing-sensitive `TestAddScalesLinearly`. A list of practitioners to contact. A hand-written sample assessment report. | — |
+| 9 | 7–13 Dec | Sessions with v0.3.0 and the sample report: which verdicts and fields would go into an audit report? Quickstart, issue template (no config pastes), Tool Center PR #8, one post linked to the NSA guidance. | — |
+| 10–11 | 14–27 Dec | `assess` with `pqc` and `classical`, verdict fixtures, Markdown and JSON reports. | **v0.4.0** (~21 Dec) |
+| 12–13 | 28 Dec–10 Jan | testssl.sh import and `merge`, `certin-t9`, `diff`, best-effort reading of other generators' CBOMs. | **v0.5.0** (~10 Jan) |
+| 13 | 10 Jan | The 90-day review (§6, §7) and the go/no-go below. | — |
+
+### What doesn't change
+
+- Offline; no scanning by default; never accept other people's configs (§4).
+- Signed releases with SBOMs and build provenance.
+- A wrong post-quantum verdict is a security bug (§7 S13): fixed within 7 days, with a regression fixture. Every verdict gets a fixture with its expected result before it ships.
+
+### Go/no-go on 10 Jan
+
+§7 S7 stands. If fewer than 3 outside people have run the tool by 10 Jan, stop adding features after v0.5.0, and publish MAPPING.md and the rule sets as the main artefacts.
+
+### Sources for this section (accessed 4 Dec 2026)
+
+- [Tenable: Anthropic's lattice cryptography papers, FAQ](https://www.tenable.com/blog/anthropics-lattice-cryptography-papers-what-they-mean-for-post-quantum-security)
+- [IBM Research: What Anthropic's new research means for PQC](https://research.ibm.com/blog/anthropic-pqc-security)
+- [The Block: Anthropic releases lattice cryptography research](https://www.theblock.co/news/ecosystems/2026-12-01-a-complete-nothingburger-anthropic-releases-lattice-cryptography-research-says-findings-pose-no-practical-threat-today-448218)
+- [CNBC: Anthropic, Microsoft and others urge post-quantum encryption push](https://www.cnbc.com/2026/12/03/tech-microsoft-anthropic-quantum-crypto-nsa-warning.html)
+- [Datafloq: NSA urges immediate post-quantum migration](https://datafloq.com/nsa-urges-immediate-post-quantum-migration-citing-discoveries-it-hasnt-described/)
+
+---
+
 ## 0. Verification log: what I checked, and what changes the plan
 
 ### 0.1 Verified facts that drive design decisions

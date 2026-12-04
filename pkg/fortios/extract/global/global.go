@@ -219,6 +219,9 @@ func attachCerts(a *model.Asset, refs []string) {
 
 // ssh emits one SSH protocol component whose cryptoRefArray points at one
 // algorithm component per key exchange, cipher, MAC, and host key token.
+// The key exchange methods are also listed as its key exchange options
+// (model.PropKexOptions): a hybrid method by the combiner's name, since its
+// parts are referenced but are not options of their own.
 func (x *extractor) ssh() {
 	p := &model.Asset{
 		Type:       model.AssetTypeProtocol,
@@ -248,6 +251,7 @@ func (x *extractor) ssh() {
 		v := x.resolve(sectionSSH, f.name, field.Spec{Known: keys(f.algs), Pattern: sshTokenRE})
 		x.r.Record(p, v, true) // the SSH tokens live here; algorithm components are shared
 		var restricted []string
+		var kex model.KexList
 		for _, tok := range v.Tokens {
 			if x.strong && !strongCryptoAllowed[f.name][tok] {
 				restricted = append(restricted, tok)
@@ -260,6 +264,7 @@ func (x *extractor) ssh() {
 			if c, ok := sshCanonical[tok]; ok {
 				name = c
 			}
+			kex.Add(name)
 			a := x.algorithm(name, alg, v)
 			if h, ok := hybridProp[tok]; ok {
 				a.Properties[field.Prefix+"hybrid"] = h
@@ -275,6 +280,9 @@ func (x *extractor) ssh() {
 		if len(restricted) > 0 {
 			p.Properties[field.Prefix+f.name+":strong-crypto-may-restrict"] = strings.Join(restricted, " ")
 			p.Properties[field.Prefix+"strong-crypto-may-restrict:reason"] = strongCryptoReason
+		}
+		if f.name == "ssh-kex-algo" {
+			field.KexOptions(p, v, kex)
 		}
 	}
 	x.inv.Add(p)

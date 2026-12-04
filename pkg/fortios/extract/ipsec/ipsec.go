@@ -17,6 +17,12 @@
 // Additional key exchanges (addke1-7, RFC 9370) are added to ke and recorded
 // per round as properties, since CycloneDX 1.6 has no per-round slot.
 //
+// Because ke mixes DH alternatives with additional rounds, the options are
+// also recorded in vendor-neutral properties: model.PropKexOptions (the DH
+// or PFS groups, or none for a phase2 without PFS), model.PropKexAdditional
+// (each round's KEMs, with none when the round is optional, RFC 9370
+// §2.2.1), and model.PropKexPPK (RFC 8784 PPK required or optional).
+//
 // Field provenance is recorded as in the global extractor (package field).
 // Only allow-listed fields are read. psksecret and ppk-secret are looked at
 // only to report whether they are present and in which form (ENC, masked, or
@@ -209,12 +215,20 @@ func (x *extractor) proposals(v field.Value, phase1 bool, rs *refs) {
 	}
 }
 
-func (x *extractor) dhGroups(v field.Value, rs *refs) {
+// dhGroups adds the DH groups of v to ke and returns them as key exchange
+// options, with model.KexUnknown for a token that is kept but not known.
+func (x *extractor) dhGroups(v field.Value, rs *refs) model.KexList {
+	var opts model.KexList
 	for _, tok := range v.Tokens {
-		if g, ok := dhGroups[tok]; ok {
-			rs.add(&rs.ke, x.algorithm(g, v))
+		g, ok := dhGroups[tok]
+		if !ok {
+			opts.Add(model.KexUnknown)
+			continue
 		}
+		rs.add(&rs.ke, x.algorithm(g, v))
+		opts.Add(g.name)
 	}
+	return opts
 }
 
 // addkeApplies says whether RFC 9370 additional key exchanges take effect
@@ -233,6 +247,12 @@ func addkeApplies(ikeVersion string) string {
 // is "yes", so an IKEv1 tunnel, or one whose IKE version is unknown, is never
 // reported as using ML-KEM. Rounds that are not set are summarised in one
 // addke:source property instead of seven.
+//
+// Each configured round also gets model.PropKexAdditional: its KEMs, with
+// model.KexNone when the round lists none (optional, RFC 9370 §2.2.1), or
+// model.KexUnknown alone when the IKE version is unknown, since whether the
+// round applies is unknown too. An IKEv1 round gets nothing: it does not
+// apply.
 func (x *extractor) addke(en entry, a *model.Asset, rs *refs, applies string) {
 	configured := false
 	line := 0
@@ -247,13 +267,29 @@ func (x *extractor) addke(en entry, a *model.Asset, rs *refs, applies string) {
 		}
 		configured = true
 		x.r.Record(a, v, true)
+		if applies == field.Unknown {
+			a.Properties[model.PropKexAdditional(i)] = model.KexUnknown
+		}
 		if applies != "yes" {
 			continue
 		}
+		var opts model.KexList
 		for _, tok := range v.Tokens {
-			if k, ok := addkeAlgs[tok]; ok {
+			switch k, ok := addkeAlgs[tok]; {
+			case ok:
 				rs.add(&rs.ke, x.algorithm(k, v))
+				opts.Add(k.name)
+			case addkeNone[tok]:
+				opts.Add(model.KexNone)
+			default:
+				opts.Add(model.KexUnknown)
 			}
+		}
+		if v.Dropped {
+			opts.Add(model.KexUnknown)
+		}
+		if len(opts) > 0 {
+			a.Properties[model.PropKexAdditional(i)] = opts.String()
 		}
 	}
 	if configured {
@@ -316,7 +352,7 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 
 	var rs refs
 	x.proposals(prop, true, &rs)
-	x.dhGroups(dh, &rs)
+	field.KexOptions(a, dh, x.dhGroups(dh, &rs))
 	x.addke(en, a, &rs, addkeApplies(a.Proto.Version))
 
 	method := strings.Join(auth.Tokens, " ")
@@ -429,6 +465,11 @@ func (x *extractor) psk(en entry, tunnel *model.Asset, method string) string {
 // a presence-only secret-key; its value is never stored. PPK is not an IKE
 // authentication transform: when it is in effect (allow or require) the
 // tunnel depends on the secret-key component.
+//
+// When it is in effect, model.PropKexPPK says whether the PPK is required or
+// optional (RFC 8784 §2: whether "this PPK is mandatory"). RFC 8784 is
+// IKEv2-only, so an IKEv1 tunnel gets nothing, and a tunnel whose version is
+// unknown gets model.KexUnknown.
 func (x *extractor) ppk(en entry, tunnel *model.Asset) {
 	v := x.resolve(en, "ppk", specPPK)
 	x.r.Record(tunnel, v, true)
@@ -480,6 +521,15 @@ func (x *extractor) ppk(en entry, tunnel *model.Asset) {
 		if !slices.Contains(tunnel.DependsOn, id) {
 			tunnel.DependsOn = append(tunnel.DependsOn, id)
 		}
+		switch {
+		case tunnel.Proto.Version == "":
+			tunnel.Properties[model.PropKexPPK] = model.KexUnknown
+		case tunnel.Proto.Version != "2":
+		case mode == "require":
+			tunnel.Properties[model.PropKexPPK] = "required"
+		default:
+			tunnel.Properties[model.PropKexPPK] = "optional"
+		}
 	}
 }
 
@@ -522,10 +572,15 @@ func (x *extractor) phase2(scope tree.Scope, section string, e *tree.Entry, tunn
 
 	var rs refs
 	x.proposals(prop, false, &rs)
-	// PFS groups apply only when pfs is known to be enabled.
-	if strings.Join(pfs.Tokens, " ") == "enable" {
-		x.dhGroups(dh, &rs)
+	// PFS groups apply only when pfs is known to be enabled. Without PFS the
+	// child SA's keys come from its phase1 alone (RFC 7296 §2.17), so its key
+	// exchange options are none; with pfs unknown they are not recorded.
+	switch strings.Join(pfs.Tokens, " ") {
+	case "enable":
+		field.KexOptions(a, dh, x.dhGroups(dh, &rs))
 		x.addke(en, a, &rs, addkeApplies(parentVersion))
+	case "disable":
+		a.Properties[model.PropKexOptions] = model.KexNone
 	}
 	rs.apply(a.Proto, ikev2)
 	x.inv.Add(a)

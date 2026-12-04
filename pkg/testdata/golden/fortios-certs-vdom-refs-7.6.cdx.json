@@ -132,6 +132,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-521"
         }
       ],
       "evidence": {
@@ -286,6 +290,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-521 ECP-384 X448 FFDHE-4096 FFDHE-6144 FFDHE-8192"
         }
       ],
       "evidence": {
@@ -403,6 +411,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-521 ECP-384 ML-KEM-768 ML-KEM-1024 SecP384r1MLKEM1024 SecP256r1MLKEM768 X25519MLKEM768 X448 FFDHE-4096 FFDHE-6144 FFDHE-8192"
         }
       ],
       "evidence": {
@@ -544,6 +556,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-521 ECP-384 ML-KEM-768 ML-KEM-1024 SecP384r1MLKEM1024 SecP256r1MLKEM768 X25519MLKEM768 X448 FFDHE-4096 FFDHE-6144 FFDHE-8192"
         }
       ],
       "evidence": {
@@ -806,6 +822,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "diffie-hellman-group14-sha256 diffie-hellman-group16-sha512 diffie-hellman-group18-sha512 diffie-hellman-group-exchange-sha256 curve25519-sha256@libssh.org ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521"
         }
       ],
       "evidence": {

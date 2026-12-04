@@ -55,6 +55,9 @@ type Value struct {
 	Source  string
 	Line    int            // set when Source is Configured
 	Default defaults.Field // set when Source is Default, or Unknown because undocumented
+	// Dropped is set when a configured token was dropped as not a valid
+	// option, so a list built from Tokens is incomplete (model.KexUnknown).
+	Dropped bool
 }
 
 // MarkConfiguredView records that a protocol component shows the configured
@@ -88,7 +91,7 @@ func (r *Resolver) Resolve(attr *tree.Attr, section, field, symbol, context stri
 	v := Value{Field: field, Symbol: symbol, Context: context, Source: Unknown}
 	if attr != nil && !attr.Unset {
 		v.Source, v.Line = Configured, attr.Line
-		v.Tokens = r.clean(v, attr.Values, sp)
+		v.Tokens, v.Dropped = r.clean(v, attr.Values, sp)
 		return v
 	}
 	if r.Defaults == nil {
@@ -103,8 +106,8 @@ func (r *Resolver) Resolve(attr *tree.Attr, section, field, symbol, context stri
 	return v
 }
 
-func (r *Resolver) clean(v Value, toks []string, sp Spec) []string {
-	var out []string
+// clean filters toks through sp, and reports whether it dropped any.
+func (r *Resolver) clean(v Value, toks []string, sp Spec) (out []string, dropped bool) {
 	seen := map[string]bool{}
 	for _, tok := range toks {
 		if tok == "" || seen[tok] {
@@ -118,12 +121,30 @@ func (r *Resolver) clean(v Value, toks []string, sp Spec) []string {
 			}
 		default:
 			r.Warn(v, v.Symbol+" has a token that is not a valid option; it was dropped and is not shown")
+			dropped = true
 			continue
 		}
 		seen[tok] = true
 		out = append(out, tok)
 	}
-	return out
+	return out, dropped
+}
+
+// KexOptions sets the vendor-neutral key exchange options of a protocol
+// (model.PropKexOptions) from the option names l, built from v's tokens. An
+// unknown v sets nothing, since the options are not known; a dropped token
+// adds model.KexUnknown, so the list does not look complete. An empty list
+// sets nothing either.
+func KexOptions(a *model.Asset, v Value, l model.KexList) {
+	if v.Source == Unknown {
+		return
+	}
+	if v.Dropped {
+		l.Add(model.KexUnknown)
+	}
+	if len(l) > 0 {
+		a.Properties[model.PropKexOptions] = l.String()
+	}
 }
 
 // Warn adds an unknown-token warning located at v.

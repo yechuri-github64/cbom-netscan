@@ -20,6 +20,16 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   = `inferred`: FortiOS proposals name only the cipher (`aria128`, `sm4`),
   so the CBC mode is inferred, not read from the backup. SEED-CBC is not
   marked, since RFC 4196 defines SEED in CBC mode for IPsec.
+- Protocol properties that list the key exchange options a peer can choose
+  from, without FortiOS terms (MAPPING.md §4.5):
+  `cbom-netscan:kex:options` (TLS groups, SSH methods, IKE DH groups,
+  phase 2 PFS groups, or `none` for a phase 2 without PFS),
+  `cbom-netscan:kex:additional-<N>` (each RFC 9370 round, with `none`
+  when it is optional) and `cbom-netscan:kex:ppk` (RFC 8784 PPK
+  `required` or `optional`). The references could not say this: a
+  protocol references a hybrid group and its parts, and IKEv2 `ke` mixes
+  DH alternatives with additional rounds. Groundwork for the `assess`
+  command (#33).
 
 ### Fixed
 

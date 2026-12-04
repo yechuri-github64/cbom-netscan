@@ -443,3 +443,23 @@ end
 		})
 	}
 }
+
+// A servercert whose edit blocks carry different certificates is linked to
+// the first copy, with a cert-reference-ambiguous warning (issue #27).
+func TestServercertAmbiguous(t *testing.T) {
+	cfg := hdr767 + `config vpn certificate local
+    edit "dup"
+        set certificate "` + pemFile(t, "gw-ecdsa.pem") + `"
+    next
+    edit "dup"
+        set certificate "` + pemFile(t, "vpn-rsa.pem") + `"
+    next
+end
+config vpn ssl settings
+    set servercert "dup"
+end
+`
+	inv := extract(t, cfg)
+	eq(t, "warnings", warnCodes(inv), []string{"cert-reference-ambiguous"})
+	eq(t, "1.3 dependsOn", names(inv, find(t, inv, tls+"1.3").DependsOn), []string{"FortiOS certificate local dup"})
+}

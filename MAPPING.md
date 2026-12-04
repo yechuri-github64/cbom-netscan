@@ -264,9 +264,10 @@ merged into the first:
   sorts the refs);
 - the algorithm, protocol, certificate, or material details of the first
   copy are kept; if the second copy's details differ, that is a
-  `merge-conflict` warning too, except for protocols and certificates,
-  which are kept as separate components named `… (line N)` so a second
-  `edit` with the same name cannot hide weaker crypto. N is the line of
+  `merge-conflict` warning too, except for protocols, certificates, and a
+  certificate's keys, which are kept as separate components named
+  `… (line N)` so a second `edit` with the same name cannot hide weaker
+  crypto. N is the line of
   that second `edit`, the line the parser's `duplicate-edit-name` warning
   for that case also gives. `merge-conflict` warnings
   include the file and line of the second copy when it has evidence.
@@ -302,6 +303,7 @@ warning, from the parser or an extractor, counts toward the
 | `cert-expired` | A certificate expired before the reference time |
 | `cert-reference-missing` | A VDOM entry refers to a global certificate that is not in the backup; reported once, not again by the protocols that use the name |
 | `unknown-certificate` | A tunnel or SSL VPN names a certificate that is not among the local certificates it can use (for example a built-in one) |
+| `cert-reference-ambiguous` | A tunnel, the SSL VPN or admin HTTPS names a local certificate whose `edit` blocks carry different certificates; it is linked to the first copy, but FortiOS applies a later `edit` on top, so the device may use another |
 | `unknown-phase1` | A phase2 names a phase1 that is not defined in the same scope |
 | `addke-not-ikev2`, `addke-applies-unknown` | `addke` on an IKEv1 tunnel, or on one whose IKE version is unknown; not counted |
 | `ssl-version-range-empty` | SSL VPN minimum version is above the maximum |

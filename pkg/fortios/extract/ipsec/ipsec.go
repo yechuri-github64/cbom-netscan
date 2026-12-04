@@ -358,6 +358,13 @@ func (x *extractor) certificates(scope tree.Scope, cert field.Value, tunnel *mod
 			})
 			continue
 		}
+		if r.Ambiguous {
+			x.inv.AddWarning(model.Warning{
+				Code:    "cert-reference-ambiguous",
+				Message: fmt.Sprintf("%s: certificate %q has edit blocks with different certificates; linked to the first, which may not be the one the device uses", tunnel.Name, name),
+				Ev:      x.r.Evidence(cert),
+			})
+		}
 		if !slices.Contains(tunnel.DependsOn, r.Cert) {
 			tunnel.DependsOn = append(tunnel.DependsOn, r.Cert)
 		}

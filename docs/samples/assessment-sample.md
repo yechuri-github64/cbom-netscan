@@ -94,6 +94,10 @@ defaults) are **classical only**; admin HTTPS TLS 1.1 and 1.2 are
 
 ## Questions for practitioners
 
+Please answer them in a
+[practitioner feedback issue](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml),
+without attaching any real configuration.
+
 1. Which columns would you copy into an audit report? What is missing?
 2. Is "Hybrid offered, classical allowed" the right way to describe the
    SSL VPN case? Would you call it a finding?

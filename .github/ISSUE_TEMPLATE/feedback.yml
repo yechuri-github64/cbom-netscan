@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 contributors to cbom-netscan
+# SPDX-License-Identifier: Apache-2.0
+
+name: Practitioner feedback
+description: Feedback on the CBOM or the sample assessment report, for network engineers and auditors. Never attach a real configuration.
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying cbom-netscan. This form collects feedback on the CBOM it writes and on the [sample assessment report](https://github.com/yechuri-github64/cbom-netscan/blob/main/docs/samples/assessment-sample.md) of the planned `assess` command.
+
+        **Do not attach, paste, or link a real configuration backup, a CBOM made from a real device, or any part of either, even redacted.** Describe what you saw in your own words, or with the synthetic fixtures under `pkg/**/testdata/`. Issues with real configurations are deleted.
+  - type: checkboxes
+    id: no-real-config
+    attributes:
+      label: No real configuration
+      options:
+        - label: I have not attached, pasted, or linked a real configuration backup or a CBOM from a real device.
+          required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role
+      options:
+        - Network or security engineer
+        - Auditor (CERT-In-empanelled or other)
+        - System integrator or consultant
+        - Developer or researcher
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: tried
+    attributes:
+      label: What you ran it on
+      options:
+        - The synthetic fixtures in the repository
+        - My own lab or test configuration (not attached)
+        - I only read the sample report
+    validations:
+      required: true
+  - type: textarea
+    id: columns
+    attributes:
+      label: Which columns of the sample report would you copy into an audit report? What is missing?
+  - type: textarea
+    id: wording
+    attributes:
+      label: Is "Hybrid offered, classical allowed" the right way to describe the SSL VPN case? Would you call it a finding?
+  - type: textarea
+    id: order
+    attributes:
+      label: Is putting key exchange before authentication the order you need? One row per protocol, or a summary per device first?
+  - type: dropdown
+    id: formats
+    attributes:
+      label: Which report formats do you need?
+      multiple: true
+      options:
+        - Markdown
+        - PDF
+        - CSV
+        - JSON
+        - SARIF (GitHub code scanning)
+  - type: textarea
+    id: vendors
+    attributes:
+      label: Which other devices or vendors should it read?
+      description: For example Check Point, Palo Alto, Cisco, Juniper, F5, or a FortiOS section it does not inventory yet.
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else

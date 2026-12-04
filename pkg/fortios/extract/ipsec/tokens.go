@@ -109,6 +109,18 @@ var ciphers = map[string]alg{
 	"null": {"NULL", model.Algorithm{Primitive: "other", ClassicalSecurityLevel: &classicalNone}},
 }
 
+// modeProps mark the ciphers whose mode FortiOS does not state: the proposal
+// token names only the cipher ("aria128", "sm4"), and CBC is inferred (see
+// ciphers). SEED-CBC is not marked: RFC 4196 defines SEED in CBC mode for
+// IPsec.
+var modeProps = func() map[string]map[string]string {
+	m := map[string]map[string]string{}
+	for _, name := range []string{"ARIA-128-CBC", "ARIA-192-CBC", "ARIA-256-CBC", "SM4-CBC"} {
+		m[name] = map[string]string{field.Prefix + "mode:source": "inferred"}
+	}
+	return m
+}()
+
 // hashes maps a proposal hash to its integrity (HMAC) and PRF algorithms.
 // Research notes §7: integrity → mac; PRF → kdf (a mapping choice).
 var hashes = map[string]struct{ integ, prf string }{

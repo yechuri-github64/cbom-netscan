@@ -186,6 +186,7 @@ Other configuration properties:
 | `fortios:transport` = `dtls` | SSL VPN DTLS (7.4.12) | Distinguishes DTLS from TLS, since 1.6 has no DTLS protocol type |
 | `fortios:ike-transform-id` | DH group and KEM algorithms used by IPsec | The IKEv2 Transform Type 4 ID (the DH group number, or the KEM ID such as 36 for ML-KEM-768), because the component is named by algorithm |
 | `fortios:ike-transform-id:private-use` = `true` | Kyber, FrodoKEM, BIKE, HQC | IDs 1080–1094 are in RFC 7296's private-use range (1024 and above): Fortinet's numbers, not IANA assignments |
+| `fortios:mode:source` = `inferred` | ARIA-128/192/256-CBC and SM4-CBC | FortiOS names only the cipher (`aria128`, `sm4`), not the mode; CBC is inferred, as in every FortiOS proposal that pairs a cipher with a separate hash. SEED-CBC is not marked: RFC 4196 defines SEED in CBC mode for IPsec |
 | `fortios:addke:applies`, `fortios:addke:applies-reason` | IKE tunnels with `addke` that is not counted | `no` on IKEv1 (RFC 9370 is IKEv2-only), `unknown` when the IKE version is unknown |
 | `fortios:hybrid` | SSH hybrid key-exchange algorithm (the combiner) | Names its parts, e.g. `ML-KEM-768 + X25519` |
 | `fortios:phase1name` | IPsec phase2 | The phase1 it belongs to |

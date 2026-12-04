@@ -16,6 +16,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   Before, the link to the first copy was silent; the parser's
   `duplicate-edit-name` warning named the duplicate but not the protocols
   it affects.
+- ARIA-128/192/256-CBC and SM4-CBC carry `cbom-netscan:fortios:mode:source`
+  = `inferred`: FortiOS proposals name only the cipher (`aria128`, `sm4`),
+  so the CBC mode is inferred, not read from the backup. SEED-CBC is not
+  marked, since RFC 4196 defines SEED in CBC mode for IPsec.
 
 ### Fixed
 

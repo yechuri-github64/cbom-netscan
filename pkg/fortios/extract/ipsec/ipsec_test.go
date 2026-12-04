@@ -650,3 +650,20 @@ end
 		})
 	}
 }
+
+// ARIA and SM4 proposals name only the cipher, so their CBC mode is marked as
+// inferred; SEED-CBC (RFC 4196) and AES-CBC are not (issue #28).
+func TestModeInferred(t *testing.T) {
+	phase1 := func(proposal string) string {
+		return "config vpn ipsec phase1-interface\n    edit \"t\"\n        set interface \"port1\"\n        set proposal " + proposal + "\n        set remote-gw 192.0.2.1\n    next\nend\n"
+	}
+	inv := extract(t, hdr767+phase1("aria256-sha256 seed-sha256 aes256-sha256"))
+	prop(t, find(t, inv, "ARIA-256-CBC"), "mode:source", "inferred")
+	for _, name := range []string{"SEED-CBC", "AES-256-CBC"} {
+		if v, ok := find(t, inv, name).Properties["cbom-netscan:fortios:mode:source"]; ok {
+			t.Errorf("%s: mode:source = %q, want none", name, v)
+		}
+	}
+	inv = extract(t, "#config-version=FGVMH6-8.0.1-FW-build0123-260901:opmode=0:vdom=0:user=admin\n"+phase1("sm4-sm3"))
+	prop(t, find(t, inv, "SM4-CBC"), "mode:source", "inferred")
+}

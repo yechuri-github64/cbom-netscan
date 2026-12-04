@@ -156,7 +156,7 @@ func (x *extractor) algorithm(a alg, v field.Value) string {
 		Alg:        &alg,
 		Properties: map[string]string{},
 	}
-	for _, props := range []map[string]string{addkeProps[a.name], dhProps[a.name]} {
+	for _, props := range []map[string]string{addkeProps[a.name], dhProps[a.name], modeProps[a.name]} {
 		for k, v := range props {
 			asset.Properties[k] = v
 		}

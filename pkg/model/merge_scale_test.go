@@ -5,6 +5,7 @@
 package model
 
 import (
+	"runtime"
 	"slices"
 	"strconv"
 	"testing"
@@ -65,22 +66,26 @@ func addTunnels(n int) (*Inventory, time.Duration) {
 	return inv, time.Since(start)
 }
 
-// TestAddScalesLinearly: inventorying 2n tunnels that share an algorithm
-// must take about twice as long as n, not four times. With a linear scan
+// TestAddScalesLinearly: inventorying 4n tunnels that share an algorithm
+// must take about four times as long as n, not sixteen. With a linear scan
 // for duplicate evidence it was quadratic (100,000 tunnels took 23 s), and a
 // crafted backup with millions of tunnels would not finish. The sizes are
-// run interleaved, three rounds, and the fastest time of each is compared,
-// so other tests running at the same time do not decide the result. Linear
-// code gives a ratio near 2 and the quadratic version near 4; the test fails
-// above 3.
+// run interleaved, three rounds, each after a garbage collection, and the
+// fastest time of each is compared, so other tests running at the same time
+// do not decide the result. Linear code gives a ratio of about 4 to 6.5
+// (allocation and garbage collection grow a little faster than the work),
+// and quadratic code 16 or more (37 when measured); the test fails above 12.
+// (It compared n with 2n before, with ratios near 2 and 4 and a limit of 3,
+// which CPU contention could exceed.)
 func TestAddScalesLinearly(t *testing.T) {
-	n := 100_000
+	n := 50_000
 	if raceEnabled || testing.Short() {
-		n = 20_000
+		n = 10_000
 	}
 	best := map[int]time.Duration{}
 	for round := 0; round < 3; round++ {
-		for _, size := range []int{n, 2 * n} {
+		for _, size := range []int{n, 4 * n} {
+			runtime.GC()
 			inv, d := addTunnels(size)
 			if len(inv.Assets) != size+1 || len(inv.Assets[0].Evidence) != size {
 				t.Fatalf("%d tunnels: assets %d, shared evidence %d", size, len(inv.Assets), len(inv.Assets[0].Evidence))
@@ -90,10 +95,10 @@ func TestAddScalesLinearly(t *testing.T) {
 			}
 		}
 	}
-	ratio := float64(best[2*n]) / float64(best[n])
-	t.Logf("%d tunnels in %v, %d in %v: ratio %.2f", n, best[n].Round(time.Millisecond), 2*n, best[2*n].Round(time.Millisecond), ratio)
-	if ratio > 3 {
-		t.Errorf("doubling the tunnels multiplied the time by %.2f, want about 2 (linear); above 3 suggests quadratic growth", ratio)
+	ratio := float64(best[4*n]) / float64(best[n])
+	t.Logf("%d tunnels in %v, %d in %v: ratio %.2f", n, best[n].Round(time.Millisecond), 4*n, best[4*n].Round(time.Millisecond), ratio)
+	if ratio > 12 {
+		t.Errorf("four times the tunnels multiplied the time by %.2f, want about 4 (linear); above 12 suggests quadratic growth", ratio)
 	}
 }
 

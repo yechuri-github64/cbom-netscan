@@ -24,7 +24,8 @@ import (
 func intPtr(v int) *int { return &v }
 
 // TestEmit_AES256GCM builds a single AES-256-GCM algorithm asset, emits it
-// as CycloneDX 1.6 JSON, and checks the key fields.
+// as CycloneDX 1.6 JSON, checks the key fields, and compares the output with
+// its golden file (go test -update rewrites it).
 //
 // AES-256-GCM values from plan §5.1 and V20:
 //   - primitive: "ae"   (authenticated encryption; GCM/ChaCha20-Poly1305 → ae)
@@ -144,18 +145,24 @@ func TestEmit_AES256GCM(t *testing.T) {
 		}
 	}
 
-	// ── 4. Write golden file ─────────────────────────────────────────────────
-	// The golden file is used by the CI cyclonedx-cli schema validation step
-	// (added in a later commit).  Writing it here keeps the test self-contained.
-	goldenDir := filepath.Join("..", "..", "testdata", "golden")
-	if err := os.MkdirAll(goldenDir, 0o755); err != nil {
-		t.Fatalf("MkdirAll(%s): %v", goldenDir, err)
+	// ── 4. Compare with the golden file ──────────────────────────────────────
+	// CI also validates the golden file against the CycloneDX 1.6 schema with
+	// cyclonedx-cli. The test only reads it; -update rewrites it, as in
+	// TestEmit_BuildersGolden, so a change in the output fails here instead of
+	// silently replacing the file.
+	goldenPath := filepath.Join("..", "..", "testdata", "golden", "aes256gcm.cdx.json")
+	if *update {
+		if err := os.WriteFile(goldenPath, raw, 0o644); err != nil {
+			t.Fatalf("WriteFile(%s): %v", goldenPath, err)
+		}
 	}
-	goldenPath := filepath.Join(goldenDir, "aes256gcm.cdx.json")
-	if err := os.WriteFile(goldenPath, raw, 0o644); err != nil {
-		t.Fatalf("WriteFile(%s): %v", goldenPath, err)
+	want, err := os.ReadFile(goldenPath)
+	if err != nil {
+		t.Fatalf("read golden (run with -update to create it): %v", err)
 	}
-	t.Logf("golden file written to %s", goldenPath)
+	if !bytes.Equal(raw, want) {
+		t.Errorf("output differs from %s; run go test -update and review the diff", goldenPath)
+	}
 }
 
 // TestGoldenCryptoAssetType guards against the cyclonedx-go bug where

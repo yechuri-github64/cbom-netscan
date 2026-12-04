@@ -1,6 +1,7 @@
 # Proposal: the `assess` command
 
-Status: **proposal for review**, 2026-12-04. Nothing here is implemented.
+Status: **approved** on 2026-12-04, with every decision in §11 as
+recommended. Nothing here is implemented yet.
 It covers [#32](https://github.com/yechuri-github64/cbom-netscan/issues/32)
 (the command, the rule-set format and the reports), and the parts of #33
 (`pqc`), #34 (`classical`) and #35 (verdict fixtures) that shape them. The
@@ -103,9 +104,13 @@ existing field; the CHANGELOG lists it under Added.
 
 | Property | On | Value |
 |---|---|---|
-| `cbom-netscan:kex:options` | TLS, SSH, IKE, and IPsec phase 2 with PFS | The key exchange options a peer can choose from, by component name, in configured order, e.g. `X25519MLKEM768 SecP384r1MLKEM1024 ML-KEM-768 X25519 ECP-384 FFDHE-4096`. Absent when the backup does not say (admin HTTPS TLS groups) |
-| `cbom-netscan:kex:additional-<N>` | IKEv2 tunnels and their phase 2s with `addke<N>` | Round N's options, e.g. `ML-KEM-768`, with `none` listed when the round is optional |
-| `cbom-netscan:kex:ppk` | IKEv2 tunnels | `required` or `optional`: RFC 8784 post-quantum preshared key, set only when `ppk` is `require` or `allow` and a `ppk-secret` is present |
+| `cbom-netscan:kex:options` | TLS, SSH, IKE, and IPsec phase 2 | The key exchange options a peer can choose from, by component name, in configured order, e.g. `X25519MLKEM768 SecP384r1MLKEM1024 ML-KEM-768 X25519 ECP-384 FFDHE-4096`. `none` for a phase 2 without PFS (its keys come from phase 1 alone). Absent when the backup does not say (admin HTTPS TLS groups, a TLS component whose version is unknown) |
+| `cbom-netscan:kex:additional-<N>` | IKEv2 tunnels and their phase 2s with `addke<N>` | Round N's options, e.g. `ML-KEM-768`, with `none` listed when the round is optional; `unknown` when the IKE version is unknown, so whether the round applies is too |
+| `cbom-netscan:kex:ppk` | IKEv2 tunnels | `required` or `optional`: RFC 8784 post-quantum preshared key, set only when `ppk` is `require` or `allow` and a `ppk-secret` is present; `unknown` when the IKE version is unknown |
+
+In an options list, `unknown` stands for a configured option the tool does
+not recognise, so `assess` reports the protocol as `unknown` rather than
+judging it on the options it knows.
 
 Without these properties (a CBOM from another generator, or from
 cbom-netscan 0.3), a protocol whose references are unambiguous (no

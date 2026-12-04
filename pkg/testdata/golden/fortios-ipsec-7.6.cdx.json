@@ -112,6 +112,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
         }
       ],
       "evidence": {
@@ -219,6 +223,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384 ECP-521"
         }
       ],
       "evidence": {
@@ -388,6 +396,18 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "ML-KEM-768"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-2",
+          "value": "KYBER-768 HQC-192"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-521"
         }
       ],
       "evidence": {
@@ -510,6 +530,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
         }
       ],
       "evidence": {
@@ -593,6 +617,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
         }
       ],
       "evidence": {
@@ -693,6 +721,14 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "ML-KEM-768"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
         }
       ],
       "evidence": {

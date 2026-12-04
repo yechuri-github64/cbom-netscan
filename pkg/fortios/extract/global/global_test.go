@@ -517,3 +517,33 @@ end
 		t.Errorf("missing cert still linked: %v", a.DependsOn)
 	}
 }
+
+// The SSH key exchange methods are the key exchange options (MAPPING.md
+// §4.5). A hybrid method is listed by its own name, not by its parts; an
+// unknown method is listed by its token, since it has a component; a
+// dropped token is listed as unknown.
+func TestKexOptions(t *testing.T) {
+	kex := func(inv *model.Inventory, want string) {
+		t.Helper()
+		a := find(inv, "FortiOS admin SSH")
+		if a == nil {
+			t.Fatalf("no SSH component; have %v", names(inv))
+		}
+		got, ok := a.Properties["cbom-netscan:kex:options"]
+		if want == "" {
+			if ok {
+				t.Errorf("kex:options = %q, want none", got)
+			}
+			return
+		}
+		if got != want {
+			t.Errorf("kex:options = %q (present %v), want %q", got, ok, want)
+		}
+	}
+	kex(extract(t, hdr801+"config system ssh-config\n    set ssh-kex-algo mlkem768x25519-sha256 curve25519-sha256@libssh.org made-up-kex\nend\n"),
+		"mlkem768x25519-sha256 curve25519-sha256@libssh.org made-up-kex")
+	kex(extract(t, hdr76+"config system ssh-config\n    set ssh-kex-algo curve25519-sha256@libssh.org BAD!\nend\n"),
+		"curve25519-sha256@libssh.org unknown")
+	// No defaults table and nothing set: the options are unknown.
+	kex(extract(t, "#config-version=FGVMH6-7.2.4-FW-build1396-230131:opmode=0:vdom=0:user=admin\n"), "")
+}

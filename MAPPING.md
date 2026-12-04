@@ -146,7 +146,9 @@ that were read are listed in `cbom-netscan:fortios:sections-inventoried`.
 ## 4. Output properties
 
 All property names start with `cbom-netscan:`. `fortios:` properties describe
-the configuration; `cert:` properties describe a parsed certificate.
+the configuration; `cert:` properties describe a parsed certificate; `kex:`
+properties list a protocol's key exchange options without FortiOS terms
+(§4.5).
 
 ### 4.1 Provenance: configured, default, unknown
 
@@ -279,6 +281,31 @@ identically (`extract/shared_test.go`), that the CBOM is byte-identical
 whichever order the extractors run in, and that the fixtures produce no
 merge conflict.
 
+### 4.5 Key exchange options
+
+The references alone do not say which key exchange options a peer can
+choose. A protocol references a hybrid group and also its parts (§6.3), so
+X25519 offered on its own and X25519 inside `X25519MLKEM768` look the same;
+and IKEv2 `ke` holds the DH groups, which are alternatives, together with
+the RFC 9370 additional key exchanges, which are extra rounds. These
+properties say it, by component name, in configured order, without FortiOS
+tokens:
+
+| Property | On | Value |
+|---|---|---|
+| `kex:options` | TLS, SSH, IKE, and IPsec phase 2 | The options a peer can choose from: the TLS groups, SSH key exchange methods, IKE DH groups, or phase 2 PFS groups. A hybrid is listed by its own name; its parts are not options. TLS 1.2 and below list the classical groups only (§6.3); a key transport suite, if the unknown suite list (§7.2) allows one, is not listed, and is classical too. `none` for a phase 2 without PFS, whose keys come from its phase 1 alone (RFC 7296 §2.17) |
+| `kex:additional-<N>` | IKEv2 tunnels and their phase 2s with `addke<N>` set | Round N's options, e.g. `ML-KEM-768`. `none` among them means the round is optional (RFC 9370 §2.2.1), so a peer without those KEMs skips it. IKEv1 rounds do not apply and get nothing |
+| `kex:ppk` | IKEv2 tunnels | `required` or `optional`: an RFC 8784 post-quantum preshared key is mixed into the keys, when `ppk` is `require` or `allow` and a `ppk-secret` is present |
+
+`unknown` in a list stands for an option the tool does not recognise (a
+kept unknown token, or one dropped as not a valid option), so the list is
+never mistaken for a complete one. `kex:additional-<N>` and `kex:ppk` are
+`unknown` when the IKE version is unknown, since both apply to IKEv2 only.
+The properties are absent when the options are not known: admin HTTPS (its
+groups are not in the backup), an SSL VPN component whose version is
+unknown, a field that is unknown (§4.1), a phase 2 whose `pfs` is unknown,
+and TLS 1.2 with only TLS 1.3 groups configured.
+
 ## 5. Warnings
 
 Warnings go to stderr as `file:line: warning: message [code]`. They never
@@ -354,6 +381,8 @@ the same size.
   SSL VPN component whose version is unknown (it may stand for TLS 1.2),
   reference only the classical groups and list the others in
   `tls-groups:tls13-only`.
+- Because a protocol references a hybrid and its parts, `kex:options`
+  (§4.5) lists the groups and methods that are actually offered.
 
 ### 6.4 VDOM references to global certificates
 

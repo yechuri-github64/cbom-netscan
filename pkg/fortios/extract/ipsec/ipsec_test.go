@@ -667,3 +667,105 @@ func TestModeInferred(t *testing.T) {
 	inv = extract(t, "#config-version=FGVMH6-8.0.1-FW-build0123-260901:opmode=0:vdom=0:user=admin\n"+phase1("sm4-sm3"))
 	prop(t, find(t, inv, "SM4-CBC"), "mode:source", "inferred")
 }
+
+// kex checks a cbom-netscan:kex: property; an empty want means it must be
+// absent.
+func kex(t *testing.T, a *model.Asset, key, want string) {
+	t.Helper()
+	got, ok := a.Properties["cbom-netscan:kex:"+key]
+	if want == "" {
+		if ok {
+			t.Errorf("%s: kex:%s = %q, want none", a.Name, key, got)
+		}
+		return
+	}
+	if got != want {
+		t.Errorf("%s: kex:%s = %q (present %v), want %q", a.Name, key, got, ok, want)
+	}
+}
+
+// The key exchange options of IKE and IPsec components (MAPPING.md §4.5):
+// the DH or PFS groups, each RFC 9370 round with none when it is optional,
+// RFC 8784 PPK use, and none for a phase2 without PFS.
+func TestKexOptions(t *testing.T) {
+	tunnel := func(name, body string) string {
+		return "    edit \"" + name + "\"\n        set interface \"port1\"\n        set remote-gw 192.0.2.1\n" + body + "    next\n"
+	}
+	ppk := "        set ppk-secret ENC c3ludGhldGljLXBwaw==\n"
+	cfg := hdr767 + "config vpn ipsec phase1-interface\n" +
+		tunnel("mandatory", "        set ike-version 2\n        set proposal aes256gcm-prfsha384\n        set dhgrp 20 21\n        set addke1 36\n") +
+		tunnel("optional", "        set ike-version 2\n        set proposal aes256gcm-prfsha384\n        set dhgrp 20\n        set addke1 0 36\n        set addke2 none ml-kem-1024\n") +
+		tunnel("v1", "        set ike-version 1\n        set proposal aes256-sha256\n        set dhgrp 14\n        set addke1 36\n") +
+		tunnel("ppk-required", "        set ike-version 2\n        set proposal aes256-sha256\n        set ppk require\n"+ppk) +
+		tunnel("ppk-optional", "        set ike-version 2\n        set proposal aes256-sha256\n        set ppk allow\n"+ppk) +
+		tunnel("ppk-no-secret", "        set ike-version 2\n        set proposal aes256-sha256\n        set ppk require\n") +
+		tunnel("ppk-v1", "        set ike-version 1\n        set proposal aes256-sha256\n        set ppk require\n"+ppk) +
+		"end\nconfig vpn ipsec phase2-interface\n" +
+		"    edit \"no-pfs\"\n        set phase1name \"mandatory\"\n        set pfs disable\n    next\n" +
+		"    edit \"pfs\"\n        set phase1name \"optional\"\n        set pfs enable\n        set dhgrp 21\n        set addke1 0 37\n    next\n" +
+		"end\n"
+	inv := extract(t, cfg)
+
+	m := find(t, inv, p1+"mandatory")
+	kex(t, m, "options", "ECP-384 ECP-521")
+	kex(t, m, "additional-1", "ML-KEM-768")
+	kex(t, m, "additional-2", "")
+	kex(t, m, "ppk", "")
+
+	o := find(t, inv, p1+"optional")
+	kex(t, o, "options", "ECP-384")
+	kex(t, o, "additional-1", "none ML-KEM-768")
+	kex(t, o, "additional-2", "none ML-KEM-1024")
+
+	// RFC 9370 is IKEv2-only: an IKEv1 round does not apply.
+	v1 := find(t, inv, p1+"v1")
+	kex(t, v1, "options", "MODP-2048")
+	kex(t, v1, "additional-1", "")
+
+	kex(t, find(t, inv, p1+"ppk-required"), "ppk", "required")
+	kex(t, find(t, inv, p1+"ppk-optional"), "ppk", "optional")
+	kex(t, find(t, inv, p1+"ppk-no-secret"), "ppk", "")
+	kex(t, find(t, inv, p1+"ppk-v1"), "ppk", "")
+
+	// Without PFS a child SA's keys come from its phase1 alone.
+	np := find(t, inv, p2+"no-pfs")
+	kex(t, np, "options", "none")
+	kex(t, np, "additional-1", "")
+	pf := find(t, inv, p2+"pfs")
+	kex(t, pf, "options", "ECP-521")
+	kex(t, pf, "additional-1", "none ML-KEM-1024")
+}
+
+// An incomplete list never looks complete: an option the tool does not
+// know, or one it dropped, is listed as unknown, and so are a round and a
+// PPK whose IKE version is unknown. Options that are not known at all are
+// not recorded.
+func TestKexOptionsIncomplete(t *testing.T) {
+	// hdr748 has no defaults table, so the version of a tunnel that does not
+	// set ike-version is unknown, and so are fields it does not set.
+	inv := extract(t, hdr748+`config vpn ipsec phase1-interface
+    edit "u"
+        set proposal aes256-sha256
+        set dhgrp 20 99 x!
+        set addke1 36
+        set ppk require
+        set ppk-secret ENC c3ludGhldGljLXBwaw==
+    next
+    edit "no-dhgrp"
+        set ike-version 2
+        set proposal aes256-sha256
+    next
+end
+config vpn ipsec phase2-interface
+    edit "pfs-unknown"
+        set phase1name "no-dhgrp"
+    next
+end
+`)
+	u := find(t, inv, p1+"u")
+	kex(t, u, "options", "ECP-384 unknown")
+	kex(t, u, "additional-1", "unknown")
+	kex(t, u, "ppk", "unknown")
+	kex(t, find(t, inv, p1+"no-dhgrp"), "options", "")
+	kex(t, find(t, inv, p2+"pfs-unknown"), "options", "")
+}

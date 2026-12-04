@@ -282,6 +282,10 @@
         {
           "name": "cbom-netscan:fortios:view",
           "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "curve25519-sha256@libssh.org ecdh-sha2-nistp384"
         }
       ],
       "evidence": {

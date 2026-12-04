@@ -463,3 +463,50 @@ end
 	eq(t, "warnings", warnCodes(inv), []string{"cert-reference-ambiguous"})
 	eq(t, "1.3 dependsOn", names(inv, find(t, inv, tls+"1.3").DependsOn), []string{"FortiOS certificate local dup"})
 }
+
+// kex checks a cbom-netscan:kex: property; an empty want means it must be
+// absent.
+func kex(t *testing.T, a *model.Asset, key, want string) {
+	t.Helper()
+	got, ok := a.Properties["cbom-netscan:kex:"+key]
+	if want == "" {
+		if ok {
+			t.Errorf("%s: kex:%s = %q, want none", a.Name, key, got)
+		}
+		return
+	}
+	if got != want {
+		t.Errorf("%s: kex:%s = %q (present %v), want %q", a.Name, key, got, ok, want)
+	}
+}
+
+// The TLS groups a peer can choose from are the key exchange options
+// (MAPPING.md §4.5). A hybrid group is listed by its own name: offered
+// alone, X25519MLKEM768 does not make X25519 an option, although the
+// component references X25519 as one of its parts.
+func TestKexOptions(t *testing.T) {
+	settings := func(hdr, versions, groups string) string {
+		return hdr + "config vpn ssl settings\n" + versions + "    set tls-groups " + groups + "\nend\n"
+	}
+	both := "    set ssl-min-proto-ver tls1-2\n    set ssl-max-proto-ver tls1-3\n"
+
+	inv := extract(t, settings(hdr767, both, "X25519-MLKEM768"))
+	t13 := find(t, inv, tls+"1.3")
+	kex(t, t13, "options", "X25519MLKEM768")
+	eq(t, "TLS 1.3 refs", names(inv, t13.Proto.Refs), []string{"X25519MLKEM768", "ML-KEM-768", "X25519"})
+	// TLS 1.2 has no classical group configured, so no options are known.
+	kex(t, find(t, inv, tls+"1.2"), "options", "")
+
+	inv = extract(t, settings(hdr767, both, "X25519-MLKEM768 X25519 FOO-GROUP"))
+	kex(t, find(t, inv, tls+"1.3"), "options", "X25519MLKEM768 X25519 unknown")
+	kex(t, find(t, inv, tls+"1.2"), "options", "X25519 unknown")
+
+	// A component whose version is unknown (no defaults table, versions not
+	// set) may stand for TLS 1.2 or 1.3, so its options are not known.
+	inv = extract(t, settings(hdr724, "", "X25519"))
+	kex(t, find(t, inv, "FortiOS SSL VPN TLS"), "options", "")
+
+	// tls-groups is unknown before 7.6.5, so no options are recorded.
+	inv = extract(t, hdr764+"config vpn ssl settings\n"+both+"end\n")
+	kex(t, find(t, inv, tls+"1.3"), "options", "")
+}

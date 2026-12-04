@@ -22,6 +22,11 @@
 //     version stands for the section. It references only the classical
 //     groups, like TLS 1.2, since it cannot claim TLS 1.3.
 //   - servercert links the component to that local certificate.
+//   - the groups a peer can choose from are also listed as the component's
+//     key exchange options (model.PropKexOptions): all of them for TLS 1.3,
+//     the classical ones for TLS 1.2 and below, and none for a component
+//     whose version is unknown, since its options are not known. A hybrid
+//     group is listed by its own name; its parts are not options.
 //
 // 7.4.12 also has DTLS (dtls-tunnel, dtls-min/max-proto-ver), emitted as
 // separate protocol components when DTLS is enabled.
@@ -148,7 +153,7 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 	suites, grps := resolve("ciphersuite", specSuites), resolve("tls-groups", specGroups)
 	server := resolve("servercert", specCertName)
 
-	groupRefs, classicalRefs, pqNames := x.groups(grps)
+	gs := x.groups(grps)
 	var certRefs []string
 	for _, name := range server.Tokens {
 		r := certs.Ref(x.t, scope, name)
@@ -220,14 +225,22 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 			x.r.Record(a, banned, true)
 			a.Properties[field.Prefix+"cipher-suites"] = field.Unknown
 		}
-		refs := groupRefs
+		refs := gs.all
+		switch ver {
+		case "tls1-3":
+			field.KexOptions(a, grps, gs.opts)
+		case "":
+			// The options depend on the version, which is unknown.
+		default:
+			field.KexOptions(a, grps, gs.classicalOpts)
+		}
 		if ver != "tls1-3" {
 			// ML-KEM and hybrid groups are defined for TLS 1.3 only. With the
 			// version unknown, the component may stand for TLS 1.2 or below,
 			// so it does not claim them either.
-			refs = classicalRefs
-			if len(pqNames) > 0 {
-				a.Properties[field.Prefix+"tls-groups:tls13-only"] = strings.Join(pqNames, " ")
+			refs = gs.classical
+			if len(gs.pq) > 0 {
+				a.Properties[field.Prefix+"tls-groups:tls13-only"] = strings.Join(gs.pq, " ")
 			}
 		}
 		a.Proto.Refs = append(append([]string(nil), refs...), certRefs...)
@@ -277,12 +290,22 @@ func versionRange(min, max field.Value, order []string) []string {
 	return order[i : j+1]
 }
 
-// groups adds the algorithm components for the configured TLS groups. It
-// returns the bom-refs of all of them, hybrid parts included; the bom-refs
-// of the classical groups alone, for TLS 1.2 and below; and the tokens of the
-// ML-KEM and hybrid groups, which are defined for TLS 1.3 only
-// (draft-ietf-tls-mlkem, RFC 10024; research notes §3.7 note).
-func (x *extractor) groups(v field.Value) (all, classical, pq []string) {
+// groupSet is what the configured TLS groups add to a TLS component.
+type groupSet struct {
+	all       []string // bom-refs of every group, hybrid parts included
+	classical []string // bom-refs of the classical groups, for TLS 1.2 and below
+	// pq holds the tokens of the ML-KEM and hybrid groups, which are defined
+	// for TLS 1.3 only (draft-ietf-tls-mlkem, RFC 10024; research notes §3.7
+	// note).
+	pq []string
+	// opts and classicalOpts are the key exchange options, by component
+	// name, for TLS 1.3 and for TLS 1.2 and below. A token that is kept but
+	// not known is model.KexUnknown in both, since its kind is not known.
+	opts, classicalOpts model.KexList
+}
+
+// groups adds the algorithm components for the configured TLS groups.
+func (x *extractor) groups(v field.Value) (gs groupSet) {
 	add := func(refs *[]string, id string) {
 		if !slices.Contains(*refs, id) {
 			*refs = append(*refs, id)
@@ -291,6 +314,8 @@ func (x *extractor) groups(v field.Value) (all, classical, pq []string) {
 	for _, tok := range v.Tokens {
 		g, ok := groups[tok]
 		if !ok {
+			gs.opts.Add(model.KexUnknown)
+			gs.classicalOpts.Add(model.KexUnknown)
 			continue
 		}
 		var parts []string
@@ -298,17 +323,19 @@ func (x *extractor) groups(v field.Value) (all, classical, pq []string) {
 			parts = append(parts, x.algorithm(p, v, nil))
 		}
 		id := x.algorithm(g, v, parts)
-		add(&all, id)
+		add(&gs.all, id)
 		for _, p := range parts {
-			add(&all, p)
+			add(&gs.all, p)
 		}
+		gs.opts.Add(g.name)
 		if g.a.Primitive == "kem" || g.a.Primitive == "combiner" {
-			pq = append(pq, tok)
+			gs.pq = append(gs.pq, tok)
 		} else {
-			add(&classical, id)
+			add(&gs.classical, id)
+			gs.classicalOpts.Add(g.name)
 		}
 	}
-	return all, classical, pq
+	return gs
 }
 
 // algorithm adds (or reuses) an algorithm component with the bom-ref the

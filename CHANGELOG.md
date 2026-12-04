@@ -5,6 +5,26 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Added
+
+- A `cert-reference-ambiguous` warning when an IPsec tunnel, the SSL VPN,
+  or admin HTTPS names a local certificate whose `edit` blocks carry
+  different certificates. The protocol is linked to the first copy, but
+  FortiOS applies a later `edit` on top, so the device may use another.
+  Before, the link to the first copy was silent; the parser's
+  `duplicate-edit-name` warning named the duplicate but not the protocols
+  it affects.
+
+### Fixed
+
+- A second `edit` of a local certificate with the same name and a different
+  key kept its own certificate component (`… (line N)`), but its public and
+  private key were merged into the first copy's, with a `merge-conflict`
+  warning, so that certificate was described with the first copy's key.
+  The keys are now separate components too, named `… (line N)`.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

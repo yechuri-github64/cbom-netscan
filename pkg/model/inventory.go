@@ -232,6 +232,11 @@ func splitDuplicate(existing, a *Asset) bool {
 	case AssetTypeProtocol, AssetTypeCertificate:
 		return !reflect.DeepEqual(existing.Alg, a.Alg) || !reflect.DeepEqual(existing.Proto, a.Proto) ||
 			!reflect.DeepEqual(existing.Cert, a.Cert) || !reflect.DeepEqual(existing.Mat, a.Mat)
+	case AssetTypeRelatedMaterial:
+		// Material read from one config entry (Line set), such as a
+		// certificate's keys: a second edit with the same name and other key
+		// details is a separate component, like its certificate.
+		return a.Line > 0 && !reflect.DeepEqual(existing.Mat, a.Mat)
 	}
 	return false
 }

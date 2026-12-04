@@ -882,3 +882,88 @@ func certWithKeyInside(cert, key string) string {
 	lines := strings.Split(cert, "\n")
 	return strings.Join(append(append(append([]string{}, lines[:2]...), key), lines[2:]...), "\n")
 }
+
+// TestRefAmbiguous: a name whose edit blocks carry different certificates is
+// ambiguous, and its refs are the first copy's; identical copies merge into
+// one component, so they are not ambiguous (issue #27).
+func TestRefAmbiguous(t *testing.T) {
+	entry := func(name, pem string) string {
+		return "    edit \"" + name + "\"\n        set certificate \"" + pemFile(t, pem) + "\"\n    next\n"
+	}
+	cfg := hdr + "config vpn certificate local\n" +
+		entry("dup", "gw-ecdsa.pem") + entry("dup", "vpn-rsa.pem") +
+		entry("same", "gw-ecdsa.pem") + entry("same", "gw-ecdsa.pem") +
+		entry("single", "vpn-rsa.pem") + "end\n"
+	tr, inv := extract(t, cfg, now)
+	r := certs.Ref(tr, tree.ScopeSingle, "dup")
+	if !r.Ambiguous || r.Missing || byID(t, inv, r.Cert).Name != local+"dup" || byID(t, inv, r.KeyAlg).Name != "ECDSA-P256" {
+		t.Errorf("Ref(dup) = %+v; want ambiguous, linked to the first copy (ECDSA)", r)
+	}
+	for _, name := range []string{"same", "single"} {
+		if r := certs.Ref(tr, tree.ScopeSingle, name); r.Ambiguous || r.Missing {
+			t.Errorf("Ref(%s) = %+v; want found and not ambiguous", name, r)
+		}
+	}
+}
+
+// TestDuplicateEditKeys: a second edit of a certificate name with another key
+// keeps its own public and private key components, like the certificate, so
+// each certificate points at its own key and nothing is merged (issue #27).
+func TestDuplicateEditKeys(t *testing.T) {
+	entry := func(pem string) string {
+		return "    edit \"dup\"\n        set private-key ENC c3ludGhldGljLWtleQ==\n        set certificate \"" + pemFile(t, pem) + "\"\n    next\n"
+	}
+	_, inv := extract(t, hdr+"config vpn certificate local\n"+entry("gw-ecdsa.pem")+entry("vpn-rsa.pem")+"end\n", now)
+	for _, w := range inv.Warnings {
+		if w.Code == "merge-conflict" {
+			t.Errorf("merge-conflict: %s", w.Message)
+		}
+	}
+	var certsSeen, privs int
+	for _, a := range inv.Assets {
+		switch {
+		case a.Type == model.AssetTypeCertificate:
+			certsSeen++
+			want := "RSA-2048"
+			if a.Name == local+"dup" {
+				want = "ECDSA-P256"
+			} else if !strings.HasPrefix(a.Name, local+"dup (line ") {
+				t.Errorf("unexpected certificate %q", a.Name)
+			}
+			pub := byID(t, inv, a.Cert.SubjectPublicKeyRef)
+			if got := byID(t, inv, pub.Mat.AlgorithmRef).Name; got != want {
+				t.Errorf("%s: public key %q has algorithm %s, want %s", a.Name, pub.Name, got, want)
+			}
+		case a.Type == model.AssetTypeRelatedMaterial && a.Mat.Type == "private-key":
+			privs++
+		}
+	}
+	if certsSeen != 2 || privs != 2 {
+		t.Errorf("certificates %d, private keys %d; want 2 and 2", certsSeen, privs)
+	}
+}
+
+// TestRefAmbiguousWrapping: two copies of one certificate whose PEM is wrapped
+// differently carry the same certificate, so the name is not ambiguous.
+func TestRefAmbiguousWrapping(t *testing.T) {
+	pem := pemFile(t, "gw-ecdsa.pem")
+	lines := strings.Split(pem, "\n")
+	body := strings.Join(lines[1:len(lines)-1], "")
+	var b strings.Builder
+	b.WriteString(lines[0] + "\n")
+	for len(body) > 76 {
+		b.WriteString(body[:76] + "\n")
+		body = body[76:]
+	}
+	b.WriteString(body + "\n" + lines[len(lines)-1])
+	if b.String() == pem {
+		t.Fatal("re-wrapping did not change the PEM text")
+	}
+	entry := func(text string) string {
+		return "    edit \"wrapped\"\n        set certificate \"" + text + "\"\n    next\n"
+	}
+	tr, _ := extract(t, hdr+"config vpn certificate local\n"+entry(pem)+entry(b.String())+"end\n", now)
+	if r := certs.Ref(tr, tree.ScopeSingle, "wrapped"); r.Ambiguous || r.Missing {
+		t.Errorf("Ref(wrapped) = %+v; want found and not ambiguous", r)
+	}
+}

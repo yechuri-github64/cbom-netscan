@@ -185,6 +185,12 @@ type Refs struct {
 	// global certificate that is not in the backup. Extract already warns
 	// about that (cert-reference-missing), so callers should not warn again.
 	Reported bool
+	// Ambiguous is set when the table where the name was found has more than
+	// one edit block with that name and they carry different certificates.
+	// The refs are the first copy's, but FortiOS applies a later edit on top,
+	// so callers warn (cert-reference-ambiguous). Identical copies merge into
+	// one component, so they are not ambiguous.
+	Ambiguous bool
 }
 
 // Ref finds the local certificate name for a component in scope, looking in
@@ -211,7 +217,10 @@ func Ref(t *tree.Tree, scope tree.Scope, name string) Refs {
 					reference = true
 					continue
 				}
-				r := Refs{Cert: model.BOMRef(model.AssetTypeCertificate, certName(s, tb, e))}
+				r := Refs{
+					Cert:      model.BOMRef(model.AssetTypeCertificate, certName(s, tb, e)),
+					Ambiguous: differentCopies(t.Get(s, tb.path), tb, name),
+				}
 				if p, err := parsePEM(e.Attr(tb.pemField)); err == nil {
 					r.KeyAlg = model.BOMRef(model.AssetTypeAlgorithm, keyAlgorithm(p).name)
 				}
@@ -220,6 +229,41 @@ func Ref(t *tree.Tree, scope tree.Scope, name string) Refs {
 		}
 	}
 	return Refs{Missing: true, Reported: reference}
+}
+
+// differentCopies reports whether more than one entry in es has this name
+// and they do not all carry the same certificate (see certValue).
+func differentCopies(es []*tree.Entry, tb table, name string) bool {
+	var copies []*tree.Entry
+	for _, e := range es {
+		if e.Name == name {
+			copies = append(copies, e)
+		}
+	}
+	if len(copies) < 2 {
+		return false
+	}
+	first := certValue(copies[0], tb)
+	for _, e := range copies[1:] {
+		if certValue(e, tb) != first {
+			return true
+		}
+	}
+	return false
+}
+
+// certValue identifies the certificate an entry carries: its DER when the PEM
+// parses, so line wrapping does not matter; otherwise the field's text, or ""
+// when there is none (a VDOM reference to a global certificate).
+func certValue(e *tree.Entry, tb table) string {
+	a := e.Attr(tb.pemField)
+	if p, err := parsePEM(a); err == nil {
+		return "der:" + string(p.cert.Raw)
+	}
+	if a == nil || a.Unset {
+		return ""
+	}
+	return "text:" + strings.Join(a.Values, "\n")
 }
 
 // certName is the component name: table kind, entry name, and scope.
@@ -626,13 +670,16 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, name+" public key"),
 		Type: model.AssetTypeRelatedMaterial,
 		Name: name + " public key",
+		Line: e.Line,
 		Mat: &model.Material{
 			Type: "public-key", ID: "spki-sha256:" + hex.EncodeToString(spki[:]), AlgorithmRef: keyID,
 			Size: sizePtr(key.bits),
 		},
 		Evidence: ev,
 	}
-	inv.Add(pub)
+	// The stored copy: a different key under the same name (a second edit)
+	// is split off as … (line N), and the certificate must point at it.
+	pub = inv.Add(pub)
 
 	nb, na := cert.NotBefore.UTC(), cert.NotAfter.UTC()
 	fp := sha256.Sum256(cert.Raw)
@@ -706,6 +753,7 @@ func addPrivateKey(inv *model.Inventory, location, ctx string, tb table, e *tree
 		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, certName+" private key"),
 		Type: model.AssetTypeRelatedMaterial,
 		Name: certName + " private key",
+		Line: e.Line,
 		Mat:  m,
 		Properties: map[string]string{
 			field.Prefix + "private-key":      "present",

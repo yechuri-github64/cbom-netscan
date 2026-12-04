@@ -163,6 +163,13 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 			})
 			continue
 		}
+		if r.Ambiguous {
+			x.inv.AddWarning(model.Warning{
+				Code:    "cert-reference-ambiguous",
+				Message: fmt.Sprintf("SSL VPN servercert %q has edit blocks with different certificates; linked to the first, which may not be the one the device uses", name),
+				Ev:      x.r.Evidence(server),
+			})
+		}
 		certRefs = append(certRefs, r.Cert)
 	}
 

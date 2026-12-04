@@ -192,6 +192,13 @@ func (x *extractor) certRefs(cert field.Value) []string {
 			})
 			continue
 		}
+		if r.Ambiguous {
+			x.inv.AddWarning(model.Warning{
+				Code:    "cert-reference-ambiguous",
+				Message: fmt.Sprintf("admin-server-cert %q has edit blocks with different certificates; linked to the first, which may not be the one the device uses", name),
+				Ev:      x.r.Evidence(cert),
+			})
+		}
 		if !slices.Contains(refs, r.Cert) {
 			refs = append(refs, r.Cert)
 		}

@@ -17,7 +17,7 @@
       "version": 1,
       "date": "2026-12-06",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "490ff41edfbc1427273351ce0a936cbc5ef44a1a2b523b4a3560f37a4afadf8c"
+      "sha256": "52dcc950ce52400494a2527bd92d6a2a7852998c3e95dccc8c39d6c18f9cbf4f"
     },
     {
       "id": "classical",
@@ -108,8 +108,8 @@
       "type": "tls",
       "version": "1.3",
       "keyExchange": {
-        "verdict": "pq-offered",
-        "label": "Hybrid offered, classical allowed",
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
         "nistCategory": 3,
         "offered": [
           "ECP-521",
@@ -222,8 +222,8 @@
       "type": "tls",
       "version": "1.3",
       "keyExchange": {
-        "verdict": "pq-offered",
-        "label": "Hybrid offered, classical allowed",
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
         "nistCategory": 3,
         "offered": [
           "ECP-521",

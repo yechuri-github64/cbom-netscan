@@ -26,8 +26,8 @@ For each protocol, whether a future quantum computer could break its key exchang
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
-| FortiOS SSL VPN TLS 1.3 (vdom branch) | X25519MLKEM768, X25519 | Hybrid offered, classical allowed | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 104–106 |
-| FortiOS SSL VPN TLS 1.3 (vdom root) | ECP-521, ECP-384, ML-KEM-768, ML-KEM-1024, SecP384r1MLKEM1024, SecP256r1MLKEM768, X25519MLKEM768, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Hybrid offered, classical allowed (note 1) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89 |
+| FortiOS SSL VPN TLS 1.3 (vdom branch) | X25519MLKEM768, X25519 | Post-quantum optional | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 104–106 |
+| FortiOS SSL VPN TLS 1.3 (vdom root) | ECP-521, ECP-384, ML-KEM-768, ML-KEM-1024, SecP384r1MLKEM1024, SecP256r1MLKEM768, X25519MLKEM768, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Post-quantum optional (note 1) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89 |
 | FortiOS IPsec phase1-interface branch-sig (vdom branch) | ECP-384 | Classical only | — | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 95–99 |
 | FortiOS IPsec phase1-interface root-sig (vdom root) | ECP-521 | Classical only | — | Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local root-rsa (vdom root)) | 80–84 |
 | FortiOS SSL VPN TLS 1.2 (vdom root) | ECP-521, ECP-384, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Classical only | — | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89 |
@@ -43,9 +43,10 @@ Key exchange verdicts:
 
 - **Post-quantum**: Every option a peer can choose includes a NIST-standardised post-quantum KEM, and at least one uses it without a classical exchange.
 - **Hybrid**: Every option combines a classical exchange with a NIST-standardised post-quantum KEM.
+- **Post-quantum, not NIST-standardised**: Every option includes a post-quantum KEM, but in at least one it is not a NIST standard, such as sntrup761 or FrodoKEM. Recorded traffic is protected only as far as that KEM holds, and a policy that requires NIST-standardised algorithms is not met.
 - **Classical + post-quantum preshared key**: An IKEv2 tunnel requires an RFC 8784 post-quantum preshared key, which protects the IPsec traffic keys if it is strong, although its key exchange options are not all post-quantum.
-- **Hybrid offered, classical allowed**: Some options include a NIST-standardised post-quantum KEM and some do not, so a handshake can end up classical: with a peer that has no post-quantum support, or by the peers' choice among the options. Also when an RFC 8784 post-quantum preshared key is optional.
-- **Classical only**: No option includes a NIST-standardised post-quantum KEM. An option whose only post-quantum KEM is not a NIST standard counts as not post-quantum, and the KEM is named in a note.
+- **Post-quantum optional**: Some options include a NIST-standardised post-quantum KEM and some do not, so a handshake can end up classical: with a peer that has no post-quantum support, or by the peers' choice among the options. Also when an RFC 8784 post-quantum preshared key is optional.
+- **Classical only**: No option includes a NIST-standardised post-quantum KEM, and at least one has no post-quantum KEM at all. A post-quantum KEM that is not a NIST standard is named in a note.
 - **Unknown**: The CBOM does not record which options a peer can choose, or an option is not recognised.
 
 Authentication verdicts:

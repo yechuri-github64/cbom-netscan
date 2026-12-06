@@ -93,16 +93,19 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 }
 
 // summary is the one-line result: how many protocols can use and how many
-// require post-quantum key exchange, and how many are unknown.
+// require post-quantum key exchange, how many use only post-quantum KEMs
+// that are not all NIST standards, and how many are unknown.
 func summary(ps []assess.ProtocolResult) string {
-	var can, require, unknown int
+	var can, require, other, unknown int
 	for _, p := range ps {
 		switch p.KeyExchange.Verdict {
 		case "pq", "hybrid", "ppk":
 			can++
 			require++
-		case "pq-offered":
+		case "pq-optional":
 			can++
+		case "other-pq":
+			other++
 		case "unknown":
 			unknown++
 		}
@@ -115,6 +118,9 @@ func summary(ps []assess.ProtocolResult) string {
 		s += "1 requires it."
 	default:
 		s += fmt.Sprintf("%d require it.", require)
+	}
+	if other > 0 {
+		s += fmt.Sprintf(" %d more %s post-quantum key exchange that is not a NIST standard.", other, plural(other, "uses", "use"))
 	}
 	if unknown > 0 {
 		s += fmt.Sprintf(" %d %s unknown.", unknown, plural(unknown, "is", "are"))

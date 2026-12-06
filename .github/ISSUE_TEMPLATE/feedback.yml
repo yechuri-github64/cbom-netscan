@@ -47,7 +47,7 @@ body:
   - type: textarea
     id: wording
     attributes:
-      label: Is "Hybrid offered, classical allowed" the right way to describe the SSL VPN case? Would you call it a finding?
+      label: Is "Post-quantum optional" the right way to describe the SSL VPN case? Would you call it a finding?
   - type: textarea
     id: order
     attributes:

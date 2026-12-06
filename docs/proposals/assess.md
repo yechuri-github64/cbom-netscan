@@ -144,9 +144,10 @@ The protocol's verdict comes from the set of options:
 |---|---|---|
 | `pq` | Post-quantum | Every option has a standardised post-quantum KEM, and at least one has no classical part |
 | `hybrid` | Hybrid | Every option combines a classical exchange with a standardised post-quantum KEM |
+| `other-pq` | Post-quantum, not NIST-standardised | Every option has a post-quantum KEM, but in at least one it is not a NIST standard, such as sntrup761 or FrodoKEM (added on 6 Dec after review: calling these classical understates their protection against harvest-now attacks) |
 | `ppk` | Classical + post-quantum preshared key | IKEv2 with `kex:ppk` = `required`, and options that are not all hybrid or post-quantum (decision 7). An IKEv1 pre-shared key, though an input to the key derivation (RFC 8784 §1), is only noted (`ikev1-psk`): its strength is not shown, and such keys are often passwords |
-| `pq-offered` | Hybrid offered, classical allowed | Some options have a standardised post-quantum KEM and some do not; or `kex:ppk` = `optional` |
-| `classical` | Classical only | No option has a standardised post-quantum KEM |
+| `pq-optional` | Post-quantum optional | Some options have a standardised post-quantum KEM and some have no post-quantum KEM; or `kex:ppk` = `optional` (renamed from `pq-offered`, "Hybrid offered, classical allowed", on 6 Dec) |
+| `classical` | Classical only | No option has a standardised post-quantum KEM, and at least one has no post-quantum KEM at all |
 | `unknown` | Unknown | The options are not recorded, or one is unrecognised |
 
 If the options are not recorded or one is unrecognised, the verdict is
@@ -155,7 +156,8 @@ protects whatever is negotiated). Otherwise the rows are checked from the
 top, and the first that holds applies.
 
 The **NIST category** column shows the lowest category among the options
-that have a post-quantum KEM, since the peer may pick that one.
+that have a post-quantum KEM, since the peer may pick that one. For
+`other-pq` it is empty, since some option has no NIST category.
 
 Notes, attached to the row:
 
@@ -164,8 +166,9 @@ Notes, attached to the row:
   hybrids, choose the highest level each client supports, design for
   agility. The note says it is not a weakness of ML-KEM.
 - `lowest-category`: the lowest category is 1 (ML-KEM-512); the same advice.
-- `other-kem`: an option uses a KEM the rule set does not count, such as
-  FrodoKEM; it is named, not counted.
+- `other-kem`: an option uses a post-quantum KEM that is not a NIST
+  standard, such as sntrup761 or FrodoKEM; it is named, and counts only
+  towards `other-pq`.
 - `ppk-entropy`: a `ppk` verdict holds only if the PPK is strong. RFC 8784
   §6: "The strongest practice is to ensure that any post-quantum preshared
   key contains at least 256 bits of entropy; this will provide 128 bits of
@@ -173,7 +176,8 @@ Notes, attached to the row:
   dictionary attacks." The CBOM cannot show this. (Implemented as the note
   `ppk`, which also says, from the same section, that the PPK does not
   protect the initial IKE exchange's own keys.)
-- `addke-responder`: on IKEv2 `hybrid` verdicts. RFC 9370 governs what the
+- `addke-responder`: on IKEv2 `pq`, `hybrid` and `other-pq` verdicts that
+  rest on a mandatory additional key exchange. RFC 9370 governs what the
   device proposes; whether FortiOS as a responder refuses a peer that offers
   no additional key exchange is ⚠ unverified. This replaces footnote 1 of
   the sample.
@@ -193,9 +197,11 @@ second, as in the sample.
 
 ### 4.3 What counts as protected
 
-For combining verdicts (§4.4), `pq`, `hybrid` and `ppk` count as protected,
-`pq-offered` as partly protected, `classical` as unprotected, and `unknown`
-as unknown.
+In the report's summary line, `pq`, `hybrid` and `ppk` count as requiring
+post-quantum key exchange, and they and `pq-optional` as able to use it.
+`other-pq` is counted on its own, since its post-quantum part is not a
+NIST standard. Verdicts are not combined: a phase 2 takes its phase 1's
+(§4.4).
 
 ### 4.4 IPsec phase 2
 
@@ -400,14 +406,17 @@ are small.
 
 - `pkg/assess/testdata/verdicts/<case>.cdx.json` with `<case>.want.json`:
   small hand-made CBOMs, one per verdict, and one per tricky case:
-  - a hybrid-only TLS group (`hybrid`, not `pq-offered`), and a hybrid plus
-    its classical part offered alone (`pq-offered`);
+  - a hybrid-only TLS group (`hybrid`, not `pq-optional`), and a hybrid plus
+    its classical part offered alone (`pq-optional`);
   - ML-KEM alone (`pq`, with `mlkem-alone`), and ML-KEM-512 (`lowest-category`);
-  - an IKEv2 round that is mandatory (`hybrid`) or optional (`pq-offered`);
+  - an IKEv2 round that is mandatory (`hybrid`) or optional (`pq-optional`);
   - a KEM in `ke` without `kex:` properties (`unknown`);
   - a phase 2 without PFS under a hybrid phase 1, and one with classical PFS
     (both `hybrid`, from phase 1);
-  - PPK required and optional; FrodoKEM only (`classical` with `other-kem`);
+  - PPK required and optional; a FrodoKEM round that is mandatory
+    (`other-pq`) or optional (`classical`), both with `other-kem`; SSH
+    sntrup761x25519 alone (`other-pq`) and with a classical option
+    (`classical`);
   - admin HTTPS without TLS groups (`unknown`); a dangling bom-ref
     (`unknown` and a warning).
 - A coverage test fails if any verdict, note or rule ID in the embedded rule
@@ -458,16 +467,18 @@ from `pkg/fortios`.
    date, guarded by the hash test (§6).
 4. **Key exchange verdicts:** the IDs and labels of §4.1, with labels from
    the sample. Practitioners may change the wording, which is data only.
-5. **Phase 2** takes the better of its phase 1's verdict and its own (§4.4).
+5. **Phase 2** takes its phase 1's verdict (§4.4; changed from "the better
+   of the two" after the reviews of 6 Dec).
 6. **Only NIST-standardised KEMs count** as post-quantum in v1, which today
    means ML-KEM. Kyber, FrodoKEM, BIKE and HQC under Fortinet's private-use
-   IDs get an `other-kem` note, not a post-quantum verdict. NIST selected
-   HQC in March 2025, but there is no FIPS for it yet (NIST's page says
-   "FIPS coming soon"); it is added once there is. (Recommended.)
+   IDs get an `other-kem` note, not a NIST post-quantum verdict; when every
+   option has such a KEM the verdict is `other-pq` (added on 6 Dec). NIST
+   selected HQC in March 2025, but there is no FIPS for it yet (NIST's page
+   says "FIPS coming soon"); it is added once there is. (Recommended.)
 7. **PPK and PSK:** `kex:ppk` = `required` gives its own verdict `ppk`,
    counted as protected, with the `ppk-entropy` note; `optional` gives
-   `pq-offered`. IKE pre-shared-key authentication is `psk`, not
-   `classical`. (Recommended.)
+   `pq-optional` (named `pq-offered` until 6 Dec). IKE pre-shared-key
+   authentication is `psk`, not `classical`. (Recommended.)
 8. **`classical`:** PR #10's rules with its recommended answers to its
    decisions 2 to 5. PR #10 is closed when this is approved.
 9. **JSON report** `cbom-netscan/assessment/v1` as in §7.2: IDs are stable,

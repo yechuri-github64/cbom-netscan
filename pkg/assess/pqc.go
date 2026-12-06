@@ -147,7 +147,7 @@ func (p piece) class() string {
 		return "hybrid"
 	case p.std:
 		return "pq"
-	case p.other && !p.classical:
+	case p.other:
 		return "other-kem"
 	}
 	return "classical"
@@ -459,11 +459,12 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 		options = next
 	}
 
-	allStd, anyStd, anyAlone, anyUnrec, anyOther, mandatoryRound := len(options) > 0, false, false, false, false, false
+	allStd, allPQ, anyStd, anyAlone, anyUnrec, anyOther, mandatoryRound := len(options) > 0, len(options) > 0, false, false, false, false, false
 	cat, why := 0, ""
 	for _, o := range options {
 		k.Options = append(k.Options, KexOption{Algorithms: o.names, Class: o.class(), NISTCategory: o.cat})
 		anyOther = anyOther || o.other
+		allPQ = allPQ && (o.std || o.other)
 		switch {
 		case o.unrec:
 			anyUnrec = true
@@ -496,17 +497,25 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 		k.Verdict = "pq"
 	case allStd:
 		k.Verdict = "hybrid"
+	case allPQ:
+		// Every option has a post-quantum KEM, but some only one that is not a
+		// NIST standard: protected only as far as that KEM holds.
+		k.Verdict = "other-pq"
 	case k.PPK == "required":
 		k.Verdict = "ppk"
 	case k.PPK == model.KexUnknown:
 		return contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)")
 	case anyStd || k.PPK == "optional":
-		k.Verdict = "pq-offered"
+		k.Verdict = "pq-optional"
 	default:
 		k.Verdict = "classical"
 	}
 
 	k.NISTCategory = cat
+	if k.Verdict == "other-pq" {
+		// Some option has no NIST category, and the peer may pick it.
+		k.NISTCategory = 0
+	}
 	if anyAlone {
 		k.Notes = append(k.Notes, "mlkem-alone")
 	}
@@ -525,7 +534,7 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 	if ike && ver == "1" && k.Verdict == "classical" && r.authFor(p).Verdict == "psk" {
 		k.Notes = append(k.Notes, "ikev1-psk")
 	}
-	if (k.Verdict == "hybrid" || k.Verdict == "pq") && mandatoryRound {
+	if (k.Verdict == "hybrid" || k.Verdict == "pq" || k.Verdict == "other-pq") && mandatoryRound {
 		k.Notes = append(k.Notes, "addke-responder")
 	}
 	return k

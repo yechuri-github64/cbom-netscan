@@ -31,7 +31,8 @@ Key-exchange verdicts (`pqc` rule set):
 |---|---|
 | Post-quantum | Every key exchange option is a NIST post-quantum KEM (ML-KEM); no classical-only option |
 | Hybrid | Every option combines a classical exchange with ML-KEM |
-| Hybrid offered, classical allowed | Some options are hybrid or post-quantum, others classical only; a client without post-quantum support ends up classical |
+| Post-quantum, not NIST-standardised | Every option has a post-quantum KEM, but some only one NIST has not standardised, such as sntrup761 or FrodoKEM |
+| Post-quantum optional | Some options are hybrid or post-quantum, others classical only; a client without post-quantum support ends up classical |
 | Classical only | No post-quantum option is configured |
 | Unknown | The CBOM does not record the key exchange |
 
@@ -43,7 +44,7 @@ Every authentication is classical (RSA, ECDSA) or unknown.
 | Protocol | Key exchange | Verdict | Authentication | Config lines |
 |---|---|---|---|---|
 | IPsec IKEv2 tunnel `dc-sig` | ECP-384, plus ML-KEM-768 as an RFC 9370 additional key exchange | Hybrid ¹ | RSA-2048 certificate `vpn-rsa`: classical | 132–137 |
-| SSL VPN, TLS 1.3 | Hybrid X25519MLKEM768 and SecP384r1MLKEM1024; ML-KEM-768 alone; classical X25519, P-384, FFDHE-4096 | Hybrid offered, classical allowed ² | ECDSA P-256 certificate `gw-ecdsa`: classical | 152–157 |
+| SSL VPN, TLS 1.3 | Hybrid X25519MLKEM768 and SecP384r1MLKEM1024; ML-KEM-768 alone; classical X25519, P-384, FFDHE-4096 | Post-quantum optional ² | ECDSA P-256 certificate `gw-ecdsa`: classical | 152–157 |
 | IPsec IKEv2 tunnel `partner-sig` | ECP-521 | Classical only | Built-in certificate `Fortinet_Factory`, not in the backup: unknown | 142–146 |
 | SSL VPN, TLS 1.2 | X25519, P-384, FFDHE-4096 (TLS 1.2 has no KEM key exchange) | Classical only | ECDSA P-256 certificate `gw-ecdsa`: classical | 152–157 |
 | Admin SSH | Firmware defaults: curve25519-sha256, ECDH P-256/384/521, DH groups 14/16/18, group exchange | Classical only | Host keys ECDSA, RSA, Ed25519: classical | defaults (7.6.7) |
@@ -103,8 +104,8 @@ Please answer them in a
 without attaching any real configuration.
 
 1. Which columns would you copy into an audit report? What is missing?
-2. Is "Hybrid offered, classical allowed" the right way to describe the
-   SSL VPN case? Would you call it a finding?
+2. Is "Post-quantum optional" the right way to describe the SSL VPN
+   case? Would you call it a finding?
 3. Is putting key exchange before authentication the order you need?
 4. One row per protocol, as here, or a summary per device first?
 5. Which format do you need: Markdown, PDF, CSV or JSON?

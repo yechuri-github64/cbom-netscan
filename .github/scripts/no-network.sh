@@ -118,6 +118,15 @@ while IFS= read -r -d '' f; do
 done < <(find pkg/testdata/golden -name '*.cdx.json' -print0 | sort -z)
 done[assess]=1
 
+# fleet: the golden CBOMs as one fleet, in both formats.
+next md
+trace ok fleet pkg/testdata/golden -o "$out"
+[ -s "$out" ] || { echo "::error::fleet wrote no summary" >&2; exit 1; }
+next csv
+trace ok fleet -f csv pkg/testdata/golden -o "$out"
+[ -s "$out" ] || { echo "::error::fleet -f csv wrote no summary" >&2; exit 1; }
+done[fleet]=1
+
 # Every subcommand must have been exercised.
 for cmd in $("$bin" --help | awk '/^Available Commands:/{on=1; next} on && /^$/{exit} on {print $1}'); do
 	if [ -z "${done[$cmd]:-}" ]; then

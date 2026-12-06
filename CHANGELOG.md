@@ -9,6 +9,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `cbom-netscan fortios --no-header` also reads FortiOS CLI output without
+  the `#config-version=` header, such as that of `show full-configuration`,
+  where every setting is explicit. The model and firmware version are then
+  unknown: no defaults table applies, settings missing from the output are
+  `unknown`, and a `no-header` warning says so. The first non-blank line
+  must open a config block. Without the flag, such input is refused with a
+  message that names the flag (#54).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

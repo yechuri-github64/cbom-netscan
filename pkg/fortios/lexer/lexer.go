@@ -184,20 +184,80 @@ func (l *Lexer) markPrivateKey(n int) {
 		"backup has a #private-encryption-key= line; secret fields are encrypted and are reported as present only")
 }
 
+// Options change what NewWithOptions accepts.
+type Options struct {
+	// NoHeader also accepts FortiOS CLI output without the #config-version=
+	// header, such as that of show full-configuration, provided its first
+	// non-blank line opens a config block. Header is then empty: the model,
+	// firmware version and VDOM mode are unknown. Input that has the header
+	// is read as usual.
+	NoHeader bool
+}
+
 // New creates a Lexer from r and reads the mandatory #config-version= header.
 // Returns an error if the file does not start with that prefix, so callers
 // can reject encrypted backups (#FGBK|…), YAML exports, and plain-text files
 // before attempting to parse them.
 func New(r io.Reader) (*Lexer, error) {
+	return NewWithOptions(r, Options{})
+}
+
+// NewWithOptions is New with options.
+func NewWithOptions(r io.Reader, o Options) (*Lexer, error) {
 	l := &Lexer{
 		r:           bufio.NewReader(r),
 		line:        1,
 		atLineStart: true,
 	}
+	if o.NoHeader {
+		done, err := l.headerless()
+		if err != nil || done {
+			return l.orNil(err)
+		}
+	}
 	if err := l.readHeader(); err != nil {
 		return nil, err
 	}
 	return l, nil
+}
+
+func (l *Lexer) orNil(err error) (*Lexer, error) {
+	if err != nil {
+		return nil, err
+	}
+	return l, nil
+}
+
+// headerless prepares l for input without a #config-version= header and
+// reports true, or reports false if the input has the header after all, for
+// readHeader to read. Nothing is consumed but a UTF-8 BOM, so line 1 is the
+// input's first line.
+func (l *Lexer) headerless() (bool, error) {
+	const bom = "\xEF\xBB\xBF"
+	if b, _ := l.r.Peek(len(bom)); string(b) == bom {
+		_, _ = l.r.Discard(len(bom))
+	}
+	const prefix = "#config-version="
+	if b, _ := l.r.Peek(len(prefix)); string(b) == prefix {
+		return false, nil
+	}
+	// The first non-blank line must open a config block; it has to be within
+	// the reader's buffer. A prompt or a pasted command line is refused.
+	buf, _ := l.r.Peek(l.r.Size())
+	first := ""
+	for _, line := range strings.Split(string(buf), "\n") {
+		if t := strings.TrimSpace(line); t != "" {
+			first = t
+			break
+		}
+	}
+	if !strings.HasPrefix(first, "config ") {
+		// As in readHeader, only a classification is reported, never input bytes.
+		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first line is not a config block (%s)", l.classify(first))
+	}
+	l.Header = &ConfigHeader{}
+	l.warn("no-header", "the input has no #config-version= header, as in show full-configuration output: the model and firmware version are unknown, so no defaults table applies and settings missing from the input are reported as unknown; the VDOM mode is taken from the configuration")
+	return true, nil
 }
 
 // readHeader reads and parses line 1, then the header-block lines after it.
@@ -215,6 +275,8 @@ func (l *Lexer) classify(first string) string {
 		return "encrypted FortiOS backup (#FGBK)"
 	case t == "---" || strings.HasPrefix(t, "--- ") || strings.HasPrefix(t, "%YAML") || yamlKeyRE.MatchString(t):
 		return "looks like YAML"
+	case strings.HasPrefix(t, "config "):
+		return "config blocks without a #config-version= header, as in show full-configuration output, which needs --no-header"
 	case strings.HasPrefix(t, "-----BEGIN "),
 		strings.HasPrefix(t, "ssh-rsa "), strings.HasPrefix(t, "ssh-ed25519 "),
 		strings.HasPrefix(t, "ecdsa-sha2-"), strings.HasPrefix(t, "PuTTY-User-Key-File-"):

@@ -73,9 +73,16 @@ func MarkConfiguredView(a *model.Asset) {
 func NoDefaultsWarning(version, location string) model.Warning {
 	return model.Warning{
 		Code:    "no-default-table",
-		Message: fmt.Sprintf("no defaults table for FortiOS %s; fields not set in the config are reported as unknown", version),
+		Message: noDefaultsMessage(version),
 		Ev:      model.Evidence{Location: location, Line: 1, Symbol: "#config-version"},
 	}
+}
+
+func noDefaultsMessage(version string) string {
+	if version == "" {
+		return "the firmware version is unknown, so no defaults table applies; fields not set in the config are reported as unknown"
+	}
+	return fmt.Sprintf("no defaults table for FortiOS %s; fields not set in the config are reported as unknown", version)
 }
 
 // Resolver resolves fields against one backup's defaults table.

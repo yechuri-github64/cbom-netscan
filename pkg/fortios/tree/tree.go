@@ -113,7 +113,13 @@ type Tree struct {
 
 // Parse lexes r and builds the scoped tree. Errors carry line numbers.
 func Parse(r io.Reader) (*Tree, error) {
-	l, err := lexer.New(r)
+	return ParseWithOptions(r, lexer.Options{})
+}
+
+// ParseWithOptions is Parse with lexer options, for example to read CLI
+// output that has no #config-version= header.
+func ParseWithOptions(r io.Reader, o lexer.Options) (*Tree, error) {
+	l, err := lexer.NewWithOptions(r, o)
 	if err != nil {
 		return nil, err
 	}

@@ -81,15 +81,16 @@ jobs:
       - name: test
         run: go test -race ./...
 
-      # The tool only reads files. Build it, run it on every test backup and
-      # golden CBOM under strace, and fail on any network system call; a
-      # control run first shows that strace catches one. strace is not on the
-      # runner image, so it comes from Ubuntu's signed package archive.
+      # The tool only reads files. Build it as a release is built (static,
+      # -trimpath), run every subcommand on the test inputs under strace, and
+      # fail on any network system call; a control run first shows that
+      # strace catches one from a child process. strace is not on the runner
+      # image, so it comes from Ubuntu's signed package archive.
       - name: no network system calls
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends strace
-          go build -o "$RUNNER_TEMP/cbom-netscan" ./cmd/cbom-netscan
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/cbom-netscan" ./cmd/cbom-netscan
           bash .github/scripts/no-network.sh "$RUNNER_TEMP/cbom-netscan"
 
       # Short fuzz smoke runs: each replays its seed corpus, then tries a

@@ -66,11 +66,12 @@ docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
 
 `--network none` leaves the container only a loopback interface,
 `--read-only` keeps its file system read-only, and the backup is mounted
-read-only. In PowerShell, write `${PWD}` for `$PWD` and leave out the
-`--user` option.
+read-only. In PowerShell, end the lines with a backtick instead of `\` (or
+put each command on one line), write `${PWD}` for `$PWD`, and leave out
+`--user`.
 
 **With `unshare`** on Linux, which runs the command in a new network
-namespace with no interfaces:
+namespace whose only interface, loopback, is down:
 
 ```sh
 unshare -rn ./cbom-netscan fortios backup.conf -o backup.cdx.json
@@ -79,9 +80,16 @@ unshare -rn ./cbom-netscan fortios backup.conf -o backup.cdx.json
 If it says "Operation not permitted", your distribution restricts
 unprivileged user namespaces; use the container instead.
 
-**What CI checks.** Every CI run builds the binary and runs it on all test
-backups and golden CBOMs under `strace`, and fails on any network system
-call (`.github/scripts/no-network.sh`). A control run first shows that
-strace catches a connection attempt, so a tracer that silently fails
-cannot make the check pass. The binary does contain Go's `net` package,
-because `crypto/x509` imports it; the check shows that nothing calls it.
+**What CI checks.** Every CI run builds the binary as a release is built
+(static, `-trimpath`), runs every subcommand on all test backups and golden
+CBOMs under `strace`, and fails on any network system call
+(`.github/scripts/no-network.sh`). It is made hard to pass by accident: a
+control run first shows that strace catches a connection made by a child
+process; every run must show its own start in the trace, and runs that
+should succeed must exit 0 and write their output; and a subcommand that
+the script does not run fails the check. The binary does contain Go's `net`
+package, because `crypto/x509` imports it; the check shows that nothing
+calls it on those inputs. It covers the Linux build only. You can run the
+script yourself against a release binary on Linux:
+`bash .github/scripts/no-network.sh ./cbom-netscan` in a clone, with
+`strace` installed.

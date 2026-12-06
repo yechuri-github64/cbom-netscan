@@ -9,9 +9,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
-- A no-network check in CI: the binary runs on every test backup and
-  golden CBOM under `strace`, after a control run, and any network system
-  call fails the build (`.github/scripts/no-network.sh`). The README now
+- A no-network check in CI: the binary, built as a release is, runs every
+  subcommand on the test backups and golden CBOMs under `strace`, after a
+  control run, and any network system call fails the build
+  (`.github/scripts/no-network.sh`). Runs that do not start, fail or write
+  nothing fail it too, and so does a subcommand it does not run. The README now
   starts with an excerpt of an assessment report and shows how to run the
   tool in a container with no network; release verification moves to
   [docs/install.md](docs/install.md) (#51).

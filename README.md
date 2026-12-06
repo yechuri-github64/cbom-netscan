@@ -118,11 +118,12 @@ docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
 ```
 
 The image is Debian 12 slim, pinned by digest; any Linux image works, since
-the binary is static. Every CI run also runs the binary on all test backups
-and golden CBOMs under `strace` and fails on any network system call
+the binary is static. Every CI run also builds the binary as a release is
+built, runs every subcommand on all test backups and golden CBOMs under
+`strace`, and fails on any network system call
 (`.github/scripts/no-network.sh`). The binary does contain Go's `net`
 package, because `crypto/x509` imports it; the check shows that nothing
-calls it. More options are in [docs/install.md](docs/install.md#run-it-with-no-network).
+calls it on those inputs. More options are in [docs/install.md](docs/install.md#run-it-with-no-network).
 
 ## Try it
 

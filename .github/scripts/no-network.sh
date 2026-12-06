@@ -106,6 +106,11 @@ next cdx.json
 stdin=$first
 trace ok fortios - -o "$out"
 unset stdin
+# --no-header: the same backup without its leading header lines.
+awk 'body || !/^#/ {body = 1; print}' "$first" >"$tmp/headerless.txt"
+next cdx.json
+trace ok fortios --no-header "$tmp/headerless.txt" -o "$out"
+[ -s "$out" ] || { echo "::error::fortios --no-header wrote no CBOM" >&2; exit 1; }
 done[fortios]=1
 
 while IFS= read -r -d '' f; do

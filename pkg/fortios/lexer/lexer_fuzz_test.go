@@ -37,22 +37,32 @@ func FuzzLexer(f *testing.F) {
 		hdr + "#private-encryption-key=c3ludGhldGljLXRlc3Qta2V5LTAwMQ==\nconfig test\nend\n",
 		"#FGBK|4|FGT80F|7|4|0318|\x00\x01\x02",
 		"",
+		// CLI output without the header, read with NoHeader.
+		"config system global\n    set hostname fw01\nend\n",
+		"\n  \r\nconfig test\n    set x 1\nend\n",
 	}
 	for _, s := range seeds {
 		f.Add([]byte(s))
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		l, err := lexer.New(bytes.NewReader(data))
-		if err != nil {
-			return
-		}
-		for n := 0; n <= len(data)+1; n++ {
-			tok, err := l.Next()
-			if err != nil || tok.Kind == lexer.TokEOF {
-				return
+		// Every input is read with and without NoHeader.
+		for _, o := range []lexer.Options{{}, {NoHeader: true}} {
+			l, err := lexer.NewWithOptions(bytes.NewReader(data), o)
+			if err != nil {
+				continue
+			}
+			if l.Header == nil {
+				t.Fatalf("options %+v: no header and no error", o)
+			}
+			done := false
+			for n := 0; n <= len(data)+1 && !done; n++ {
+				tok, err := l.Next()
+				done = err != nil || tok.Kind == lexer.TokEOF
+			}
+			if !done {
+				t.Fatalf("options %+v: lexer emitted more tokens than input bytes (%d): possible infinite loop", o, len(data))
 			}
 		}
-		t.Fatalf("lexer emitted more tokens than input bytes (%d): possible infinite loop", len(data))
 	})
 }

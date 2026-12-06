@@ -28,6 +28,7 @@ import (
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/global"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/ipsec"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/sslvpn"
+	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/lexer"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
@@ -57,6 +58,16 @@ CycloneDX expects. With --reproducible the serialNumber is a UUIDv5 derived
 from the SHA-256 of the backup and the tool version, and the timestamp comes
 from SOURCE_DATE_EPOCH when set and is omitted otherwise, so two runs on the
 same backup produce byte-identical output.
+
+With --no-header it also reads FortiOS CLI output that has no
+#config-version= header, such as that of show full-configuration with
+paging off. Every setting is explicit there, but the model and firmware
+version are unknown: no defaults table applies, so a setting missing from
+the output is reported as unknown, and a no-header warning says so. The
+first non-blank line must open a config block; remove any prompt or
+command line before it. A pager line (--More--) or prompt inside the output
+stops the parse at its line, so turn paging off first. Save the file as
+UTF-8.
 
 Certificates are checked for expiry against the current time, or under
 --reproducible against SOURCE_DATE_EPOCH; with --reproducible and no
@@ -89,6 +100,7 @@ certification.`,
 	cmd.Flags().Int64Var(&o.maxSizeMiB, "max-size", 256, "refuse backups larger than this many MiB")
 	cmd.Flags().IntVar(&o.maxComponents, "max-components", defaultMaxComponents, "refuse backups that need more CBOM components than this (memory limit)")
 	cmd.Flags().IntVar(&o.maxEvidence, "max-evidence", defaultMaxEvidence, "refuse backups that need more evidence occurrences and warnings than this (memory limit)")
+	cmd.Flags().BoolVar(&o.noHeader, "no-header", false, "also read CLI output without the #config-version= header, such as show full-configuration (firmware version then unknown)")
 	return cmd
 }
 
@@ -97,6 +109,7 @@ type fortiosOpts struct {
 	force, reproducible        bool
 	maxSizeMiB                 int64
 	maxComponents, maxEvidence int
+	noHeader                   bool
 	version                    string
 	stdin                      io.Reader // read when the backup argument is "-"
 }
@@ -172,7 +185,7 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 		meta.SerialNumber = cdx16.ReproducibleSerial(sha256.Sum256(data), version)
 	}
 
-	tr, err := tree.Parse(bytes.NewReader(data))
+	tr, err := tree.ParseWithOptions(bytes.NewReader(data), lexer.Options{NoHeader: o.noHeader})
 	if err != nil {
 		return fmt.Errorf("%s: %w", display, err)
 	}

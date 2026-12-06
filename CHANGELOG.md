@@ -19,6 +19,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   that the order of options does not matter, and that a phase 2 has its
   phase 1's verdict; each generated verdict is also compared with an
   oracle written from the page, not from the code (#52).
+- A no-network check in CI: the binary, built as a release is, runs every
+  subcommand on the test backups and golden CBOMs under `strace`, after a
+  control run, and any network system call fails the build
+  (`.github/scripts/no-network.sh`). Runs that do not start, fail or write
+  nothing fail it too, and so does a subcommand it does not run. The README now
+  starts with an excerpt of an assessment report and shows how to run the
+  tool in a container with no network; release verification moves to
+  [docs/install.md](docs/install.md) (#51).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

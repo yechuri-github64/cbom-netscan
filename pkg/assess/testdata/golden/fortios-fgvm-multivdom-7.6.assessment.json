@@ -1,0 +1,164 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "fortios-fgvm-multivdom-7.6.cdx.json",
+    "sha256": "66ff82584357735cea783a7728314c4b0037ddcb851e894625c3d0c1fe696f90",
+    "serialNumber": "urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "ruleSets": [
+    {
+      "id": "classical",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Classical weaknesses",
+      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "findings": [
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.1",
+      "status": "disallowed",
+      "summary": "TLS 1.1",
+      "component": {
+        "bomRef": "crypto/d256e11204e8942c",
+        "name": "FortiOS admin HTTPS TLS 1.1",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "fgvm-multivdom-7.6.conf",
+          "line": 13,
+          "symbol": "system global/admin-https-ssl-versions"
+        }
+      ],
+      "sources": [
+        "RFC 8996, §5"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tdea",
+      "status": "disallowed",
+      "summary": "3DES (TDEA)",
+      "component": {
+        "bomRef": "crypto/77db69a5a54580a4",
+        "name": "3DES-CBC",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "fgvm-multivdom-7.6.conf",
+          "line": 136,
+          "symbol": "vpn ipsec phase1-interface/test-vpn2/proposal",
+          "context": "vdom testvdom"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §2, Table 1"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ffc-below-2048",
+      "status": "disallowed",
+      "summary": "Finite-field Diffie-Hellman group below 2048 bits",
+      "component": {
+        "bomRef": "crypto/4c69ca45bf032059",
+        "name": "MODP-1024",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "fgvm-multivdom-7.6.conf",
+          "line": 137,
+          "symbol": "vpn ipsec phase1-interface/test-vpn2/dhgrp",
+          "context": "vdom testvdom"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §5, Table 4",
+        "RFC 8247, §2.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "rsa-below-2048",
+      "status": "disallowed",
+      "summary": "RSA key below 2048 bits",
+      "component": {
+        "bomRef": "crypto/e82762284ab28a2b",
+        "name": "RSA-1024",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "fgvm-multivdom-7.6.conf",
+          "line": 63,
+          "symbol": "vpn certificate local/Fortinet_SSL_RSA2048/certificate",
+          "context": "global"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §3, Table 2"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/5ae0f98695adb35b",
+        "name": "HMAC-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "fgvm-multivdom-7.6.conf",
+          "line": 136,
+          "symbol": "vpn ipsec phase1-interface/test-vpn2/proposal",
+          "context": "vdom testvdom"
+        }
+      ],
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/7e07673ffa3ea6af",
+        "name": "PRF-HMAC-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "fgvm-multivdom-7.6.conf",
+          "line": 136,
+          "symbol": "vpn ipsec phase1-interface/test-vpn2/proposal",
+          "context": "vdom testvdom"
+        }
+      ],
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    }
+  ],
+  "warnings": []
+}

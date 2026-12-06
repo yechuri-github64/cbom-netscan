@@ -1,0 +1,25 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "fortios-ipsec-multivdom-7.6.cdx.json",
+    "sha256": "70fc084ec073cc7442c91157252375ffaf4f68076cbd4ebf307e2cdebcb985b0",
+    "serialNumber": "urn:uuid:3a1136f6-393b-58bb-b9a8-8a3fb7dca246",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "ruleSets": [
+    {
+      "id": "classical",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Classical weaknesses",
+      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "findings": [],
+  "warnings": []
+}

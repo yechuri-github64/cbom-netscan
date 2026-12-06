@@ -1,0 +1,72 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "fortios-certs-vdom-refs-7.6.cdx.json",
+    "sha256": "25bc8b6753619cc41c5aefa9100c3e192a557656f7b41ad4643f88d5b1d42ebd",
+    "serialNumber": "urn:uuid:648cf863-6a76-5708-b021-fc8f6bfefb77",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "ruleSets": [
+    {
+      "id": "classical",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Classical weaknesses",
+      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "findings": [
+    {
+      "ruleSet": "classical",
+      "rule": "dsa-below-2048",
+      "status": "disallowed",
+      "summary": "DSA key below 2048 bits",
+      "component": {
+        "bomRef": "crypto/14ae9b91f0ec2d76",
+        "name": "DSA-1024",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 83,
+          "symbol": "vpn certificate local/Fortinet_SSL_DSA1024/certificate",
+          "context": "global"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §3, Table 2"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-signature",
+      "status": "disallowed",
+      "summary": "SHA-1 in signatures",
+      "component": {
+        "bomRef": "crypto/e2461a1adc8bbb16",
+        "name": "DSA-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 83,
+          "symbol": "vpn certificate local/Fortinet_SSL_DSA1024/certificate",
+          "context": "global"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation)",
+        "RFC 4253, §6.6 (ssh-rsa)",
+        "RFC 8247, §3.2 (hash functions for IKEv2 digital signatures)"
+      ]
+    }
+  ],
+  "warnings": []
+}

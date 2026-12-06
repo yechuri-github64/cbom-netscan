@@ -1,0 +1,197 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package cli
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+const (
+	assessCBOM   = "../../pkg/testdata/golden/fortios-fgvm-multivdom-7.6.cdx.json"
+	assessGolden = "../../pkg/assess/testdata/golden/fortios-fgvm-multivdom-7.6.assessment"
+)
+
+// The command writes exactly the golden reports that pkg/assess/report
+// checks, in both formats.
+func TestAssess_GoldenReports(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "")
+	for _, c := range []struct {
+		ext   string
+		flags []string
+	}{{".md", nil}, {".json", []string{"-f", "json"}}} {
+		stdout, stderr, err := run(t, append([]string{"assess", "--reproducible", assessCBOM}, c.flags...)...)
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", c.ext, err, stderr)
+		}
+		if stderr != "" {
+			t.Errorf("%s: stderr = %q, want none", c.ext, stderr)
+		}
+		want, err := os.ReadFile(assessGolden + c.ext)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stdout != string(want) {
+			t.Errorf("%s output differs from %s%s", c.ext, assessGolden, c.ext)
+		}
+	}
+}
+
+// assessJSON runs assess with -f json and decodes the report.
+func assessJSON(t *testing.T, args ...string) map[string]any {
+	t.Helper()
+	stdout, stderr, err := run(t, append([]string{"assess", "-f", "json"}, args...)...)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	var r map[string]any
+	if err := json.Unmarshal([]byte(stdout), &r); err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestAssess_AssessedAt(t *testing.T) {
+	old := assessNow
+	t.Cleanup(func() { assessNow = old })
+	assessNow = func() time.Time { return time.Date(2026, 12, 6, 10, 0, 0, 0, time.FixedZone("IST", 19800)) }
+
+	if got := assessJSON(t, assessCBOM)["assessedAt"]; got != "2026-12-06T04:30:00Z" {
+		t.Errorf("assessedAt = %v, want the current time in UTC", got)
+	}
+	t.Setenv("SOURCE_DATE_EPOCH", "1765000000")
+	if got := assessJSON(t, "--reproducible", assessCBOM)["assessedAt"]; got != "2025-12-06T05:46:40Z" {
+		t.Errorf("reproducible assessedAt = %v, want SOURCE_DATE_EPOCH", got)
+	}
+	t.Setenv("SOURCE_DATE_EPOCH", "")
+	if _, ok := assessJSON(t, "--reproducible", assessCBOM)["assessedAt"]; ok {
+		t.Error("reproducible report without SOURCE_DATE_EPOCH has an assessedAt")
+	}
+	t.Setenv("SOURCE_DATE_EPOCH", "yesterday")
+	if _, _, err := run(t, "assess", "--reproducible", assessCBOM); err == nil {
+		t.Error("a malformed SOURCE_DATE_EPOCH was accepted")
+	}
+}
+
+func TestAssess_OutputFile(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "")
+	dir := t.TempDir()
+	out := filepath.Join(dir, "report.md")
+	if _, stderr, err := run(t, "assess", "--reproducible", assessCBOM, "-o", out); err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := os.ReadFile(assessGolden + ".md")
+	if string(got) != string(want) {
+		t.Error("-o did not write the report")
+	}
+	if runtime.GOOS != "windows" {
+		if info, _ := os.Stat(out); info.Mode().Perm() != 0o600 {
+			t.Errorf("report mode = %v, want 0600", info.Mode().Perm())
+		}
+	}
+	if _, _, err := run(t, "assess", assessCBOM, "-o", out); err == nil || !strings.Contains(err.Error(), "--force") {
+		t.Errorf("overwrite without --force: %v", err)
+	}
+	if _, _, err := run(t, "assess", assessCBOM, "-o", out, "--force"); err != nil {
+		t.Errorf("--force: %v", err)
+	}
+	if _, _, err := run(t, "assess", assessCBOM, "-o", ""); err == nil || !strings.Contains(err.Error(), "needs a file name") {
+		t.Errorf(`-o "": %v`, err)
+	}
+	cbom := filepath.Join(dir, "in.cdx.json")
+	data, _ := os.ReadFile(assessCBOM)
+	writeFile(t, cbom, string(data))
+	if _, _, err := run(t, "assess", cbom, "-o", cbom, "--force"); err == nil || !strings.Contains(err.Error(), "is the input") {
+		t.Errorf("output over the input: %v", err)
+	}
+}
+
+func TestAssess_Stdin(t *testing.T) {
+	data, err := os.ReadFile(assessCBOM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, err := runStdin(t, string(data), "assess", "-f", "json", "-")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	var r struct {
+		CBOM     struct{ File string }
+		Findings []struct{ Rule string }
+	}
+	if err := json.Unmarshal([]byte(stdout), &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.CBOM.File != "stdin" || len(r.Findings) != 6 {
+		t.Errorf("stdin report: file %q, %d findings; want stdin, 6", r.CBOM.File, len(r.Findings))
+	}
+}
+
+func TestAssess_Errors(t *testing.T) {
+	dir := t.TempDir()
+	backup := filepath.Join(dir, "fw.conf")
+	writeFile(t, backup, "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\nconfig system global\nend\n")
+	old := filepath.Join(dir, "old.cdx.json")
+	writeFile(t, old, `{"bomFormat":"CycloneDX","specVersion":"1.5","components":[]}`)
+	cases := []struct {
+		args []string
+		want string
+	}{
+		{[]string{"assess"}, "accepts 1 arg"},
+		{[]string{"assess", "a", "b"}, "accepts 1 arg"},
+		{[]string{"assess", "--list-rule-sets", "x"}, "unknown command"},
+		{[]string{"assess", "-r", "nope", assessCBOM}, `unknown rule set "nope"; built in: classical`},
+		{[]string{"assess", "-r", "", assessCBOM}, "names no rule set"},
+		{[]string{"assess", "-f", "pdf", assessCBOM}, "markdown or json"},
+		{[]string{"assess", "--max-size", "0", assessCBOM}, "--max-size"},
+		{[]string{"assess", backup}, "not a JSON CycloneDX BOM"},
+		{[]string{"assess", old}, `CycloneDX "1.5" is not supported`},
+		{[]string{"assess", filepath.Join(dir, "missing.json")}, "missing.json"},
+	}
+	for _, c := range cases {
+		_, _, err := run(t, c.args...)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%q: error %v, want %q", c.args, err, c.want)
+		}
+	}
+}
+
+func TestAssess_ListRuleSets(t *testing.T) {
+	stdout, _, err := run(t, "assess", "--list-rule-sets")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(stdout, "classical\tversion 1\t2026-12-06\t9 rules\tClassical weaknesses\tsha256:") {
+		t.Errorf("--list-rule-sets = %q", stdout)
+	}
+}
+
+// Warnings name things from the CBOM, so they are escaped on stderr and
+// listed in the report.
+func TestAssess_WarningsEscaped(t *testing.T) {
+	cbom := filepath.Join(t.TempDir(), "dup.cdx.json")
+	writeFile(t, cbom, `{"bomFormat":"CycloneDX","specVersion":"1.6","components":[
+{"bom-ref":"r\u001b[2J","type":"cryptographic-asset","name":"A","cryptoProperties":{"assetType":"algorithm"}},
+{"bom-ref":"r\u001b[2J","type":"cryptographic-asset","name":"B","cryptoProperties":{"assetType":"algorithm"}}]}`)
+	stdout, stderr, err := run(t, "assess", cbom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stderr, `dup.cdx.json: warning: bom-ref "r\x1b[2J" is used by more than one component`) || strings.Contains(stderr, "\x1b") {
+		t.Errorf("stderr = %q", stderr)
+	}
+	if !strings.Contains(stdout, "## Could not assess") || !strings.Contains(stdout, "(`duplicate-bom-ref`)") || strings.Contains(stdout, "\x1b") {
+		t.Errorf("report does not list the warning safely:\n%s", stdout)
+	}
+}

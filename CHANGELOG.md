@@ -9,6 +9,20 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `cbom-netscan assess <cbom.json | ->`: checks a CycloneDX 1.6 CBOM against
+  built-in rule sets and writes a Markdown report for auditors or, with
+  `-f json`, a JSON report for tools (format `cbom-netscan/assessment/v1`).
+  The first rule set, `classical` version 1, flags TLS 1.0 and 1.1, DTLS
+  1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below
+  2048 bits, and SHA-1 (disallowed in signatures, deprecated in HMAC, PRFs
+  and key exchange): PR #10's rules, moved out of the CBOM. Rule sets are
+  JSON files embedded in the binary; every rule cites its source with a
+  verbatim quote and the date it was checked, and every report names the
+  rule sets' versions, dates and SHA-256. Text from the CBOM is escaped in
+  both formats, so a crafted name cannot add Markdown or act on a terminal.
+  `--list-rule-sets` prints the rule sets (#32, #34;
+  docs/proposals/assess.md).
+
 - A `cert-reference-ambiguous` warning when an IPsec tunnel, the SSL VPN,
   or admin HTTPS names a local certificate whose `edit` blocks carry
   different certificates. The protocol is linked to the first copy, but

@@ -19,6 +19,12 @@ path = ["pkg/fortios/defaults/*.json"]
 SPDX-FileCopyrightText = "2026 contributors to cbom-netscan"
 SPDX-License-Identifier = "Apache-2.0"
 
+# Rule sets of the assess command. JSON cannot carry an SPDX comment.
+[[annotations]]
+path = ["pkg/assess/rules/*.json"]
+SPDX-FileCopyrightText = "2026 contributors to cbom-netscan"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Go module files cannot hold a license comment.
 [[annotations]]
 path = ["go.mod", "go.sum"]

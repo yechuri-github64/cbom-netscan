@@ -17,13 +17,18 @@ import (
 func newRootCmd(version, commit, date string) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "cbom-netscan",
-		Short: "Generate CycloneDX 1.6 CBOMs from FortiOS configuration backups",
+		Short: "Generate CycloneDX 1.6 CBOMs from FortiOS configuration backups, and assess them",
 		Long: `cbom-netscan builds a CycloneDX 1.6 Cryptography Bill of Materials (CBOM)
 from a FortiOS configuration backup:
 
   cbom-netscan fortios backup.conf -o backup.cdx.json
 
-It currently reports:
+and checks a CBOM against built-in rule sets, writing a Markdown or JSON
+report:
+
+  cbom-netscan assess backup.cdx.json -o backup-assessment.md
+
+The CBOM currently reports:
   - admin HTTPS (TLS versions and cipher suites) and admin SSH (key exchange,
     ciphers, MACs, host key algorithms) from config system global and
     config system ssh-config;
@@ -52,6 +57,7 @@ The output is an inventory, not a compliance certification.`,
 	}
 	root.AddCommand(newVersionCmd(version, commit, date))
 	root.AddCommand(newFortiOSCmd(version))
+	root.AddCommand(newAssessCmd(version))
 	return root
 }
 

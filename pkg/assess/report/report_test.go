@@ -160,3 +160,40 @@ func unescaped(out, s string) bool {
 		i += j + 1
 	}
 }
+
+// The pqc table escapes names from the CBOM, as the findings table does: a
+// protocol, option or certificate name cannot add cells, markup or links.
+func TestMarkdownEscapesPQCRows(t *testing.T) {
+	rs, err := rules.Get("pqc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	evil := "x|y <img src=1> [l](https://evil.example) `c`"
+	r := &assess.Report{
+		RuleSets: []assess.RuleSetInfo{{ID: rs.ID, Version: rs.Version, Date: rs.Date}},
+		Protocols: []assess.ProtocolResult{{
+			Name: evil, Type: "ipsec", FromPhase1: evil,
+			KeyExchange:    assess.KexResult{Verdict: "hybrid", Label: "Hybrid", Offered: []string{evil}, Rounds: [][]string{{"none", evil}}, Notes: []string{"addke-responder"}},
+			Authentication: assess.AuthResult{Verdict: "classical", Label: "Classical", Algorithms: []string{evil}, Certificates: []string{evil}},
+			Defaults:       evil,
+		}},
+	}
+	out := string(Markdown(r, []*rules.RuleSet{rs}))
+	for _, bad := range []string{"<img", "[l](", "https://evil", "`c`"} {
+		if unescaped(out, bad) {
+			t.Errorf("Markdown contains %q unescaped", bad)
+		}
+	}
+	rows := 0
+	for _, line := range strings.Split(out, "\n") {
+		if strings.HasPrefix(line, "| x") {
+			rows++
+			if cells := strings.Count(strings.ReplaceAll(line, `\|`, ""), "|") - 1; cells != 6 {
+				t.Errorf("protocol row has %d cells, want 6: %s", cells, line)
+			}
+		}
+	}
+	if rows != 1 {
+		t.Errorf("%d protocol rows, want 1", rows)
+	}
+}

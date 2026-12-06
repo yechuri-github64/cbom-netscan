@@ -33,7 +33,7 @@ import (
 var files embed.FS
 
 // IDs are the built-in rule sets, in the order reports list them.
-var IDs = []string{"classical"}
+var IDs = []string{"pqc", "classical"}
 
 // RuleSet is one rule-set file.
 type RuleSet struct {
@@ -47,7 +47,11 @@ type RuleSet struct {
 	Statuses map[string]string `json:"statuses"`
 	// NotJudged lists what the rule set deliberately does not check.
 	NotJudged []string `json:"notJudged"`
-	Rules     []Rule   `json:"rules"`
+	// Rules are the checks of a rule set of findings, such as classical.
+	Rules []Rule `json:"rules,omitempty"`
+	// PQC is the data of the pqc rule set, which gives verdicts per
+	// protocol instead of findings; nil for a rule set of findings.
+	PQC *PQCData `json:"pqc,omitempty"`
 
 	// SHA256 is the hex SHA-256 of the file, so a report can name exactly
 	// which rules it applied.
@@ -259,8 +263,10 @@ func (rs *RuleSet) validate() error {
 		return fmt.Errorf("date %q is not YYYY-MM-DD", rs.Date)
 	case rs.Title == "" || rs.About == "":
 		return errors.New("title and about are required")
-	case len(rs.Rules) == 0:
+	case len(rs.Rules) == 0 && rs.PQC == nil:
 		return errors.New("no rules")
+	case len(rs.Rules) > 0 && rs.PQC != nil:
+		return errors.New("a rule set has rules or pqc data, not both")
 	}
 	if err := rs.plainTexts(); err != nil {
 		return err
@@ -280,6 +286,9 @@ func (rs *RuleSet) validate() error {
 		}
 		seen[r.ID] = true
 	}
+	if rs.PQC != nil {
+		return rs.PQC.validate(rs)
+	}
 	return nil
 }
 
@@ -297,6 +306,9 @@ func (rs *RuleSet) plainTexts() error {
 		for _, s := range r.Sources {
 			texts = append(texts, s.Cite, s.Quote)
 		}
+	}
+	if rs.PQC != nil {
+		texts = append(texts, rs.PQC.texts()...)
 	}
 	for _, t := range texts {
 		if err := plainText(t); err != nil {
@@ -333,15 +345,23 @@ func (r *Rule) validate(rs *RuleSet) error {
 		return errors.New("summary is required")
 	case len(r.Match) == 0:
 		return errors.New("no matchers")
-	case len(r.Sources) == 0:
-		return errors.New("no sources: every rule cites one")
 	}
 	for i, m := range r.Match {
 		if err := m.validate(); err != nil {
 			return fmt.Errorf("matcher %d: %w", i+1, err)
 		}
 	}
-	for i, s := range r.Sources {
+	return validSources(r.Sources, rs)
+}
+
+// validSources checks the sources of a rule, note, algorithm or basis: at
+// least one, each with a cite, a verbatim quote, an https URL, and a checked
+// date no later than the rule set's.
+func validSources(ss []Source, rs *RuleSet) error {
+	if len(ss) == 0 {
+		return errors.New("no sources: every rule cites one")
+	}
+	for i, s := range ss {
 		switch {
 		case s.Cite == "" || s.Quote == "":
 			return fmt.Errorf("source %d needs a cite and a verbatim quote", i+1)

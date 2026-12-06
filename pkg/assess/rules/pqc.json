@@ -1,0 +1,218 @@
+{
+  "id": "pqc",
+  "version": 1,
+  "date": "2026-12-06",
+  "title": "Post-quantum key exchange and authentication",
+  "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only NIST-standardised post-quantum algorithms count.",
+  "notJudged": [
+    "Symmetric ciphers and hashes, for quantum risk.",
+    "What a peer actually negotiates: the CBOM records the configuration.",
+    "Post-quantum algorithms other than ML-KEM and ML-DSA, such as SLH-DSA or composite signatures: version 1 does not count them, so they give a note or an unknown verdict.",
+    "Whether a pre-shared key or a post-quantum preshared key is strong: the CBOM does not show keys.",
+    "Compliance with a framework such as CNSA 2.0 or NIST IR 8547."
+  ],
+  "pqc": {
+    "kems": [
+      {
+        "name": "ML-KEM-512", "oid": "2.16.840.1.101.3.4.4.1", "category": 1, "standard": "FIPS 203",
+        "sources": [
+          {
+            "cite": "NIST FIPS 203, §8",
+            "url": "https://doi.org/10.6028/NIST.FIPS.203",
+            "quote": "Concretely, ML-KEM-512 is claimed to be in security category 1, ML-KEM-768 is claimed to be in security category 3, and ML-KEM-1024 is claimed to be in security category 5.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "name": "ML-KEM-768", "oid": "2.16.840.1.101.3.4.4.2", "category": 3, "standard": "FIPS 203",
+        "sources": [
+          {
+            "cite": "NIST FIPS 203, §8",
+            "url": "https://doi.org/10.6028/NIST.FIPS.203",
+            "quote": "Concretely, ML-KEM-512 is claimed to be in security category 1, ML-KEM-768 is claimed to be in security category 3, and ML-KEM-1024 is claimed to be in security category 5.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "name": "ML-KEM-1024", "oid": "2.16.840.1.101.3.4.4.3", "category": 5, "standard": "FIPS 203",
+        "sources": [
+          {
+            "cite": "NIST FIPS 203, §8",
+            "url": "https://doi.org/10.6028/NIST.FIPS.203",
+            "quote": "Concretely, ML-KEM-512 is claimed to be in security category 1, ML-KEM-768 is claimed to be in security category 3, and ML-KEM-1024 is claimed to be in security category 5.",
+            "checked": "2026-12-06"
+          }
+        ]
+      }
+    ],
+    "signatures": [
+      {
+        "name": "ML-DSA-44", "oid": "2.16.840.1.101.3.4.3.17", "category": 2, "standard": "FIPS 204",
+        "sources": [
+          {
+            "cite": "NIST FIPS 204, §4",
+            "url": "https://doi.org/10.6028/NIST.FIPS.204",
+            "quote": "Concretely, the parameter set ML-DSA-44 is claimed to be in security strength category 2, ML-DSA-65 is claimed to be in category 3, and ML-DSA-87 is claimed to be in category 5 [6].",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "name": "ML-DSA-65", "oid": "2.16.840.1.101.3.4.3.18", "category": 3, "standard": "FIPS 204",
+        "sources": [
+          {
+            "cite": "NIST FIPS 204, §4",
+            "url": "https://doi.org/10.6028/NIST.FIPS.204",
+            "quote": "Concretely, the parameter set ML-DSA-44 is claimed to be in security strength category 2, ML-DSA-65 is claimed to be in category 3, and ML-DSA-87 is claimed to be in category 5 [6].",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "name": "ML-DSA-87", "oid": "2.16.840.1.101.3.4.3.19", "category": 5, "standard": "FIPS 204",
+        "sources": [
+          {
+            "cite": "NIST FIPS 204, §4",
+            "url": "https://doi.org/10.6028/NIST.FIPS.204",
+            "quote": "Concretely, the parameter set ML-DSA-44 is claimed to be in security strength category 2, ML-DSA-65 is claimed to be in category 3, and ML-DSA-87 is claimed to be in category 5 [6].",
+            "checked": "2026-12-06"
+          }
+        ]
+      }
+    ],
+    "keyExchangeVerdicts": [
+      { "id": "pq", "label": "Post-quantum", "meaning": "Every option a peer can choose includes a NIST-standardised post-quantum KEM, and at least one uses it without a classical exchange." },
+      { "id": "hybrid", "label": "Hybrid", "meaning": "Every option combines a classical exchange with a NIST-standardised post-quantum KEM." },
+      { "id": "ppk", "label": "Classical + post-quantum preshared key", "meaning": "An IKEv2 tunnel requires an RFC 8784 post-quantum preshared key, which protects the IPsec traffic keys although its key exchange options are not all post-quantum." },
+      { "id": "pq-offered", "label": "Hybrid offered, classical allowed", "meaning": "Some options include a NIST-standardised post-quantum KEM and some do not, so a peer without post-quantum support ends up classical; or an RFC 8784 post-quantum preshared key is optional." },
+      { "id": "classical", "label": "Classical only", "meaning": "No option includes a NIST-standardised post-quantum KEM. Other post-quantum KEMs, if any, are named in a note." },
+      { "id": "unknown", "label": "Unknown", "meaning": "The CBOM does not record which options a peer can choose, or an option is not recognised." }
+    ],
+    "authenticationVerdicts": [
+      { "id": "pq", "label": "Post-quantum", "meaning": "Every authentication algorithm is a NIST-standardised post-quantum signature." },
+      { "id": "classical", "label": "Classical", "meaning": "At least one authentication algorithm is a classical public-key algorithm, such as RSA, ECDSA or EdDSA." },
+      { "id": "psk", "label": "Pre-shared key", "meaning": "IKE authenticates with a pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show." },
+      { "id": "unknown", "label": "Unknown", "meaning": "No authentication is recorded, for example a certificate that is not in the backup, or an algorithm is not recognised." }
+    ],
+    "notes": [
+      {
+        "id": "mlkem-alone",
+        "text": "An option uses ML-KEM without a classical exchange. This is not a weakness of ML-KEM: the Cryptography Incident Review Group found the reported attack far short of the current NIST standards. It encourages hybrids and agile systems.",
+        "sources": [
+          {
+            "cite": "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+            "url": "https://cirg.org/statements/1/",
+            "quote": "At present, the reported attack falls far short of compromising the current NIST standards, and delaying the transition would prolong reliance on existing systems that can be broken with far fewer quantum resources than this new attack requires.",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+            "url": "https://cirg.org/statements/1/",
+            "quote": "We also encourage hybrids that combine schemes based on different mathematical foundations, and we recommend designing agile systems so that individual schemes can be replaced quickly if the need arises.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "lowest-category",
+        "text": "The lowest NIST security category among the post-quantum options is 1 (ML-KEM-512). The Cryptography Incident Review Group recommends the highest security level each application can support.",
+        "sources": [
+          {
+            "cite": "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+            "url": "https://cirg.org/statements/1/",
+            "quote": "We recommend that those adopting the current NIST standards choose the highest security level each application can support.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "other-kem",
+        "text": "An option uses a post-quantum KEM that is not a NIST standard, such as Kyber, FrodoKEM, BIKE or HQC. It is named but not counted as post-quantum. NIST selected HQC in 2025, but its FIPS is not published yet.",
+        "sources": [
+          {
+            "cite": "NIST, Post-Quantum Cryptography: Selected Algorithms (page updated 2026-12-04)",
+            "url": "https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/selected-algorithms",
+            "quote": "HQC (2025) FIPS coming soon.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "ppk",
+        "text": "An RFC 8784 post-quantum preshared key protects the IPsec traffic keys if the key is strong, which the CBOM cannot show. It does not protect the initial IKE exchange's own messages, which carry the peers' identities.",
+        "sources": [
+          {
+            "cite": "RFC 8784, §6",
+            "url": "https://www.rfc-editor.org/rfc/rfc8784#section-6",
+            "quote": "So, even if the (EC)DH can be trivially solved, the attacker still can't recover any key material (except for the SK_ei, SK_er, SK_ai, and SK_ar values for the initial IKE exchange) unless they can find the PPK, which is too difficult if the PPK has enough entropy (for example, 256 bits).",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 8784, §6",
+            "url": "https://www.rfc-editor.org/rfc/rfc8784#section-6",
+            "quote": "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "addke-responder",
+        "text": "The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. Whether it also refuses, as a responder, a peer that offers no additional key exchange is not recorded in the CBOM.",
+        "sources": [
+          {
+            "cite": "RFC 9370, §2.2.1",
+            "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1",
+            "quote": "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type.",
+            "checked": "2026-12-06"
+          }
+        ]
+      }
+    ],
+    "basis": [
+      {
+        "id": "addke-rounds",
+        "about": "In IKEv2, each additional key exchange round is required unless it lists NONE, so an option is the initial group plus one choice per round.",
+        "sources": [
+          {
+            "cite": "RFC 9370, §2.2.1",
+            "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1",
+            "quote": "A Transform ID NONE MAY be added to those transform types that contain key exchange methods which the initiator believes are optional according to its local policy.",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 9370, §2.2.1",
+            "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1",
+            "quote": "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "phase2",
+        "about": "An IPsec phase 2 (child SA) takes the better of its phase 1 verdict and that of its own PFS exchange: its keys are derived from the IKE SA's SK_d together with the PFS and additional key exchanges, so an attacker has to break both. Without PFS, the phase 1 verdict applies.",
+        "sources": [
+          {
+            "cite": "RFC 7296, §2.17",
+            "url": "https://www.rfc-editor.org/rfc/rfc7296#section-2.17",
+            "quote": "KEYMAT = prf+(SK_d, g^ir (new) | Ni | Nr)",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 9370, §2.2.4",
+            "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.4",
+            "quote": "KEYMAT = prf+ (SK_d, SK(0) | Ni | Nr | SK(1) | ... SK(n))",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 8784, §3",
+            "url": "https://www.rfc-editor.org/rfc/rfc8784#section-3",
+            "quote": "That is, we use the standard IKEv2 key derivation process, except that the three resulting subkeys SK_d, SK_pi, and SK_pr (marked with primes in the formula above) are then run through the prf+ again, this time using the PPK as the key.",
+            "checked": "2026-12-06"
+          }
+        ]
+      }
+    ]
+  }
+}

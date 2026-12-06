@@ -24,8 +24,11 @@ type Report struct {
 	AssessedAt string        `json:"assessedAt,omitempty"`
 	CBOM       CBOMInfo      `json:"cbom"`
 	RuleSets   []RuleSetInfo `json:"ruleSets"`
-	Findings   []Finding     `json:"findings"`
-	Warnings   []Warning     `json:"warnings"`
+	// Protocols are the pqc verdicts, one per protocol; absent when the pqc
+	// rule set was not applied.
+	Protocols []ProtocolResult `json:"protocols,omitempty"`
+	Findings  []Finding        `json:"findings"`
+	Warnings  []Warning        `json:"warnings"`
 }
 
 // Tool names the program that wrote the report.
@@ -106,6 +109,10 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 	})
 	for _, rs := range sets {
 		r.RuleSets = append(r.RuleSets, RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, SHA256: rs.SHA256})
+		if rs.PQC != nil {
+			r.Protocols = runPQC(c, rs)
+			continue
+		}
 		for i := range rs.Rules {
 			rule := &rs.Rules[i]
 			var cites []string

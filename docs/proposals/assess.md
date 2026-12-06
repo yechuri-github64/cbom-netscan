@@ -168,7 +168,11 @@ Notes, attached to the row:
   FrodoKEM; it is named, not counted.
 - `ppk-entropy`: a `ppk` verdict holds only if the PPK is strong. RFC 8784
   §6: "The strongest practice is to ensure that any post-quantum preshared
-  key contains at least 256 bits of entropy." The CBOM cannot show this.
+  key contains at least 256 bits of entropy; this will provide 128 bits of
+  post-quantum security, while providing security against conventional
+  dictionary attacks." The CBOM cannot show this. (Implemented as the note
+  `ppk`, which also says, from the same section, that the PPK does not
+  protect the initial IKE exchange's own keys.)
 - `addke-responder`: on IKEv2 `hybrid` verdicts. RFC 9370 governs what the
   device proposes; whether FortiOS as a responder refuses a peer that offers
   no additional key exchange is ⚠ unverified. This replaces footnote 1 of

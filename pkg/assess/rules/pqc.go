@@ -1,0 +1,219 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package rules
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
+
+// The verdict and note IDs the pqc logic produces (docs/proposals/assess.md
+// §4). They are part of the JSON report's interface; the pqc rule-set file
+// gives each a label or text, and must give exactly these.
+var (
+	KeyExchangeVerdicts    = []string{"pq", "hybrid", "ppk", "pq-offered", "classical", "unknown"}
+	AuthenticationVerdicts = []string{"pq", "classical", "psk", "unknown"}
+	PQCNotes               = []string{"mlkem-alone", "lowest-category", "other-kem", "ppk", "addke-responder"}
+)
+
+// PQCData is the data of the pqc rule set. The verdict logic is code (package
+// assess); this holds what it looks up and what reports print.
+type PQCData struct {
+	// KEMs are the post-quantum KEMs that count as post-quantum, with their
+	// NIST security categories. A KEM not listed is named in a note but not
+	// counted.
+	KEMs []PQAlgorithm `json:"kems"`
+	// Signatures are the post-quantum signature algorithms that count as
+	// post-quantum authentication.
+	Signatures     []PQAlgorithm `json:"signatures"`
+	KeyExchange    []Verdict     `json:"keyExchangeVerdicts"`
+	Authentication []Verdict     `json:"authenticationVerdicts"`
+	Notes          []Note        `json:"notes"`
+	// Basis cites the sources of the verdict logic itself, such as why a
+	// phase 2 takes its phase 1's protection.
+	Basis []Basis `json:"basis"`
+}
+
+// PQAlgorithm is a standardised post-quantum algorithm, recognised by OID or,
+// in a CBOM without OIDs, by name.
+type PQAlgorithm struct {
+	Name     string   `json:"name"`
+	OID      string   `json:"oid"`
+	Category int      `json:"category"`
+	Standard string   `json:"standard"`
+	Sources  []Source `json:"sources"`
+}
+
+// Verdict is the label and meaning reports give a verdict ID.
+type Verdict struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	Meaning string `json:"meaning"`
+}
+
+// Note is a text attached to a verdict, with its sources.
+type Note struct {
+	ID      string   `json:"id"`
+	Text    string   `json:"text"`
+	Sources []Source `json:"sources"`
+}
+
+// Basis is one point of the verdict logic and the sources it rests on.
+type Basis struct {
+	ID      string   `json:"id"`
+	About   string   `json:"about"`
+	Sources []Source `json:"sources"`
+}
+
+// KEM returns the listed KEM with the given OID, or with the given name when
+// oid is empty, and whether there is one.
+func (d *PQCData) KEM(oid, name string) (PQAlgorithm, bool) { return lookup(d.KEMs, oid, name) }
+
+// Signature returns the listed signature algorithm, as KEM does.
+func (d *PQCData) Signature(oid, name string) (PQAlgorithm, bool) {
+	return lookup(d.Signatures, oid, name)
+}
+
+func lookup(list []PQAlgorithm, oid, name string) (PQAlgorithm, bool) {
+	for _, a := range list {
+		if (oid != "" && a.OID == oid) || (oid == "" && a.Name == name) {
+			return a, true
+		}
+	}
+	return PQAlgorithm{}, false
+}
+
+// Label returns the label of verdict id in vs, or id itself.
+func Label(vs []Verdict, id string) string {
+	for _, v := range vs {
+		if v.ID == id {
+			return v.Label
+		}
+	}
+	return id
+}
+
+// NoteText returns the note with the given ID.
+func (d *PQCData) Note(id string) (Note, bool) {
+	for _, n := range d.Notes {
+		if n.ID == id {
+			return n, true
+		}
+	}
+	return Note{}, false
+}
+
+func (d *PQCData) validate(rs *RuleSet) error {
+	for _, list := range []struct {
+		what string
+		algs []PQAlgorithm
+	}{{"kems", d.KEMs}, {"signatures", d.Signatures}} {
+		if len(list.algs) == 0 {
+			return fmt.Errorf("pqc.%s is empty", list.what)
+		}
+		names := map[string]bool{}
+		for _, a := range list.algs {
+			switch {
+			case a.Name == "" || names[a.Name]:
+				return fmt.Errorf("pqc.%s: missing or repeated name %q", list.what, a.Name)
+			case !oidRE.MatchString(a.OID):
+				return fmt.Errorf("pqc.%s %s: %q is not a dotted OID", list.what, a.Name, a.OID)
+			case a.Category < 1 || a.Category > 5:
+				return fmt.Errorf("pqc.%s %s: category must be 1 to 5", list.what, a.Name)
+			case a.Standard == "":
+				return fmt.Errorf("pqc.%s %s: standard is required", list.what, a.Name)
+			}
+			names[a.Name] = true
+			if err := validSources(a.Sources, rs); err != nil {
+				return fmt.Errorf("pqc.%s %s: %w", list.what, a.Name, err)
+			}
+		}
+	}
+	if err := sameIDs("keyExchangeVerdicts", verdictIDs(d.KeyExchange), KeyExchangeVerdicts); err != nil {
+		return err
+	}
+	if err := sameIDs("authenticationVerdicts", verdictIDs(d.Authentication), AuthenticationVerdicts); err != nil {
+		return err
+	}
+	for _, v := range append(slices.Clone(d.KeyExchange), d.Authentication...) {
+		if v.Label == "" || v.Meaning == "" {
+			return fmt.Errorf("verdict %s needs a label and a meaning", v.ID)
+		}
+	}
+	var noteIDs []string
+	for _, n := range d.Notes {
+		noteIDs = append(noteIDs, n.ID)
+		if n.Text == "" {
+			return fmt.Errorf("note %s has no text", n.ID)
+		}
+		if err := validSources(n.Sources, rs); err != nil {
+			return fmt.Errorf("note %s: %w", n.ID, err)
+		}
+	}
+	if err := sameIDs("notes", noteIDs, PQCNotes); err != nil {
+		return err
+	}
+	if len(d.Basis) == 0 {
+		return errors.New("pqc.basis is empty")
+	}
+	for _, b := range d.Basis {
+		if !idRE.MatchString(b.ID) || b.About == "" {
+			return fmt.Errorf("basis %q needs an id and an about", b.ID)
+		}
+		if err := validSources(b.Sources, rs); err != nil {
+			return fmt.Errorf("basis %s: %w", b.ID, err)
+		}
+	}
+	return nil
+}
+
+func verdictIDs(vs []Verdict) []string {
+	var out []string
+	for _, v := range vs {
+		out = append(out, v.ID)
+	}
+	return out
+}
+
+// sameIDs checks that got lists exactly the IDs in want, each once.
+func sameIDs(what string, got, want []string) error {
+	g, w := slices.Clone(got), slices.Clone(want)
+	slices.Sort(g)
+	slices.Sort(w)
+	if !slices.Equal(g, w) {
+		return fmt.Errorf("%s must be exactly %q, got %q", what, want, got)
+	}
+	return nil
+}
+
+// texts lists every text a report shows, for plainTexts.
+func (d *PQCData) texts() []string {
+	var out []string
+	for _, a := range append(slices.Clone(d.KEMs), d.Signatures...) {
+		out = append(out, a.Name, a.Standard)
+		out = append(out, sourceTexts(a.Sources)...)
+	}
+	for _, v := range append(slices.Clone(d.KeyExchange), d.Authentication...) {
+		out = append(out, v.Label, v.Meaning)
+	}
+	for _, n := range d.Notes {
+		out = append(out, n.Text)
+		out = append(out, sourceTexts(n.Sources)...)
+	}
+	for _, b := range d.Basis {
+		out = append(out, b.About)
+		out = append(out, sourceTexts(b.Sources)...)
+	}
+	return out
+}
+
+func sourceTexts(ss []Source) []string {
+	var out []string
+	for _, s := range ss {
+		out = append(out, s.Cite, s.Quote)
+	}
+	return out
+}

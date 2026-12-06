@@ -13,11 +13,251 @@
   },
   "ruleSets": [
     {
+      "id": "pqc",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Post-quantum key exchange and authentication",
+      "sha256": "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0"
+    },
+    {
       "id": "classical",
       "version": 1,
       "date": "2026-12-06",
       "title": "Classical weaknesses",
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "protocols": [
+    {
+      "bomRef": "crypto/6f4b5ebe2d1db62a",
+      "name": "FortiOS IPsec phase1-interface branch-ikev1",
+      "type": "ike",
+      "version": "1",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-384"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface branch-ikev1 pre-shared key"
+        ]
+      },
+      "lines": {
+        "first": 42,
+        "last": 42
+      }
+    },
+    {
+      "bomRef": "crypto/40325baddbcce50c",
+      "name": "FortiOS IPsec phase1-interface hq-ikev2",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-384",
+          "ECP-521"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ECP-521"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface hq-ikev2 pre-shared key"
+        ]
+      },
+      "lines": {
+        "first": 33,
+        "last": 36
+      }
+    },
+    {
+      "bomRef": "crypto/8f4a44d6629e855b",
+      "name": "FortiOS IPsec phase1-interface pqc-ikev2",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "hybrid",
+        "label": "Hybrid",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-521"
+        ],
+        "additionalRounds": [
+          [
+            "ML-KEM-768"
+          ],
+          [
+            "KYBER-768",
+            "HQC-192"
+          ]
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-521",
+              "ML-KEM-768",
+              "KYBER-768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "ECP-521",
+              "ML-KEM-768",
+              "HQC-192"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          }
+        ],
+        "notes": [
+          "other-kem",
+          "addke-responder"
+        ]
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048"
+        ]
+      },
+      "lines": {
+        "first": 48,
+        "last": 54
+      }
+    },
+    {
+      "bomRef": "crypto/2c9c890dc992d73b",
+      "name": "FortiOS IPsec phase2-interface branch-p2",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "none"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface branch-ikev1 pre-shared key"
+        ]
+      },
+      "fromPhase1": "FortiOS IPsec phase1-interface branch-ikev1",
+      "lines": {
+        "first": 66,
+        "last": 67
+      }
+    },
+    {
+      "bomRef": "crypto/3dce6ba458d9054a",
+      "name": "FortiOS IPsec phase2-interface hq-p2",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-384"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface hq-ikev2 pre-shared key"
+        ]
+      },
+      "lines": {
+        "first": 61,
+        "last": 62
+      }
+    },
+    {
+      "bomRef": "crypto/fa4be5a080705105",
+      "name": "FortiOS IPsec phase2-interface pqc-p2",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "hybrid",
+        "label": "Hybrid",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-384"
+        ],
+        "additionalRounds": [
+          [
+            "ML-KEM-768"
+          ]
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          }
+        ],
+        "notes": [
+          "addke-responder"
+        ]
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048"
+        ]
+      },
+      "lines": {
+        "first": 71,
+        "last": 72
+      }
     }
   ],
   "findings": [

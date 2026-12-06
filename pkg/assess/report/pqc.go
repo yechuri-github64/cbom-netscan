@@ -1,0 +1,240 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package report
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess"
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+)
+
+// pqcSection writes the pqc verdicts: a summary, one row per protocol with
+// key exchange first (it decides whether traffic recorded today stays
+// confidential), the notes, what the verdicts mean, and the sources.
+func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.ProtocolResult) {
+	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
+	d := rs.PQC
+	w("\n## %s (`%s` version %d)\n\n%s\n\n", plain(rs.Title), rs.ID, rs.Version, plain(rs.About))
+	if len(protocols) == 0 {
+		w("**The CBOM has no protocols.**\n")
+	} else {
+		w("**%s**\n\n", summary(protocols))
+		w("| Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |\n|---|---|---|---|---|---|\n")
+	}
+
+	rows := slices.Clone(protocols)
+	order := func(v string) int { return slices.Index(rules.KeyExchangeVerdicts, v) }
+	slices.SortStableFunc(rows, func(a, b assess.ProtocolResult) int {
+		return order(a.KeyExchange.Verdict) - order(b.KeyExchange.Verdict)
+	})
+
+	var noteOrder []string
+	for _, p := range rows {
+		var marks []string
+		for _, n := range p.KeyExchange.Notes {
+			if !slices.Contains(noteOrder, n) {
+				noteOrder = append(noteOrder, n)
+			}
+			marks = append(marks, strconv.Itoa(slices.Index(noteOrder, n)+1))
+		}
+		verdict := plain(p.KeyExchange.Label)
+		if p.FromPhase1 != "" {
+			verdict += ", from phase 1 " + text(p.FromPhase1)
+		}
+		if len(marks) > 0 {
+			verdict += " (note " + strings.Join(marks, ", ") + ")"
+		}
+		cat := "—"
+		if p.KeyExchange.NISTCategory > 0 {
+			cat = strconv.Itoa(p.KeyExchange.NISTCategory)
+		}
+		w("| %s | %s | %s | %s | %s | %s |\n", text(p.Name), kexText(p), verdict, cat, authText(p), linesText(p))
+	}
+
+	if len(noteOrder) > 0 {
+		w("\nNotes:\n\n")
+		for i, id := range noteOrder {
+			n, _ := d.Note(id)
+			w("%d. %s\n", i+1, plain(n.Text))
+		}
+	}
+	w("\nKey exchange verdicts:\n\n")
+	for _, v := range d.KeyExchange {
+		w("- **%s**: %s\n", plain(v.Label), plain(v.Meaning))
+	}
+	w("\nAuthentication verdicts:\n\n")
+	for _, v := range d.Authentication {
+		w("- **%s**: %s\n", plain(v.Label), plain(v.Meaning))
+	}
+
+	w("\n### Basis and sources (`%s` version %d, %s)\n\n", rs.ID, rs.Version, rs.Date)
+	for _, group := range [][]rules.PQAlgorithm{d.KEMs, d.Signatures} {
+		for _, g := range bySource(group) {
+			var names []string
+			for _, a := range g {
+				names = append(names, fmt.Sprintf("%s (category %d)", plain(a.Name), a.Category))
+			}
+			w("- %s, %s.%s\n", strings.Join(names, ", "), plain(g[0].Standard), sourcesText(g[0].Sources))
+		}
+	}
+	for _, x := range d.Basis {
+		w("- %s%s\n", plain(x.About), sourcesText(x.Sources))
+	}
+	for _, n := range d.Notes {
+		w("- Note `%s`:%s\n", n.ID, sourcesText(n.Sources))
+	}
+}
+
+// summary is the one-line result: how many protocols can use and how many
+// require post-quantum key exchange, and how many are unknown.
+func summary(ps []assess.ProtocolResult) string {
+	var can, require, unknown int
+	for _, p := range ps {
+		switch p.KeyExchange.Verdict {
+		case "pq", "hybrid", "ppk":
+			can++
+			require++
+		case "pq-offered":
+			can++
+		case "unknown":
+			unknown++
+		}
+	}
+	s := fmt.Sprintf("%d of %d %s can use post-quantum key exchange; ", can, len(ps), plural(len(ps), "protocol", "protocols"))
+	switch require {
+	case 0:
+		s += "none requires it."
+	case 1:
+		s += "1 requires it."
+	default:
+		s += fmt.Sprintf("%d require it.", require)
+	}
+	if unknown > 0 {
+		s += fmt.Sprintf(" %d %s unknown.", unknown, plural(unknown, "is", "are"))
+	}
+	return s
+}
+
+// kexText describes the key exchange options as recorded.
+func kexText(p assess.ProtocolResult) string {
+	k := p.KeyExchange
+	if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
+		return "No key exchange of its own (no PFS)"
+	}
+	if len(k.Offered) == 0 {
+		if k.Reason != "" {
+			return "Not recorded: " + text(k.Reason)
+		}
+		return "Not recorded"
+	}
+	sep := ", "
+	if len(k.Rounds) > 0 {
+		sep = " or "
+	}
+	s := joinText(k.Offered, sep)
+	for _, round := range k.Rounds {
+		var choices []string
+		for _, c := range round {
+			if c != model.KexNone {
+				choices = append(choices, c)
+			}
+		}
+		s += ", then " + joinText(choices, " or ")
+		if slices.Contains(round, model.KexNone) {
+			s += " (optional)"
+		}
+	}
+	switch k.PPK {
+	case "required":
+		s += "; a post-quantum preshared key is required"
+	case "optional":
+		s += "; a post-quantum preshared key is optional"
+	}
+	if k.Verdict == "unknown" && k.Reason != "" {
+		s += " (" + text(k.Reason) + ")"
+	}
+	return s
+}
+
+// authText gives the authentication verdict and what it rests on.
+func authText(p assess.ProtocolResult) string {
+	a := p.Authentication
+	s := plain(a.Label)
+	if p.FromPhase1 != "" || p.Type == "ipsec" {
+		s += ", from phase 1"
+	}
+	switch {
+	case a.Verdict == "psk":
+		// The key's component name repeats the protocol's; the label says it all.
+	case len(a.Algorithms) > 0:
+		s += ": " + joinText(a.Algorithms, ", ")
+		if len(a.Certificates) > 0 {
+			s += " (" + joinText(a.Certificates, ", ") + ")"
+		}
+		if a.NISTCategory > 0 {
+			s += fmt.Sprintf(", category %d", a.NISTCategory)
+		}
+	case a.Reason != "":
+		s += ": " + text(a.Reason)
+	}
+	return s
+}
+
+func linesText(p assess.ProtocolResult) string {
+	switch {
+	case p.Lines != nil && p.Lines.First == p.Lines.Last:
+		return strconv.Itoa(p.Lines.First)
+	case p.Lines != nil:
+		return fmt.Sprintf("%d–%d", p.Lines.First, p.Lines.Last)
+	case p.Defaults != "":
+		return "defaults (" + text(p.Defaults) + ")"
+	}
+	return "—"
+}
+
+func joinText(ss []string, sep string) string {
+	out := make([]string, len(ss))
+	for i, s := range ss {
+		out[i] = text(s)
+	}
+	return strings.Join(out, sep)
+}
+
+// bySource groups algorithms that cite the same quote, keeping their order,
+// so a quote covering several parameter sets is printed once.
+func bySource(algs []rules.PQAlgorithm) [][]rules.PQAlgorithm {
+	var out [][]rules.PQAlgorithm
+	for _, a := range algs {
+		key := ""
+		if len(a.Sources) > 0 {
+			key = a.Sources[0].Quote
+		}
+		placed := false
+		for i, g := range out {
+			if len(g[0].Sources) > 0 && g[0].Sources[0].Quote == key {
+				out[i] = append(out[i], a)
+				placed = true
+				break
+			}
+		}
+		if !placed {
+			out = append(out, []rules.PQAlgorithm{a})
+		}
+	}
+	return out
+}
+
+func sourcesText(ss []rules.Source) string {
+	var b strings.Builder
+	for _, s := range ss {
+		fmt.Fprintf(&b, " %s: \"%s\" Checked %s, <%s>.", plain(s.Cite), plain(s.Quote), s.Checked, s.URL)
+	}
+	return b.String()
+}

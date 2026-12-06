@@ -13,11 +13,118 @@
   },
   "ruleSets": [
     {
+      "id": "pqc",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Post-quantum key exchange and authentication",
+      "sha256": "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0"
+    },
+    {
       "id": "classical",
       "version": 1,
       "date": "2026-12-06",
       "title": "Classical weaknesses",
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "protocols": [
+    {
+      "bomRef": "crypto/800b4bede6559a81",
+      "name": "FortiOS IPsec phase1-interface to-dc (vdom branch)",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "MODP-2048"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "MODP-2048"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface to-dc (vdom branch) pre-shared key"
+        ]
+      },
+      "lines": {
+        "first": 36,
+        "last": 38
+      }
+    },
+    {
+      "bomRef": "crypto/0af6cdc2bad0fd65",
+      "name": "FortiOS IPsec phase1-interface to-dc (vdom root)",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-384"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface to-dc (vdom root) pre-shared key"
+        ]
+      },
+      "lines": {
+        "first": 20,
+        "last": 21
+      }
+    },
+    {
+      "bomRef": "crypto/950dee9d3319bfd4",
+      "name": "FortiOS IPsec phase2-interface to-dc-p2 (vdom root)",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-384"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [
+          "FortiOS IPsec phase1-interface to-dc (vdom root) pre-shared key"
+        ]
+      },
+      "lines": {
+        "first": 28,
+        "last": 28
+      }
     }
   ],
   "findings": [],

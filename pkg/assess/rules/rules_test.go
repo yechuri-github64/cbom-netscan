@@ -15,6 +15,9 @@ import (
 // When you change a rule set, bump its version and date, add the new hash
 // here, keep the old ones, and note the change in the CHANGELOG.
 var pinned = map[string]map[int]string{
+	"pqc": {
+		1: "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0",
+	},
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",
 	},
@@ -41,7 +44,7 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s.json changed (SHA-256 %s) but is still version %d; bump its version and date, and pin the new hash", rs.ID, rs.SHA256, rs.Version)
 		}
 	}
-	if _, err := Get("nope"); err == nil || !strings.Contains(err.Error(), "built in: classical") {
+	if _, err := Get("nope"); err == nil || !strings.Contains(err.Error(), "built in: pqc, classical") {
 		t.Errorf("Get(nope) = %v, want an error naming the built-in rule sets", err)
 	}
 }

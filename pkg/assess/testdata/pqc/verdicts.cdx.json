@@ -1,0 +1,1881 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000003",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-06T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "hand-made",
+          "version": "1"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "a:X25519",
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.3.101.110"
+      }
+    },
+    {
+      "bom-ref": "a:X25519-dup",
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:ECP-256",
+      "type": "cryptographic-asset",
+      "name": "ECP-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:ECP-384",
+      "type": "cryptographic-asset",
+      "name": "ECP-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:ECP-521",
+      "type": "cryptographic-asset",
+      "name": "ECP-521",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:MODP-2048",
+      "type": "cryptographic-asset",
+      "name": "MODP-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:curve25519-sha256",
+      "type": "cryptographic-asset",
+      "name": "curve25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:ML-KEM-512",
+      "type": "cryptographic-asset",
+      "name": "ML-KEM-512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "nistQuantumSecurityLevel": 1
+        },
+        "oid": "2.16.840.1.101.3.4.4.1"
+      }
+    },
+    {
+      "bom-ref": "a:ML-KEM-768",
+      "type": "cryptographic-asset",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "nistQuantumSecurityLevel": 3
+        },
+        "oid": "2.16.840.1.101.3.4.4.2"
+      }
+    },
+    {
+      "bom-ref": "a:ML-KEM-1024",
+      "type": "cryptographic-asset",
+      "name": "ML-KEM-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "nistQuantumSecurityLevel": 5
+        },
+        "oid": "2.16.840.1.101.3.4.4.3"
+      }
+    },
+    {
+      "bom-ref": "a:FRODO-976",
+      "type": "cryptographic-asset",
+      "name": "FRODO-976",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:sntrup761",
+      "type": "cryptographic-asset",
+      "name": "sntrup761",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:X25519MLKEM768",
+      "type": "cryptographic-asset",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "combiner"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:mlkem768x25519-sha256",
+      "type": "cryptographic-asset",
+      "name": "mlkem768x25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "combiner"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:sntrup761x25519-sha512",
+      "type": "cryptographic-asset",
+      "name": "sntrup761x25519-sha512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "combiner"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:combiner-no-parts",
+      "type": "cryptographic-asset",
+      "name": "combiner-no-parts",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "combiner"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:cycle",
+      "type": "cryptographic-asset",
+      "name": "cycle",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "combiner"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:made-up-kex",
+      "type": "cryptographic-asset",
+      "name": "made-up-kex",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:RSA-2048",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      }
+    },
+    {
+      "bom-ref": "a:ML-DSA-65",
+      "type": "cryptographic-asset",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "65",
+          "nistQuantumSecurityLevel": 3
+        },
+        "oid": "2.16.840.1.101.3.4.3.18"
+      }
+    },
+    {
+      "bom-ref": "a:ssh-ed25519",
+      "type": "cryptographic-asset",
+      "name": "ssh-ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:sig-without-level",
+      "type": "cryptographic-asset",
+      "name": "sig-without-level",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      }
+    },
+    {
+      "bom-ref": "m:psk",
+      "type": "cryptographic-asset",
+      "name": "a pre-shared key",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key"
+        }
+      }
+    },
+    {
+      "bom-ref": "m:pub-rsa",
+      "type": "cryptographic-asset",
+      "name": "cert-rsa public key",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "a:RSA-2048"
+        }
+      }
+    },
+    {
+      "bom-ref": "m:pub-mldsa",
+      "type": "cryptographic-asset",
+      "name": "cert-mldsa public key",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "a:ML-DSA-65"
+        }
+      }
+    },
+    {
+      "bom-ref": "c:rsa",
+      "type": "cryptographic-asset",
+      "name": "cert-rsa",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectPublicKeyRef": "m:pub-rsa"
+        }
+      }
+    },
+    {
+      "bom-ref": "c:mldsa",
+      "type": "cryptographic-asset",
+      "name": "cert-mldsa",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectPublicKeyRef": "m:pub-mldsa"
+        }
+      }
+    },
+    {
+      "bom-ref": "c:nokey",
+      "type": "cryptographic-asset",
+      "name": "cert-nokey",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "bom-ref": "p:tls-hybrid-only",
+      "type": "cryptographic-asset",
+      "name": "tls hybrid only",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519",
+            "c:rsa"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 10,
+            "symbol": "fixture/tls hybrid only"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 13,
+            "symbol": "fixture/tls hybrid only/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-hybrid-and-classical",
+      "type": "cryptographic-asset",
+      "name": "tls hybrid and classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 20,
+            "symbol": "fixture/tls hybrid and classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 23,
+            "symbol": "fixture/tls hybrid and classical/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768 X25519"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-mlkem-alone",
+      "type": "cryptographic-asset",
+      "name": "tls mlkem alone",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:ML-KEM-768"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 30,
+            "symbol": "fixture/tls mlkem alone"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 33,
+            "symbol": "fixture/tls mlkem alone/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ML-KEM-768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-mlkem-512-alone",
+      "type": "cryptographic-asset",
+      "name": "tls mlkem-512 alone",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:ML-KEM-512"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 40,
+            "symbol": "fixture/tls mlkem-512 alone"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 43,
+            "symbol": "fixture/tls mlkem-512 alone/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ML-KEM-512"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-hybrid-and-mlkem-1024-alone",
+      "type": "cryptographic-asset",
+      "name": "tls hybrid and mlkem-1024 alone",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519",
+            "a:ML-KEM-1024"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 50,
+            "symbol": "fixture/tls hybrid and mlkem-1024 alone"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 53,
+            "symbol": "fixture/tls hybrid and mlkem-1024 alone/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768 ML-KEM-1024"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-combiner-without-kex-options",
+      "type": "cryptographic-asset",
+      "name": "tls combiner without kex options",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 60,
+            "symbol": "fixture/tls combiner without kex options"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 63,
+            "symbol": "fixture/tls combiner without kex options/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:tls-kem-without-kex-options",
+      "type": "cryptographic-asset",
+      "name": "tls kem without kex options",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 70,
+            "symbol": "fixture/tls kem without kex options"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 73,
+            "symbol": "fixture/tls kem without kex options/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:tls-classical-without-kex-options",
+      "type": "cryptographic-asset",
+      "name": "tls classical without kex options",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2",
+          "cryptoRefArray": [
+            "a:ECP-256",
+            "a:X25519",
+            "c:rsa"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 80,
+            "symbol": "fixture/tls classical without kex options"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 83,
+            "symbol": "fixture/tls classical without kex options/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:tls-nothing-recorded",
+      "type": "cryptographic-asset",
+      "name": "tls nothing recorded",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 90,
+            "symbol": "fixture/tls nothing recorded"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 93,
+            "symbol": "fixture/tls nothing recorded/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:tls-unknown-marker",
+      "type": "cryptographic-asset",
+      "name": "tls unknown marker",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 100,
+            "symbol": "fixture/tls unknown marker"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 103,
+            "symbol": "fixture/tls unknown marker/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519 unknown"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-name-not-referenced",
+      "type": "cryptographic-asset",
+      "name": "tls name not referenced",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 110,
+            "symbol": "fixture/tls name not referenced"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 113,
+            "symbol": "fixture/tls name not referenced/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-ambiguous-name",
+      "type": "cryptographic-asset",
+      "name": "tls ambiguous name",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519",
+            "a:X25519-dup"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 120,
+            "symbol": "fixture/tls ambiguous name"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 123,
+            "symbol": "fixture/tls ambiguous name/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-combiner-cycle",
+      "type": "cryptographic-asset",
+      "name": "tls combiner cycle",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:cycle"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 130,
+            "symbol": "fixture/tls combiner cycle"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 133,
+            "symbol": "fixture/tls combiner cycle/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "cycle"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-cert-without-key",
+      "type": "cryptographic-asset",
+      "name": "tls cert without key",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 140,
+            "symbol": "fixture/tls cert without key"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 143,
+            "symbol": "fixture/tls cert without key/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ssh-hybrid-offered",
+      "type": "cryptographic-asset",
+      "name": "ssh hybrid offered",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cryptoRefArray": [
+            "a:mlkem768x25519-sha256",
+            "a:ML-KEM-768",
+            "a:X25519",
+            "a:curve25519-sha256",
+            "a:ssh-ed25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 150,
+            "symbol": "fixture/ssh hybrid offered"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 153,
+            "symbol": "fixture/ssh hybrid offered/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "mlkem768x25519-sha256 curve25519-sha256"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ssh-other-kem-only",
+      "type": "cryptographic-asset",
+      "name": "ssh other kem only",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cryptoRefArray": [
+            "a:sntrup761x25519-sha512",
+            "a:sntrup761",
+            "a:X25519",
+            "a:ssh-ed25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 160,
+            "symbol": "fixture/ssh other kem only"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 163,
+            "symbol": "fixture/ssh other kem only/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "sntrup761x25519-sha512"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ssh-unrecognised",
+      "type": "cryptographic-asset",
+      "name": "ssh unrecognised",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cryptoRefArray": [
+            "a:made-up-kex",
+            "a:sig-without-level"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 170,
+            "symbol": "fixture/ssh unrecognised"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 173,
+            "symbol": "fixture/ssh unrecognised/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "made-up-kex"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ssh-combiner-without-parts",
+      "type": "cryptographic-asset",
+      "name": "ssh combiner without parts",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cryptoRefArray": [
+            "a:combiner-no-parts",
+            "a:ssh-ed25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 180,
+            "symbol": "fixture/ssh combiner without parts"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 183,
+            "symbol": "fixture/ssh combiner without parts/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "combiner-no-parts"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-mandatory-round",
+      "type": "cryptographic-asset",
+      "name": "ike mandatory round",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:ML-KEM-768"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 190,
+            "symbol": "fixture/ike mandatory round"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 193,
+            "symbol": "fixture/ike mandatory round/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "ML-KEM-768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-optional-round",
+      "type": "cryptographic-asset",
+      "name": "ike optional round",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:ML-KEM-768"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 200,
+            "symbol": "fixture/ike optional round"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 203,
+            "symbol": "fixture/ike optional round/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "none ML-KEM-768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-kem-in-ke-without-kex-options",
+      "type": "cryptographic-asset",
+      "name": "ike kem in ke without kex options",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:ML-KEM-768"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 210,
+            "symbol": "fixture/ike kem in ke without kex options"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 213,
+            "symbol": "fixture/ike kem in ke without kex options/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:ike-frodo-round",
+      "type": "cryptographic-asset",
+      "name": "ike frodo round",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:FRODO-976"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 220,
+            "symbol": "fixture/ike frodo round"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 223,
+            "symbol": "fixture/ike frodo round/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "FRODO-976"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-ppk-required",
+      "type": "cryptographic-asset",
+      "name": "ike ppk required",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "m:psk"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 230,
+            "symbol": "fixture/ike ppk required"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 233,
+            "symbol": "fixture/ike ppk required/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:ppk",
+          "value": "required"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-ppk-optional",
+      "type": "cryptographic-asset",
+      "name": "ike ppk optional",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "m:psk"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 240,
+            "symbol": "fixture/ike ppk optional"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 243,
+            "symbol": "fixture/ike ppk optional/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:ppk",
+          "value": "optional"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-ppk-unknown",
+      "type": "cryptographic-asset",
+      "name": "ike ppk unknown",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "cryptoRefArray": [
+            "a:ECP-384",
+            "m:psk"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 250,
+            "symbol": "fixture/ike ppk unknown"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 253,
+            "symbol": "fixture/ike ppk unknown/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:ppk",
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-ppk-required-with-an-unknown-option",
+      "type": "cryptographic-asset",
+      "name": "ike ppk required with an unknown option",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "m:psk"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 260,
+            "symbol": "fixture/ike ppk required with an unknown option"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 263,
+            "symbol": "fixture/ike ppk required with an unknown option/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384 unknown"
+        },
+        {
+          "name": "cbom-netscan:kex:ppk",
+          "value": "required"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ikev1-psk",
+      "type": "cryptographic-asset",
+      "name": "ikev1 psk",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1",
+          "cryptoRefArray": [
+            "a:MODP-2048",
+            "m:psk"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 270,
+            "symbol": "fixture/ikev1 psk"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 273,
+            "symbol": "fixture/ikev1 psk/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-2048"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-no-auth",
+      "type": "cryptographic-asset",
+      "name": "ike no auth",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-521"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 280,
+            "symbol": "fixture/ike no auth"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 283,
+            "symbol": "fixture/ike no auth/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-521"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p1-classical",
+      "type": "cryptographic-asset",
+      "name": "p1 classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 290,
+            "symbol": "fixture/p1 classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 293,
+            "symbol": "fixture/p1 classical/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-no-pfs-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 no pfs under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 300,
+            "symbol": "fixture/p2 no pfs under hybrid"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 303,
+            "symbol": "fixture/p2 no pfs under hybrid/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-classical-pfs-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 classical pfs under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "cryptoRefArray": [
+            "a:MODP-2048"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 310,
+            "symbol": "fixture/p2 classical pfs under hybrid"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 313,
+            "symbol": "fixture/p2 classical pfs under hybrid/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-2048"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-hybrid-pfs-under-classical",
+      "type": "cryptographic-asset",
+      "name": "p2 hybrid pfs under classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:ML-KEM-768"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 320,
+            "symbol": "fixture/p2 hybrid pfs under classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 323,
+            "symbol": "fixture/p2 hybrid pfs under classical/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "ML-KEM-768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-optional-round-under-classical",
+      "type": "cryptographic-asset",
+      "name": "p2 optional round under classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:ML-KEM-768"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 330,
+            "symbol": "fixture/p2 optional round under classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 333,
+            "symbol": "fixture/p2 optional round under classical/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "none ML-KEM-768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-classical-pfs-under-classical",
+      "type": "cryptographic-asset",
+      "name": "p2 classical pfs under classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "cryptoRefArray": [
+            "a:MODP-2048"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 340,
+            "symbol": "fixture/p2 classical pfs under classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 343,
+            "symbol": "fixture/p2 classical pfs under classical/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-2048"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-pfs-unknown-under-classical",
+      "type": "cryptographic-asset",
+      "name": "p2 pfs unknown under classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 350,
+            "symbol": "fixture/p2 pfs unknown under classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 353,
+            "symbol": "fixture/p2 pfs unknown under classical/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:p2-pfs-unknown-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 pfs unknown under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 360,
+            "symbol": "fixture/p2 pfs unknown under hybrid"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 363,
+            "symbol": "fixture/p2 pfs unknown under hybrid/x"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "p:p2-no-pfs-under-ppk",
+      "type": "cryptographic-asset",
+      "name": "p2 no pfs under ppk",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 370,
+            "symbol": "fixture/p2 no pfs under ppk"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 373,
+            "symbol": "fixture/p2 no pfs under ppk/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-orphan",
+      "type": "cryptographic-asset",
+      "name": "p2 orphan",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "cryptoRefArray": [
+            "a:MODP-2048"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 380,
+            "symbol": "fixture/p2 orphan"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 383,
+            "symbol": "fixture/p2 orphan/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-2048"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "a:X25519MLKEM768",
+      "dependsOn": [
+        "a:X25519",
+        "a:ML-KEM-768"
+      ]
+    },
+    {
+      "ref": "a:mlkem768x25519-sha256",
+      "dependsOn": [
+        "a:ML-KEM-768",
+        "a:X25519"
+      ]
+    },
+    {
+      "ref": "a:sntrup761x25519-sha512",
+      "dependsOn": [
+        "a:sntrup761",
+        "a:X25519"
+      ]
+    },
+    {
+      "ref": "a:cycle",
+      "dependsOn": [
+        "a:cycle"
+      ]
+    },
+    {
+      "ref": "p:tls-hybrid-only",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-hybrid-and-classical",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-mlkem-alone",
+      "dependsOn": [
+        "c:mldsa"
+      ]
+    },
+    {
+      "ref": "p:tls-mlkem-512-alone",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-hybrid-and-mlkem-1024-alone",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-combiner-without-kex-options",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-kem-without-kex-options",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-classical-without-kex-options",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-unknown-marker",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-name-not-referenced",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-ambiguous-name",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-combiner-cycle",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-cert-without-key",
+      "dependsOn": [
+        "c:nokey"
+      ]
+    },
+    {
+      "ref": "p:p2-no-pfs-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-classical-pfs-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-hybrid-pfs-under-classical",
+      "dependsOn": [
+        "p:p1-classical"
+      ]
+    },
+    {
+      "ref": "p:p2-optional-round-under-classical",
+      "dependsOn": [
+        "p:p1-classical"
+      ]
+    },
+    {
+      "ref": "p:p2-classical-pfs-under-classical",
+      "dependsOn": [
+        "p:p1-classical"
+      ]
+    },
+    {
+      "ref": "p:p2-pfs-unknown-under-classical",
+      "dependsOn": [
+        "p:p1-classical"
+      ]
+    },
+    {
+      "ref": "p:p2-pfs-unknown-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-no-pfs-under-ppk",
+      "dependsOn": [
+        "p:ike-ppk-required"
+      ]
+    }
+  ]
+}

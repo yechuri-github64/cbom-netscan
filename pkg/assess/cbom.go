@@ -27,7 +27,12 @@ type CBOM struct {
 	Generator    string       // name and version of the first tool in metadata
 	Components   []*Component // cryptographic assets, nested ones included, in document order
 	Warnings     []Warning    // what could not be read
+
+	byRef map[string]*Component // the first component with each bom-ref
 }
+
+// Get returns the component with bom-ref ref, or nil.
+func (c *CBOM) Get(ref string) *Component { return c.byRef[ref] }
 
 // Component is one cryptographic asset.
 type Component struct {
@@ -37,10 +42,20 @@ type Component struct {
 	OID         string
 	Primitive   string // algorithms
 	ParamSet    string // algorithms: parameterSetIdentifier
+	QuantumLvl  *int   // algorithms: nistQuantumSecurityLevel, nil when absent
 	ProtoType   string // protocols
 	ProtoVer    string // protocols
 	Properties  map[string]string
 	Occurrences []Occurrence
+
+	// Refs are a protocol's cryptoRefArray, and IKEv2 its transforms; the
+	// cipher suites' algorithms are added to Refs.
+	Refs                      []string
+	IKEEncr, IKEPRF, IKEInteg []string
+	IKEKE, IKEAuth            []string
+	DependsOn                 []string // from the BOM's dependencies
+	CertKey                   string   // certificates: subjectPublicKeyRef
+	MaterialType, MaterialAlg string   // related crypto material: type and algorithmRef
 }
 
 // Occurrence is one evidence occurrence: where a component is configured.
@@ -81,6 +96,10 @@ type (
 		SerialNumber string         `json:"serialNumber"`
 		Metadata     *rawMetadata   `json:"metadata"`
 		Components   []rawComponent `json:"components"`
+		Dependencies []struct {
+			Ref       string   `json:"ref"`
+			DependsOn []string `json:"dependsOn"`
+		} `json:"dependencies"`
 	}
 	rawMetadata struct {
 		Timestamp string          `json:"timestamp"`
@@ -103,13 +122,32 @@ type (
 		AssetType string `json:"assetType"`
 		OID       string `json:"oid"`
 		Algorithm *struct {
-			Primitive string `json:"primitive"`
-			ParamSet  string `json:"parameterSetIdentifier"`
+			Primitive  string `json:"primitive"`
+			ParamSet   string `json:"parameterSetIdentifier"`
+			QuantumLvl *int   `json:"nistQuantumSecurityLevel"`
 		} `json:"algorithmProperties"`
 		Protocol *struct {
-			Type    string `json:"type"`
-			Version string `json:"version"`
+			Type         string   `json:"type"`
+			Version      string   `json:"version"`
+			CryptoRefs   []string `json:"cryptoRefArray"`
+			CipherSuites []struct {
+				Algorithms []string `json:"algorithms"`
+			} `json:"cipherSuites"`
+			IKEv2 *struct {
+				Encr  refList `json:"encr"`
+				PRF   refList `json:"prf"`
+				Integ refList `json:"integ"`
+				KE    refList `json:"ke"`
+				Auth  refList `json:"auth"`
+			} `json:"ikev2TransformTypes"`
 		} `json:"protocolProperties"`
+		Certificate *struct {
+			SubjectPublicKeyRef string `json:"subjectPublicKeyRef"`
+		} `json:"certificateProperties"`
+		Material *struct {
+			Type         string `json:"type"`
+			AlgorithmRef string `json:"algorithmRef"`
+		} `json:"relatedCryptoMaterialProperties"`
 	}
 	rawProperty struct {
 		Name  string `json:"name"`
@@ -146,7 +184,36 @@ func Read(data []byte) (*CBOM, error) {
 	}
 	seen := map[string]bool{}
 	c.walk(doc.Components, seen)
+	c.byRef = map[string]*Component{}
+	for _, comp := range c.Components {
+		if _, dup := c.byRef[comp.Ref]; comp.Ref != "" && !dup {
+			c.byRef[comp.Ref] = comp
+		}
+	}
+	for _, d := range doc.Dependencies {
+		if comp := c.byRef[d.Ref]; comp != nil {
+			comp.DependsOn = append(comp.DependsOn, d.DependsOn...)
+		}
+	}
 	return c, nil
+}
+
+// refList is a list of bom-refs in an IKEv2 transform type. CycloneDX 1.6
+// writes each as a string; anything else (the 1.7 objects) is skipped.
+type refList []string
+
+func (l *refList) UnmarshalJSON(data []byte) error {
+	var raw []json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	for _, r := range raw {
+		var s string
+		if json.Unmarshal(r, &s) == nil {
+			*l = append(*l, s)
+		}
+	}
+	return nil
 }
 
 // walk collects the cryptographic assets of cs and of the components nested
@@ -164,10 +231,23 @@ func (c *CBOM) walk(cs []rawComponent, seen map[string]bool) {
 				Properties: map[string]string{},
 			}
 			if a := r.Crypto.Algorithm; a != nil {
-				comp.Primitive, comp.ParamSet = a.Primitive, a.ParamSet
+				comp.Primitive, comp.ParamSet, comp.QuantumLvl = a.Primitive, a.ParamSet, a.QuantumLvl
 			}
 			if p := r.Crypto.Protocol; p != nil {
 				comp.ProtoType, comp.ProtoVer = p.Type, p.Version
+				comp.Refs = append(comp.Refs, p.CryptoRefs...)
+				for _, cs := range p.CipherSuites {
+					comp.Refs = append(comp.Refs, cs.Algorithms...)
+				}
+				if t := p.IKEv2; t != nil {
+					comp.IKEEncr, comp.IKEPRF, comp.IKEInteg, comp.IKEKE, comp.IKEAuth = t.Encr, t.PRF, t.Integ, t.KE, t.Auth
+				}
+			}
+			if cp := r.Crypto.Certificate; cp != nil {
+				comp.CertKey = cp.SubjectPublicKeyRef
+			}
+			if m := r.Crypto.Material; m != nil {
+				comp.MaterialType, comp.MaterialAlg = m.Type, m.AlgorithmRef
 			}
 			for _, p := range r.Properties {
 				if _, dup := comp.Properties[p.Name]; !dup {

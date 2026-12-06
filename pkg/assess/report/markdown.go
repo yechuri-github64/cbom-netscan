@@ -64,6 +64,10 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		if rs == nil {
 			continue
 		}
+		if rs.PQC != nil {
+			pqcSection(&b, rs, r.Protocols)
+			continue
+		}
 		var found []assess.Finding
 		for _, f := range r.Findings {
 			if f.RuleSet == rs.ID {

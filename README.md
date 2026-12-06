@@ -318,6 +318,8 @@ design questions are in [§8](MAPPING.md#8-open-decisions).
 - [docs/fortios-parser-research.md](docs/fortios-parser-research.md): the
   FortiOS fields, defaults, and versions the parser is built on, with
   sources.
+- [docs/verdicts.md](docs/verdicts.md): the whole logic of the `pqc`
+  verdicts on one page, for review by people who know IKE, TLS and SSH.
 - [docs/samples/assessment-sample.md](docs/samples/assessment-sample.md):
   the hand-written sample used for the practitioner sessions, made before
   `assess` existed; what `assess` reports for the same fixtures is in

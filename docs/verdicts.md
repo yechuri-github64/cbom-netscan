@@ -1,0 +1,130 @@
+# `pqc` verdicts: the decision table
+
+This page holds the whole logic of the `pqc` rule set, `pqc` version 1
+(2026-12-06), on one page, so that people who know IKE, TLS and SSH can
+check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
+notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
+fails if this page misses a verdict, label or note of the rule set.
+
+One principle decides every doubtful case: a wrong post-quantum verdict
+is the worst error, so whatever the CBOM does not settle is `unknown`,
+never a guess.
+
+Corrections are welcome as an issue, a pull request, or a message to the
+maintainer.
+
+## 1. What counts
+
+| Recorded in the CBOM | Counts as |
+|---|---|
+| ML-KEM-512, ML-KEM-768 or ML-KEM-1024 (FIPS 203), matched by OID (by name when there is no OID) and recorded with primitive `kem` | a NIST post-quantum KEM, categories 1, 3 and 5 |
+| any other primitive `kem` (sntrup761, FrodoKEM, Kyber, BIKE, HQC) | a post-quantum KEM that is not a NIST standard |
+| primitive `key-agree` | a classical key exchange |
+| primitive `combiner` with its parts recorded | its parts together (one level deep) |
+| a NIST KEM recorded with another primitive, or anything else | unrecognised |
+
+An **option** is one choice a peer can make: a TLS group, an SSH key
+exchange method, or an IKEv2 key exchange transform, together with one
+choice from each RFC 9370 additional round (`none` skips a round). The
+options come from the `cbom-netscan:kex:` properties (`options`,
+`additional-1` to `additional-7`, `ppk`). Within one option, the strongest
+NIST KEM gives its category, since an attacker has to break every KEM in
+it.
+
+## 2. Key exchange
+
+The order of the verdicts, best first, is
+`pq > hybrid > other-pq > ppk > pq-optional > classical`; `unknown` is
+outside it. The rows are checked from the top, and the first that holds
+applies.
+
+| # | Condition | Verdict |
+|---|---|---|
+| 1 | The protocol references a bom-ref that more than one component uses | `unknown` |
+| 2 | TLS 1.2 or below, DTLS or SSL: it has no KEM key exchange | `classical` |
+| 3 | A contradiction: an RFC 8784 PPK on a protocol that is neither IKE nor IPsec (a phase 2's own PPK is ignored: the PPK belongs to its IKE SA), or on IKEv1, or with a value other than `required`, `optional` or `unknown`; RFC 9370 rounds on a protocol that is neither IKE nor IPsec, or on IKEv1 | `unknown` |
+| 4 | The options are not known: no `kex:options` on a CBOM from cbom-netscan; or, on another tool's CBOM, a KEM, a combiner or an algorithm of unclear role among the references (with only `key-agree` references, those are the options); more than 256 option names or 4096 combinations; an option that is unrecognised; or only `none` (no key exchange of its own: a phase 2 then takes its phase 1's verdict). Except for `none`, with `kex:ppk` = `required` the verdict is `ppk` instead | `unknown` |
+| 5 | A KEM on IKEv1, which has no post-quantum key exchange | `unknown` |
+| 6 | Every option has a NIST KEM, and at least one has no classical part | `pq` |
+| 7 | Every option has a NIST KEM | `hybrid` |
+| 8 | Every option has a post-quantum KEM, but in at least one it is not a NIST standard | `other-pq` |
+| 9 | IKEv2 with `kex:ppk` = `required` (RFC 8784) | `ppk` |
+| 10 | IKE of unknown version with a PPK: RFC 8784 applies only to IKEv2 | `unknown` |
+| 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
+| 12 | Otherwise | `classical` |
+
+**NIST category:** the lowest among the options that have a NIST KEM,
+since the peer may pick that one. It is empty for `other-pq`, since some
+option has no NIST category.
+
+**IPsec phase 2** takes its phase 1's verdict (RFC 7296 §2.17: the first
+child SA's keys come from SK_d alone; in IKEv1 the Quick Mode PFS
+exchange is classical). Its own PFS groups are shown but do not change
+the verdict. It is `unknown` when its phase 1 is not in the CBOM, when it
+references a duplicated bom-ref, when several phase 1s differ in IKE
+version, key exchange verdict or authentication verdict, or when an IKEv1
+phase 2 records an RFC 9370 round or a KEM.
+
+**Notes**, attached to a verdict:
+
+| Note | When |
+|---|---|
+| `mlkem-alone` | An option uses ML-KEM without a classical part |
+| `lowest-category` | The lowest NIST category is 1 (ML-KEM-512) |
+| `other-kem` | An option uses a post-quantum KEM that is not a NIST standard |
+| `ppk` | An RFC 8784 PPK is required or optional: it holds only if the PPK is strong, and it does not protect the initial IKE SA's own keys |
+| `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
+| `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
+
+## 3. Authentication
+
+| Protocol | Judged from |
+|---|---|
+| IKE | The certificates the tunnel depends on, with its authentication algorithms. Without a certificate: its algorithms, but a post-quantum result is `unknown`, since the chain cannot be checked. Only a pre-shared key: `psk`. A pre-shared key next to a post-quantum chain: `psk`, since either is enough to impersonate |
+| TLS | The certificate chain only |
+| SSH | The host-key signature algorithms. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
+
+A certificate chain is followed from subject to issuer up to a
+self-signed certificate in the CBOM; every key and every signature on the
+way counts. Then:
+
+| # | Condition | Verdict |
+|---|---|---|
+| 1 | Nothing is recorded, for example a factory certificate that is not in the backup | `unknown` |
+| 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
+| 3 | Any algorithm is not recognised, including SLH-DSA and composite signatures in version 1, or ML-DSA recorded with a primitive other than `signature` | `unknown` |
+| 4 | The chain is incomplete: an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
+| 5 | Every key and signature is ML-DSA (FIPS 204) | `pq`, with the lowest category |
+
+A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
+algorithm, but its strength depends on the key, which the CBOM does not
+show.
+
+## 4. Properties the tests check
+
+Over generated option sets, in the order of §2:
+
+- Adding a classical-only option never improves a key exchange verdict.
+- Adding `none` to an additional round never improves it.
+- Adding an unrecognised option gives `unknown` (or `ppk`, if a PPK is
+  required).
+- The order in which options are listed does not change the verdict.
+- A phase 2 has its phase 1's verdict.
+
+## 5. Labels
+
+| ID | Label |
+|---|---|
+| `pq` | Post-quantum |
+| `hybrid` | Hybrid |
+| `other-pq` | Post-quantum, not NIST-standardised |
+| `ppk` | Classical + post-quantum preshared key |
+| `pq-optional` | Post-quantum optional |
+| `classical` | Classical only |
+| `unknown` | Unknown |
+
+Authentication: `pq` Post-quantum, `classical` Classical, `psk`
+Pre-shared key, `unknown` Unknown. The meaning of each label, and the
+quoted sources (FIPS 203 and 204, RFC 7296, 8784 and 9370, the NIST
+selected-algorithms page, the Cryptography Incident Review Group), are
+printed in every report and kept in `pkg/assess/rules/pqc.json`.

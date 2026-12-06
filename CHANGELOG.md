@@ -9,6 +9,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- [docs/verdicts.md](docs/verdicts.md): the decision table of the `pqc`
+  rule set on one page, with what counts, every key exchange and
+  authentication rule in order, the notes and the labels. A test fails if
+  it misses a verdict, label or note of the rule set, or names another
+  version. Property tests over generated TLS 1.3 groups and IKEv2
+  proposals check that adding a classical option or an optional round
+  never improves a verdict, that an unrecognised option gives `unknown`,
+  that the order of options does not matter, and that a phase 2 has its
+  phase 1's verdict (#52).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

@@ -2865,6 +2865,194 @@
       ]
     },
     {
+      "bom-ref": "p:tls-unknown-version-with-hybrid-options",
+      "type": "cryptographic-asset",
+      "name": "tls unknown version with hybrid options",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 630,
+            "symbol": "fixture/tls unknown version with hybrid options"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 633,
+            "symbol": "fixture/tls unknown version with hybrid options/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-unreadable-version-with-hybrid-options",
+      "type": "cryptographic-asset",
+      "name": "tls unreadable version with hybrid options",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2 1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 640,
+            "symbol": "fixture/tls unreadable version with hybrid options"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 643,
+            "symbol": "fixture/tls unreadable version with hybrid options/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-unknown-version-classical",
+      "type": "cryptographic-asset",
+      "name": "tls unknown version classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cryptoRefArray": [
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 650,
+            "symbol": "fixture/tls unknown version classical"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 653,
+            "symbol": "fixture/tls unknown version classical/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:dtls-1-3-hybrid",
+      "type": "cryptographic-asset",
+      "name": "dtls 1.3 hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "DTLS 1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 660,
+            "symbol": "fixture/dtls 1.3 hybrid"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 663,
+            "symbol": "fixture/dtls 1.3 hybrid/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ikev2-ppk-unknown",
+      "type": "cryptographic-asset",
+      "name": "ikev2 ppk unknown",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 670,
+            "symbol": "fixture/ikev2 ppk unknown"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 673,
+            "symbol": "fixture/ikev2 ppk unknown/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:ppk",
+          "value": "unknown"
+        }
+      ]
+    },
+    {
       "bom-ref": "p:ikev1-ppk-required",
       "type": "cryptographic-asset",
       "name": "ikev1 ppk required",
@@ -2883,12 +3071,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 630,
+            "line": 680,
             "symbol": "fixture/ikev1 ppk required"
           },
           {
             "location": "fixture.conf",
-            "line": 633,
+            "line": 683,
             "symbol": "fixture/ikev1 ppk required/x"
           }
         ]
@@ -2922,12 +3110,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 640,
+            "line": 690,
             "symbol": "fixture/ike unknown version ppk required"
           },
           {
             "location": "fixture.conf",
-            "line": 643,
+            "line": 693,
             "symbol": "fixture/ike unknown version ppk required/x"
           }
         ]
@@ -2963,12 +3151,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 650,
+            "line": 700,
             "symbol": "fixture/ikev1 round and ppk"
           },
           {
             "location": "fixture.conf",
-            "line": 653,
+            "line": 703,
             "symbol": "fixture/ikev1 round and ppk/x"
           }
         ]
@@ -3008,12 +3196,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 660,
+            "line": 710,
             "symbol": "fixture/p2 round under ikev1"
           },
           {
             "location": "fixture.conf",
-            "line": 663,
+            "line": 713,
             "symbol": "fixture/p2 round under ikev1/x"
           }
         ]
@@ -3053,12 +3241,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 670,
+            "line": 720,
             "symbol": "fixture/ike mixed auth psk and rsa"
           },
           {
             "location": "fixture.conf",
-            "line": 673,
+            "line": 723,
             "symbol": "fixture/ike mixed auth psk and rsa/x"
           }
         ]
@@ -3093,12 +3281,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 680,
+            "line": 730,
             "symbol": "fixture/ike mldsa auth without certificate"
           },
           {
             "location": "fixture.conf",
-            "line": 683,
+            "line": 733,
             "symbol": "fixture/ike mldsa auth without certificate/x"
           }
         ]
@@ -3134,12 +3322,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 690,
+            "line": 740,
             "symbol": "fixture/ike pq chain with rsa auth alg"
           },
           {
             "location": "fixture.conf",
-            "line": 693,
+            "line": 743,
             "symbol": "fixture/ike pq chain with rsa auth alg/x"
           }
         ]
@@ -3174,12 +3362,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 700,
+            "line": 750,
             "symbol": "fixture/ike pq chain"
           },
           {
             "location": "fixture.conf",
-            "line": 703,
+            "line": 753,
             "symbol": "fixture/ike pq chain/x"
           }
         ]
@@ -3214,12 +3402,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 710,
+            "line": 760,
             "symbol": "fixture/p1 classical mldsa"
           },
           {
             "location": "fixture.conf",
-            "line": 713,
+            "line": 763,
             "symbol": "fixture/p1 classical mldsa/x"
           }
         ]
@@ -3245,12 +3433,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 720,
+            "line": 770,
             "symbol": "fixture/p2 parents agree on kex, differ on auth"
           },
           {
             "location": "fixture.conf",
-            "line": 723,
+            "line": 773,
             "symbol": "fixture/p2 parents agree on kex, differ on auth/x"
           }
         ]
@@ -3280,12 +3468,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 730,
+            "line": 780,
             "symbol": "fixture/tls rsa leaf, ca without key"
           },
           {
             "location": "fixture.conf",
-            "line": 733,
+            "line": 783,
             "symbol": "fixture/tls rsa leaf, ca without key/x"
           }
         ]
@@ -3317,12 +3505,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 740,
+            "line": 790,
             "symbol": "fixture/tls version spelled TLSv1.2"
           },
           {
             "location": "fixture.conf",
-            "line": 743,
+            "line": 793,
             "symbol": "fixture/tls version spelled TLSv1.2/x"
           }
         ]
@@ -3354,12 +3542,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 750,
+            "line": 800,
             "symbol": "fixture/ike version spelled IKEv1 with a round"
           },
           {
             "location": "fixture.conf",
-            "line": 753,
+            "line": 803,
             "symbol": "fixture/ike version spelled IKEv1 with a round/x"
           }
         ]
@@ -3393,12 +3581,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 760,
+            "line": 810,
             "symbol": "fixture/tls option names a part only"
           },
           {
             "location": "fixture.conf",
-            "line": 763,
+            "line": 813,
             "symbol": "fixture/tls option names a part only/x"
           }
         ]
@@ -3428,12 +3616,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 770,
+            "line": 820,
             "symbol": "fixture/tls name-only mlkem as key-agree"
           },
           {
             "location": "fixture.conf",
-            "line": 773,
+            "line": 823,
             "symbol": "fixture/tls name-only mlkem as key-agree/x"
           }
         ]
@@ -3463,12 +3651,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 780,
+            "line": 830,
             "symbol": "fixture/tls chain cycle"
           },
           {
             "location": "fixture.conf",
-            "line": 783,
+            "line": 833,
             "symbol": "fixture/tls chain cycle/x"
           }
         ]
@@ -3498,12 +3686,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 790,
+            "line": 840,
             "symbol": "fixture/tls two CAs with one subject"
           },
           {
             "location": "fixture.conf",
-            "line": 793,
+            "line": 843,
             "symbol": "fixture/tls two CAs with one subject/x"
           }
         ]
@@ -3533,12 +3721,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 800,
+            "line": 850,
             "symbol": "fixture/tls 257 options"
           },
           {
             "location": "fixture.conf",
-            "line": 803,
+            "line": 853,
             "symbol": "fixture/tls 257 options/x"
           }
         ]
@@ -3573,12 +3761,12 @@
         "occurrences": [
           {
             "location": "fixture.conf",
-            "line": 810,
+            "line": 860,
             "symbol": "fixture/ike 4160 combinations"
           },
           {
             "location": "fixture.conf",
-            "line": 813,
+            "line": 863,
             "symbol": "fixture/ike 4160 combinations/x"
           }
         ]
@@ -3814,6 +4002,30 @@
       "ref": "p:tls-mldsa-leaf-ca-missing",
       "dependsOn": [
         "c:mldsa-noca"
+      ]
+    },
+    {
+      "ref": "p:tls-unknown-version-with-hybrid-options",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-unreadable-version-with-hybrid-options",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:tls-unknown-version-classical",
+      "dependsOn": [
+        "c:rsa"
+      ]
+    },
+    {
+      "ref": "p:dtls-1-3-hybrid",
+      "dependsOn": [
+        "c:rsa"
       ]
     },
     {

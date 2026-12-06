@@ -120,6 +120,13 @@ var wantPQC = map[string]want{
 	"tls name-only mlkem as key-agree":        {kex: "unknown", auth: "classical"},
 	"tls 257 options":                         {kex: "unknown", auth: "classical"},
 	"ike 4160 combinations":                   {kex: "unknown", auth: "classical"},
+	// Round 4: a TLS version that is not 1.3 and not 1.2 or below gives nothing
+	// better than classical; DTLS 1.3 is TLS 1.3; IKEv2 with ppk=unknown.
+	"tls unknown version with hybrid options":    {kex: "unknown", auth: "classical"},
+	"tls unreadable version with hybrid options": {kex: "unknown", auth: "classical"},
+	"tls unknown version classical":              {kex: "classical", auth: "classical"},
+	"dtls 1.3 hybrid":                            {kex: "hybrid", cat: 3, auth: "classical"},
+	"ikev2 ppk unknown":                          {kex: "unknown", auth: "classical"},
 }
 
 func pqcRuleSet(t *testing.T) *rules.RuleSet {
@@ -306,8 +313,10 @@ func TestPQCOtherTool(t *testing.T) {
 func TestPQCLimitsAndContradictions(t *testing.T) {
 	r := Run(readFile(t, "testdata/pqc/verdicts.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
 	reasons := map[string]string{
-		"tls 257 options":       "more than 256",
-		"ike 4160 combinations": "more than 4096 combinations",
+		"tls 257 options":                         "more than 256",
+		"ike 4160 combinations":                   "more than 4096 combinations",
+		"ikev2 ppk unknown":                       "does not say whether",
+		"tls unknown version with hybrid options": "TLS version is not recorded",
 	}
 	for _, p := range r.Protocols {
 		if want, ok := reasons[p.Name]; ok && !strings.Contains(p.KeyExchange.Reason, want) {

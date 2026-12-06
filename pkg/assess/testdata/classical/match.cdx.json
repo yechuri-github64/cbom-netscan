@@ -1,0 +1,479 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000001",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-06T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "hand-made",
+          "version": "1"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "crypto/0000000000000001",
+      "type": "cryptographic-asset",
+      "name": "TLS 1.0",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.0"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 1,
+            "symbol": "fixture/TLS 1.0",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000002",
+      "type": "cryptographic-asset",
+      "name": "TLS 1.1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 2,
+            "symbol": "fixture/TLS 1.1",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000003",
+      "type": "cryptographic-asset",
+      "name": "DTLS 1.0",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.0"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:transport",
+          "value": "dtls"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 3,
+            "symbol": "fixture/DTLS 1.0",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000004",
+      "type": "cryptographic-asset",
+      "name": "3DES-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        },
+        "oid": "1.2.840.113549.3.7"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 4,
+            "symbol": "fixture/3DES-CBC"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000005",
+      "type": "cryptographic-asset",
+      "name": "Triple DES by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        },
+        "oid": "1.2.840.113549.3.7"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 5,
+            "symbol": "fixture/Triple DES by OID"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000006",
+      "type": "cryptographic-asset",
+      "name": "MODP-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "1024"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 6,
+            "symbol": "fixture/MODP-1024"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000007",
+      "type": "cryptographic-asset",
+      "name": "MODP-1536",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "1536"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 7,
+            "symbol": "fixture/MODP-1536"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000008",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group1-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "1024"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 8,
+            "symbol": "fixture/diffie-hellman-group1-sha1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000009",
+      "type": "cryptographic-asset",
+      "name": "RSA-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "1024"
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 9,
+            "symbol": "fixture/RSA-1024"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000000a",
+      "type": "cryptographic-asset",
+      "name": "RSASSA-PSS-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "1024"
+        },
+        "oid": "1.2.840.113549.1.1.10"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 10,
+            "symbol": "fixture/RSASSA-PSS-1024"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000000b",
+      "type": "cryptographic-asset",
+      "name": "RSA key named by another tool",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "1536"
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 11,
+            "symbol": "fixture/RSA key named by another tool"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000000c",
+      "type": "cryptographic-asset",
+      "name": "DSA-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "1024"
+        },
+        "oid": "1.2.840.10040.4.1"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 12,
+            "symbol": "fixture/DSA-1024"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000000d",
+      "type": "cryptographic-asset",
+      "name": "SHA1-RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        },
+        "oid": "1.2.840.113549.1.1.5"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 13,
+            "symbol": "fixture/SHA1-RSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000000e",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-SHA1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        },
+        "oid": "1.2.840.10045.4.1"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 14,
+            "symbol": "fixture/ECDSA-SHA1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000000f",
+      "type": "cryptographic-asset",
+      "name": "DSA-SHA1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        },
+        "oid": "1.2.840.10040.4.3"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 15,
+            "symbol": "fixture/DSA-SHA1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000010",
+      "type": "cryptographic-asset",
+      "name": "ssh-rsa",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 16,
+            "symbol": "fixture/ssh-rsa"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000011",
+      "type": "cryptographic-asset",
+      "name": "IKE tunnel signing with SHA-1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:signature-hash-alg:value",
+          "value": "sha1 sha2-256"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 17,
+            "symbol": "fixture/IKE tunnel signing with SHA-1",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000012",
+      "type": "cryptographic-asset",
+      "name": "HMAC-SHA1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        },
+        "oid": "1.2.840.113549.2.7"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 18,
+            "symbol": "fixture/HMAC-SHA1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000013",
+      "type": "cryptographic-asset",
+      "name": "PRF-HMAC-SHA1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 19,
+            "symbol": "fixture/PRF-HMAC-SHA1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000014",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group14-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 20,
+            "symbol": "fixture/diffie-hellman-group14-sha1"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000015",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group-exchange-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 21,
+            "symbol": "fixture/diffie-hellman-group-exchange-sha1"
+          }
+        ]
+      }
+    }
+  ]
+}

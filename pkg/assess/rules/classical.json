@@ -1,0 +1,247 @@
+{
+  "id": "classical",
+  "version": 1,
+  "date": "2026-12-06",
+  "title": "Classical weaknesses",
+  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
+  "statuses": {
+    "disallowed": "The source says it is no longer to be used to apply protection.",
+    "deprecated": "The source still allows it, with an announced end."
+  },
+  "notJudged": [
+    "Quantum risk: that is the pqc rule set.",
+    "Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.",
+    "Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.",
+    "What a peer actually negotiates: the CBOM records the configuration.",
+    "IKEv1, DES and MD5, which are weak too but not in this version of the rules."
+  ],
+  "rules": [
+    {
+      "id": "tls-1.0",
+      "status": "disallowed",
+      "summary": "TLS 1.0",
+      "match": [
+        {
+          "protocol": {
+            "type": "tls",
+            "versions": ["1.0"],
+            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls", "not": true }]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 8996, §4",
+          "url": "https://www.rfc-editor.org/rfc/rfc8996#section-4",
+          "quote": "TLS 1.0 MUST NOT be used.",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "tls-1.1",
+      "status": "disallowed",
+      "summary": "TLS 1.1",
+      "match": [
+        {
+          "protocol": {
+            "type": "tls",
+            "versions": ["1.1"],
+            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls", "not": true }]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 8996, §5",
+          "url": "https://www.rfc-editor.org/rfc/rfc8996#section-5",
+          "quote": "TLS 1.1 MUST NOT be used.",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "dtls-1.0",
+      "status": "disallowed",
+      "summary": "DTLS 1.0",
+      "match": [
+        {
+          "protocol": {
+            "type": "tls",
+            "versions": ["1.0"],
+            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls" }]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 8996, §6",
+          "url": "https://www.rfc-editor.org/rfc/rfc8996#section-6",
+          "quote": "Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347] [RFC6347].",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "tdea",
+      "status": "disallowed",
+      "summary": "3DES (TDEA)",
+      "match": [
+        { "algorithm": { "oids": ["1.2.840.113549.3.7"], "names": ["3DES-CBC"] } }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §2, Table 1",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance.",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "ffc-below-2048",
+      "status": "disallowed",
+      "summary": "Finite-field Diffie-Hellman group below 2048 bits",
+      "match": [
+        { "algorithm": { "namePrefixes": ["MODP-", "FFDHE-"], "primitives": ["key-agree"], "sizeBelow": 2048 } },
+        { "algorithm": { "names": ["diffie-hellman-group1-sha1"] } }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §5, Table 4",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "The use of schemes that support a security strength less than 112 bits is disallowed, i.e., when using FIPS 186-type domain parameters where len(p) < 2048 or len(q) < 224.",
+          "checked": "2026-12-06"
+        },
+        {
+          "cite": "RFC 8247, §2.4",
+          "url": "https://www.rfc-editor.org/rfc/rfc8247#section-2.4",
+          "quote": "Group 2 or the 1024-bit MODP Group has been downgraded from MUST- in RFC 4307 to SHOULD NOT. It is known to be weak against sufficiently funded attackers using commercially available mass-computing resources, so its security margin is considered too narrow. It is expected in the near future to be downgraded to MUST NOT.",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "rsa-below-2048",
+      "status": "disallowed",
+      "summary": "RSA key below 2048 bits",
+      "match": [
+        {
+          "algorithm": {
+            "oids": ["1.2.840.113549.1.1.1", "1.2.840.113549.1.1.10"],
+            "namePrefixes": ["RSA-", "RSASSA-PSS-"],
+            "sizeBelow": 2048
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §3, Table 2",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "RSA: The length of the modulus n shall be 2048 bits or more to meet the minimum security-strength requirement of 112 bits for Federal Government use.",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "dsa-below-2048",
+      "status": "disallowed",
+      "summary": "DSA key below 2048 bits",
+      "match": [
+        { "algorithm": { "oids": ["1.2.840.10040.4.1"], "sizeBelow": 2048 } }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §3, Table 2",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "DSA: The DSA domain parameter lengths shall be (2048, 224) or (2048, 256), which provide a security strength of 112 bits; or (3072, 256), which provides a security strength of 128 bits.",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "sha1-signature",
+      "status": "disallowed",
+      "summary": "SHA-1 in signatures",
+      "match": [
+        {
+          "algorithm": {
+            "oids": ["1.2.840.113549.1.1.5", "1.2.840.10045.4.1", "1.2.840.10040.4.3"],
+            "names": ["SHA1-RSA", "ECDSA-SHA1", "DSA-SHA1", "ssh-rsa"]
+          }
+        },
+        {
+          "protocol": {
+            "type": "ike",
+            "properties": [{ "name": "cbom-netscan:fortios:signature-hash-alg:value", "token": "sha1" }]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation)",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "Disallowed, except where specifically allowed by NIST protocol-specific guidance.",
+          "checked": "2026-12-06"
+        },
+        {
+          "cite": "RFC 4253, §6.6 (ssh-rsa)",
+          "url": "https://www.rfc-editor.org/rfc/rfc4253#section-6.6",
+          "quote": "Signing and verifying using this key format is performed according to the RSASSA-PKCS1-v1_5 scheme in [RFC3447] using the SHA-1 hash.",
+          "checked": "2026-12-06"
+        },
+        {
+          "cite": "RFC 8247, §3.2 (hash functions for IKEv2 digital signatures)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8247#section-3.2",
+          "quote": "| 1      | SHA1        | MUST NOT |         |",
+          "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "match": [
+        {
+          "algorithm": {
+            "oids": ["1.2.840.113549.2.7"],
+            "names": [
+              "HMAC-SHA1",
+              "PRF-HMAC-SHA1",
+              "diffie-hellman-group1-sha1",
+              "diffie-hellman-group14-sha1",
+              "diffie-hellman-group-exchange-sha1"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+          "url": "https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps",
+          "quote": "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030.",
+          "checked": "2026-12-06"
+        },
+        {
+          "cite": "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+          "url": "https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd",
+          "quote": "HMAC generation using SHA-1 or the 224-bit hash functions (i.e., SHA-224, SHA-512/224, or SHA3-224) and keys providing ≥ 112 bits of security strength is deprecated through December 31, 2030, and disallowed thereafter.",
+          "checked": "2026-12-06"
+        },
+        {
+          "cite": "RFC 8247, §2.3",
+          "url": "https://www.rfc-editor.org/rfc/rfc8247#section-2.3",
+          "quote": "AUTH_HMAC_SHA1_96 has been downgraded from MUST in RFC 4307 to MUST- as cryptographic attacks against SHA1 are increasing, resulting in an industry-wide trend to deprecate its usage.",
+          "checked": "2026-12-06"
+        },
+        {
+          "cite": "RFC 9142, §3.4",
+          "url": "https://www.rfc-editor.org/rfc/rfc9142#section-3.4",
+          "quote": "The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented.",
+          "checked": "2026-12-06"
+        }
+      ]
+    }
+  ]
+}

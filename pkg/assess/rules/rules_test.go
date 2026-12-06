@@ -1,0 +1,149 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package rules
+
+import (
+	"strings"
+	"testing"
+)
+
+// pinned records each built-in rule set's SHA-256 per version. A report
+// names a rule set by ID and version, so the same ID and version must always
+// mean the same rules: an edit to a file without a version bump fails here.
+// When you change a rule set, bump its version and date, add the new hash
+// here, keep the old ones, and note the change in the CHANGELOG.
+var pinned = map[string]map[int]string{
+	"classical": {
+		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",
+	},
+}
+
+func TestBuiltin(t *testing.T) {
+	sets, err := Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sets) != len(IDs) {
+		t.Fatalf("Builtin() = %d rule sets, want %d", len(sets), len(IDs))
+	}
+	for i, rs := range sets {
+		if rs.ID != IDs[i] {
+			t.Errorf("rule set %d is %q, want %q", i, rs.ID, IDs[i])
+		}
+		want, ok := pinned[rs.ID][rs.Version]
+		if !ok {
+			t.Errorf("%s version %d has no pinned hash; add %s to pinned", rs.ID, rs.Version, rs.SHA256)
+			continue
+		}
+		if rs.SHA256 != want {
+			t.Errorf("%s.json changed (SHA-256 %s) but is still version %d; bump its version and date, and pin the new hash", rs.ID, rs.SHA256, rs.Version)
+		}
+	}
+	if _, err := Get("nope"); err == nil || !strings.Contains(err.Error(), "built in: classical") {
+		t.Errorf("Get(nope) = %v, want an error naming the built-in rule sets", err)
+	}
+}
+
+// valid is a minimal rule set that Parse accepts; each case below breaks it
+// in one way.
+const valid = `{
+  "id": "x", "version": 1, "date": "2026-12-06", "title": "T", "about": "A.",
+  "statuses": {"disallowed": "No."},
+  "notJudged": ["N."],
+  "rules": [{
+    "id": "r", "status": "disallowed", "summary": "S",
+    "match": [{"algorithm": {"names": ["X"]}}],
+    "sources": [{"cite": "C", "url": "https://example.org/", "quote": "Q.", "checked": "2026-12-06"}]
+  }]
+}`
+
+func TestParseRefuses(t *testing.T) {
+	if _, err := Parse([]byte(valid)); err != nil {
+		t.Fatalf("valid rule set refused: %v", err)
+	}
+	cases := []struct{ name, from, to, want string }{
+		{"unknown field", `"title": "T"`, `"title": "T", "titel": "T"`, "unknown field"},
+		{"misspelt matcher field", `{"names": ["X"]}`, `{"name": ["X"]}`, "unknown field"},
+		{"bad id", `"id": "x"`, `"id": "X Y"`, "lower-case"},
+		{"version 0", `"version": 1`, `"version": 0`, "version"},
+		{"bad date", `"date": "2026-12-06"`, `"date": "6 Dec 2026"`, "YYYY-MM-DD"},
+		{"no rules", `"rules": [{`, `"rules": [], "x": [{`, ""},
+		{"unknown status", `"status": "disallowed"`, `"status": "weak"`, "not one of the rule set's statuses"},
+		{"no sources", `"sources": [{"cite": "C", "url": "https://example.org/", "quote": "Q.", "checked": "2026-12-06"}]`, `"sources": []`, "every rule cites one"},
+		{"no quote", `"quote": "Q."`, `"quote": ""`, "verbatim quote"},
+		{"http URL", `"url": "https://example.org/"`, `"url": "http://example.org/"`, "https"},
+		{"checked after date", `"checked": "2026-12-06"`, `"checked": "2026-12-07"`, "checked after"},
+		{"two matcher kinds", `{"algorithm": {"names": ["X"]}}`, `{"algorithm": {"names": ["X"]}, "protocol": {"type": "tls"}}`, "exactly one"},
+		{"empty matcher", `{"algorithm": {"names": ["X"]}}`, `{}`, "exactly one"},
+		{"algorithm without names", `{"names": ["X"]}`, `{"primitives": ["mac"]}`, "oids, names or namePrefixes"},
+		{"bad OID", `{"names": ["X"]}`, `{"oids": ["1.2.x"]}`, "dotted OID"},
+		{"protocol without type", `{"algorithm": {"names": ["X"]}}`, `{"protocol": {"versions": ["1.0"]}}`, "needs a type"},
+		{"duplicate rule", `"rules": [{`, `"rules": [{"id": "r", "status": "disallowed", "summary": "S", "match": [{"algorithm": {"names": ["X"]}}], "sources": [{"cite": "C", "url": "https://example.org/", "quote": "Q.", "checked": "2026-12-06"}]}, {`, "used twice"},
+		{"markup: code", `"summary": "S"`, "\"summary\": \"`S`\"", "markup"},
+		{"markup: link", `"about": "A."`, `"about": "[A](https://evil.example)"`, "markup"},
+		{"markup: html", `"quote": "Q."`, `"quote": "<img src=x>"`, "markup"},
+		{"markup: bare URL", `"about": "A."`, `"about": "See https://evil.example"`, "markup"},
+		{"markup: emphasis", `"title": "T"`, `"title": "_T_"`, "markup"},
+		{"control character", `"title": "T"`, `"title": "T\u001b[31m"`, "printable"},
+		{"trailing data", `}]
+}`, `}]
+} {}`, "after the rule set"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if !strings.Contains(valid, c.from) {
+				t.Fatalf("case does not apply: %q not in the valid rule set", c.from)
+			}
+			_, err := Parse([]byte(strings.Replace(valid, c.from, c.to, 1)))
+			if err == nil {
+				t.Fatal("accepted")
+			}
+			if !strings.Contains(err.Error(), c.want) {
+				t.Errorf("error %q, want it to mention %q", err, c.want)
+			}
+		})
+	}
+	// Intraword underscores, "<" before a space, and "|" are plain text.
+	ok := strings.Replace(valid, `"quote": "Q."`, `"quote": "AUTH_HMAC_SHA1_96 | len(p) < 2048"`, 1)
+	if _, err := Parse([]byte(ok)); err != nil {
+		t.Errorf("plain text refused: %v", err)
+	}
+}
+
+func TestMatchers(t *testing.T) {
+	rsa := Rule{Match: []Matcher{{Algorithm: &AlgorithmMatch{OIDs: []string{"1.2.840.113549.1.1.1"}, NamePrefixes: []string{"RSA-"}, SizeBelow: 2048}}}}
+	tls10 := Rule{Match: []Matcher{{Protocol: &ProtocolMatch{Type: "tls", Versions: []string{"1.0"},
+		Properties: []PropertyMatch{{Name: "t", Token: "dtls", Not: true}}}}}}
+	prop := Rule{Match: []Matcher{{Property: &PropertyMatch{Name: "p", Token: "sha1"}}}}
+	ffc := Rule{Match: []Matcher{{Algorithm: &AlgorithmMatch{NamePrefixes: []string{"MODP-"}, Primitives: []string{"key-agree"}, SizeBelow: 2048}}}}
+	cases := []struct {
+		name string
+		rule Rule
+		s    Subject
+		want bool
+	}{
+		{"RSA by OID", rsa, Subject{AssetType: "algorithm", Name: "anything", OID: "1.2.840.113549.1.1.1", ParameterSet: "1024"}, true},
+		{"RSA by name", rsa, Subject{AssetType: "algorithm", Name: "RSA-1024", ParameterSet: "1024"}, true},
+		{"RSA at the threshold", rsa, Subject{AssetType: "algorithm", Name: "RSA-2048", ParameterSet: "2048"}, false},
+		{"RSA without a size", rsa, Subject{AssetType: "algorithm", Name: "RSA-1024"}, false},
+		{"RSA with a non-numeric size", rsa, Subject{AssetType: "algorithm", Name: "RSA-x", ParameterSet: "small"}, false},
+		{"RSA name on a protocol", rsa, Subject{AssetType: "protocol", Name: "RSA-1024", ParameterSet: "1024"}, false},
+		{"other name and OID", rsa, Subject{AssetType: "algorithm", Name: "SHA256-RSA", OID: "1.2.840.113549.1.1.11", ParameterSet: "1024"}, false},
+		{"MODP key-agree", ffc, Subject{AssetType: "algorithm", Name: "MODP-1024", Primitive: "key-agree", ParameterSet: "1024"}, true},
+		{"MODP wrong primitive", ffc, Subject{AssetType: "algorithm", Name: "MODP-1024", Primitive: "signature", ParameterSet: "1024"}, false},
+		{"TLS 1.0", tls10, Subject{AssetType: "protocol", ProtocolType: "tls", ProtocolVersion: "1.0"}, true},
+		{"DTLS 1.0 is not TLS 1.0", tls10, Subject{AssetType: "protocol", ProtocolType: "tls", ProtocolVersion: "1.0", Properties: map[string]string{"t": "dtls"}}, false},
+		{"TLS 1.2", tls10, Subject{AssetType: "protocol", ProtocolType: "tls", ProtocolVersion: "1.2"}, false},
+		{"SSH 1.0", tls10, Subject{AssetType: "protocol", ProtocolType: "ssh", ProtocolVersion: "1.0"}, false},
+		{"property token", prop, Subject{Properties: map[string]string{"p": "sha2-256 sha1"}}, true},
+		{"property substring is not a token", prop, Subject{Properties: map[string]string{"p": "aes256-sha1"}}, false},
+		{"property absent", prop, Subject{}, false},
+	}
+	for _, c := range cases {
+		if got := c.rule.Matches(c.s); got != c.want {
+			t.Errorf("%s: Matches = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

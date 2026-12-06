@@ -1,0 +1,100 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "fortios-ipsec-7.6.cdx.json",
+    "sha256": "ebb3c5ba5840c258dfe3c70d5b686a398896a737c6d4864b6535c1ce98139166",
+    "serialNumber": "urn:uuid:4103c3e3-73bb-5805-a346-df80ca2fa091",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "ruleSets": [
+    {
+      "id": "classical",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Classical weaknesses",
+      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "findings": [
+    {
+      "ruleSet": "classical",
+      "rule": "tdea",
+      "status": "disallowed",
+      "summary": "3DES (TDEA)",
+      "component": {
+        "bomRef": "crypto/77db69a5a54580a4",
+        "name": "3DES-CBC",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "ipsec-7.6.conf",
+          "line": 42,
+          "symbol": "vpn ipsec phase1-interface/branch-ikev1/proposal"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §2, Table 1"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/5ae0f98695adb35b",
+        "name": "HMAC-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "ipsec-7.6.conf",
+          "line": 42,
+          "symbol": "vpn ipsec phase1-interface/branch-ikev1/proposal"
+        },
+        {
+          "location": "ipsec-7.6.conf",
+          "line": 66,
+          "symbol": "vpn ipsec phase2-interface/branch-p2/proposal"
+        }
+      ],
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/7e07673ffa3ea6af",
+        "name": "PRF-HMAC-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "ipsec-7.6.conf",
+          "line": 42,
+          "symbol": "vpn ipsec phase1-interface/branch-ikev1/proposal"
+        }
+      ],
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    }
+  ],
+  "warnings": []
+}

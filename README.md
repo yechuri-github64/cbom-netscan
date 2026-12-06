@@ -235,6 +235,44 @@ rename over an existing file is not guaranteed atomic, it is best-effort.
 On every platform a failed write leaves the old file intact, and a symlink
 at the output path is replaced rather than followed.
 
+### Assess a CBOM
+
+```text
+cbom-netscan assess <cbom.json | -> [flags]
+
+  -r, --rule-set strings   rule sets to apply, comma-separated (default classical)
+  -f, --format string      report format: markdown or json (default markdown)
+  -o, --output string      write the report to this file instead of stdout
+      --force              overwrite the output file if it already exists
+      --reproducible       take the assessment time from SOURCE_DATE_EPOCH, or omit it
+      --max-size int       refuse CBOMs larger than this many MiB (default 256)
+      --list-rule-sets     print the built-in rule sets and exit
+```
+
+`assess` reads a CycloneDX 1.6 CBOM and checks it against built-in rule
+sets, then writes a Markdown report for auditors or a JSON report for tools:
+
+```sh
+cbom-netscan fortios fw01.conf -o fw01.cdx.json
+cbom-netscan assess fw01.cdx.json -o fw01-assessment.md
+cbom-netscan fortios fw01.conf | cbom-netscan assess -f json -   # in one pipe
+```
+
+The `classical` rule set flags TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
+Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1 in
+signatures (disallowed) or in HMAC, PRFs and key exchange (deprecated). Each
+rule cites its source with a verbatim quote and the date it was checked. A
+`pqc` rule set (post-quantum key exchange per protocol) follows for v0.4.0.
+
+Rule sets are data files with a version and a date; every report names them
+and their SHA-256, so an assessment can be repeated. The report describes the
+configuration, not what a peer negotiates, and it is not a compliance
+verdict. The exit status is zero whenever the report is written, whatever it
+finds. The report is as confidential as the CBOM: `-o` writes it with mode
+`0600`. Two examples are under
+[pkg/assess/testdata/golden/](pkg/assess/testdata/golden/), and the design is
+in [docs/proposals/assess.md](docs/proposals/assess.md).
+
 ## Limitations
 
 - FortiOS configuration backups only. No live TLS scanning, no other vendors
@@ -265,7 +303,8 @@ design questions are in [§8](MAPPING.md#8-open-decisions).
   FortiOS fields, defaults, and versions the parser is built on, with
   sources.
 - [docs/samples/assessment-sample.md](docs/samples/assessment-sample.md):
-  a hand-written sample of what the planned `assess` command will report.
+  a hand-written sample of what `assess` will report once the `pqc` rule
+  set is in; its `classical` part is what `assess` reports today.
   Feedback is welcome through the
   [practitioner feedback form](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml).
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md),

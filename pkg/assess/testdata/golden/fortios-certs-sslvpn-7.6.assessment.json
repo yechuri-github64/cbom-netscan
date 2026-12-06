@@ -1,0 +1,25 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "fortios-certs-sslvpn-7.6.cdx.json",
+    "sha256": "9c5a6080e8c6e33e3c5d08bef7d8f343e77ee6bf87d632e3dcb65ca651358cb8",
+    "serialNumber": "urn:uuid:ff7dfb9c-6297-5c9d-bf5d-53e8b0d30b7f",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "ruleSets": [
+    {
+      "id": "classical",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Classical weaknesses",
+      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "findings": [],
+  "warnings": []
+}

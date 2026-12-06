@@ -98,7 +98,102 @@ jobs:
         run: go test -run='^$' -fuzz='^FuzzExtract$' -fuzztime=500000x ./pkg/fortios/extract/certs/
 
       - name: fuzz certificate field scanner
-        run: go test -run='^$' -fuzz='^FuzzScanCertField$' -fuzztime=800000x ./pkg/fortios/extract/certs/
+        run: go test -run='^
+      # Every file must have a license and copyright (REUSE spec 3.x).
+      - name: reuse lint
+        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+      # Download cyclonedx-cli and validate every golden file in pkg/testdata/golden/
+      # against the official CycloneDX 1.6 JSON schema.  This catches emitter bugs
+      # that our own assertions might miss (e.g. a required field going missing).
+      # The SHA-256 is verified before chmod+x so a tampered binary is rejected
+      # before it can execute. -f makes an HTTP error fail here instead of saving
+      # an error page that only the checksum would catch.
+      - name: validate golden files
+        run: |
+          curl -fsSL --retry 3 https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64 \
+            -o /usr/local/bin/cyclonedx-cli
+          echo "bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746  /usr/local/bin/cyclonedx-cli" \
+            | sha256sum --check --strict
+          chmod +x /usr/local/bin/cyclonedx-cli
+          find pkg/testdata/golden -name '*.cdx.json' -print0 \
+            | xargs -0 -I{} cyclonedx-cli validate \
+                --input-file {} \
+                --input-format json \
+                --input-version v1_6
+ -fuzz='^FuzzScanCertField
+      # Every file must have a license and copyright (REUSE spec 3.x).
+      - name: reuse lint
+        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+      # Download cyclonedx-cli and validate every golden file in pkg/testdata/golden/
+      # against the official CycloneDX 1.6 JSON schema.  This catches emitter bugs
+      # that our own assertions might miss (e.g. a required field going missing).
+      # The SHA-256 is verified before chmod+x so a tampered binary is rejected
+      # before it can execute. -f makes an HTTP error fail here instead of saving
+      # an error page that only the checksum would catch.
+      - name: validate golden files
+        run: |
+          curl -fsSL --retry 3 https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64 \
+            -o /usr/local/bin/cyclonedx-cli
+          echo "bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746  /usr/local/bin/cyclonedx-cli" \
+            | sha256sum --check --strict
+          chmod +x /usr/local/bin/cyclonedx-cli
+          find pkg/testdata/golden -name '*.cdx.json' -print0 \
+            | xargs -0 -I{} cyclonedx-cli validate \
+                --input-file {} \
+                --input-format json \
+                --input-version v1_6
+ -fuzztime=800000x ./pkg/fortios/extract/certs/
+
+      - name: fuzz CBOM reader (assess)
+        run: go test -run='^
+      # Every file must have a license and copyright (REUSE spec 3.x).
+      - name: reuse lint
+        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+      # Download cyclonedx-cli and validate every golden file in pkg/testdata/golden/
+      # against the official CycloneDX 1.6 JSON schema.  This catches emitter bugs
+      # that our own assertions might miss (e.g. a required field going missing).
+      # The SHA-256 is verified before chmod+x so a tampered binary is rejected
+      # before it can execute. -f makes an HTTP error fail here instead of saving
+      # an error page that only the checksum would catch.
+      - name: validate golden files
+        run: |
+          curl -fsSL --retry 3 https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64 \
+            -o /usr/local/bin/cyclonedx-cli
+          echo "bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746  /usr/local/bin/cyclonedx-cli" \
+            | sha256sum --check --strict
+          chmod +x /usr/local/bin/cyclonedx-cli
+          find pkg/testdata/golden -name '*.cdx.json' -print0 \
+            | xargs -0 -I{} cyclonedx-cli validate \
+                --input-file {} \
+                --input-format json \
+                --input-version v1_6
+ -fuzz='^FuzzRead
+      # Every file must have a license and copyright (REUSE spec 3.x).
+      - name: reuse lint
+        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
+      # Download cyclonedx-cli and validate every golden file in pkg/testdata/golden/
+      # against the official CycloneDX 1.6 JSON schema.  This catches emitter bugs
+      # that our own assertions might miss (e.g. a required field going missing).
+      # The SHA-256 is verified before chmod+x so a tampered binary is rejected
+      # before it can execute. -f makes an HTTP error fail here instead of saving
+      # an error page that only the checksum would catch.
+      - name: validate golden files
+        run: |
+          curl -fsSL --retry 3 https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64 \
+            -o /usr/local/bin/cyclonedx-cli
+          echo "bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746  /usr/local/bin/cyclonedx-cli" \
+            | sha256sum --check --strict
+          chmod +x /usr/local/bin/cyclonedx-cli
+          find pkg/testdata/golden -name '*.cdx.json' -print0 \
+            | xargs -0 -I{} cyclonedx-cli validate \
+                --input-file {} \
+                --input-format json \
+                --input-version v1_6
+ -fuzztime=300000x ./pkg/assess/
 
       # Every file must have a license and copyright (REUSE spec 3.x).
       - name: reuse lint

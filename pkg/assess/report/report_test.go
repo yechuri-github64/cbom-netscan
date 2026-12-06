@@ -1,0 +1,162 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package report
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess"
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden reports")
+
+// Reports exactly as "cbom-netscan assess --reproducible" writes them with
+// tool version "test" and no SOURCE_DATE_EPOCH, for the FortiOS golden CBOMs.
+// internal/cli compares the command's output with the same files.
+func TestGoldenReports(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cboms, err := filepath.Glob("../../testdata/golden/fortios-*.cdx.json")
+	if err != nil || len(cboms) == 0 {
+		t.Fatalf("no golden CBOMs: %v", err)
+	}
+	for _, path := range cboms {
+		name := filepath.Base(path)
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			c, err := assess.Read(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sum := sha256.Sum256(data)
+			r := assess.Run(c, sets, assess.Meta{File: name, SHA256: hex.EncodeToString(sum[:]), ToolVersion: "test"})
+			js, err := JSON(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			base := filepath.Join("..", "testdata", "golden", strings.TrimSuffix(name, ".cdx.json"))
+			compare(t, base+".assessment.md", Markdown(r, sets))
+			compare(t, base+".assessment.json", js)
+		})
+	}
+}
+
+func compare(t *testing.T, path string, got []byte) {
+	t.Helper()
+	if *update {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("%v (run go test ./pkg/assess/report -update)", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("output differs from %s; run go test ./pkg/assess/report -update and review the diff", path)
+	}
+}
+
+// hostile is a report whose CBOM text tries to add markup, cells, HTML,
+// links, and terminal escapes.
+func hostile(t *testing.T) (*assess.Report, []*rules.RuleSet) {
+	t.Helper()
+	rs, err := rules.Get("classical")
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "3DES|cell `code` <img src=x onerror=alert(1)> [x](https://evil.example) *em* _u_ Fortinet_SSL \x1b[31mred \u202eevil www.evil.example &lt; line\nbreak \xff"
+	r := &assess.Report{
+		ReportFormat: assess.ReportFormat,
+		Tool:         assess.Tool{Name: "cbom-netscan", Version: "test"},
+		CBOM:         assess.CBOMInfo{File: "f|<b>.json", SHA256: "not hex `x`", Generator: "gen\x1b]0;title\x07"},
+		RuleSets:     []assess.RuleSetInfo{{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, SHA256: rs.SHA256}},
+		Findings: []assess.Finding{{
+			RuleSet: rs.ID, Rule: "tdea", Status: "disallowed", Summary: "3DES (TDEA)",
+			Component:   assess.ComponentRef{BOMRef: "r", Name: name, Type: "algorithm"},
+			Occurrences: []assess.Occurrence{{Location: "x", Line: 3, Symbol: "a|b", Context: "vdom <r>"}},
+			Sources:     []string{"S"},
+		}},
+		Warnings: []assess.Warning{{Code: "dup` x", Message: "bom-ref \"<a>\" twice"}},
+	}
+	return r, []*rules.RuleSet{rs}
+}
+
+func TestMarkdownEscapesCBOMText(t *testing.T) {
+	r, sets := hostile(t)
+	out := string(Markdown(r, sets))
+	for _, bad := range []string{"<img", "<b>", "<r>", "<a>", "[x](", "https://evil", "www.evil", "\x1b", "\u202e", "\xff", "\x07", "&lt;", "*em*", "_u_", "`code`", "not hex", "dup`"} {
+		if unescaped(out, bad) {
+			t.Errorf("Markdown contains %q unescaped", bad)
+		}
+	}
+	for _, good := range []string{`\x1b`, `\u202e`, `\xff`, `\n`, "Fortinet_SSL", `\_u\_`, `\*em\*`, `\<img`, `https\://evil`, `www\.evil`, `\&lt;`} {
+		if !strings.Contains(out, good) {
+			t.Errorf("Markdown lacks %q", good)
+		}
+	}
+	// The finding is one table row of exactly six cells.
+	for _, line := range strings.Split(out, "\n") {
+		if strings.HasPrefix(line, "| `tdea`") {
+			cells := strings.Count(strings.ReplaceAll(line, `\|`, ""), "|") - 1
+			if cells != 6 {
+				t.Errorf("finding row has %d cells, want 6: %s", cells, line)
+			}
+		}
+	}
+}
+
+func TestJSONIsPrintable(t *testing.T) {
+	r, _ := hostile(t)
+	r.Findings[0].Component.Name = "a\u202eb\u0085c\x7fd\U000e0001e"
+	out, err := JSON(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"\u202e", "\u0085", "\x7f", "\U000e0001", "\x1b"} {
+		if bytes.Contains(out, []byte(bad)) {
+			t.Errorf("JSON contains %q raw", bad)
+		}
+	}
+	var back assess.Report
+	if err := json.Unmarshal(out, &back); err != nil {
+		t.Fatalf("escaped JSON does not parse: %v", err)
+	}
+	if back.Findings[0].Component.Name != r.Findings[0].Component.Name {
+		t.Errorf("escaping changed the value: %q", back.Findings[0].Component.Name)
+	}
+}
+
+// unescaped reports whether s occurs in out without a backslash before it:
+// "\<img" is escaped text, "<img" is a tag.
+func unescaped(out, s string) bool {
+	for i := 0; ; {
+		j := strings.Index(out[i:], s)
+		if j < 0 {
+			return false
+		}
+		if i+j == 0 || out[i+j-1] != '\\' {
+			return true
+		}
+		i += j + 1
+	}
+}

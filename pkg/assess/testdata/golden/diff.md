@@ -1,4 +1,4 @@
-# CBOM comparison: fw01-2026q4.cdx.json and fw01-2027q1.cdx.json
+# CBOM comparison: fw01-2026q4.cdx.json (old) and fw01-2027q1.cdx.json (new)
 
 | | Old | New |
 |---|---|---|
@@ -15,10 +15,10 @@
 
 ## Verdict changes (`pqc`)
 
-| Protocol | Key exchange | NIST category | Authentication |
+| Protocol | Key exchange | Notes | Authentication |
 |---|---|---|---|
-| FortiOS IPsec phase1-interface partner-sig | Classical only → absent | — → absent | Unknown → absent |
-| FortiOS SSL VPN TLS 1.3 | Post-quantum optional → Hybrid | 3 → 3 | Classical → Classical |
+| FortiOS IPsec phase1-interface partner-sig | Classical only → not in this CBOM | none → not in this CBOM | Unknown (no authentication is recorded, for example a certificate that is not in the backup) → not in this CBOM |
+| FortiOS SSL VPN TLS 1.3 | Post-quantum optional, category 3 → Hybrid, category 3 | `mlkem-alone` → none | Classical |
 
 ## Added (1)
 
@@ -41,6 +41,7 @@
 ## How to read it
 
 - **Components are matched by bom-ref**, which cbom-netscan derives from a component's type and name since version 0.3.0, so a renamed component shows as removed and added.
-- **Configuration line numbers are not compared**: they move when unrelated lines change. Neither are the sources of firmware defaults.
-- **The verdicts are those of the `pqc` rule set**; `cbom-netscan assess` explains them for each CBOM.
+- **Compared fields:** name, asset type, OID, primitive, parameter set, mode, NIST quantum level, protocol type and version, references and IKEv2 transforms (as sorted names), dependencies, a certificate's key, signature algorithm, subject, issuer, validity and format, related material's type, algorithm, size and state, and every property.
+- **Not compared:** configuration line numbers, which move when unrelated lines change; the sources of firmware defaults; evidence; the order of references.
+- **A protocol's result** counts as changed when its key exchange or authentication verdict, either NIST category, its notes, its PPK, the reason for an unknown verdict, or the phase 1 it takes its verdict from changes. `cbom-netscan assess` explains the verdicts for each CBOM.
 - **Treat it as confidential**, like the CBOMs.

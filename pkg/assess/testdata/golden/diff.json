@@ -36,24 +36,37 @@
     {
       "bomRef": "crypto/eed05a51b27ee786",
       "name": "FortiOS IPsec phase1-interface partner-sig",
-      "oldKeyExchange": "classical",
-      "oldKeyExchangeLabel": "Classical only",
-      "oldAuthentication": "unknown",
-      "oldAuthenticationLabel": "Unknown"
+      "old": {
+        "keyExchange": "classical",
+        "keyExchangeLabel": "Classical only",
+        "notes": [],
+        "authentication": "unknown",
+        "authenticationLabel": "Unknown",
+        "authenticationReason": "no authentication is recorded, for example a certificate that is not in the backup"
+      },
+      "new": null
     },
     {
       "bomRef": "crypto/dbe5100d6641110d",
       "name": "FortiOS SSL VPN TLS 1.3",
-      "oldKeyExchange": "pq-optional",
-      "newKeyExchange": "hybrid",
-      "oldKeyExchangeLabel": "Post-quantum optional",
-      "newKeyExchangeLabel": "Hybrid",
-      "oldNistCategory": 3,
-      "newNistCategory": 3,
-      "oldAuthentication": "classical",
-      "newAuthentication": "classical",
-      "oldAuthenticationLabel": "Classical",
-      "newAuthenticationLabel": "Classical"
+      "old": {
+        "keyExchange": "pq-optional",
+        "keyExchangeLabel": "Post-quantum optional",
+        "nistCategory": 3,
+        "notes": [
+          "mlkem-alone"
+        ],
+        "authentication": "classical",
+        "authenticationLabel": "Classical"
+      },
+      "new": {
+        "keyExchange": "hybrid",
+        "keyExchangeLabel": "Hybrid",
+        "nistCategory": 3,
+        "notes": [],
+        "authentication": "classical",
+        "authenticationLabel": "Classical"
+      }
     }
   ],
   "added": [

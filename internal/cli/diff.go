@@ -99,6 +99,11 @@ func runDiff(stdout, stderr io.Writer, oldPath, newPath string, o diffOpts) erro
 		metas[i] = assess.Meta{File: filepath.Base(path), SHA256: hex.EncodeToString(sum[:]), ToolVersion: o.version}
 	}
 
+	// Two files of the same name (q4/fw01.cdx.json, q1/fw01.cdx.json) are
+	// told apart by their paths as given.
+	if metas[0].File == metas[1].File {
+		metas[0].File, metas[1].File = oldPath, newPath
+	}
 	d := assess.Compare(cboms[0], cboms[1], rs, metas[0], metas[1])
 	for _, wr := range d.Warnings {
 		fmt.Fprintf(stderr, "warning: %s [%s]\n", terminalSafe(wr.Message), terminalSafe(wr.Code))

@@ -7,6 +7,7 @@ package assess
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -123,7 +124,14 @@ func TestCompareChanges(t *testing.T) {
 	}
 	got := map[string]string{}
 	for _, v := range d.Verdicts {
-		got[v.Name] = v.OldKeyExchange + " -> " + v.NewKeyExchange
+		var o, n string
+		if v.Old != nil {
+			o = v.Old.KeyExchange
+		}
+		if v.New != nil {
+			n = v.New.KeyExchange
+		}
+		got[v.Name] = o + " -> " + n
 	}
 	want := map[string]string{
 		"FortiOS SSL VPN TLS 1.3":                    "pq-optional -> hybrid",
@@ -135,6 +143,59 @@ func TestCompareChanges(t *testing.T) {
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s: %q, want %q", k, got[k], v)
+		}
+	}
+}
+
+// A change of PPK and notes alone, with the same verdict, is a result
+// change; a renewed certificate is a component change; a new CBOM older
+// than the old one, and CBOMs from different tool versions, are warned about.
+func TestCompareDetailsAndWarnings(t *testing.T) {
+	oldC := readFile(t, diffBase)
+	var certName string
+	newC := editedCBOM(t, diffBase, func(bom map[string]any) {
+		setProperty(component(t, bom, "FortiOS IPsec phase1-interface dc-sig"), "cbom-netscan:kex:ppk", "optional")
+		for _, c := range bom["components"].([]any) {
+			m := c.(map[string]any)
+			cp, _ := m["cryptoProperties"].(map[string]any)
+			if cert, ok := cp["certificateProperties"].(map[string]any); ok && certName == "" {
+				cert["notValidAfter"] = "2031-01-01T00:00:00Z"
+				certName = m["name"].(string)
+			}
+		}
+		meta := bom["metadata"].(map[string]any)
+		meta["timestamp"] = "2020-01-01T00:00:00Z"
+		meta["tools"] = map[string]any{"components": []any{map[string]any{"type": "application", "name": "cbom-netscan", "version": "9.9.9"}}}
+	})
+	if certName == "" {
+		t.Fatal("no certificate in the CBOM")
+	}
+	d := Compare(oldC, newC, pqcSet(t), Meta{}, Meta{})
+	var ppk *VerdictChange
+	for i, v := range d.Verdicts {
+		if v.Name == "FortiOS IPsec phase1-interface dc-sig" {
+			ppk = &d.Verdicts[i]
+		}
+	}
+	if ppk == nil || ppk.Old.KeyExchange != ppk.New.KeyExchange || ppk.New.PPK != "optional" || !slices.Contains(ppk.New.Notes, "ppk") {
+		t.Errorf("dc-sig with an optional PPK added: %+v, want a result change with the same verdict, PPK optional and the ppk note", ppk)
+	}
+	var renewed bool
+	for _, c := range d.Changed {
+		for _, f := range c.Fields {
+			renewed = renewed || (c.Name == certName && f.Field == "not valid after" && f.New == "2031-01-01T00:00:00Z")
+		}
+	}
+	if !renewed {
+		t.Errorf("changed = %+v, want %s's not valid after", d.Changed, certName)
+	}
+	var codes []string
+	for _, w := range d.Warnings {
+		codes = append(codes, w.Code)
+	}
+	for _, want := range []string{"different-generator", "new-is-older"} {
+		if !slices.Contains(codes, want) {
+			t.Errorf("warnings = %v, want %s", codes, want)
 		}
 	}
 }
@@ -157,7 +218,7 @@ func TestCompareWarnings(t *testing.T) {
 	for _, w := range d.Warnings {
 		codes = append(codes, w.Code)
 	}
-	if strings.Join(codes, " ") != "no-common-component foreign-cbom" {
+	if !slices.Contains(codes, "no-common-component") || !slices.Contains(codes, "foreign-cbom") {
 		t.Errorf("warnings = %v, want no-common-component and foreign-cbom", codes)
 	}
 }

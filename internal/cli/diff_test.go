@@ -23,7 +23,7 @@ func TestDiff(t *testing.T) {
 	if err != nil || stderr != "" {
 		t.Fatalf("%v\n%s", err, stderr)
 	}
-	if !strings.Contains(stdout, "No protocol's verdict changed.") || !strings.Contains(stdout, "## Added (0)") {
+	if !strings.Contains(stdout, "No protocol's result changed.") || !strings.Contains(stdout, "## Added (0)") {
 		t.Errorf("a CBOM compared with itself:\n%s", stdout)
 	}
 

@@ -300,11 +300,14 @@ cbom-netscan diff -f json old.cdx.json new.cdx.json | jq '.verdictChanges'
 ```
 
 It shows the post-quantum summary before and after, the protocols whose
-`pqc` verdicts changed ("Post-quantum optional → Hybrid"), and the
-components added, removed and changed, field by field. Components are
-matched by bom-ref, which cbom-netscan derives from type and name since
-0.3.0, so a renamed component shows as removed and added; configuration
-line numbers are not compared. An example is
+`pqc` results changed ("Post-quantum optional → Hybrid", but also a new
+note, PPK or category with the same verdict), and the components added,
+removed and changed, field by field, a certificate's validity included.
+Components are matched by bom-ref, which cbom-netscan derives from type and
+name since 0.3.0, so a renamed component shows as removed and added;
+configuration line numbers are not compared. It warns when the new CBOM is
+older than the old one, when the CBOMs come from different tool versions,
+or when they share no component. An example is
 [pkg/assess/testdata/golden/diff.md](pkg/assess/testdata/golden/diff.md).
 
 ## Limitations

@@ -25,14 +25,14 @@ func DiffJSON(d *assess.Diff) ([]byte, error) {
 }
 
 // DiffMarkdown writes a comparison of two CBOMs for reading: the two CBOMs,
-// the post-quantum summary before and after, the protocols whose verdicts
+// the post-quantum summary before and after, the protocols whose results
 // changed, and the components added, removed and changed.
 func DiffMarkdown(d *assess.Diff) []byte {
 	var b bytes.Buffer
 	w := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
 	o, n := d.Old, d.New
 
-	w("# CBOM comparison: %s and %s\n\n", text(o.CBOM.File), text(n.CBOM.File))
+	w("# CBOM comparison: %s (old) and %s (new)\n\n", text(o.CBOM.File), text(n.CBOM.File))
 	w("| | Old | New |\n|---|---|---|\n")
 	w("| CBOM | %s | %s |\n", text(o.CBOM.File), text(n.CBOM.File))
 	sha := func(s string) string {
@@ -70,29 +70,64 @@ func DiffMarkdown(d *assess.Diff) []byte {
 
 	w("## Verdict changes (`pqc`)\n\n")
 	if len(d.Verdicts) == 0 {
-		w("No protocol's verdict changed.\n\n")
+		w("No protocol's result changed.\n\n")
 	} else {
-		w("| Protocol | Key exchange | NIST category | Authentication |\n|---|---|---|---|\n")
-		label := func(s string) string {
-			if s == "" {
-				return "absent"
+		const gone = "not in this CBOM"
+		kex := func(v *assess.VerdictDetail) string {
+			if v == nil {
+				return gone
 			}
-			return plain(s)
+			s := plain(v.KeyExchangeLabel)
+			if v.NISTCategory > 0 {
+				s += fmt.Sprintf(", category %d", v.NISTCategory)
+			}
+			switch v.PPK {
+			case "required", "optional":
+				s += ", PPK " + v.PPK
+			}
+			if v.FromPhase1 != "" {
+				s += ", from phase 1 " + text(v.FromPhase1)
+			}
+			if v.Reason != "" {
+				s += " (" + text(v.Reason) + ")"
+			}
+			return s
 		}
-		cat := func(c int, verdict string) string {
-			if verdict == "" {
-				return "absent"
+		notes := func(v *assess.VerdictDetail) string {
+			if v == nil {
+				return gone
 			}
-			if c == 0 {
-				return "—"
+			if len(v.Notes) == 0 {
+				return "none"
 			}
-			return fmt.Sprint(c)
+			var ns []string
+			for _, x := range v.Notes {
+				ns = append(ns, "`"+idOnly(x)+"`")
+			}
+			return strings.Join(ns, ", ")
+		}
+		auth := func(v *assess.VerdictDetail) string {
+			if v == nil {
+				return gone
+			}
+			s := plain(v.AuthenticationLabel)
+			if v.AuthenticationCategory > 0 {
+				s += fmt.Sprintf(", category %d", v.AuthenticationCategory)
+			}
+			if v.AuthenticationReason != "" {
+				s += " (" + text(v.AuthenticationReason) + ")"
+			}
+			return s
+		}
+		w("| Protocol | Key exchange | Notes | Authentication |\n|---|---|---|---|\n")
+		cell := func(a, b string) string {
+			if a == b {
+				return a
+			}
+			return a + " → " + b
 		}
 		for _, v := range d.Verdicts {
-			w("| %s | %s → %s | %s → %s | %s → %s |\n", text(v.Name),
-				label(v.OldKexLabel), label(v.NewKexLabel),
-				cat(v.OldNISTCategory, v.OldKeyExchange), cat(v.NewNISTCategory, v.NewKeyExchange),
-				label(v.OldAuthLabel), label(v.NewAuthLabel))
+			w("| %s | %s | %s | %s |\n", text(v.Name), cell(kex(v.Old), kex(v.New)), cell(notes(v.Old), notes(v.New)), cell(auth(v.Old), auth(v.New)))
 		}
 		w("\n")
 	}
@@ -114,12 +149,12 @@ func DiffMarkdown(d *assess.Diff) []byte {
 
 	w("## Changed (%d)\n\n", len(d.Changed))
 	if len(d.Changed) == 0 {
-		w("None.\n\n")
+		w("None of the compared fields changed.\n\n")
 	} else {
 		w("| Component | Type | What changed |\n|---|---|---|\n")
 		val := func(s string) string {
 			if s == "" {
-				return "absent"
+				return "(not set)"
 			}
 			return text(s)
 		}
@@ -135,8 +170,9 @@ func DiffMarkdown(d *assess.Diff) []byte {
 
 	w("## How to read it\n\n")
 	w("- **Components are matched by bom-ref**, which cbom-netscan derives from a component's type and name since version 0.3.0, so a renamed component shows as removed and added.\n")
-	w("- **Configuration line numbers are not compared**: they move when unrelated lines change. Neither are the sources of firmware defaults.\n")
-	w("- **The verdicts are those of the `pqc` rule set**; `cbom-netscan assess` explains them for each CBOM.\n")
+	w("- **Compared fields:** name, asset type, OID, primitive, parameter set, mode, NIST quantum level, protocol type and version, references and IKEv2 transforms (as sorted names), dependencies, a certificate's key, signature algorithm, subject, issuer, validity and format, related material's type, algorithm, size and state, and every property.\n")
+	w("- **Not compared:** configuration line numbers, which move when unrelated lines change; the sources of firmware defaults; evidence; the order of references.\n")
+	w("- **A protocol's result** counts as changed when its key exchange or authentication verdict, either NIST category, its notes, its PPK, the reason for an unknown verdict, or the phase 1 it takes its verdict from changes. `cbom-netscan assess` explains the verdicts for each CBOM.\n")
 	w("- **Treat it as confidential**, like the CBOMs.\n")
 	return b.Bytes()
 }

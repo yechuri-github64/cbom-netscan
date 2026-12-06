@@ -5,6 +5,7 @@
 package lexer_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -41,6 +42,34 @@ func TestNoHeader(t *testing.T) {
 	}
 }
 
+// Line numbers count from the input's first line, blank lines and a BOM
+// included, and the no-header warning names no symbol that is not there.
+func TestNoHeaderLines(t *testing.T) {
+	l, err := lexer.NewWithOptions(strings.NewReader("\xEF\xBB\xBF\n  \r\n"+fullConfig), lexer.Options{NoHeader: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := l.Warnings[0]; w.Ev.Line != 1 || w.Ev.Symbol != "" {
+		t.Errorf("warning evidence = %+v, want line 1 and no symbol", w.Ev)
+	}
+	var lines []int
+	for {
+		tok, err := l.Next()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tok.Kind == lexer.TokEOF {
+			break
+		}
+		if tok.Kind == lexer.TokConfig || tok.Kind == lexer.TokSet || tok.Kind == lexer.TokEnd {
+			lines = append(lines, tok.Line)
+		}
+	}
+	if want := []int{3, 4, 5, 6}; fmt.Sprint(lines) != fmt.Sprint(want) {
+		t.Errorf("config, set, set, end on lines %v, want %v", lines, want)
+	}
+}
+
 // A backup with the header is read as usual, with or without NoHeader.
 func TestNoHeaderWithAHeader(t *testing.T) {
 	input := "#config-version=FGVM64-7.6.5-FW-build3651-251002:opmode=0:vdom=0:user=admin\n" + fullConfig
@@ -65,6 +94,9 @@ func TestNoHeaderRefusals(t *testing.T) {
 		{"a PEM file", "-----BEGIN PRIVATE KEY-----\nMIIB\n", lexer.Options{NoHeader: true}, "PEM/key file"},
 		{"an encrypted backup", "#FGBK|1|xyz\n", lexer.Options{NoHeader: true}, "encrypted FortiOS backup"},
 		{"an empty file", "\n\n", lexer.Options{NoHeader: true}, "empty file"},
+		{"more than 4 KiB of blank lines", strings.Repeat("\n", 5000) + fullConfig, lexer.Options{NoHeader: true}, "bytes are blank"},
+		{"UTF-16 from PowerShell", "\xFF\xFEc\x00o\x00n\x00f\x00", lexer.Options{NoHeader: true}, "UTF-16"},
+		{"UTF-16 without the option", "\xFF\xFEc\x00o\x00n\x00f\x00", lexer.Options{}, "UTF-16"},
 	} {
 		_, err := lexer.NewWithOptions(strings.NewReader(c.input), c.opts)
 		if err == nil || !strings.Contains(err.Error(), c.want) {

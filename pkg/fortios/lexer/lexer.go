@@ -243,7 +243,10 @@ func (l *Lexer) headerless() (bool, error) {
 	}
 	// The first non-blank line must open a config block; it has to be within
 	// the reader's buffer. A prompt or a pasted command line is refused.
-	buf, _ := l.r.Peek(l.r.Size())
+	buf, err := l.r.Peek(l.r.Size())
+	if err != nil && err != io.EOF {
+		return false, fmt.Errorf("fortios lexer: reading input: %w", err)
+	}
 	first := ""
 	for _, line := range strings.Split(string(buf), "\n") {
 		if t := strings.TrimSpace(line); t != "" {
@@ -251,12 +254,17 @@ func (l *Lexer) headerless() (bool, error) {
 			break
 		}
 	}
+	if first == "" && len(buf) == l.r.Size() {
+		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first %d bytes are blank", len(buf))
+	}
 	if !strings.HasPrefix(first, "config ") {
 		// As in readHeader, only a classification is reported, never input bytes.
 		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first line is not a config block (%s)", l.classify(first))
 	}
 	l.Header = &ConfigHeader{}
-	l.warn("no-header", "the input has no #config-version= header, as in show full-configuration output: the model and firmware version are unknown, so no defaults table applies and settings missing from the input are reported as unknown; the VDOM mode is taken from the configuration")
+	// The warning points at line 1, the input's first line; there is no
+	// #config-version symbol to name.
+	l.warnAt(1, "", "no-header", "the input has no #config-version= header and is read as CLI output, such as that of show full-configuration: the model and firmware version are unknown, so no defaults table applies and settings missing from the input are reported as unknown; the VDOM mode is taken from the configuration")
 	return true, nil
 }
 
@@ -269,6 +277,8 @@ var yamlKeyRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*:\s*$`)
 func (l *Lexer) classify(first string) string {
 	t := strings.TrimSpace(first)
 	switch {
+	case strings.HasPrefix(first, "\xFF\xFE") || strings.HasPrefix(first, "\xFE\xFF"):
+		return "UTF-16 text, as Windows PowerShell's > writes it; save it as UTF-8"
 	case t == "" && l.restIsBlank():
 		return "empty file"
 	case strings.HasPrefix(t, "#FGBK"):

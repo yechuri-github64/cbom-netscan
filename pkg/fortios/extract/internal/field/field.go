@@ -74,8 +74,17 @@ func NoDefaultsWarning(version, location string) model.Warning {
 	return model.Warning{
 		Code:    "no-default-table",
 		Message: noDefaultsMessage(version),
-		Ev:      model.Evidence{Location: location, Line: 1, Symbol: "#config-version"},
+		Ev:      model.Evidence{Location: location, Line: 1, Symbol: noDefaultsSymbol(version)},
 	}
+}
+
+// noDefaultsSymbol names the header line, or nothing when the input has no
+// header (the firmware version is then empty).
+func noDefaultsSymbol(version string) string {
+	if version == "" {
+		return ""
+	}
+	return "#config-version"
 }
 
 func noDefaultsMessage(version string) string {

@@ -14,8 +14,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   where every setting is explicit. The model and firmware version are then
   unknown: no defaults table applies, settings missing from the output are
   `unknown`, and a `no-header` warning says so. The first non-blank line
-  must open a config block. Without the flag, such input is refused with a
-  message that names the flag (#54).
+  must open a config block; a pager line or prompt later in the output
+  stops the parse at its line. Without the flag, such input is refused
+  with a message that names the flag. UTF-16 input (as Windows
+  PowerShell's `>` writes it) is refused with a message saying so, with
+  or without the flag (#54).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

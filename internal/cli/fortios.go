@@ -65,7 +65,9 @@ paging off. Every setting is explicit there, but the model and firmware
 version are unknown: no defaults table applies, so a setting missing from
 the output is reported as unknown, and a no-header warning says so. The
 first non-blank line must open a config block; remove any prompt or
-command line before it.
+command line before it. A pager line (--More--) or prompt inside the output
+stops the parse at its line, so turn paging off first. Save the file as
+UTF-8.
 
 Certificates are checked for expiry against the current time, or under
 --reproducible against SOURCE_DATE_EPOCH; with --reproducible and no

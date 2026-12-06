@@ -9,6 +9,16 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- [docs/verdicts.md](docs/verdicts.md): the decision table of the `pqc`
+  rule set on one page, with what counts, every key exchange and
+  authentication rule in order, the notes and the labels. A test fails if
+  it misses a verdict, label or note of the rule set, or names another
+  version. Property tests over generated TLS 1.3 groups and IKEv2
+  proposals check that adding a classical option or an optional round
+  never improves a verdict, that an unrecognised option gives `unknown`,
+  that the order of options does not matter, and that a phase 2 has its
+  phase 1's verdict; each generated verdict is also compared with an
+  oracle written from the page, not from the code (#52).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST
@@ -22,7 +32,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   (RFC 7296 §2.17), and IKEv1 has no post-quantum key exchange (a KEM,
   round or PPK recorded on IKEv1 gives `unknown`). An IKEv1 pre-shared key
   is noted, not counted (RFC 8784 §1: it is an input to the key derivation,
-  but its strength is not shown). TLS 1.2 and below are always classical.
+  but its strength is not shown). TLS 1.2 and below are always classical, and a TLS protocol whose
+  version is not recorded gets nothing better than classical.
   Authentication follows the certificate chain: a post-quantum verdict
   needs every key and signature up to a self-signed certificate in the CBOM
   to be post-quantum. Only ML-KEM (FIPS 203) and ML-DSA (FIPS 204) count as

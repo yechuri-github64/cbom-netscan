@@ -6,7 +6,100 @@ Fixed inputs (your decisions): Go, CycloneDX 1.6 CBOM, Phase 1 = FortiGate offli
 
 ---
 
+## Revised plan, 6 Dec 2026 (replaces the 4 Dec timeline from Week 9)
+
+*Written 6 Dec 2026 (IST), after an independent review of the `pqc` logic and of this plan. It replaces the Week 9–13 rows of the 4 Dec timeline below; the rest of the 4 Dec section stands. The figures about firmware use are judgement calls to be checked in the sessions **(est.)**.*
+
+### Why the plan changes
+
+- **`assess` is done**, two weeks early: the `pqc` and `classical` rule sets, Markdown and JSON reports, and a fixture case for every verdict (#48, #49, #50).
+- **The Week 12–13 work does little for the 10 Jan go/no-go.** testssl.sh import, `merge`, `certin-t9`, `diff` and other generators' CBOMs add features; adoption is blocked by three other things:
+  - **Trust to run it.** We ask strangers to run an unknown binary from a repo with no stars on their most sensitive file.
+  - **First-run usefulness.** Firmware defaults are known only for 7.4.12, 7.6.3–7.6.7 and 8.0.1. Fleets on 7.0, 7.2 or older 7.4 probably get a first run full of `unknown` **(est.)**.
+  - **The unit of work.** Nobody audits one FortiGate; they audit 40 or 4,000.
+- **Focus: VPN/IPsec post-quantum inventory.** Harvest-now-decrypt-later exposure lasts longest there, outside scanners cannot see IKE settings, and the configuration is the only practical source. TLS inventory is crowded.
+
+### Week 9 sessions are the funnel
+
+End each session with the person running the tool on a real config on their own machine; we never see the config. Then ask:
+
+- what share of values came out `unknown`;
+- what they would paste into an audit report;
+- their firmware versions, vendor mix and fleet size;
+- how they export configs (backup file or `show full-configuration`).
+
+It worked if at least 3 people ran it on real configs and at least 1 asks for something specific.
+
+### v0.4.0 (~21 Dec) gets two small items that help the sessions
+
+- **Trust-to-run kit (#51):**
+  - documented runs with no network (a container with `--network none`, or `unshare -rn` on Linux);
+  - a CI step that runs the binary on every golden config under `strace` and fails on any socket call;
+  - a README that leads with a rendered assessment report, with signature and provenance checks moved to an install page.
+  - We do not claim that the binary never imports `net`: `crypto/x509` does.
+- **Verdict decision table (#52):**
+  - one page with every `pqc` verdict rule and its RFC or FIPS section, checked against `pqc.json` by a test;
+  - property tests: adding a classical option never improves a verdict, and an unrecognised option never scores better than `unknown`;
+  - a review request to one or two IKE practitioners (strongSwan maintainers, the IETF ipsecme list), which you send.
+
+### v0.5.0 (~10 Jan)
+
+| Issue | Work | It worked if |
+|---|---|---|
+| #53 | **Fleet summary:** `assess` takes several CBOMs or a directory and writes one CSV/Markdown table, a row per tunnel or service (device, VDOM, IKE version, verdicts, notes), with totals. A short design note first; CSV cells must not run as formulas. | someone sends us a count ("212 tunnels, 9 hybrid") |
+| #54 | **First runs on real firmware:** defaults tables for the versions the sessions report, and `show full-configuration` input, where every value is explicit. Today the header is required, so that output is refused. Unverified values stay `unknown`. | under 10% `unknown` on session configs |
+| #39 | **`diff`** (kept): what changed between two CBOMs of the same device, using the stable bom-refs of v0.3.0, so progress can be shown over time. | someone runs it twice |
+
+### Deferred (reopen if a practitioner asks)
+
+- **#36 testssl.sh import:** low priority. It fills the TLS 1.2 gap, but it is a commodity. Open, no milestone.
+- **#37 `merge`, #40 other generators' CBOMs, SARIF:** nobody has asked, and they add support burden. Closed as not planned.
+- **#38 `certin-t9`:** if Indian auditors need CERT-In Table 9, they probably want a filled table in the layout they submit, not a completeness check. Ask in the sessions. Open, no milestone.
+
+### Later, only if the gate passes (Q1–Q2 2027)
+
+- **A blockers worklist:** for each non-post-quantum tunnel, why (IKEv1, firmware too old, peer unknown), from a cited firmware-capability table. No generated CLI fixes.
+- **Policy profiles as data** over one factual classification: NIST IR 8547, CNSA 2.0, BSI, ANSSI, CERT-In. The regimes disagree, for example on hybrids and on FrodoKEM. Primary sources only.
+- **Tunnel pairing:** when both ends' configs are present, resolve "post-quantum optional" into the actual outcome. Assert it only when both sides require it.
+- **A second IPsec source**, picked from the sessions: PAN-OS XML, strongSwan `swanctl.conf` (which also gives a real implementation to test against), or AWS VPN connection exports.
+- **Smaller items:** a warning when a rule set is older than about 6 months, paste-safe warnings for bug reports, and Windows packages (winget, scoop).
+
+### Timeline (replaces the 4 Dec table from Week 9)
+
+| Week | Dates | Work | Release |
+|---|---|---|---|
+| 9 | 7–13 Dec | Sessions as the funnel. Trust-to-run kit (#51). Decision table and property tests (#52). One teaching post: how to check a FortiGate's IPsec for harvest-now exposure by hand, with the tool as the shortcut. | — |
+| 10–11 | 14–27 Dec | The review request for the table. Fixes from the sessions. | **v0.4.0** (~21 Dec) |
+| 12–13 | 28 Dec–10 Jan | Fleet summary (#53), firmware coverage and `show full-configuration` (#54), `diff` (#39). | **v0.5.0** (~10 Jan) |
+| 13 | 10 Jan | The 90-day review (§6, §7) and the go/no-go. | — |
+
+### Go/no-go on 10 Jan
+
+The date and the threshold stay (§7 S7): fewer than 3 outside people means no new features after v0.5.0. "Ran it" now means: told us they ran it on a real config.
+
+### Update, 6 Dec 2026 (evening)
+
+All five items were built the same day, ahead of the timeline above, and
+each was reviewed independently and corrected before merging:
+
+- #52, the decision table and property tests: PR #56, merged.
+- #51, the trust-to-run kit: PR #57.
+- #53, the fleet summary: PR #58.
+- #54, `show full-configuration` input (`--no-header`): PR #59.
+- #39, `diff`: PR #60.
+
+If they are merged before ~21 Dec, they ship in v0.4.0, and the scope of
+v0.5.0 is to be decided. Still open from this plan:
+
+- the practitioner sessions and the teaching post;
+- the outside review request for `docs/verdicts.md` (#52);
+- defaults tables for the firmware versions the sessions report (#54).
+
+---
+
 ## Revised plan, 4 Dec 2026 (replaces §1 from Week 9)
+
+*Its timeline from Week 9 is replaced by the revised plan of 6 Dec above.*
 
 *Written 4 Dec 2026 (IST). It replaces the Week 9–13 entries in §1; everything else in this plan stands. The facts about this week's news come from the secondary sources at the end of this section. The NSA documents themselves still need reading before any rule is based on them, so treat those details as **⚠ UNVERIFIED** until then.*
 

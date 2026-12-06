@@ -6,3 +6,6 @@
 # the golden CBOMs and test fixtures into CRLF, and the byte-for-byte golden
 # comparisons would fail there. Binary files are detected and left alone.
 * text=auto eol=lf
+
+# CSV goldens are RFC 4180 with CRLF line ends on purpose: keep their bytes.
+*.csv -text

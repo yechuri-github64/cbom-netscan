@@ -116,6 +116,18 @@ func legacyTLS(v string) bool {
 	return slices.Contains([]string{"1.0", "1.1", "1.2", "1"}, strings.TrimPrefix(s, "v"))
 }
 
+// tls13 reports whether a TLS version is 1.3 ("1.3", "TLSv1.3", "DTLS 1.3").
+func tls13(v string) bool {
+	s := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(v)), " ", "")
+	for _, p := range []string{"dtlsv", "tlsv", "dtls", "tls"} {
+		if strings.HasPrefix(s, p) {
+			s = strings.TrimPrefix(s, p)
+			break
+		}
+	}
+	return strings.TrimPrefix(s, "v") == "1.3"
+}
+
 // piece is what one option, or part of one, contributes.
 type piece struct {
 	std       bool // a NIST-standardised post-quantum KEM
@@ -503,14 +515,21 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 		k.Verdict = "other-pq"
 	case k.PPK == "required":
 		k.Verdict = "ppk"
-	case k.PPK == model.KexUnknown:
+	case k.PPK == model.KexUnknown && ver == "":
 		return contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)")
+	case k.PPK == model.KexUnknown:
+		return contradiction("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional")
 	case anyStd || k.PPK == "optional":
 		k.Verdict = "pq-optional"
 	default:
 		k.Verdict = "classical"
 	}
 
+	// A TLS protocol whose version is not recorded may be TLS 1.2 or below,
+	// where no KEM applies, so nothing better than classical can be claimed.
+	if p.ProtoType == "tls" && !tls13(p.ProtoVer) && k.Verdict != "classical" {
+		return contradiction("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
+	}
 	k.NISTCategory = cat
 	if k.Verdict == "other-pq" {
 		// Some option has no NIST category, and the peer may pick it.

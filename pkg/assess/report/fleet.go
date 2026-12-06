@@ -1,0 +1,397 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package report
+
+import (
+	"bytes"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess"
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+)
+
+// scopeProperty is where the FortiOS extractor records a protocol's VDOM
+// ("vdom root") or "global".
+const scopeProperty = "cbom-netscan:fortios:scope"
+
+// FleetDevice is one CBOM of a fleet summary, usually one device.
+type FleetDevice struct {
+	// Name identifies the device: the CBOM's path as given.
+	Name string
+	// Report is the CBOM's pqc assessment; nil if the CBOM was not read.
+	Report *assess.Report
+	// Scopes maps a protocol's bom-ref to its scope, such as "vdom root",
+	// where the CBOM records one.
+	Scopes map[string]string
+	// Err says why the CBOM was not read.
+	Err string
+}
+
+// NewFleetDevice makes the fleet entry for a CBOM and its assessment.
+func NewFleetDevice(name string, c *assess.CBOM, r *assess.Report) FleetDevice {
+	d := FleetDevice{Name: name, Report: r, Scopes: map[string]string{}}
+	for _, p := range r.Protocols {
+		if comp := c.Get(p.BOMRef); comp != nil && comp.Properties[scopeProperty] != "" {
+			d.Scopes[p.BOMRef] = comp.Properties[scopeProperty]
+		}
+	}
+	return d
+}
+
+// FleetMeta is what a fleet summary records about its run.
+type FleetMeta struct {
+	ToolVersion string
+	AssessedAt  string
+}
+
+// protocolKinds orders and names the protocol types in the totals.
+var protocolKinds = []struct{ typ, name string }{
+	{"ike", "IPsec phase 1 (IKE)"},
+	{"ipsec", "IPsec phase 2"},
+	{"tls", "TLS"},
+	{"ssh", "SSH"},
+}
+
+func kindName(typ string) string {
+	for _, k := range protocolKinds {
+		if k.typ == typ {
+			return k.name
+		}
+	}
+	return typ
+}
+
+type fleetRow struct {
+	dev *FleetDevice
+	p   assess.ProtocolResult
+}
+
+// fleetRows are the protocols of the devices that were read, by device and
+// then worst first: unknown, classical only, and so on up to post-quantum,
+// since an audit of harvest-now exposure starts with what is not protected.
+func fleetRows(devs []FleetDevice) []fleetRow {
+	order := func(v string) int { return slices.Index(rules.KeyExchangeVerdicts, v) }
+	var rows []fleetRow
+	for i := range devs {
+		d := &devs[i]
+		if d.Report == nil {
+			continue
+		}
+		ps := slices.Clone(d.Report.Protocols)
+		slices.SortStableFunc(ps, func(a, b assess.ProtocolResult) int {
+			return order(b.KeyExchange.Verdict) - order(a.KeyExchange.Verdict)
+		})
+		for _, p := range ps {
+			rows = append(rows, fleetRow{d, p})
+		}
+	}
+	return rows
+}
+
+// guaranteedCategory is the NIST category every option has, which only a
+// pq or hybrid verdict promises; offeredCategory is the lowest category of
+// the options that have a NIST KEM, which a peer gets only if it picks one.
+func guaranteedCategory(k assess.KexResult) int {
+	if k.Verdict == "pq" || k.Verdict == "hybrid" {
+		return k.NISTCategory
+	}
+	return 0
+}
+
+// fleetCSVHeader names the CSV columns. nist_category is the category every
+// option a peer can choose has (pq and hybrid only), so a filter on it does
+// not count a protocol whose post-quantum options are optional;
+// nist_category_offered is the lowest category among the options that have
+// a NIST KEM. A device that was not read, or that has no protocol, has one
+// row with key_exchange "not-read" or "no-protocols".
+var fleetCSVHeader = []string{
+	"device", "protocol", "scope", "type", "version",
+	"key_exchange", "key_exchange_label", "nist_category", "nist_category_offered", "notes", "from_phase1", "key_exchange_reason",
+	"authentication", "authentication_label", "authentication_reason", "config_lines",
+	"cbom_sha256", "rule_set",
+}
+
+// FleetCSV writes a fleet summary as CSV (RFC 4180: every field quoted,
+// CRLF line ends), one row per protocol of every device, and one row for a
+// device that was not read or has no protocol. Verdicts and notes are the
+// rule set's IDs, with the labels next to them.
+func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
+	var b bytes.Buffer
+	write := func(rec []string) {
+		for i, f := range rec {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteString(`"` + strings.ReplaceAll(csvSafe(f), `"`, `""`) + `"`)
+		}
+		b.WriteString("\r\n")
+	}
+	write(fleetCSVHeader)
+	ruleSet := fmt.Sprintf("%s version %d (%s)", rs.ID, rs.Version, rs.Date)
+	rows := fleetRows(devs)
+	for i := range devs {
+		d := &devs[i]
+		switch {
+		case d.Report == nil:
+			write(deviceRecord(d.Name, "not-read", "Not read", d.Err, "", ruleSet))
+			continue
+		case len(d.Report.Protocols) == 0:
+			write(deviceRecord(d.Name, "no-protocols", "No protocols", "the CBOM records no protocol", d.Report.CBOM.SHA256, ruleSet))
+			continue
+		}
+		for _, r := range rows {
+			if r.dev != d {
+				continue
+			}
+			p := r.p
+			lines := ""
+			switch {
+			case p.Lines != nil && p.Lines.First == p.Lines.Last:
+				lines = strconv.Itoa(p.Lines.First)
+			case p.Lines != nil:
+				lines = fmt.Sprintf("%d to %d", p.Lines.First, p.Lines.Last)
+			case p.Defaults != "":
+				lines = "defaults " + p.Defaults
+			}
+			write([]string{
+				d.Name, p.Name, d.Scopes[p.BOMRef], p.Type, p.Version,
+				p.KeyExchange.Verdict, p.KeyExchange.Label, category(guaranteedCategory(p.KeyExchange)), category(p.KeyExchange.NISTCategory),
+				strings.Join(p.KeyExchange.Notes, " "), p.FromPhase1, p.KeyExchange.Reason,
+				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, lines,
+				d.Report.CBOM.SHA256, ruleSet,
+			})
+		}
+	}
+	return b.Bytes()
+}
+
+func deviceRecord(name, verdict, label, reason, sha, ruleSet string) []string {
+	rec := make([]string, len(fleetCSVHeader))
+	rec[0], rec[5], rec[6], rec[11], rec[16], rec[17] = name, verdict, label, reason, sha, ruleSet
+	return rec
+}
+
+func category(c int) string {
+	if c == 0 {
+		return ""
+	}
+	return strconv.Itoa(c)
+}
+
+// csvSafe makes a CSV field safe to open in a spreadsheet and to print on a
+// terminal. Characters that are not printable (controls, tabs, newlines,
+// escape sequences, bidirectional overrides) and invalid UTF-8 are written
+// as Go escapes such as \t or \x1b. A field whose first character after
+// leading spaces is "=", "+", "-" or "@", or their full-width forms, gets a
+// leading apostrophe, as OWASP advises against CSV injection; with every
+// field quoted, a ";" or "," inside a field cannot start a new cell either.
+// Device and protocol names come from files, so they are not trusted.
+func csvSafe(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == utf8.RuneError && size == 1:
+			fmt.Fprintf(&b, `\x%02x`, s[i])
+		case unicode.IsPrint(r):
+			b.WriteRune(r)
+		default:
+			q := strconv.QuoteRuneToASCII(r)
+			b.WriteString(q[1 : len(q)-1])
+		}
+		i += size
+	}
+	out := b.String()
+	if r, _ := utf8.DecodeRuneInString(strings.TrimLeft(out, " ")); strings.ContainsRune("=+-@＝＋－＠", r) {
+		return "'" + out
+	}
+	return out
+}
+
+// FleetMarkdown writes a fleet summary as Markdown: what was assessed, every
+// device with its protocol count, the totals by protocol type and key
+// exchange verdict, a row per protocol (worst first), and what the verdicts
+// and notes mean.
+func FleetMarkdown(devs []FleetDevice, rs *rules.RuleSet, m FleetMeta) []byte {
+	var b bytes.Buffer
+	w := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
+	d := rs.PQC
+
+	var read, notRead int
+	for _, dev := range devs {
+		if dev.Report == nil {
+			notRead++
+		} else {
+			read++
+		}
+	}
+	w("# Fleet summary: post-quantum key exchange\n\n")
+	w("| | |\n|---|---|\n")
+	cboms := fmt.Sprintf("%d read", read)
+	if notRead > 0 {
+		cboms += fmt.Sprintf(", %d not read", notRead)
+	}
+	w("| CBOMs | %s |\n", cboms)
+	w("| Rule set | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
+	tool := "cbom-netscan"
+	if m.ToolVersion != "" {
+		tool += " " + text(m.ToolVersion)
+	}
+	w("| Tool | %s |\n", tool)
+	if m.AssessedAt != "" {
+		w("| Assessed | %s |\n", text(m.AssessedAt))
+	}
+	w("\n## How to read it\n\n")
+	w("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
+	w("- **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.\n")
+	w("- **A NIST category with \"if chosen\"** is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.\n")
+	w("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n\n")
+
+	rows := fleetRows(devs)
+	var all []assess.ProtocolResult
+	for _, r := range rows {
+		all = append(all, r.p)
+	}
+	if len(all) == 0 {
+		w("**No protocols.**\n\n")
+	} else {
+		w("**%s**\n\n", summary(all))
+	}
+
+	// Every device, so that none is missing from the summary unseen.
+	w("## Devices\n\n| Device | Protocols | Classical only or unknown | Status |\n|---|---|---|---|\n")
+	for _, dev := range devs {
+		switch {
+		case dev.Report == nil:
+			w("| %s | — | — | Not read: %s |\n", text(dev.Name), text(dev.Err))
+		case len(dev.Report.Protocols) == 0:
+			w("| %s | 0 | — | No protocol in the CBOM |\n", text(dev.Name))
+		default:
+			weak := 0
+			for _, p := range dev.Report.Protocols {
+				if p.KeyExchange.Verdict == "classical" || p.KeyExchange.Verdict == "unknown" {
+					weak++
+				}
+			}
+			w("| %s | %d | %d | Read |\n", text(dev.Name), len(dev.Report.Protocols), weak)
+		}
+	}
+	w("\n")
+
+	// Totals by protocol type and verdict.
+	if len(all) > 0 {
+		counts := map[string]map[string]int{}
+		var kinds []string
+		for _, k := range protocolKinds {
+			kinds = append(kinds, k.typ)
+		}
+		for _, p := range all {
+			if !slices.Contains(kinds, p.Type) {
+				kinds = append(kinds, p.Type)
+			}
+			if counts[p.Type] == nil {
+				counts[p.Type] = map[string]int{}
+			}
+			counts[p.Type][p.KeyExchange.Verdict]++
+			counts[p.Type][""]++
+		}
+		w("## Totals\n\n| Protocol | All |")
+		for _, v := range d.KeyExchange {
+			w(" %s |", plain(v.Label))
+		}
+		w("\n|---|---|")
+		for range d.KeyExchange {
+			w("---|")
+		}
+		w("\n")
+		total := map[string]int{}
+		for _, k := range kinds {
+			if counts[k] == nil {
+				continue
+			}
+			w("| %s | %d |", text(kindName(k)), counts[k][""])
+			for _, v := range d.KeyExchange {
+				w(" %d |", counts[k][v.ID])
+				total[v.ID] += counts[k][v.ID]
+			}
+			w("\n")
+		}
+		w("| **All** | **%d** |", len(all))
+		for _, v := range d.KeyExchange {
+			w(" **%d** |", total[v.ID])
+		}
+		w("\n\n")
+
+		w("## Protocols, worst first\n\n")
+		w("| Device | Protocol | Scope | Key exchange | NIST category | Notes | Authentication | Config lines |\n")
+		w("|---|---|---|---|---|---|---|---|\n")
+		for _, r := range rows {
+			p := r.p
+			verdict := plain(p.KeyExchange.Label)
+			if p.FromPhase1 != "" {
+				verdict += ", from phase 1 " + text(p.FromPhase1)
+			}
+			if p.KeyExchange.Verdict == "unknown" && p.KeyExchange.Reason != "" {
+				verdict += " (" + text(p.KeyExchange.Reason) + ")"
+			}
+			cat := "—"
+			switch {
+			case guaranteedCategory(p.KeyExchange) > 0:
+				cat = strconv.Itoa(p.KeyExchange.NISTCategory)
+			case p.KeyExchange.NISTCategory > 0:
+				cat = strconv.Itoa(p.KeyExchange.NISTCategory) + " if chosen"
+			}
+			var notes []string
+			for _, n := range p.KeyExchange.Notes {
+				notes = append(notes, "`"+idOnly(n)+"`")
+			}
+			noteText := "—"
+			if len(notes) > 0 {
+				noteText = strings.Join(notes, ", ")
+			}
+			scope := "—"
+			if s := r.dev.Scopes[p.BOMRef]; s != "" {
+				scope = text(s)
+			}
+			auth := plain(p.Authentication.Label)
+			if p.FromPhase1 != "" {
+				auth += ", from phase 1"
+			}
+			w("| %s | %s | %s | %s | %s | %s | %s | %s |\n", text(r.dev.Name), text(p.Name), scope, verdict, cat, noteText, auth, linesText(p))
+		}
+		w("\n")
+	}
+
+	w("## What the verdicts mean\n\n")
+	for _, v := range d.KeyExchange {
+		w("- **%s**: %s\n", plain(v.Label), plain(v.Meaning))
+	}
+	var used []string
+	for _, p := range all {
+		for _, n := range p.KeyExchange.Notes {
+			if !slices.Contains(used, n) {
+				used = append(used, n)
+			}
+		}
+	}
+	if len(used) > 0 {
+		w("\nNotes:\n\n")
+		for _, n := range d.Notes {
+			if slices.Contains(used, n.ID) {
+				w("- `%s`: %s\n", idOnly(n.ID), plain(n.Text))
+			}
+		}
+	}
+	w("\nAuthentication:\n\n")
+	for _, v := range d.Authentication {
+		w("- **%s**: %s\n", plain(v.Label), plain(v.Meaning))
+	}
+	return b.Bytes()
+}

@@ -9,6 +9,17 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `cbom-netscan diff <old> <new>`: what changed between two CBOMs of the
+  same device: the post-quantum summary before and after, the protocols
+  whose `pqc` result changed (verdicts, categories, notes, PPK, the reason
+  for an unknown verdict, the phase 1 a phase 2 follows), and the
+  components added, removed and changed, field by field, certificate
+  validity, algorithm mode and key size included (references by name;
+  configuration line numbers and the sources of defaults are not
+  compared). Markdown or JSON (`cbom-netscan/diff/v1`). Warns when the
+  CBOMs share no component, one was not made by cbom-netscan, they come
+  from different tool versions, the new one is older, or a bom-ref is
+  duplicated or missing; the assessment's own warnings are passed on (#39).
 - `cbom-netscan fortios --no-header` also reads FortiOS CLI output without
   the `#config-version=` header, such as that of `show full-configuration`,
   where every setting is explicit. The model and firmware version are then

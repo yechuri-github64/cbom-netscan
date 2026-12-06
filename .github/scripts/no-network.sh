@@ -132,6 +132,16 @@ trace ok fleet -f csv pkg/testdata/golden -o "$out"
 [ -s "$out" ] || { echo "::error::fleet -f csv wrote no summary" >&2; exit 1; }
 done[fleet]=1
 
+# diff: two golden CBOMs, in both formats.
+mapfile -t pair < <(find pkg/testdata/golden -name 'fortios-*.cdx.json' | sort | head -n 2)
+next md
+trace ok diff "${pair[0]}" "${pair[1]}" -o "$out"
+[ -s "$out" ] || { echo "::error::diff wrote no comparison" >&2; exit 1; }
+next json
+trace ok diff -f json "${pair[0]}" "${pair[1]}" -o "$out"
+[ -s "$out" ] || { echo "::error::diff -f json wrote no comparison" >&2; exit 1; }
+done[diff]=1
+
 # Every subcommand must have been exercised.
 for cmd in $("$bin" --help | awk '/^Available Commands:/{on=1; next} on && /^$/{exit} on {print $1}'); do
 	if [ -z "${done[$cmd]:-}" ]; then

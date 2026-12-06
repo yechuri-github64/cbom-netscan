@@ -62,6 +62,14 @@ type Component struct {
 	CertSigAlg                string   // certificates: signatureAlgorithmRef
 	CertSubject, CertIssuer   string   // certificates: subjectName, issuerName
 	MaterialType, MaterialAlg string   // related crypto material: type and algorithmRef
+
+	// Compared by diff only, as text: an algorithm's mode, a certificate's
+	// validity and format, and related material's size and state. Values of
+	// an unexpected JSON type are kept as their JSON text.
+	AlgMode                     string
+	CertNotBefore, CertNotAfter string
+	CertFormat                  string
+	MaterialSize, MaterialState string
 }
 
 // Occurrence is one evidence occurrence: where a component is configured.
@@ -128,9 +136,10 @@ type (
 		AssetType string `json:"assetType"`
 		OID       string `json:"oid"`
 		Algorithm *struct {
-			Primitive  string `json:"primitive"`
-			ParamSet   string `json:"parameterSetIdentifier"`
-			QuantumLvl *int   `json:"nistQuantumSecurityLevel"`
+			Primitive  string          `json:"primitive"`
+			ParamSet   string          `json:"parameterSetIdentifier"`
+			QuantumLvl *int            `json:"nistQuantumSecurityLevel"`
+			Mode       json.RawMessage `json:"mode"`
 		} `json:"algorithmProperties"`
 		Protocol *struct {
 			Type         string   `json:"type"`
@@ -148,14 +157,19 @@ type (
 			} `json:"ikev2TransformTypes"`
 		} `json:"protocolProperties"`
 		Certificate *struct {
-			SubjectPublicKeyRef   string `json:"subjectPublicKeyRef"`
-			SignatureAlgorithmRef string `json:"signatureAlgorithmRef"`
-			SubjectName           string `json:"subjectName"`
-			IssuerName            string `json:"issuerName"`
+			SubjectPublicKeyRef   string          `json:"subjectPublicKeyRef"`
+			SignatureAlgorithmRef string          `json:"signatureAlgorithmRef"`
+			SubjectName           string          `json:"subjectName"`
+			IssuerName            string          `json:"issuerName"`
+			NotValidBefore        json.RawMessage `json:"notValidBefore"`
+			NotValidAfter         json.RawMessage `json:"notValidAfter"`
+			CertificateFormat     json.RawMessage `json:"certificateFormat"`
 		} `json:"certificateProperties"`
 		Material *struct {
-			Type         string `json:"type"`
-			AlgorithmRef string `json:"algorithmRef"`
+			Type         string          `json:"type"`
+			AlgorithmRef string          `json:"algorithmRef"`
+			Size         json.RawMessage `json:"size"`
+			State        json.RawMessage `json:"state"`
 		} `json:"relatedCryptoMaterialProperties"`
 	}
 	rawProperty struct {
@@ -241,6 +255,7 @@ func (c *CBOM) walk(cs []rawComponent, seen map[string]bool) {
 			}
 			if a := r.Crypto.Algorithm; a != nil {
 				comp.Primitive, comp.ParamSet, comp.QuantumLvl = a.Primitive, a.ParamSet, a.QuantumLvl
+				comp.AlgMode = rawText(a.Mode)
 			}
 			if p := r.Crypto.Protocol; p != nil {
 				comp.ProtoType, comp.ProtoVer = p.Type, p.Version
@@ -255,9 +270,11 @@ func (c *CBOM) walk(cs []rawComponent, seen map[string]bool) {
 			if cp := r.Crypto.Certificate; cp != nil {
 				comp.CertKey, comp.CertSigAlg = cp.SubjectPublicKeyRef, cp.SignatureAlgorithmRef
 				comp.CertSubject, comp.CertIssuer = cp.SubjectName, cp.IssuerName
+				comp.CertNotBefore, comp.CertNotAfter, comp.CertFormat = rawText(cp.NotValidBefore), rawText(cp.NotValidAfter), rawText(cp.CertificateFormat)
 			}
 			if m := r.Crypto.Material; m != nil {
 				comp.MaterialType, comp.MaterialAlg = m.Type, m.AlgorithmRef
+				comp.MaterialSize, comp.MaterialState = rawText(m.Size), rawText(m.State)
 			}
 			for _, p := range r.Properties {
 				if _, dup := comp.Properties[p.Name]; !dup {
@@ -352,4 +369,18 @@ func clip(s string, n int) string {
 		i--
 	}
 	return s[:i] + "…"
+}
+
+// rawText gives a JSON value as text: a string without its quotes, anything
+// else (a number, or a value of an unexpected type) as its JSON, and "" for
+// an absent value or null.
+func rawText(m json.RawMessage) string {
+	if len(m) == 0 || string(m) == "null" {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(m, &s) == nil {
+		return s
+	}
+	return string(m)
 }

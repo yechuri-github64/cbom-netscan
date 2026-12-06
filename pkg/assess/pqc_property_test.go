@@ -110,14 +110,144 @@ func (b *propBuilder) cbom(t *testing.T) *CBOM {
 	return c
 }
 
-// The properties of docs/verdicts.md §4, over generated TLS 1.3 groups and
-// IKEv2 proposals with RFC 9370 rounds and RFC 8784 PPKs. A failure means a
-// verdict can look better than the configuration allows, or depends on how
-// the configuration is written.
+// optClass is what an option name contributes, as docs/verdicts.md §1 says:
+// a classical exchange, a NIST KEM of a category, a post-quantum KEM that is
+// not a NIST standard. The oracle below uses only this table.
+type optClass struct {
+	classical, other, unrec bool
+	cat                     int // a NIST KEM of this category, 0 if none
+}
+
+var propTable = map[string]optClass{
+	"X25519": {classical: true}, "ECP-384": {classical: true}, "MODP-2048": {classical: true},
+	"ML-KEM-512": {cat: 1}, "ML-KEM-768": {cat: 3}, "ML-KEM-1024": {cat: 5},
+	"FRODO-976": {other: true}, "sntrup761": {other: true},
+	"X25519MLKEM768":  {classical: true, cat: 3},
+	"sntrup761x25519": {classical: true, other: true},
+	"made-up":         {unrec: true},
+}
+
+type oracleResult struct {
+	verdict string
+	cat     int
+	notes   []string
+}
+
+// oracle computes the key exchange verdict of a phase 1, TLS or SSH protocol
+// from docs/verdicts.md §2 and the table above, independently of pqc.go: it
+// enumerates every option a peer can choose.
+func oracle(p propProto) oracleResult {
+	unknown := oracleResult{verdict: "unknown"}
+	tlsVer := strings.ReplaceAll(strings.ToLower(p.ver), " ", "")
+	legacy := p.typ == "tls" && slices.Contains([]string{"1.2", "tlsv1.2", "1.1", "1.0"}, tlsVer)
+	if legacy {
+		return oracleResult{verdict: "classical"}
+	}
+	ike := p.typ == "ike"
+	if (p.ppk != "" && (!ike || p.ver == "1")) || (len(p.rounds) > 0 && (!ike || p.ver == "1")) {
+		return unknown
+	}
+	ppk := p.ppk
+	if ike && p.ver == "" && ppk != "" {
+		ppk = "unknown"
+	}
+
+	// Every option: one initial choice and one choice per round.
+	combos := []optClass{{}}
+	add := func(a, b optClass) optClass {
+		return optClass{classical: a.classical || b.classical, other: a.other || b.other, unrec: a.unrec || b.unrec, cat: max(a.cat, b.cat)}
+	}
+	for i, choices := range append([][]string{p.options}, p.rounds...) {
+		var next []optClass
+		for _, c := range combos {
+			for _, name := range choices {
+				if name == model.KexNone {
+					if i == 0 {
+						panic("none as an initial option")
+					}
+					next = append(next, c)
+					continue
+				}
+				next = append(next, add(c, propTable[name]))
+			}
+		}
+		combos = next
+	}
+	allStd, anyStd, anyAlone, allPQ, anyOther, cat := true, false, false, true, false, 0
+	for _, c := range combos {
+		if c.unrec {
+			if ppk == "required" {
+				return oracleResult{verdict: "ppk", notes: []string{"ppk"}}
+			}
+			return unknown
+		}
+		anyOther = anyOther || c.other
+		if c.cat > 0 {
+			anyStd = true
+			anyAlone = anyAlone || !c.classical
+			if cat == 0 || c.cat < cat {
+				cat = c.cat
+			}
+		} else {
+			allStd = false
+		}
+		allPQ = allPQ && (c.cat > 0 || c.other)
+	}
+	if ike && p.ver == "1" && (anyStd || anyOther) {
+		return unknown
+	}
+	var r oracleResult
+	switch {
+	case allStd && anyAlone:
+		r.verdict = "pq"
+	case allStd:
+		r.verdict = "hybrid"
+	case allPQ:
+		r.verdict = "other-pq"
+	case ppk == "required":
+		r.verdict = "ppk"
+	case ppk == "unknown":
+		return unknown
+	case anyStd || ppk == "optional":
+		r.verdict = "pq-optional"
+	default:
+		r.verdict = "classical"
+	}
+	if p.typ == "tls" && !slices.Contains([]string{"1.3", "tlsv1.3"}, tlsVer) && r.verdict != "classical" {
+		return unknown
+	}
+	r.cat = cat
+	if r.verdict == "other-pq" {
+		r.cat = 0
+	}
+	if anyAlone {
+		r.notes = append(r.notes, "mlkem-alone")
+	}
+	if cat == 1 {
+		r.notes = append(r.notes, "lowest-category")
+	}
+	if anyOther {
+		r.notes = append(r.notes, "other-kem")
+	}
+	if ppk == "required" || ppk == "optional" {
+		r.notes = append(r.notes, "ppk")
+	}
+	mandatory := slices.ContainsFunc(p.rounds, func(r []string) bool { return !slices.Contains(r, model.KexNone) })
+	if mandatory && (r.verdict == "pq" || r.verdict == "hybrid" || r.verdict == "other-pq") {
+		r.notes = append(r.notes, "addke-responder")
+	}
+	return r
+}
+
+// TestPQCProperties generates TLS, SSH and IKE protocols (IKEv1, IKEv2 and
+// unknown versions, KEMs as initial options, RFC 9370 rounds, every RFC 8784
+// PPK setting), checks each verdict, category and note against the
+// independent oracle above, and checks the properties of docs/verdicts.md
+// §4. A failure means a verdict can look better than the configuration
+// allows, or depends on how the configuration is written.
 func TestPQCProperties(t *testing.T) {
 	rng := rand.New(rand.NewPCG(2026, 1206))
 	b := &propBuilder{}
-	classical := []string{"X25519", "ECP-384", "MODP-2048"}
 	b.alg("X25519", "key-agree", "1.3.101.110")
 	b.alg("ECP-384", "key-agree", "")
 	b.alg("MODP-2048", "key-agree", "")
@@ -130,41 +260,51 @@ func TestPQCProperties(t *testing.T) {
 	b.alg("sntrup761x25519", "combiner", "", "sntrup761", "X25519")
 	b.alg("made-up", "unknown", "")
 	b.alg("RSA-2048", "pke", "1.2.840.113549.1.1.1")
+	classical := []string{"X25519", "ECP-384", "MODP-2048"}
 	tlsPool := []string{"X25519", "ECP-384", "ML-KEM-768", "ML-KEM-1024", "X25519MLKEM768", "sntrup761x25519", "FRODO-976"}
+	ikePool := []string{"ECP-384", "MODP-2048", "X25519", "ML-KEM-768"}
 	roundPool := []string{"ML-KEM-512", "ML-KEM-768", "ML-KEM-1024", "FRODO-976", "sntrup761", model.KexNone}
 	subset := func(pool []string, lo, hi int) []string {
 		s := slices.Clone(pool)
 		rng.Shuffle(len(s), func(i, j int) { s[i], s[j] = s[j], s[i] })
 		return s[:lo+rng.IntN(hi-lo+1)]
 	}
+	pick := func(vs ...string) string { return vs[rng.IntN(len(vs))] }
 
 	type check struct {
 		kind          string
 		base, variant propProto
 	}
-	var bases []propProto
+	var all, bases []propProto
 	var checks []check
+	emit := func(p propProto) {
+		b.proto(p)
+		all = append(all, p)
+	}
 	variant := func(kind string, base, v propProto) {
-		b.proto(v)
+		emit(v)
 		checks = append(checks, check{kind, base, v})
 	}
-	for i := range 300 {
+	for i := range 1200 {
 		var p propProto
-		if i%2 == 0 {
-			p = propProto{name: fmt.Sprintf("tls-%d", i), typ: "tls", ver: "1.3", options: subset(tlsPool, 1, 4)}
-		} else {
-			p = propProto{name: fmt.Sprintf("ike-%d", i), typ: "ike", ver: "2", options: subset(classical, 1, 2)}
-			for range rng.IntN(3) {
-				p.rounds = append(p.rounds, subset(roundPool, 1, 3))
-			}
-			switch rng.IntN(5) {
-			case 0:
-				p.ppk = "required"
-			case 1:
-				p.ppk = "optional"
+		switch i % 6 {
+		case 0:
+			p = propProto{typ: "tls", ver: pick("1.3", "1.3", "TLSv1.3", "", "1.2 1.3"), options: subset(tlsPool, 1, 4)}
+		case 1:
+			p = propProto{typ: "ssh", options: subset(tlsPool, 1, 4)}
+		case 2:
+			p = propProto{typ: "tls", ver: pick("1.2", "TLSv1.2"), options: subset(tlsPool, 1, 3)}
+		default:
+			p = propProto{typ: "ike", ver: []string{"2", "", "1"}[i%6-3], options: subset(ikePool, 1, 2)}
+			if p.ver != "1" || rng.IntN(4) == 0 {
+				for range rng.IntN(3) {
+					p.rounds = append(p.rounds, subset(roundPool, 1, 3))
+				}
+				p.ppk = pick("", "", "required", "optional", "unknown")
 			}
 		}
-		b.proto(p)
+		p.name = fmt.Sprintf("%s-%d", p.typ, i)
+		emit(p)
 		bases = append(bases, p)
 
 		for _, c := range classical {
@@ -194,11 +334,18 @@ func TestPQCProperties(t *testing.T) {
 		}
 		variant("reordered", p, v)
 
+		if p.typ == "ike" && p.ver == "2" {
+			for _, ppk := range []string{"", "optional", "required"} {
+				v := p.clone("-ppk-" + ppk)
+				v.ppk = ppk
+				variant("ppk-"+ppk, p, v)
+			}
+		}
 		if p.typ == "ike" {
 			v := propProto{name: p.name + "-phase2", typ: "ipsec", parent: p.name, options: []string{model.KexNone}}
 			if rng.IntN(2) == 0 {
 				v.options = subset(classical, 1, 2)
-				if rng.IntN(2) == 0 {
+				if p.ver != "1" && rng.IntN(2) == 0 {
 					v.rounds = [][]string{subset(roundPool, 1, 2)}
 				}
 			}
@@ -215,33 +362,64 @@ func TestPQCProperties(t *testing.T) {
 		t.Fatalf("%d protocols assessed, want %d", len(got), b.protos)
 	}
 
-	// The generator must reach every verdict, or the properties prove little.
+	// Every protocol but the phase 2s matches the oracle.
+	failures := 0
+	for _, p := range all {
+		if p.typ == "ipsec" {
+			continue
+		}
+		k, want := got[p.name].KeyExchange, oracle(p)
+		if k.Verdict != want.verdict || k.NISTCategory != want.cat || !slices.Equal(k.Notes, want.notes) {
+			if failures++; failures <= 20 {
+				t.Errorf("%s %s %q options %q rounds %q ppk %q: got %s cat %d notes %q, want %s cat %d notes %q (reason %q)",
+					p.name, p.typ, p.ver, p.options, p.rounds, p.ppk, k.Verdict, k.NISTCategory, k.Notes, want.verdict, want.cat, want.notes, k.Reason)
+			}
+		}
+	}
+
+	// The generator must reach every verdict, or the checks prove little.
 	seen := map[string]int{}
 	for _, p := range bases {
 		seen[got[p.name].KeyExchange.Verdict]++
 	}
-	for _, v := range []string{"pq", "hybrid", "other-pq", "ppk", "pq-optional", "classical"} {
+	for _, v := range rules.KeyExchangeVerdicts {
 		if seen[v] == 0 {
 			t.Errorf("no generated case is %s (got %v); widen the generator", v, seen)
 		}
 	}
 
 	rank := func(v string) int { return slices.Index(rules.KeyExchangeVerdicts, v) }
+	// notBetter: a known verdict is never better than the base's, and an
+	// unknown base claims no protection afterwards either (unknown, or
+	// classical: a TLS protocol of unknown version with a classical option
+	// added is classical whatever its version). Becoming unknown is allowed:
+	// unknown-version IKE with a PPK turns hybrid into unknown when a
+	// classical option is added, since RFC 8784 may or may not apply.
+	notBetter := func(base, v string) bool {
+		if base == "unknown" {
+			return v == "unknown" || v == "classical"
+		}
+		return v == "unknown" || rank(v) >= rank(base)
+	}
 	for _, c := range checks {
 		bk, vk := got[c.base.name].KeyExchange, got[c.variant.name].KeyExchange
-		desc := fmt.Sprintf("%s: %s %q %q ppk %q is %s, %s %q %q is %s", c.kind,
+		desc := fmt.Sprintf("%s: %s %q %q ppk %q is %s, %s %q %q ppk %q is %s", c.kind,
 			c.base.name, c.base.options, c.base.rounds, c.base.ppk, bk.Verdict,
-			c.variant.name, c.variant.options, c.variant.rounds, vk.Verdict)
+			c.variant.name, c.variant.options, c.variant.rounds, c.variant.ppk, vk.Verdict)
 		switch c.kind {
 		case "add-classical", "add-none":
-			// Never better; unknown stays unknown, and a recognised option
-			// does not make a known verdict unknown.
-			if (bk.Verdict == "unknown") != (vk.Verdict == "unknown") || rank(vk.Verdict) < rank(bk.Verdict) {
-				t.Errorf("%s: the verdict improved or became unknown", desc)
+			if !notBetter(bk.Verdict, vk.Verdict) {
+				t.Errorf("%s: the verdict improved", desc)
 			}
 		case "add-unrecognised":
+			// Fail closed, except where the verdict does not depend on the
+			// options: TLS 1.2 is classical whatever they are, and a required
+			// PPK protects whatever is negotiated.
 			want := "unknown"
-			if c.base.ppk == "required" {
+			switch {
+			case c.base.typ == "tls" && oracle(c.base).verdict == "classical" && oracle(propProto{typ: "tls", ver: c.base.ver, options: []string{"ML-KEM-768"}}).verdict == "classical":
+				want = "classical"
+			case c.base.ppk == "required" && c.base.typ == "ike" && c.base.ver == "2":
 				want = "ppk"
 			}
 			if vk.Verdict != want {
@@ -250,6 +428,20 @@ func TestPQCProperties(t *testing.T) {
 		case "reordered":
 			if vk.Verdict != bk.Verdict || vk.NISTCategory != bk.NISTCategory || !slices.Equal(vk.Notes, bk.Notes) {
 				t.Errorf("%s (category %d, %d; notes %q, %q): the order of the options changed the result", desc, bk.NISTCategory, vk.NISTCategory, bk.Notes, vk.Notes)
+			}
+		case "ppk-", "ppk-optional", "ppk-required":
+			// Weakening the PPK never improves the verdict, and an optional
+			// PPK changes only classical into pq-optional.
+			none := got[c.base.name+"-ppk-"].KeyExchange.Verdict
+			opt := got[c.base.name+"-ppk-optional"].KeyExchange.Verdict
+			req := got[c.base.name+"-ppk-required"].KeyExchange.Verdict
+			if c.kind == "ppk-required" {
+				if !notBetter(req, opt) || !notBetter(opt, none) {
+					t.Errorf("%s: required %s, optional %s, none %s; weakening the PPK improved the verdict", desc, req, opt, none)
+				}
+				if want := map[bool]string{true: "pq-optional", false: none}[none == "classical"]; opt != want {
+					t.Errorf("%s: optional PPK gives %s with %s without, want %s", desc, opt, none, want)
+				}
 			}
 		case "phase2":
 			if p2 := got[c.variant.name]; vk.Verdict != bk.Verdict || p2.FromPhase1 != c.base.name {

@@ -34,15 +34,33 @@ func TestVerdictsDocMatchesRuleSet(t *testing.T) {
 	for _, v := range d.KeyExchange {
 		want = append(want, fmt.Sprintf("| `%s` | %s |", v.ID, v.Label))
 	}
-	for _, v := range d.Authentication {
-		want = append(want, fmt.Sprintf("`%s` %s", v.ID, v.Label))
-	}
-	for _, n := range d.Notes {
-		want = append(want, fmt.Sprintf("| `%s` |", n.ID))
+	for i, v := range d.Authentication {
+		end := ","
+		if i == len(d.Authentication)-1 {
+			end = "."
+		}
+		want = append(want, fmt.Sprintf("`%s` %s%s", v.ID, v.Label, end))
 	}
 	for _, w := range want {
 		if !strings.Contains(doc, w) {
 			t.Errorf("docs/verdicts.md does not contain %q", w)
 		}
+	}
+
+	// Every note has a row in the notes table, and the table has no other.
+	start, end := strings.Index(doc, "**Notes**"), strings.Index(doc, "## 3.")
+	if start < 0 || end < start {
+		t.Fatal("docs/verdicts.md has no notes table before section 3")
+	}
+	var rows []string
+	for _, cell := range strings.Split(doc[start:end], "| `")[1:] {
+		rows = append(rows, cell[:strings.Index(cell, "`")])
+	}
+	var ids []string
+	for _, n := range d.Notes {
+		ids = append(ids, n.ID)
+	}
+	if !slices.Equal(rows, ids) {
+		t.Errorf("notes table rows = %q, want the rule set's notes %q", rows, ids)
 	}
 }

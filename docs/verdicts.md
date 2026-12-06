@@ -41,17 +41,22 @@ applies.
 | # | Condition | Verdict |
 |---|---|---|
 | 1 | The protocol references a bom-ref that more than one component uses | `unknown` |
-| 2 | TLS 1.2 or below, DTLS or SSL: it has no KEM key exchange | `classical` |
+| 2 | TLS or DTLS 1.2 or below, or SSL: they have no KEM key exchange | `classical` |
 | 3 | A contradiction: an RFC 8784 PPK on a protocol that is neither IKE nor IPsec (a phase 2's own PPK is ignored: the PPK belongs to its IKE SA), or on IKEv1, or with a value other than `required`, `optional` or `unknown`; RFC 9370 rounds on a protocol that is neither IKE nor IPsec, or on IKEv1 | `unknown` |
-| 4 | The options are not known: no `kex:options` on a CBOM from cbom-netscan; or, on another tool's CBOM, a KEM, a combiner or an algorithm of unclear role among the references (with only `key-agree` references, those are the options); more than 256 option names or 4096 combinations; an option that is unrecognised; or only `none` (no key exchange of its own: a phase 2 then takes its phase 1's verdict). Except for `none`, with `kex:ppk` = `required` the verdict is `ppk` instead | `unknown` |
+| 4 | The options are not known: no `kex:options` on a CBOM from cbom-netscan; or, on another tool's CBOM, a KEM, a combiner or an algorithm of unclear role among the references (with only `key-agree` references, those are the options), or no `key-agree` reference either; more than 256 option names or 4096 combinations; an option that is unrecognised; or only `none` (no key exchange of its own: a phase 2 then takes its phase 1's verdict). Except for `none`, on IKEv2 with `kex:ppk` = `required` the verdict is `ppk` instead | `unknown` |
 | 5 | A KEM on IKEv1, which has no post-quantum key exchange | `unknown` |
 | 6 | Every option has a NIST KEM, and at least one has no classical part | `pq` |
 | 7 | Every option has a NIST KEM | `hybrid` |
 | 8 | Every option has a post-quantum KEM, but in at least one it is not a NIST standard | `other-pq` |
 | 9 | IKEv2 with `kex:ppk` = `required` (RFC 8784) | `ppk` |
-| 10 | IKE of unknown version with a PPK: RFC 8784 applies only to IKEv2 | `unknown` |
+| 10 | IKE with `kex:ppk` = `unknown`, or with any PPK when the IKE version is unknown (RFC 8784 applies only to IKEv2) | `unknown` |
 | 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
 | 12 | Otherwise | `classical` |
+
+**TLS of unknown version:** when a TLS version is neither 1.3 nor 1.2 or
+below (not recorded, or not readable), a verdict from rows 6 to 11 becomes
+`unknown`, since it may be TLS 1.2, where no KEM applies; `classical`
+stays. DTLS 1.3 counts as TLS 1.3 (RFC 9147).
 
 **NIST category:** the lowest among the options that have a NIST KEM,
 since the peer may pick that one. It is empty for `other-pq`, since some
@@ -63,7 +68,9 @@ exchange is classical). Its own PFS groups are shown but do not change
 the verdict. It is `unknown` when its phase 1 is not in the CBOM, when it
 references a duplicated bom-ref, when several phase 1s differ in IKE
 version, key exchange verdict or authentication verdict, or when an IKEv1
-phase 2 records an RFC 9370 round or a KEM.
+phase 2 records an RFC 9370 round or a KEM. With several phase 1s that
+agree, its category is the lowest of theirs and its notes are the first
+one's. Its authentication is its phase 1's.
 
 **Notes**, attached to a verdict:
 
@@ -82,18 +89,21 @@ phase 2 records an RFC 9370 round or a KEM.
 |---|---|
 | IKE | The certificates the tunnel depends on, with its authentication algorithms. Without a certificate: its algorithms, but a post-quantum result is `unknown`, since the chain cannot be checked. Only a pre-shared key: `psk`. A pre-shared key next to a post-quantum chain: `psk`, since either is enough to impersonate |
 | TLS | The certificate chain only |
+| Other protocol types | Nothing: `unknown` |
 | SSH | The host-key signature algorithms. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
 
 A certificate chain is followed from subject to issuer up to a
-self-signed certificate in the CBOM; every key and every signature on the
-way counts. Then:
+self-signed certificate (subject equal to issuer) in the CBOM. Every key on
+the way counts, and every signature except the self-signed certificate's
+own: a trust anchor is trusted because it is installed, not because of its
+signature. Then:
 
 | # | Condition | Verdict |
 |---|---|---|
 | 1 | Nothing is recorded, for example a factory certificate that is not in the backup | `unknown` |
 | 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
 | 3 | Any algorithm is not recognised, including SLH-DSA and composite signatures in version 1, or ML-DSA recorded with a primitive other than `signature` | `unknown` |
-| 4 | The chain is incomplete: an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
+| 4 | The chain is incomplete: a certificate's key or signature algorithm is not recorded, an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
 | 5 | Every key and signature is ML-DSA (FIPS 204) | `pq`, with the lowest category |
 
 A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
@@ -102,14 +112,21 @@ show.
 
 ## 4. Properties the tests check
 
-Over generated option sets, in the order of §2:
+The tests generate 1,200 protocols: TLS 1.3, TLS 1.2, TLS of unknown or
+unreadable version, SSH, and IKEv1, IKEv2 and IKE of unknown version, with
+KEMs as initial options, RFC 9370 rounds and every RFC 8784 PPK setting.
+Each verdict, category and note is compared with an oracle that applies
+§1 and §2 of this page to every option a peer can choose, written apart
+from the code. In the order of §2 they also check that:
 
-- Adding a classical-only option never improves a key exchange verdict.
-- Adding `none` to an additional round never improves it.
-- Adding an unrecognised option gives `unknown` (or `ppk`, if a PPK is
-  required).
-- The order in which options are listed does not change the verdict.
-- A phase 2 has its phase 1's verdict.
+- adding a classical-only option, or `none` to an additional round, never
+  improves a verdict, and an `unknown` one becomes at best `classical`;
+- an unrecognised option gives `unknown`, except on TLS 1.2 (always
+  `classical`) or with a required PPK (`ppk`);
+- weakening a PPK from `required` to `optional` to none never improves a
+  verdict, and an optional PPK only turns `classical` into `pq-optional`;
+- the order in which options are listed does not change the result;
+- a phase 2 has its phase 1's verdict.
 
 ## 5. Labels
 

@@ -14,7 +14,10 @@
   "pqc": {
     "kems": [
       {
-        "name": "ML-KEM-512", "oid": "2.16.840.1.101.3.4.4.1", "category": 1, "standard": "FIPS 203",
+        "name": "ML-KEM-512",
+        "oid": "2.16.840.1.101.3.4.4.1",
+        "category": 1,
+        "standard": "FIPS 203",
         "sources": [
           {
             "cite": "NIST FIPS 203, §8",
@@ -25,7 +28,10 @@
         ]
       },
       {
-        "name": "ML-KEM-768", "oid": "2.16.840.1.101.3.4.4.2", "category": 3, "standard": "FIPS 203",
+        "name": "ML-KEM-768",
+        "oid": "2.16.840.1.101.3.4.4.2",
+        "category": 3,
+        "standard": "FIPS 203",
         "sources": [
           {
             "cite": "NIST FIPS 203, §8",
@@ -36,7 +42,10 @@
         ]
       },
       {
-        "name": "ML-KEM-1024", "oid": "2.16.840.1.101.3.4.4.3", "category": 5, "standard": "FIPS 203",
+        "name": "ML-KEM-1024",
+        "oid": "2.16.840.1.101.3.4.4.3",
+        "category": 5,
+        "standard": "FIPS 203",
         "sources": [
           {
             "cite": "NIST FIPS 203, §8",
@@ -49,7 +58,10 @@
     ],
     "signatures": [
       {
-        "name": "ML-DSA-44", "oid": "2.16.840.1.101.3.4.3.17", "category": 2, "standard": "FIPS 204",
+        "name": "ML-DSA-44",
+        "oid": "2.16.840.1.101.3.4.3.17",
+        "category": 2,
+        "standard": "FIPS 204",
         "sources": [
           {
             "cite": "NIST FIPS 204, §4",
@@ -60,7 +72,10 @@
         ]
       },
       {
-        "name": "ML-DSA-65", "oid": "2.16.840.1.101.3.4.3.18", "category": 3, "standard": "FIPS 204",
+        "name": "ML-DSA-65",
+        "oid": "2.16.840.1.101.3.4.3.18",
+        "category": 3,
+        "standard": "FIPS 204",
         "sources": [
           {
             "cite": "NIST FIPS 204, §4",
@@ -71,7 +86,10 @@
         ]
       },
       {
-        "name": "ML-DSA-87", "oid": "2.16.840.1.101.3.4.3.19", "category": 5, "standard": "FIPS 204",
+        "name": "ML-DSA-87",
+        "oid": "2.16.840.1.101.3.4.3.19",
+        "category": 5,
+        "standard": "FIPS 204",
         "sources": [
           {
             "cite": "NIST FIPS 204, §4",
@@ -82,19 +100,93 @@
         ]
       }
     ],
+    "classicalPublicKey": {
+      "oids": [
+        "1.2.840.113549.1.1.1",
+        "1.2.840.113549.1.1.4",
+        "1.2.840.113549.1.1.5",
+        "1.2.840.113549.1.1.10",
+        "1.2.840.113549.1.1.11",
+        "1.2.840.113549.1.1.12",
+        "1.2.840.113549.1.1.13",
+        "1.2.840.113549.1.1.14",
+        "1.2.840.10045.2.1",
+        "1.2.840.10045.4.1",
+        "1.2.840.10045.4.3.1",
+        "1.2.840.10045.4.3.2",
+        "1.2.840.10045.4.3.3",
+        "1.2.840.10045.4.3.4",
+        "1.3.101.112",
+        "1.3.101.113",
+        "1.2.840.10040.4.1",
+        "1.2.840.10040.4.3",
+        "2.16.840.1.101.3.4.3.1",
+        "2.16.840.1.101.3.4.3.2"
+      ],
+      "names": [
+        "ssh-rsa",
+        "ssh-dss",
+        "ssh-ed25519",
+        "ssh-ed448"
+      ],
+      "namePrefixes": [
+        "rsa-sha2-",
+        "ecdsa-sha2-"
+      ]
+    },
     "keyExchangeVerdicts": [
-      { "id": "pq", "label": "Post-quantum", "meaning": "Every option a peer can choose includes a NIST-standardised post-quantum KEM, and at least one uses it without a classical exchange." },
-      { "id": "hybrid", "label": "Hybrid", "meaning": "Every option combines a classical exchange with a NIST-standardised post-quantum KEM." },
-      { "id": "ppk", "label": "Classical + post-quantum preshared key", "meaning": "An IKEv2 tunnel requires an RFC 8784 post-quantum preshared key, which protects the IPsec traffic keys although its key exchange options are not all post-quantum." },
-      { "id": "pq-offered", "label": "Hybrid offered, classical allowed", "meaning": "Some options include a NIST-standardised post-quantum KEM and some do not, so a peer without post-quantum support ends up classical; or an RFC 8784 post-quantum preshared key is optional." },
-      { "id": "classical", "label": "Classical only", "meaning": "No option includes a NIST-standardised post-quantum KEM. Other post-quantum KEMs, if any, are named in a note." },
-      { "id": "unknown", "label": "Unknown", "meaning": "The CBOM does not record which options a peer can choose, or an option is not recognised." }
+      {
+        "id": "pq",
+        "label": "Post-quantum",
+        "meaning": "Every option a peer can choose includes a NIST-standardised post-quantum KEM, and at least one uses it without a classical exchange."
+      },
+      {
+        "id": "hybrid",
+        "label": "Hybrid",
+        "meaning": "Every option combines a classical exchange with a NIST-standardised post-quantum KEM."
+      },
+      {
+        "id": "ppk",
+        "label": "Classical + preshared key",
+        "meaning": "The keys also depend on a preshared key, so a quantum computer cannot recover them without it, if it is strong: an RFC 8784 post-quantum preshared key that an IKEv2 tunnel requires, or the pre-shared key of an IKEv1 tunnel. The key exchange options themselves are not all post-quantum."
+      },
+      {
+        "id": "pq-offered",
+        "label": "Hybrid offered, classical allowed",
+        "meaning": "Some options include a NIST-standardised post-quantum KEM and some do not, so a handshake can end up classical: with a peer that has no post-quantum support, or by the peers' choice among the options. Also when an RFC 8784 post-quantum preshared key is optional."
+      },
+      {
+        "id": "classical",
+        "label": "Classical only",
+        "meaning": "No option includes a NIST-standardised post-quantum KEM. An option whose only post-quantum KEM is not a NIST standard counts as not post-quantum, and the KEM is named in a note."
+      },
+      {
+        "id": "unknown",
+        "label": "Unknown",
+        "meaning": "The CBOM does not record which options a peer can choose, or an option is not recognised."
+      }
     ],
     "authenticationVerdicts": [
-      { "id": "pq", "label": "Post-quantum", "meaning": "Every authentication algorithm is a NIST-standardised post-quantum signature." },
-      { "id": "classical", "label": "Classical", "meaning": "At least one authentication algorithm is a classical public-key algorithm, such as RSA, ECDSA or EdDSA." },
-      { "id": "psk", "label": "Pre-shared key", "meaning": "IKE authenticates with a pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show." },
-      { "id": "unknown", "label": "Unknown", "meaning": "No authentication is recorded, for example a certificate that is not in the backup, or an algorithm is not recognised." }
+      {
+        "id": "pq",
+        "label": "Post-quantum",
+        "meaning": "Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature."
+      },
+      {
+        "id": "classical",
+        "label": "Classical",
+        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA."
+      },
+      {
+        "id": "psk",
+        "label": "Pre-shared key",
+        "meaning": "IKE authenticates with a pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show."
+      },
+      {
+        "id": "unknown",
+        "label": "Unknown",
+        "meaning": "No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; or a post-quantum certificate's chain is not recorded."
+      }
     ],
     "notes": [
       {
@@ -129,7 +221,7 @@
       },
       {
         "id": "other-kem",
-        "text": "An option uses a post-quantum KEM that is not a NIST standard, such as Kyber, FrodoKEM, BIKE or HQC. It is named but not counted as post-quantum. NIST selected HQC in 2025, but its FIPS is not published yet.",
+        "text": "An option uses a post-quantum KEM that is not a NIST standard, such as Kyber, FrodoKEM, BIKE or HQC. It is named but not counted: the verdict treats that option as having no post-quantum KEM. NIST selected HQC in 2025, but its FIPS is not published yet.",
         "sources": [
           {
             "cite": "NIST, Post-Quantum Cryptography: Selected Algorithms (page updated 2026-12-04)",
@@ -141,7 +233,7 @@
       },
       {
         "id": "ppk",
-        "text": "An RFC 8784 post-quantum preshared key protects the IPsec traffic keys if the key is strong, which the CBOM cannot show. It does not protect the initial IKE exchange's own messages, which carry the peers' identities.",
+        "text": "An RFC 8784 post-quantum preshared key protects the IPsec traffic keys and strengthens authentication, if the key is strong, which the CBOM cannot show. It does not protect the messages of the initial IKE SA until that SA is rekeyed; they carry the peers' identities.",
         "sources": [
           {
             "cite": "RFC 8784, §6",
@@ -154,12 +246,36 @@
             "url": "https://www.rfc-editor.org/rfc/rfc8784#section-6",
             "quote": "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks.",
             "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 8784, §1",
+            "url": "https://www.rfc-editor.org/rfc/rfc8784#section-1",
+            "quote": "This document does not replace the authentication checks that the protocol does; instead, they are strengthened by using an additional secret key.",
+            "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "ikev1-psk",
+        "text": "In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a quantum computer cannot recover the keys without it, if the key has enough entropy, which the CBOM cannot show.",
+        "sources": [
+          {
+            "cite": "RFC 8784, §1",
+            "url": "https://www.rfc-editor.org/rfc/rfc8784#section-1",
+            "quote": "IKEv1 [RFC2409], when used with strong preshared keys, is not vulnerable to quantum attacks because those keys are one of the inputs to the key derivation function.",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 8784, §6",
+            "url": "https://www.rfc-editor.org/rfc/rfc8784#section-6",
+            "quote": "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks.",
+            "checked": "2026-12-06"
           }
         ]
       },
       {
         "id": "addke-responder",
-        "text": "The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. Whether it also refuses, as a responder, a peer that offers no additional key exchange is not recorded in the CBOM.",
+        "text": "The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. Whether it also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.",
         "sources": [
           {
             "cite": "RFC 9370, §2.2.1",
@@ -191,8 +307,20 @@
       },
       {
         "id": "phase2",
-        "about": "An IPsec phase 2 (child SA) takes the better of its phase 1 verdict and that of its own PFS exchange: its keys are derived from the IKE SA's SK_d together with the PFS and additional key exchanges, so an attacker has to break both. Without PFS, the phase 1 verdict applies.",
+        "about": "An IKEv2 phase 2 takes its phase 1's verdict: its first child SA is created in IKE_AUTH, with keys from SK_d alone, so its own PFS and additional key exchanges protect only later child SAs. An IKEv1 phase 2 takes the better of its phase 1's verdict and its own PFS exchange, since Quick Mode mixes that exchange into every SA's keys. A required PPK is mixed into SK_d, so it carries into every child SA.",
         "sources": [
+          {
+            "cite": "RFC 7296, §2.17",
+            "url": "https://www.rfc-editor.org/rfc/rfc7296#section-2.17",
+            "quote": "A single Child SA is created by the IKE_AUTH exchange, and additional Child SAs can optionally be created in CREATE_CHILD_SA exchanges.",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 7296, §2.17",
+            "url": "https://www.rfc-editor.org/rfc/rfc7296#section-2.17",
+            "quote": "KEYMAT = prf+(SK_d, Ni | Nr)",
+            "checked": "2026-12-06"
+          },
           {
             "cite": "RFC 7296, §2.17",
             "url": "https://www.rfc-editor.org/rfc/rfc7296#section-2.17",
@@ -203,6 +331,12 @@
             "cite": "RFC 9370, §2.2.4",
             "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.4",
             "quote": "KEYMAT = prf+ (SK_d, SK(0) | Ni | Nr | SK(1) | ... SK(n))",
+            "checked": "2026-12-06"
+          },
+          {
+            "cite": "RFC 2409, §5.5",
+            "url": "https://www.rfc-editor.org/rfc/rfc2409#section-5.5",
+            "quote": "If PFS is desired and KE payloads were exchanged, the new keying material is defined as KEYMAT = prf(SKEYID_d, g(qm)^xy | protocol | SPI | Ni_b | Nr_b)",
             "checked": "2026-12-06"
           },
           {

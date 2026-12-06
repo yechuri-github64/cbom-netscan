@@ -17,7 +17,7 @@
       "version": 1,
       "date": "2026-12-06",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0"
+      "sha256": "6052a8021b21e544c3b3178f9801f96adf3a65d3238ee0ad029e1f8d87203c6b"
     },
     {
       "id": "classical",
@@ -34,11 +34,10 @@
       "type": "tls",
       "version": "1.2",
       "keyExchange": {
-        "verdict": "unknown",
-        "label": "Unknown",
+        "verdict": "classical",
+        "label": "Classical only",
         "options": [],
-        "notes": [],
-        "reason": "the CBOM does not record the key exchange"
+        "notes": []
       },
       "authentication": {
         "verdict": "unknown",
@@ -61,7 +60,7 @@
         "label": "Unknown",
         "options": [],
         "notes": [],
-        "reason": "the CBOM does not record the key exchange"
+        "reason": "the CBOM does not record the key exchange options"
       },
       "authentication": {
         "verdict": "unknown",

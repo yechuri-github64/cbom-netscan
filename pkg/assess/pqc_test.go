@@ -55,19 +55,43 @@ var wantPQC = map[string]want{
 	"ike ppk optional":                        {kex: "pq-offered", notes: []string{"ppk"}, auth: "psk"},
 	"ike ppk unknown":                         {kex: "unknown", auth: "psk"},
 	"ike ppk required with an unknown option": {kex: "ppk", notes: []string{"ppk"}, auth: "psk"},
-	"ikev1 psk":                               {kex: "classical", auth: "psk"},
+	"ikev1 psk":                               {kex: "ppk", notes: []string{"ikev1-psk"}, auth: "psk"},
 	"ike no auth":                             {kex: "classical", auth: "unknown"},
 	"p1 classical":                            {kex: "classical", auth: "classical"},
-	// IPsec phase 2: the better of its phase 1 and its own PFS exchange.
+	// IPsec phase 2 under IKEv2: its phase 1's verdict, whatever its own PFS,
+	// since the first child SA's keys come from SK_d alone (RFC 7296 §2.17).
 	"p2 no pfs under hybrid":            {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},
 	"p2 classical pfs under hybrid":     {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},
-	"p2 hybrid pfs under classical":     {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, auth: "classical"},
-	"p2 optional round under classical": {kex: "pq-offered", cat: 3, auth: "classical"},
-	"p2 classical pfs under classical":  {kex: "classical", auth: "classical"},
-	"p2 pfs unknown under classical":    {kex: "unknown", auth: "classical"},
+	"p2 hybrid pfs under classical":     {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
+	"p2 optional round under classical": {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
+	"p2 classical pfs under classical":  {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
+	"p2 pfs unknown under classical":    {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
 	"p2 pfs unknown under hybrid":       {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},
 	"p2 no pfs under ppk":               {kex: "ppk", notes: []string{"ppk"}, fromPhase1: "ike ppk required", auth: "psk"},
 	"p2 orphan":                         {kex: "unknown", auth: "unknown"},
+	"p2 two parents":                    {kex: "unknown", auth: "unknown"},
+	// IKEv1: the better of its phase 1 and its own PFS exchange (RFC 2409
+	// §5.5), and a pre-shared key is an input to the keys (RFC 8784 §1).
+	"p1v1 classical cert":             {kex: "classical", auth: "classical"},
+	"p2v1 kem pfs under v1 classical": {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "classical"},
+	"p2v1 no pfs under v1 psk":        {kex: "ppk", notes: []string{"ikev1-psk"}, fromPhase1: "ikev1 psk", auth: "psk"},
+	"ike unknown version psk":         {kex: "unknown", auth: "psk"},
+	// PPK, rounds and categories.
+	"ike ppk required without kex options": {kex: "ppk", notes: []string{"ppk"}, auth: "psk"},
+	"ike ppk bad value":                    {kex: "unknown", auth: "psk"},
+	"ike two mandatory rounds":             {kex: "hybrid", cat: 5, notes: []string{"addke-responder"}, auth: "classical"},
+	"ikev1 with a round":                   {kex: "unknown", auth: "classical"},
+	"tls with an additional round":         {kex: "unknown", auth: "classical"},
+	"ssh with ppk":                         {kex: "unknown", auth: "classical"},
+	// TLS 1.2 and below cannot be post-quantum.
+	"tls12 no options":               {kex: "classical", auth: "classical"},
+	"tls12 hybrid option":            {kex: "unknown", auth: "classical"},
+	"tls kem oid labelled key-agree": {kex: "unknown", auth: "classical"},
+	// Authentication: the whole certificate chain, and only listed algorithms.
+	"tls mldsa leaf, rsa ca":                         {kex: "classical", auth: "classical"},
+	"tls mldsa leaf, ca missing":                     {kex: "classical", auth: "unknown"},
+	"ike falcon auth":                                {kex: "classical", auth: "unknown"},
+	"ssh pq host key with an unrecognised algorithm": {kex: "classical", auth: "unknown"},
 }
 
 func pqcRuleSet(t *testing.T) *rules.RuleSet {
@@ -167,14 +191,15 @@ func TestPQCOptions(t *testing.T) {
 	if l := byName["tls hybrid only"].Lines; l == nil || l.Last != l.First+3 {
 		t.Errorf("lines = %+v, want the protocol's first and last occurrence", l)
 	}
-	if a := byName["tls mlkem alone"].Authentication; !slices.Equal(a.Certificates, []string{"cert-mldsa"}) || !slices.Equal(a.Algorithms, []string{"ML-DSA-65"}) {
+	if a := byName["tls mlkem alone"].Authentication; !slices.Equal(a.Certificates, []string{"cert-mldsa"}) || !slices.Equal(a.Algorithms, []string{"ML-DSA-65", "ML-DSA-87"}) {
 		t.Errorf("authentication = %+v", a)
 	}
 }
 
 // The FortiOS golden CBOMs give the verdicts the hand-written sample report
 // shows for Example A (docs/samples/assessment-sample.md), except that the
-// mandatory ML-KEM round of dc-sig now counts as required.
+// mandatory ML-KEM round of dc-sig now counts as required, and admin HTTPS
+// TLS 1.2 is classical: TLS 1.2 has no KEM key exchange.
 func TestPQCExampleA(t *testing.T) {
 	r := Run(readFile(t, "../testdata/golden/fortios-certs-sslvpn-7.6.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
 	want := map[string]string{
@@ -183,12 +208,32 @@ func TestPQCExampleA(t *testing.T) {
 		"FortiOS IPsec phase1-interface partner-sig": "classical",
 		"FortiOS SSL VPN TLS 1.2":                    "classical",
 		"FortiOS admin SSH":                          "classical",
-		"FortiOS admin HTTPS TLS 1.2":                "unknown",
+		"FortiOS admin HTTPS TLS 1.2":                "classical",
 		"FortiOS admin HTTPS TLS 1.3":                "unknown",
 	}
 	for _, p := range r.Protocols {
 		if w, ok := want[p.Name]; !ok || p.KeyExchange.Verdict != w {
 			t.Errorf("%s: %s, want %s", p.Name, p.KeyExchange.Verdict, w)
+		}
+	}
+	if len(r.Protocols) != len(want) {
+		t.Errorf("%d protocols, want %d", len(r.Protocols), len(want))
+	}
+}
+
+// A CBOM written by cbom-netscan records kex:options wherever it knows them,
+// so their absence means the options are unknown; only TLS 1.2 and below,
+// which cannot be post-quantum, are judged without them.
+func TestPQCOwnTool(t *testing.T) {
+	r := Run(readFile(t, "testdata/pqc/own-tool.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
+	want := map[string]string{
+		"own tls13 classical refs without kex options": "unknown",
+		"own tls12 without options":                    "classical",
+		"own tls unknown version with classical refs":  "unknown",
+	}
+	for _, p := range r.Protocols {
+		if w, ok := want[p.Name]; !ok || p.KeyExchange.Verdict != w {
+			t.Errorf("%s: %s, want %s (reason %q)", p.Name, p.KeyExchange.Verdict, w, p.KeyExchange.Reason)
 		}
 	}
 	if len(r.Protocols) != len(want) {

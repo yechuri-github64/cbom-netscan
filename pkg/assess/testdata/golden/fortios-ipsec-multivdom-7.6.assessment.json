@@ -17,7 +17,7 @@
       "version": 1,
       "date": "2026-12-06",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0"
+      "sha256": "6052a8021b21e544c3b3178f9801f96adf3a65d3238ee0ad029e1f8d87203c6b"
     },
     {
       "id": "classical",
@@ -52,9 +52,7 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface to-dc (vdom branch) pre-shared key"
-        ]
+        "algorithms": []
       },
       "lines": {
         "first": 36,
@@ -85,9 +83,7 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface to-dc (vdom root) pre-shared key"
-        ]
+        "algorithms": []
       },
       "lines": {
         "first": 20,
@@ -117,10 +113,10 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface to-dc (vdom root) pre-shared key"
-        ]
+        "algorithms": []
       },
+      "fromPhase1": "FortiOS IPsec phase1-interface to-dc (vdom root)",
+      "fromPhase1Ref": "crypto/0af6cdc2bad0fd65",
       "lines": {
         "first": 28,
         "last": 28

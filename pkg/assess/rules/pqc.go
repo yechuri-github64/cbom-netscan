@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // The verdict and note IDs the pqc logic produces (docs/proposals/assess.md
@@ -16,7 +17,7 @@ import (
 var (
 	KeyExchangeVerdicts    = []string{"pq", "hybrid", "ppk", "pq-offered", "classical", "unknown"}
 	AuthenticationVerdicts = []string{"pq", "classical", "psk", "unknown"}
-	PQCNotes               = []string{"mlkem-alone", "lowest-category", "other-kem", "ppk", "addke-responder"}
+	PQCNotes               = []string{"mlkem-alone", "lowest-category", "other-kem", "ppk", "ikev1-psk", "addke-responder"}
 )
 
 // PQCData is the data of the pqc rule set. The verdict logic is code (package
@@ -28,7 +29,11 @@ type PQCData struct {
 	KEMs []PQAlgorithm `json:"kems"`
 	// Signatures are the post-quantum signature algorithms that count as
 	// post-quantum authentication.
-	Signatures     []PQAlgorithm `json:"signatures"`
+	Signatures []PQAlgorithm `json:"signatures"`
+	// Classical recognises the classical public-key and signature algorithms
+	// (RSA, ECDSA, EdDSA, DSA) that authentication can use. An algorithm
+	// that is neither listed here nor a post-quantum signature is unknown.
+	Classical      ClassicalKeys `json:"classicalPublicKey"`
 	KeyExchange    []Verdict     `json:"keyExchangeVerdicts"`
 	Authentication []Verdict     `json:"authenticationVerdicts"`
 	Notes          []Note        `json:"notes"`
@@ -45,6 +50,31 @@ type PQAlgorithm struct {
 	Category int      `json:"category"`
 	Standard string   `json:"standard"`
 	Sources  []Source `json:"sources"`
+}
+
+// ClassicalKeys recognises classical public-key algorithms by exact OID, or,
+// for algorithms without one (SSH host-key methods), by name.
+type ClassicalKeys struct {
+	OIDs         []string `json:"oids"`
+	Names        []string `json:"names"`
+	NamePrefixes []string `json:"namePrefixes"`
+}
+
+// IsClassical reports whether an algorithm with this OID and name is a listed
+// classical public-key algorithm.
+func (d *PQCData) IsClassical(oid, name string) bool {
+	if oid != "" {
+		return slices.Contains(d.Classical.OIDs, oid)
+	}
+	if slices.Contains(d.Classical.Names, name) {
+		return true
+	}
+	for _, p := range d.Classical.NamePrefixes {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Verdict is the label and meaning reports give a verdict ID.
@@ -129,6 +159,19 @@ func (d *PQCData) validate(rs *RuleSet) error {
 			names[a.Name] = true
 			if err := validSources(a.Sources, rs); err != nil {
 				return fmt.Errorf("pqc.%s %s: %w", list.what, a.Name, err)
+			}
+		}
+	}
+	if len(d.Classical.OIDs) == 0 || len(d.Classical.Names)+len(d.Classical.NamePrefixes) == 0 {
+		return errors.New("pqc.classicalPublicKey needs oids and names")
+	}
+	for _, o := range d.Classical.OIDs {
+		if !oidRE.MatchString(o) {
+			return fmt.Errorf("pqc.classicalPublicKey: %q is not a dotted OID", o)
+		}
+		for _, a := range d.Signatures {
+			if a.OID == o {
+				return fmt.Errorf("pqc.classicalPublicKey lists %s, a post-quantum signature", o)
 			}
 		}
 	}

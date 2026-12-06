@@ -55,6 +55,8 @@ type Component struct {
 	IKEKE, IKEAuth            []string
 	DependsOn                 []string // from the BOM's dependencies
 	CertKey                   string   // certificates: subjectPublicKeyRef
+	CertSigAlg                string   // certificates: signatureAlgorithmRef
+	CertSubject, CertIssuer   string   // certificates: subjectName, issuerName
 	MaterialType, MaterialAlg string   // related crypto material: type and algorithmRef
 }
 
@@ -142,7 +144,10 @@ type (
 			} `json:"ikev2TransformTypes"`
 		} `json:"protocolProperties"`
 		Certificate *struct {
-			SubjectPublicKeyRef string `json:"subjectPublicKeyRef"`
+			SubjectPublicKeyRef   string `json:"subjectPublicKeyRef"`
+			SignatureAlgorithmRef string `json:"signatureAlgorithmRef"`
+			SubjectName           string `json:"subjectName"`
+			IssuerName            string `json:"issuerName"`
 		} `json:"certificateProperties"`
 		Material *struct {
 			Type         string `json:"type"`
@@ -244,7 +249,8 @@ func (c *CBOM) walk(cs []rawComponent, seen map[string]bool) {
 				}
 			}
 			if cp := r.Crypto.Certificate; cp != nil {
-				comp.CertKey = cp.SubjectPublicKeyRef
+				comp.CertKey, comp.CertSigAlg = cp.SubjectPublicKeyRef, cp.SignatureAlgorithmRef
+				comp.CertSubject, comp.CertIssuer = cp.SubjectName, cp.IssuerName
 			}
 			if m := r.Crypto.Material; m != nil {
 				comp.MaterialType, comp.MaterialAlg = m.Type, m.AlgorithmRef

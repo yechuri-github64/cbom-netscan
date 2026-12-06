@@ -17,7 +17,7 @@
       "version": 1,
       "date": "2026-12-06",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0"
+      "sha256": "6052a8021b21e544c3b3178f9801f96adf3a65d3238ee0ad029e1f8d87203c6b"
     },
     {
       "id": "classical",
@@ -59,9 +59,7 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface test-vpn1 (vdom root) pre-shared key"
-        ]
+        "algorithms": []
       },
       "lines": {
         "first": 100,
@@ -74,8 +72,8 @@
       "type": "ike",
       "version": "1",
       "keyExchange": {
-        "verdict": "classical",
-        "label": "Classical only",
+        "verdict": "ppk",
+        "label": "Classical + preshared key",
         "offered": [
           "MODP-1024"
         ],
@@ -87,14 +85,14 @@
             "class": "classical"
           }
         ],
-        "notes": []
+        "notes": [
+          "ikev1-psk"
+        ]
       },
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) pre-shared key"
-        ]
+        "algorithms": []
       },
       "lines": {
         "first": 136,
@@ -124,10 +122,10 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface test-vpn1 (vdom root) pre-shared key"
-        ]
+        "algorithms": []
       },
+      "fromPhase1": "FortiOS IPsec phase1-interface test-vpn1 (vdom root)",
+      "fromPhase1Ref": "crypto/dc11e33b11927ac3",
       "lines": {
         "first": 112,
         "last": 113
@@ -139,11 +137,10 @@
       "type": "tls",
       "version": "1.1",
       "keyExchange": {
-        "verdict": "unknown",
-        "label": "Unknown",
+        "verdict": "classical",
+        "label": "Classical only",
         "options": [],
-        "notes": [],
-        "reason": "the CBOM does not record the key exchange"
+        "notes": []
       },
       "authentication": {
         "verdict": "unknown",
@@ -162,11 +159,10 @@
       "type": "tls",
       "version": "1.2",
       "keyExchange": {
-        "verdict": "unknown",
-        "label": "Unknown",
+        "verdict": "classical",
+        "label": "Classical only",
         "options": [],
-        "notes": [],
-        "reason": "the CBOM does not record the key exchange"
+        "notes": []
       },
       "authentication": {
         "verdict": "unknown",

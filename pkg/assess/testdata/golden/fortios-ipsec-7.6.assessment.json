@@ -17,7 +17,7 @@
       "version": 1,
       "date": "2026-12-06",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "b1ee88e1e8c6ccff9ed41f77cd65c0bbbf64514f46a8c16fdedb00ceeec075f0"
+      "sha256": "6052a8021b21e544c3b3178f9801f96adf3a65d3238ee0ad029e1f8d87203c6b"
     },
     {
       "id": "classical",
@@ -34,8 +34,8 @@
       "type": "ike",
       "version": "1",
       "keyExchange": {
-        "verdict": "classical",
-        "label": "Classical only",
+        "verdict": "ppk",
+        "label": "Classical + preshared key",
         "offered": [
           "ECP-384"
         ],
@@ -47,14 +47,14 @@
             "class": "classical"
           }
         ],
-        "notes": []
+        "notes": [
+          "ikev1-psk"
+        ]
       },
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface branch-ikev1 pre-shared key"
-        ]
+        "algorithms": []
       },
       "lines": {
         "first": 42,
@@ -92,9 +92,7 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface hq-ikev2 pre-shared key"
-        ]
+        "algorithms": []
       },
       "lines": {
         "first": 33,
@@ -151,7 +149,11 @@
         "verdict": "classical",
         "label": "Classical",
         "algorithms": [
-          "RSA-2048"
+          "RSA-2048",
+          "ECDSA-SHA384"
+        ],
+        "certificates": [
+          "FortiOS certificate local lab-vpn-cert"
         ]
       },
       "lines": {
@@ -164,22 +166,23 @@
       "name": "FortiOS IPsec phase2-interface branch-p2",
       "type": "ipsec",
       "keyExchange": {
-        "verdict": "classical",
-        "label": "Classical only",
+        "verdict": "ppk",
+        "label": "Classical + preshared key",
         "offered": [
           "none"
         ],
         "options": [],
-        "notes": []
+        "notes": [
+          "ikev1-psk"
+        ]
       },
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface branch-ikev1 pre-shared key"
-        ]
+        "algorithms": []
       },
       "fromPhase1": "FortiOS IPsec phase1-interface branch-ikev1",
+      "fromPhase1Ref": "crypto/6f4b5ebe2d1db62a",
       "lines": {
         "first": 66,
         "last": 67
@@ -208,10 +211,10 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": [
-          "FortiOS IPsec phase1-interface hq-ikev2 pre-shared key"
-        ]
+        "algorithms": []
       },
+      "fromPhase1": "FortiOS IPsec phase1-interface hq-ikev2",
+      "fromPhase1Ref": "crypto/40325baddbcce50c",
       "lines": {
         "first": 61,
         "last": 62
@@ -244,6 +247,7 @@
           }
         ],
         "notes": [
+          "other-kem",
           "addke-responder"
         ]
       },
@@ -251,9 +255,15 @@
         "verdict": "classical",
         "label": "Classical",
         "algorithms": [
-          "RSA-2048"
+          "RSA-2048",
+          "ECDSA-SHA384"
+        ],
+        "certificates": [
+          "FortiOS certificate local lab-vpn-cert"
         ]
       },
+      "fromPhase1": "FortiOS IPsec phase1-interface pqc-ikev2",
+      "fromPhase1Ref": "crypto/8f4a44d6629e855b",
       "lines": {
         "first": 71,
         "last": 72

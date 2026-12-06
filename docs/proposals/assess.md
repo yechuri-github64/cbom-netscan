@@ -144,7 +144,7 @@ The protocol's verdict comes from the set of options:
 |---|---|---|
 | `pq` | Post-quantum | Every option has a standardised post-quantum KEM, and at least one has no classical part |
 | `hybrid` | Hybrid | Every option combines a classical exchange with a standardised post-quantum KEM |
-| `ppk` | Classical + post-quantum preshared key | IKEv2 with `kex:ppk` = `required`, and options that are not all hybrid or post-quantum (decision 7) |
+| `ppk` | Classical + preshared key | IKEv2 with `kex:ppk` = `required`, or IKEv1 with pre-shared-key authentication (RFC 8784 §1: the key is an input to the key derivation), and options that are not all hybrid or post-quantum (decision 7; IKEv1 added after the review of 6 Dec) |
 | `pq-offered` | Hybrid offered, classical allowed | Some options have a standardised post-quantum KEM and some do not; or `kex:ppk` = `optional` |
 | `classical` | Classical only | No option has a standardised post-quantum KEM |
 | `unknown` | Unknown | The options are not recorded, or one is unrecognised |
@@ -182,7 +182,7 @@ Notes, attached to the row:
 
 | ID | Label | Condition |
 |---|---|---|
-| `pq` | Post-quantum | Every authentication algorithm is a standardised post-quantum signature: ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) |
+| `pq` | Post-quantum | Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a standardised post-quantum signature: ML-DSA (FIPS 204) in version 1. SLH-DSA and composite signatures are not counted yet, so they give `unknown` |
 | `classical` | Classical | At least one is a classical public-key algorithm (RSA, ECDSA, EdDSA, DSA) |
 | `psk` | Pre-shared key | IKE with a pre-shared key: symmetric, so not broken by Shor's algorithm; its strength depends on the key, which the CBOM does not show (decision 7) |
 | `unknown` | Unknown | The certificate is not in the CBOM (for example a factory default), or an algorithm is unrecognised |
@@ -199,20 +199,28 @@ as unknown.
 
 ### 4.4 IPsec phase 2
 
-A child SA's keys are derived from the IKE SA's SK_d, together with the PFS
-exchange when PFS is on and any additional key exchanges:
-`KEYMAT = prf+(SK_d, g^ir (new) | Ni | Nr)` (RFC 7296 §2.17), extended with
-the additional shared secrets by RFC 9370 §2.2.4. IKEv1 Quick Mode derives
-KEYMAT from SKEYID_d the same way (RFC 2409 §5.5). With RFC 8784, the PPK
-is mixed into SK_d (§3). An attacker who recorded the traffic has to break
-both the IKE SA and the PFS exchange.
+**Corrected on 6 Dec 2026 after an independent review.** The first version
+of this section said every phase 2 takes the better of its phase 1's
+verdict and its own. That is wrong for IKEv2: "A single Child SA is created
+by the IKE_AUTH exchange", with `KEYMAT = prf+(SK_d, Ni | Nr)` (RFC 7296
+§2.17). Only later child SAs, created in CREATE_CHILD_SA exchanges, mix in
+a PFS exchange, `KEYMAT = prf+(SK_d, g^ir (new) | Ni | Nr)`, and the RFC
+9370 additional key exchanges (§2.2.4). So the first child SA's traffic is
+exactly as protected as the IKE SA.
 
-So a phase 2 takes the better of its phase 1's verdict and its own (in the
-order of §4.3), shown as, for example, "Hybrid (from phase 1 `dc-sig`)".
-Without PFS, the phase 1 verdict applies. It is `unknown` only if neither
-side is known to be protected and at least one is unknown. Getting this
-wrong would report every phase 2 under a hybrid tunnel as classical, which
-is the example S13 gives.
+- **IKEv2 phase 2** (and a phase 1 of unknown version): takes its phase 1's
+  verdict, shown as, for example, "Hybrid, from phase 1 `dc-sig`". Its own
+  PFS groups are shown but do not change the verdict.
+- **IKEv1 phase 2**: takes the better of its phase 1's verdict and its own
+  (in the order of §4.3), since Quick Mode mixes its PFS exchange into every
+  SA's keys (RFC 2409 §5.5). It is `unknown` only if neither side is known
+  to be protected and at least one is unknown.
+- Without PFS, or with a required PPK (mixed into SK_d, RFC 8784 §3), the
+  phase 1 verdict carries into the phase 2.
+
+Getting this wrong either way is a security bug: reporting every phase 2
+under a hybrid tunnel as classical, or, as the first version did, a phase 2
+with hybrid PFS under a classical tunnel as hybrid.
 
 ## 5. The `classical` rule set (#34)
 

@@ -16,9 +16,16 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   `unknown`), in the Markdown report's protocol table and in the JSON
   report's `protocols`. It reads the `cbom-netscan:kex:` properties, so a
   hybrid's parts are not counted as options and an optional RFC 9370 round
-  allows a classical fallback. A phase 2 takes the better of its phase 1's
-  verdict and its own PFS exchange (RFC 7296 §2.17, RFC 9370 §2.2.4). Only
-  ML-KEM (FIPS 203) and ML-DSA (FIPS 204) count; other KEMs get a note.
+  allows a classical fallback. An IKEv2 phase 2 takes its phase 1's verdict,
+  since the first child SA is created in IKE_AUTH with keys from SK_d alone
+  (RFC 7296 §2.17); an IKEv1 phase 2 takes the better of its phase 1's and
+  its own PFS exchange (RFC 2409 §5.5). An IKEv1 tunnel with a pre-shared
+  key counts as protected if the key is strong, since the key is an input
+  to the key derivation (RFC 8784 §1). TLS 1.2 and below are always
+  classical. Authentication follows the certificate chain: a post-quantum
+  verdict needs every key and signature up to a self-signed certificate in
+  the CBOM to be post-quantum. Only ML-KEM (FIPS 203) and ML-DSA (FIPS 204)
+  count; other KEMs get a note.
   Where the CBOM does not settle a verdict, it is `unknown`, with the
   reason. Every verdict and note has a fixture case with its expected
   result (#33, #35).

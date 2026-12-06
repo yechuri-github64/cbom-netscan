@@ -1,8 +1,12 @@
 # Sample assessment report (draft for feedback)
 
-> **This is a hand-written sample.** It shows what the planned
+> **This is a hand-written sample**, kept as it was for the practitioner
+> sessions. `cbom-netscan assess` now writes the real reports for the same
+> fixtures, in `pkg/assess/testdata/golden/`; one difference: tunnel
+> `dc-sig`'s mandatory ML-KEM round now makes it a required hybrid, so
+> Example A reads "1 requires it". It shows what the
 > `cbom-netscan assess` command (v0.4.0, [issue #32](https://github.com/yechuri-github64/cbom-netscan/issues/32))
-> is meant to report. The tool does not produce it yet. It describes the
+> was meant to report. It describes the
 > CBOMs of two test fixtures, which are synthetic or sanitised:
 > `pkg/testdata/golden/fortios-certs-sslvpn-7.6.cdx.json` (Example A) and
 > `pkg/testdata/golden/fortios-fgvm-multivdom-7.6.cdx.json` (Example B).

@@ -151,7 +151,7 @@ func TestAssess_Errors(t *testing.T) {
 		{[]string{"assess"}, "accepts 1 arg"},
 		{[]string{"assess", "a", "b"}, "accepts 1 arg"},
 		{[]string{"assess", "--list-rule-sets", "x"}, "unknown command"},
-		{[]string{"assess", "-r", "nope", assessCBOM}, `unknown rule set "nope"; built in: classical`},
+		{[]string{"assess", "-r", "nope", assessCBOM}, `unknown rule set "nope"; built in: pqc, classical`},
 		{[]string{"assess", "-r", "", assessCBOM}, "names no rule set"},
 		{[]string{"assess", "-f", "pdf", assessCBOM}, "markdown or json"},
 		{[]string{"assess", "--max-size", "0", assessCBOM}, "--max-size"},
@@ -172,7 +172,8 @@ func TestAssess_ListRuleSets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(stdout, "classical\tversion 1\t2026-12-06\t9 rules\tClassical weaknesses\tsha256:") {
+	if !strings.HasPrefix(stdout, "pqc\tversion 1\t2026-12-06\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
+		!strings.Contains(stdout, "\nclassical\tversion 1\t2026-12-06\t9 rules\tClassical weaknesses\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}
 }

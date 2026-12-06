@@ -144,7 +144,7 @@ The protocol's verdict comes from the set of options:
 |---|---|---|
 | `pq` | Post-quantum | Every option has a standardised post-quantum KEM, and at least one has no classical part |
 | `hybrid` | Hybrid | Every option combines a classical exchange with a standardised post-quantum KEM |
-| `ppk` | Classical + post-quantum preshared key | IKEv2 with `kex:ppk` = `required`, and options that are not all hybrid or post-quantum (decision 7) |
+| `ppk` | Classical + post-quantum preshared key | IKEv2 with `kex:ppk` = `required`, and options that are not all hybrid or post-quantum (decision 7). An IKEv1 pre-shared key, though an input to the key derivation (RFC 8784 §1), is only noted (`ikev1-psk`): its strength is not shown, and such keys are often passwords |
 | `pq-offered` | Hybrid offered, classical allowed | Some options have a standardised post-quantum KEM and some do not; or `kex:ppk` = `optional` |
 | `classical` | Classical only | No option has a standardised post-quantum KEM |
 | `unknown` | Unknown | The options are not recorded, or one is unrecognised |
@@ -168,7 +168,11 @@ Notes, attached to the row:
   FrodoKEM; it is named, not counted.
 - `ppk-entropy`: a `ppk` verdict holds only if the PPK is strong. RFC 8784
   §6: "The strongest practice is to ensure that any post-quantum preshared
-  key contains at least 256 bits of entropy." The CBOM cannot show this.
+  key contains at least 256 bits of entropy; this will provide 128 bits of
+  post-quantum security, while providing security against conventional
+  dictionary attacks." The CBOM cannot show this. (Implemented as the note
+  `ppk`, which also says, from the same section, that the PPK does not
+  protect the initial IKE exchange's own keys.)
 - `addke-responder`: on IKEv2 `hybrid` verdicts. RFC 9370 governs what the
   device proposes; whether FortiOS as a responder refuses a peer that offers
   no additional key exchange is ⚠ unverified. This replaces footnote 1 of
@@ -178,7 +182,7 @@ Notes, attached to the row:
 
 | ID | Label | Condition |
 |---|---|---|
-| `pq` | Post-quantum | Every authentication algorithm is a standardised post-quantum signature: ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) |
+| `pq` | Post-quantum | Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a standardised post-quantum signature: ML-DSA (FIPS 204) in version 1. SLH-DSA and composite signatures are not counted yet, so they give `unknown` |
 | `classical` | Classical | At least one is a classical public-key algorithm (RSA, ECDSA, EdDSA, DSA) |
 | `psk` | Pre-shared key | IKE with a pre-shared key: symmetric, so not broken by Shor's algorithm; its strength depends on the key, which the CBOM does not show (decision 7) |
 | `unknown` | Unknown | The certificate is not in the CBOM (for example a factory default), or an algorithm is unrecognised |
@@ -195,20 +199,33 @@ as unknown.
 
 ### 4.4 IPsec phase 2
 
-A child SA's keys are derived from the IKE SA's SK_d, together with the PFS
-exchange when PFS is on and any additional key exchanges:
-`KEYMAT = prf+(SK_d, g^ir (new) | Ni | Nr)` (RFC 7296 §2.17), extended with
-the additional shared secrets by RFC 9370 §2.2.4. IKEv1 Quick Mode derives
-KEYMAT from SKEYID_d the same way (RFC 2409 §5.5). With RFC 8784, the PPK
-is mixed into SK_d (§3). An attacker who recorded the traffic has to break
-both the IKE SA and the PFS exchange.
+**Corrected on 6 Dec 2026 after an independent review.** The first version
+of this section said every phase 2 takes the better of its phase 1's
+verdict and its own. That is wrong for IKEv2: "A single Child SA is created
+by the IKE_AUTH exchange", with `KEYMAT = prf+(SK_d, Ni | Nr)` (RFC 7296
+§2.17). Only later child SAs, created in CREATE_CHILD_SA exchanges, mix in
+a PFS exchange, `KEYMAT = prf+(SK_d, g^ir (new) | Ni | Nr)`, and the RFC
+9370 additional key exchanges (§2.2.4). So the first child SA's traffic is
+exactly as protected as the IKE SA.
 
-So a phase 2 takes the better of its phase 1's verdict and its own (in the
-order of §4.3), shown as, for example, "Hybrid (from phase 1 `dc-sig`)".
-Without PFS, the phase 1 verdict applies. It is `unknown` only if neither
-side is known to be protected and at least one is unknown. Getting this
-wrong would report every phase 2 under a hybrid tunnel as classical, which
-is the example S13 gives.
+So **every phase 2 takes its phase 1's verdict**, shown as, for example,
+"Hybrid, from phase 1 `dc-sig`"; its own PFS groups are shown but do not
+change the verdict.
+
+- **IKEv2**: as above, the first child SA's keys come from SK_d alone.
+- **IKEv1**: Quick Mode mixes its PFS exchange into each SA's keys (RFC 2409
+  §5.5), but that exchange is classical, since additional key exchanges
+  exist for IKEv2 only (RFC 9370), so it cannot raise the verdict. A KEM or
+  an additional round recorded on an IKEv1 phase 1 or phase 2 is a
+  contradiction and gives `unknown`; so does an RFC 8784 PPK on IKEv1.
+- With a required PPK (mixed into SK_d, RFC 8784 §3) the phase 1 verdict
+  `ppk` carries into the phase 2.
+- Several phase 1 parents must agree on IKE version, key exchange and
+  authentication verdicts, or the phase 2 is `unknown`.
+
+Getting this wrong either way is a security bug: reporting every phase 2
+under a hybrid tunnel as classical, or, as the first version did, a phase 2
+with hybrid PFS under a classical tunnel as hybrid.
 
 ## 5. The `classical` rule set (#34)
 

@@ -1,0 +1,816 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package assess
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+)
+
+// The pqc verdict logic (docs/proposals/assess.md §4). It reads the
+// CycloneDX fields and the vendor-neutral cbom-netscan:kex: properties
+// (MAPPING.md §4.5). Where they do not settle a verdict, or contradict each
+// other, the verdict is unknown, never a guess; and where an error is
+// unavoidable, it leans to "classical", since a false "post-quantum" is the
+// worst outcome (docs/PLAN.md §7 S13).
+
+// ProtocolResult is the pqc verdict for one protocol component.
+type ProtocolResult struct {
+	BOMRef         string     `json:"bomRef"`
+	Name           string     `json:"name"`
+	Type           string     `json:"type"`
+	Version        string     `json:"version,omitempty"`
+	KeyExchange    KexResult  `json:"keyExchange"`
+	Authentication AuthResult `json:"authentication"`
+	// FromPhase1 and FromPhase1Ref name the phase 1 whose verdict an IPsec
+	// phase 2 takes (§4.4), when it does.
+	FromPhase1    string     `json:"fromPhase1,omitempty"`
+	FromPhase1Ref string     `json:"fromPhase1Ref,omitempty"`
+	Lines         *LineRange `json:"lines,omitempty"`
+	// Defaults names the firmware defaults table the protocol's settings
+	// come from, when the CBOM records one and no line is configured.
+	Defaults string `json:"defaults,omitempty"`
+}
+
+// LineRange is the first and last configuration line of a protocol.
+type LineRange struct {
+	First int `json:"first"`
+	Last  int `json:"last"`
+}
+
+// KexResult is the key exchange verdict of a protocol.
+type KexResult struct {
+	Verdict      string `json:"verdict"`
+	Label        string `json:"label"`
+	NISTCategory int    `json:"nistCategory,omitempty"`
+	// Offered are the options as recorded (kex:options), Rounds the RFC 9370
+	// additional rounds; Options are the combinations a peer can negotiate.
+	Offered []string    `json:"offered,omitempty"`
+	Rounds  [][]string  `json:"additionalRounds,omitempty"`
+	PPK     string      `json:"ppk,omitempty"`
+	Options []KexOption `json:"options"`
+	Notes   []string    `json:"notes"`
+	Reason  string      `json:"reason,omitempty"`
+	noOwn   bool        // a phase 2 without PFS: no key exchange of its own
+}
+
+// KexOption is one combination a peer can negotiate.
+type KexOption struct {
+	Algorithms   []string `json:"algorithms"`
+	Class        string   `json:"class"` // pq, hybrid, classical, other-kem, or unrecognised
+	NISTCategory int      `json:"nistCategory,omitempty"`
+}
+
+// AuthResult is the authentication verdict of a protocol.
+type AuthResult struct {
+	Verdict      string   `json:"verdict"`
+	Label        string   `json:"label"`
+	NISTCategory int      `json:"nistCategory,omitempty"`
+	Algorithms   []string `json:"algorithms"`
+	Certificates []string `json:"certificates,omitempty"`
+	Reason       string   `json:"reason,omitempty"`
+}
+
+const (
+	// maxOptions bounds the combinations of an IKEv2 tunnel's groups and
+	// additional rounds; maxNames the length of one recorded list. A crafted
+	// CBOM cannot make either explode.
+	maxOptions = 4096
+	maxNames   = 256
+	// maxChain bounds a certificate chain walk.
+	maxChain = 8
+)
+
+// ikeVersion normalises an IKE version ("1", "1.0", "IKEv1", "v2"...) to
+// "1" or "2"; anything else is "" (unknown).
+func ikeVersion(v string) string {
+	s := strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(v)), "ike"), "v")
+	switch s {
+	case "1", "1.0":
+		return "1"
+	case "2", "2.0":
+		return "2"
+	}
+	return ""
+}
+
+// legacyTLS reports whether a TLS version ("1.2", "TLSv1.2", "DTLS 1.2",
+// "SSLv3"...) is TLS 1.2 or older, which has no KEM key exchange.
+func legacyTLS(v string) bool {
+	s := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(v)), " ", "")
+	if strings.HasPrefix(s, "ssl") {
+		return true
+	}
+	for _, p := range []string{"dtlsv", "tlsv", "dtls", "tls"} {
+		if strings.HasPrefix(s, p) {
+			s = strings.TrimPrefix(s, p)
+			break
+		}
+	}
+	return slices.Contains([]string{"1.0", "1.1", "1.2", "1"}, strings.TrimPrefix(s, "v"))
+}
+
+// piece is what one option, or part of one, contributes.
+type piece struct {
+	std       bool // a NIST-standardised post-quantum KEM
+	classical bool // a classical key exchange
+	other     bool // a post-quantum KEM that is not a NIST standard
+	unrec     bool // something not recognised
+	// cat is the strongest category of its standard KEMs, 0 if none: an
+	// attacker has to break every KEM in one option.
+	cat   int
+	names []string
+	why   string // for unrec: why
+}
+
+func (p piece) add(q piece) piece {
+	p.std, p.classical, p.other, p.unrec = p.std || q.std, p.classical || q.classical, p.other || q.other, p.unrec || q.unrec
+	p.cat = max(p.cat, q.cat)
+	p.names = append(slices.Clone(p.names), q.names...)
+	if p.why == "" {
+		p.why = q.why
+	}
+	return p
+}
+
+func (p piece) class() string {
+	switch {
+	case p.unrec:
+		return "unrecognised"
+	case p.std && p.classical:
+		return "hybrid"
+	case p.std:
+		return "pq"
+	case p.other && !p.classical:
+		return "other-kem"
+	}
+	return "classical"
+}
+
+type pqcRun struct {
+	c *CBOM
+	d *rules.PQCData
+	// own is set for a CBOM written by cbom-netscan, which records the kex:
+	// properties wherever it knows the options: their absence then means
+	// the options are unknown, not that the references tell all.
+	own       bool
+	kex       map[*Component]KexResult
+	auth      map[*Component]AuthResult
+	names     map[*Component]map[string][]*Component
+	bySubject map[string][]*Component
+}
+
+// ownCBOM reports whether c was written by cbom-netscan: its metadata names
+// the tool, or (if another tool rewrote the metadata) a component carries a
+// cbom-netscan property.
+func ownCBOM(c *CBOM) bool {
+	if c.Generator == "cbom-netscan" || strings.HasPrefix(c.Generator, "cbom-netscan ") {
+		return true
+	}
+	for _, comp := range c.Components {
+		for k := range comp.Properties {
+			if strings.HasPrefix(k, "cbom-netscan:") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// runPQC gives every protocol component its verdicts, ordered by name and
+// bom-ref.
+func runPQC(c *CBOM, rs *rules.RuleSet) []ProtocolResult {
+	r := &pqcRun{
+		c: c, d: rs.PQC, own: ownCBOM(c),
+		kex:   map[*Component]KexResult{},
+		auth:  map[*Component]AuthResult{},
+		names: map[*Component]map[string][]*Component{},
+	}
+	out := []ProtocolResult{}
+	for _, comp := range c.Components {
+		if comp.AssetType != "protocol" {
+			continue
+		}
+		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer}
+		if comp.ProtoType == "ipsec" {
+			var parent *Component
+			res.KeyExchange, res.Authentication, parent = r.phase2(comp)
+			if parent != nil {
+				res.FromPhase1, res.FromPhase1Ref = parent.Name, parent.Ref
+			}
+		} else {
+			res.KeyExchange, res.Authentication = r.kexFor(comp), r.authFor(comp)
+		}
+		res.KeyExchange.Label = rules.Label(r.d.KeyExchange, res.KeyExchange.Verdict)
+		res.Authentication.Label = rules.Label(r.d.Authentication, res.Authentication.Verdict)
+		res.Lines, res.Defaults = lines(comp)
+		out = append(out, res)
+	}
+	slices.SortStableFunc(out, func(a, b ProtocolResult) int {
+		if n := strings.Compare(a.Name, b.Name); n != 0 {
+			return n
+		}
+		return strings.Compare(a.BOMRef, b.BOMRef)
+	})
+	return out
+}
+
+// touchesDuplicate reports whether p, or anything it references, uses a
+// bom-ref that more than one component has: which one is meant is unknown.
+func (r *pqcRun) touchesDuplicate(p *Component) bool {
+	for _, list := range [][]string{{p.Ref}, p.Refs, p.IKEKE, p.IKEAuth, p.DependsOn} {
+		if slices.ContainsFunc(list, r.c.Duplicated) {
+			return true
+		}
+	}
+	return false
+}
+
+// classify says what an algorithm component contributes to a key exchange.
+// Its identity (OID, or name without one) decides before its primitive: a
+// standard KEM recorded as something else is a contradiction, not a
+// classical exchange. A combiner's parts are followed one level only, so a
+// reference cycle cannot loop.
+func (r *pqcRun) classify(comp *Component, depth int) piece {
+	name := clip(comp.Name, 80)
+	if a, ok := r.d.KEM(comp.OID, comp.Name); ok && comp.Primitive != "kem" {
+		return piece{unrec: true, names: []string{name}, why: fmt.Sprintf("%s is %s but is not recorded as a KEM", name, a.Name)}
+	}
+	switch comp.Primitive {
+	case "kem":
+		if a, ok := r.d.KEM(comp.OID, comp.Name); ok {
+			return piece{std: true, cat: a.Category, names: []string{name}}
+		}
+		return piece{other: true, names: []string{name}}
+	case "key-agree":
+		return piece{classical: true, names: []string{name}}
+	case "combiner":
+		unrec := piece{unrec: true, names: []string{name}, why: fmt.Sprintf("the parts of %s are not recorded or not recognised", name)}
+		if depth > 0 || len(comp.DependsOn) == 0 {
+			return unrec
+		}
+		p := piece{}
+		for _, ref := range comp.DependsOn {
+			part := r.c.Get(ref)
+			if part == nil || part.AssetType != "algorithm" {
+				return unrec
+			}
+			q := r.classify(part, depth+1)
+			if q.unrec {
+				return unrec
+			}
+			p = p.add(q)
+		}
+		p.names = []string{name}
+		return p
+	}
+	return piece{unrec: true, names: []string{name}, why: fmt.Sprintf("%s is not a recognised key exchange", name)}
+}
+
+// directAlgorithms are the algorithm components a protocol references
+// itself (cryptoRefArray, cipher suites, IKEv2 ke). The parts of a combiner
+// are not among them unless the protocol references them too.
+func (r *pqcRun) directAlgorithms(p *Component) []*Component {
+	var out []*Component
+	seen := map[*Component]bool{}
+	for _, ref := range append(slices.Clone(p.Refs), p.IKEKE...) {
+		if c := r.c.Get(ref); c != nil && c.AssetType == "algorithm" && !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// resolve turns an option name from a kex: property into what it
+// contributes, looking only among the protocol's direct references.
+func (r *pqcRun) resolve(p *Component, name string) piece {
+	if name == model.KexUnknown {
+		return piece{unrec: true, names: []string{name}, why: "an option is not recognised by the tool that made the CBOM"}
+	}
+	idx, ok := r.names[p]
+	if !ok {
+		idx = map[string][]*Component{}
+		for _, c := range r.directAlgorithms(p) {
+			idx[c.Name] = append(idx[c.Name], c)
+		}
+		r.names[p] = idx
+	}
+	if found := idx[name]; len(found) == 1 {
+		return r.classify(found[0], 0)
+	}
+	return piece{unrec: true, names: []string{clip(name, 80)}, why: fmt.Sprintf("option %s matches %d of the protocol's references, not one", clip(name, 80), len(idx[name]))}
+}
+
+// kexFor computes, once per protocol, its own key exchange verdict.
+func (r *pqcRun) kexFor(p *Component) KexResult {
+	if k, ok := r.kex[p]; ok {
+		return k
+	}
+	k := r.computeKex(p)
+	r.kex[p] = k
+	return k
+}
+
+func (r *pqcRun) computeKex(p *Component) KexResult {
+	k := KexResult{Options: []KexOption{}, Notes: []string{}}
+	ike, ipsec := p.ProtoType == "ike", p.ProtoType == "ipsec"
+	ver := ikeVersion(p.ProtoVer)
+	legacy := p.ProtoType == "tls" && legacyTLS(p.ProtoVer)
+
+	// contradiction ends with unknown: the CBOM says something impossible.
+	contradiction := func(reason string) KexResult {
+		k.Verdict, k.Reason, k.NISTCategory, k.Notes = "unknown", reason, 0, []string{}
+		return k
+	}
+	// unknown ends with unknown too, unless a required RFC 8784 PPK protects
+	// whatever is negotiated.
+	unknown := func(reason string) KexResult {
+		if k.PPK == "required" {
+			k.Verdict, k.Reason = "ppk", ""
+			k.Notes = append(k.Notes, "ppk")
+			return k
+		}
+		return contradiction(reason)
+	}
+	if r.touchesDuplicate(p) {
+		return contradiction("the protocol references a bom-ref that more than one component uses")
+	}
+	if legacy {
+		// Whatever TLS 1.2 or below negotiates is classical: it has no KEM
+		// key exchange, even if a group list shared with TLS 1.3 names one.
+		k.Verdict = "classical"
+		if v, ok := p.Properties[model.PropKexOptions]; ok {
+			k.Offered = strings.Fields(v)
+		}
+		return k
+	}
+
+	// RFC 8784 PPKs belong to an IKEv2 SA, RFC 9370 rounds to IKEv2 and its
+	// child SAs; anywhere else the properties contradict the protocol.
+	ppk, hasPPK := p.Properties[model.PropKexPPK]
+	var roundProps []string
+	for n := 1; n <= 7; n++ {
+		if v, ok := p.Properties[model.PropKexAdditional(n)]; ok {
+			roundProps = append(roundProps, v)
+		}
+	}
+	switch {
+	case hasPPK && !ike && !ipsec:
+		return contradiction("an RFC 8784 post-quantum preshared key is recorded on a protocol that is not IKE")
+	case hasPPK && ike && ver == "1":
+		return contradiction("an RFC 8784 post-quantum preshared key is recorded on an IKEv1 tunnel; RFC 8784 is IKEv2-only")
+	case hasPPK && ike && !slices.Contains([]string{"required", "optional", model.KexUnknown}, ppk):
+		return contradiction("the recorded RFC 8784 post-quantum preshared key setting is not recognised")
+	case hasPPK && ike && ver == "":
+		k.PPK = model.KexUnknown // RFC 8784 applies only if this is IKEv2
+	case hasPPK && ike:
+		k.PPK = ppk // a phase 2's own PPK property is ignored: the PPK belongs to its IKE SA
+	}
+	if len(roundProps) > 0 && !ike && !ipsec {
+		return contradiction("RFC 9370 additional key exchanges are recorded on a protocol that is not IKE or IPsec")
+	}
+	if len(roundProps) > 0 && ike && ver == "1" {
+		return contradiction("RFC 9370 additional key exchanges are recorded on an IKEv1 tunnel; RFC 9370 is IKEv2-only")
+	}
+
+	var initial []piece
+	var rounds [][]piece
+	if v, ok := p.Properties[model.PropKexOptions]; ok {
+		k.Offered = strings.Fields(v)
+		if len(k.Offered) > maxNames {
+			return unknown(fmt.Sprintf("more than %d key exchange options are recorded", maxNames))
+		}
+		if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
+			k.noOwn = true
+			k.Verdict, k.Reason = "unknown", "the protocol records no key exchange of its own"
+			return k
+		}
+		for _, name := range k.Offered {
+			initial = append(initial, r.resolve(p, name))
+		}
+		for n, v := range roundProps {
+			names := strings.Fields(v)
+			if len(names) > maxNames {
+				return unknown(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames))
+			}
+			k.Rounds = append(k.Rounds, names)
+			var round []piece
+			for _, name := range names {
+				if name == model.KexNone {
+					round = append(round, piece{names: []string{}})
+					continue
+				}
+				round = append(round, r.resolve(p, name))
+			}
+			if len(round) == 0 {
+				round = []piece{{unrec: true, why: fmt.Sprintf("additional round %d lists no option", n+1)}}
+			}
+			rounds = append(rounds, round)
+		}
+	} else {
+		comps := r.directAlgorithms(p)
+		hasPQ := slices.ContainsFunc(comps, func(c *Component) bool { return c.Primitive == "kem" || c.Primitive == "combiner" })
+		unclear := slices.ContainsFunc(comps, func(c *Component) bool {
+			return c.Primitive == "" || c.Primitive == "other" || c.Primitive == "unknown"
+		})
+		switch {
+		case r.own:
+			// cbom-netscan records kex:options wherever it knows them. (A CBOM
+			// with any cbom-netscan property counts as its own, so additional
+			// rounds without options always end here.)
+			return unknown("the CBOM does not record the key exchange options")
+		case hasPQ:
+			return unknown("the CBOM lists post-quantum or hybrid key exchange but not which options a peer can choose (no cbom-netscan:kex:options)")
+		case unclear:
+			return unknown("the CBOM references an algorithm whose role cannot be told, which may be a key exchange")
+		}
+		// Another tool's CBOM whose key exchange references are all
+		// classical: each is an option.
+		for _, c := range comps {
+			if c.Primitive == "key-agree" {
+				k.Offered = append(k.Offered, c.Name)
+				initial = append(initial, r.classify(c, 0))
+			}
+		}
+		if len(initial) == 0 {
+			return unknown("the CBOM does not record the key exchange")
+		}
+	}
+
+	options := make([]piece, len(initial))
+	copy(options, initial)
+	for _, round := range rounds {
+		if len(options)*len(round) > maxOptions {
+			return unknown(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions))
+		}
+		next := make([]piece, 0, len(options)*len(round))
+		for _, o := range options {
+			for _, choice := range round {
+				next = append(next, o.add(choice))
+			}
+		}
+		options = next
+	}
+
+	allStd, anyStd, anyAlone, anyUnrec, anyOther, mandatoryRound := len(options) > 0, false, false, false, false, false
+	cat, why := 0, ""
+	for _, o := range options {
+		k.Options = append(k.Options, KexOption{Algorithms: o.names, Class: o.class(), NISTCategory: o.cat})
+		anyOther = anyOther || o.other
+		switch {
+		case o.unrec:
+			anyUnrec = true
+			if why == "" {
+				why = o.why
+			}
+		case o.std:
+			anyStd = true
+			anyAlone = anyAlone || !o.classical
+			if cat == 0 || o.cat < cat {
+				cat = o.cat
+			}
+		default:
+			allStd = false
+		}
+	}
+	for _, round := range k.Rounds {
+		mandatoryRound = mandatoryRound || !slices.Contains(round, model.KexNone)
+	}
+
+	switch {
+	case anyUnrec || len(options) == 0:
+		if why == "" {
+			why = "the CBOM does not record the key exchange"
+		}
+		return unknown(why)
+	case ike && ver == "1" && (anyStd || anyOther):
+		return contradiction("a KEM is recorded on an IKEv1 tunnel; post-quantum key exchange in IKE needs IKEv2 (RFC 9370)")
+	case allStd && anyAlone:
+		k.Verdict = "pq"
+	case allStd:
+		k.Verdict = "hybrid"
+	case k.PPK == "required":
+		k.Verdict = "ppk"
+	case k.PPK == model.KexUnknown:
+		return contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)")
+	case anyStd || k.PPK == "optional":
+		k.Verdict = "pq-offered"
+	default:
+		k.Verdict = "classical"
+	}
+
+	k.NISTCategory = cat
+	if anyAlone {
+		k.Notes = append(k.Notes, "mlkem-alone")
+	}
+	if cat == 1 {
+		k.Notes = append(k.Notes, "lowest-category")
+	}
+	if anyOther {
+		k.Notes = append(k.Notes, "other-kem")
+	}
+	if k.PPK == "required" || k.PPK == "optional" {
+		k.Notes = append(k.Notes, "ppk")
+	}
+	// In IKEv1 a strong pre-shared key would keep the keys from a quantum
+	// computer (RFC 8784 §1); the CBOM cannot show its strength, and such
+	// keys are often passwords, so it is noted, not counted.
+	if ike && ver == "1" && k.Verdict == "classical" && r.authFor(p).Verdict == "psk" {
+		k.Notes = append(k.Notes, "ikev1-psk")
+	}
+	if (k.Verdict == "hybrid" || k.Verdict == "pq") && mandatoryRound {
+		k.Notes = append(k.Notes, "addke-responder")
+	}
+	return k
+}
+
+// phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1
+// it takes them from, if any. A phase 2 takes its phase 1's verdict. In
+// IKEv2 its first child SA is created in IKE_AUTH with keys from SK_d alone
+// (RFC 7296 §2.17), so its own PFS and additional rounds protect only later
+// child SAs. In IKEv1 its own PFS exchange is classical (RFC 9370 exists for
+// IKEv2 only), so it cannot raise the verdict; a KEM or round recorded on an
+// IKEv1 phase 2 is a contradiction. Several phase 1s must agree.
+func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
+	unknownAuth := func(reason string) AuthResult {
+		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+	}
+	own := r.kexFor(p)
+	fail := func(reason string, auth AuthResult) (KexResult, AuthResult, *Component) {
+		own.Verdict, own.Reason, own.NISTCategory, own.Notes = "unknown", reason, 0, []string{}
+		return own, auth, nil
+	}
+	if r.touchesDuplicate(p) {
+		return fail("the phase 2 references a bom-ref that more than one component uses", unknownAuth("the phase 2 references a duplicated bom-ref"))
+	}
+	var parents []*Component
+	for _, ref := range p.DependsOn {
+		if c := r.c.Get(ref); c != nil && c.AssetType == "protocol" && c.ProtoType == "ike" && !slices.Contains(parents, c) {
+			parents = append(parents, c)
+		}
+	}
+	if len(parents) == 0 {
+		return fail("the phase 1 is not in the CBOM", unknownAuth("the phase 1 is not in the CBOM"))
+	}
+	parent := parents[0]
+	p1, auth := r.kexFor(parent), r.authFor(parent)
+	for _, other := range parents[1:] {
+		o := r.kexFor(other)
+		if ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || r.authFor(other).Verdict != auth.Verdict {
+			return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
+		}
+		if o.NISTCategory != 0 && (p1.NISTCategory == 0 || o.NISTCategory < p1.NISTCategory) {
+			p1.NISTCategory = o.NISTCategory
+		}
+	}
+	if ikeVersion(parent.ProtoVer) == "1" {
+		hasKEM := slices.ContainsFunc(own.Options, func(o KexOption) bool { return o.Class != "classical" && o.Class != "unrecognised" })
+		if len(own.Rounds) > 0 || hasKEM {
+			return fail("an IKEv1 phase 2 records an RFC 9370 round or a KEM, which IKEv1 does not have", auth)
+		}
+	}
+	p1.Offered, p1.Rounds, p1.Options, p1.noOwn = own.Offered, own.Rounds, own.Options, own.noOwn
+	return p1, auth, parent
+}
+
+// authFor computes, once per protocol, its authentication verdict.
+func (r *pqcRun) authFor(p *Component) AuthResult {
+	if a, ok := r.auth[p]; ok {
+		return a
+	}
+	a := r.computeAuth(p)
+	r.auth[p] = a
+	return a
+}
+
+func (r *pqcRun) computeAuth(p *Component) AuthResult {
+	unknown := func(reason string) AuthResult {
+		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+	}
+	none := unknown("no authentication is recorded, for example a certificate that is not in the backup")
+	if r.touchesDuplicate(p) {
+		return unknown("the protocol references a bom-ref that more than one component uses")
+	}
+	var certs []*Component
+	for _, ref := range p.DependsOn {
+		if c := r.c.Get(ref); c != nil && c.AssetType == "certificate" {
+			certs = append(certs, c)
+		}
+	}
+	switch p.ProtoType {
+	case "ike":
+		refs := p.IKEAuth
+		if len(refs) == 0 && len(p.IKEKE) == 0 {
+			refs = p.Refs // IKEv1 or unknown version: one cryptoRefArray
+		}
+		var algs []*Component
+		psk := false
+		for _, ref := range refs {
+			c := r.c.Get(ref)
+			switch {
+			case c == nil:
+			case c.MaterialType == "secret-key":
+				psk = true
+			case c.Primitive == "signature" || c.Primitive == "pke" || len(p.IKEAuth) > 0:
+				algs = append(algs, c)
+			}
+		}
+		var a AuthResult
+		switch {
+		case len(certs) > 0:
+			a = r.certAuth(certs, algs)
+		case len(algs) > 0:
+			a = r.algAuth(algs, nil)
+			if a.Verdict == "pq" {
+				a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
+			}
+		case psk:
+			return AuthResult{Verdict: "psk", Algorithms: []string{}}
+		default:
+			return none
+		}
+		// A pre-shared key next to a public-key method (one per direction,
+		// RFC 7296 §2.15): either is enough to impersonate, so the weaker
+		// verdict holds; a post-quantum chain plus a PSK is psk.
+		if psk && a.Verdict == "pq" {
+			a.Verdict, a.NISTCategory = "psk", 0
+		}
+		return a
+	case "tls":
+		if len(certs) == 0 {
+			return none
+		}
+		return r.certAuth(certs, nil)
+	case "ssh":
+		var keys []*Component
+		unrecognised := false
+		for _, ref := range p.Refs {
+			c := r.c.Get(ref)
+			switch {
+			case c == nil:
+			case c.Primitive == "signature":
+				keys = append(keys, c)
+			case c.Primitive == "unknown" || c.Primitive == "" || c.Primitive == "other":
+				unrecognised = true // might be a host-key algorithm
+			}
+		}
+		if len(keys) == 0 {
+			return none
+		}
+		a := r.algAuth(keys, nil)
+		if a.Verdict == "pq" && unrecognised {
+			a = unknown("an algorithm the CBOM does not recognise may be a host-key algorithm")
+		}
+		return a
+	}
+	return none
+}
+
+// algClass says whether an authentication algorithm is post-quantum (with
+// its category), classical, or not recognised. Classical algorithms are
+// recognised from a list, not from a quantum level a tool may default to 0.
+// A listed post-quantum signature recorded as something other than a
+// signature is a contradiction.
+func (r *pqcRun) algClass(c *Component) (string, int) {
+	if s, ok := r.d.Signature(c.OID, c.Name); ok {
+		if c.Primitive != "signature" {
+			return "unknown", 0
+		}
+		return "pq", s.Category
+	}
+	if r.d.IsClassical(c.OID, c.Name) {
+		return "classical", 0
+	}
+	return "unknown", 0
+}
+
+// algAuth judges a list of authentication algorithms: any classical one
+// makes the whole classical; otherwise any unrecognised one makes it
+// unknown; otherwise, if incomplete says why a certificate chain is not fully
+// recorded, unknown too; otherwise it is post-quantum.
+func (r *pqcRun) algAuth(algs []*Component, incomplete error) AuthResult {
+	a := AuthResult{Algorithms: []string{}}
+	var classical, unknownAlg bool
+	var unknownName string
+	for _, c := range algs {
+		if n := clip(c.Name, 80); !slices.Contains(a.Algorithms, n) {
+			a.Algorithms = append(a.Algorithms, n)
+		}
+		switch class, cat := r.algClass(c); class {
+		case "classical":
+			classical = true
+		case "pq":
+			if a.NISTCategory == 0 || cat < a.NISTCategory {
+				a.NISTCategory = cat
+			}
+		default:
+			if !unknownAlg {
+				unknownName = c.Name
+			}
+			unknownAlg = true
+		}
+	}
+	switch {
+	case classical:
+		a.Verdict, a.NISTCategory = "classical", 0
+	case unknownAlg:
+		a.Verdict, a.NISTCategory, a.Reason = "unknown", 0, fmt.Sprintf("%s is not a recognised authentication algorithm", clip(unknownName, 80))
+	case incomplete != nil:
+		a.Verdict, a.NISTCategory, a.Reason = "unknown", 0, incomplete.Error()
+	case len(algs) == 0:
+		a.Verdict, a.Reason = "unknown", "no authentication algorithm is recorded"
+	default:
+		a.Verdict = "pq"
+	}
+	return a
+}
+
+// certAuth judges certificate authentication: the given algorithms (an IKE
+// tunnel's auth transforms) together with each certificate's key and the key
+// and signature of every certificate up to a self-signed one, since forging
+// any signature on the way is enough to impersonate. A classical algorithm
+// anywhere makes it classical; a post-quantum verdict needs the whole chain
+// in the CBOM. Missing pieces mark the chain incomplete; they do not hide a
+// classical algorithm found elsewhere.
+func (r *pqcRun) certAuth(certs, extra []*Component) AuthResult {
+	if r.bySubject == nil {
+		r.bySubject = map[string][]*Component{}
+		for _, c := range r.c.Components {
+			if c.AssetType == "certificate" && c.CertSubject != "" {
+				r.bySubject[c.CertSubject] = append(r.bySubject[c.CertSubject], c)
+			}
+		}
+	}
+	algs := slices.Clone(extra)
+	var incomplete error
+	note := func(format string, args ...any) {
+		if incomplete == nil {
+			incomplete = fmt.Errorf(format, args...)
+		}
+	}
+	var names []string
+	for _, leaf := range certs {
+		names = append(names, clip(leaf.Name, 80))
+		seen := map[*Component]bool{}
+		cur := leaf
+		for depth := 0; ; depth++ {
+			seen[cur] = true
+			var key *Component
+			if m := r.c.Get(cur.CertKey); m != nil {
+				key = r.c.Get(m.MaterialAlg)
+			}
+			if key != nil {
+				algs = append(algs, key)
+			} else {
+				note("the key of %s is not recorded", clip(cur.Name, 80))
+			}
+			if cur.CertSubject != "" && cur.CertSubject == cur.CertIssuer {
+				break // self-signed: the trust anchor
+			}
+			if sig := r.c.Get(cur.CertSigAlg); sig != nil {
+				algs = append(algs, sig)
+			} else {
+				note("the signature algorithm of %s is not recorded", clip(cur.Name, 80))
+			}
+			issuers := r.bySubject[cur.CertIssuer]
+			if cur.CertIssuer == "" || len(issuers) == 0 {
+				note("the certificate chain above %s is not recorded", clip(cur.Name, 80))
+				break
+			}
+			if len(issuers) > 1 || seen[issuers[0]] || depth+1 >= maxChain {
+				note("the certificate chain above %s cannot be followed", clip(cur.Name, 80))
+				break
+			}
+			cur = issuers[0]
+		}
+	}
+	a := r.algAuth(algs, incomplete)
+	a.Certificates = names
+	return a
+}
+
+// lines returns a protocol's configuration lines, or, when none is
+// configured, the defaults table its values come from.
+func lines(p *Component) (*LineRange, string) {
+	var lr *LineRange
+	for _, o := range p.Occurrences {
+		if o.Line <= 0 {
+			continue
+		}
+		if lr == nil {
+			lr = &LineRange{First: o.Line, Last: o.Line}
+		}
+		lr.First, lr.Last = min(lr.First, o.Line), max(lr.Last, o.Line)
+	}
+	if lr != nil {
+		return lr, ""
+	}
+	return nil, p.Properties["cbom-netscan:fortios:defaults-table"]
+}

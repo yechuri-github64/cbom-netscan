@@ -1,0 +1,146 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-000000000005",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-06T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "another-tool",
+          "version": "2"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "a:X25519",
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.101.110",
+        "algorithmProperties": {
+          "primitive": "key-agree"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:ECP-384",
+      "type": "cryptographic-asset",
+      "name": "ECP-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:ML-KEM-768",
+      "type": "cryptographic-asset",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.4.2",
+        "algorithmProperties": {
+          "primitive": "kem"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:weird",
+      "type": "cryptographic-asset",
+      "name": "weird-group",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:RSA",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": {
+          "primitive": "pke"
+        }
+      }
+    },
+    {
+      "bom-ref": "p:o1",
+      "type": "cryptographic-asset",
+      "name": "other tls13 classical refs",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519",
+            "a:ECP-384"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "p:o2",
+      "type": "cryptographic-asset",
+      "name": "other tls13 with an unclassifiable ref",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519",
+            "a:weird"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "p:o3",
+      "type": "cryptographic-asset",
+      "name": "other tls13 with a kem",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519",
+            "a:ML-KEM-768"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "p:o4",
+      "type": "cryptographic-asset",
+      "name": "other ike classical",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "a:RSA"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

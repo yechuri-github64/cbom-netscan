@@ -240,7 +240,7 @@ at the output path is replaced rather than followed.
 ```text
 cbom-netscan assess <cbom.json | -> [flags]
 
-  -r, --rule-set strings   rule sets to apply, comma-separated (default classical)
+  -r, --rule-set strings   rule sets to apply, comma-separated (default pqc,classical)
   -f, --format string      report format: markdown or json (default markdown)
   -o, --output string      write the report to this file instead of stdout
       --force              overwrite the output file if it already exists
@@ -258,11 +258,25 @@ cbom-netscan assess fw01.cdx.json -o fw01-assessment.md
 cbom-netscan fortios fw01.conf | cbom-netscan assess -f json -   # in one pipe
 ```
 
-The `classical` rule set flags TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
-Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1 in
-signatures (disallowed) or in HMAC, PRFs and key exchange (deprecated). Each
-rule cites its source with a verbatim quote and the date it was checked. A
-`pqc` rule set (post-quantum key exchange per protocol) follows for v0.4.0.
+Two rule sets are built in, and both apply by default:
+
+- `pqc` gives each protocol (IPsec phase 1 and 2, TLS version, SSH) a key
+  exchange verdict (post-quantum, hybrid, classical with a required
+  post-quantum preshared key, hybrid offered but classical allowed,
+  classical only, or unknown) with its NIST category, and an authentication
+  verdict. Key exchange comes first: it decides whether traffic recorded
+  today can be decrypted once a quantum computer exists. Only ML-KEM and
+  ML-DSA count; other post-quantum KEMs are named in a note. A phase 2 takes
+  its phase 1's verdict: in IKEv2 its first child SA's keys come from the
+  IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
+  does not say which options a peer can choose, or contradicts itself, the
+  verdict is unknown, never a guess.
+- `classical` flags TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
+  Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1 in
+  signatures (disallowed) or in HMAC, PRFs and key exchange (deprecated).
+
+Every rule, verdict and note cites its source with a verbatim quote and the
+date it was checked.
 
 Rule sets are data files with a version and a date; every report names them
 and their SHA-256, so an assessment can be repeated. The report describes the
@@ -303,8 +317,9 @@ design questions are in [§8](MAPPING.md#8-open-decisions).
   FortiOS fields, defaults, and versions the parser is built on, with
   sources.
 - [docs/samples/assessment-sample.md](docs/samples/assessment-sample.md):
-  a hand-written sample of what `assess` will report once the `pqc` rule
-  set is in; its `classical` part is what `assess` reports today.
+  the hand-written sample used for the practitioner sessions, made before
+  `assess` existed; what `assess` reports for the same fixtures is in
+  [pkg/assess/testdata/golden/](pkg/assess/testdata/golden/).
   Feedback is welcome through the
   [practitioner feedback form](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml).
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md),

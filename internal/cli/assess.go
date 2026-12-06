@@ -22,7 +22,7 @@ import (
 )
 
 // defaultRuleSets are applied when --rule-set is not given.
-var defaultRuleSets = []string{"classical"}
+var defaultRuleSets = []string{"pqc", "classical"}
 
 type assessOpts struct {
 	ruleSets     []string
@@ -102,7 +102,11 @@ func listRuleSets(w io.Writer) error {
 		return err
 	}
 	for _, rs := range sets {
-		fmt.Fprintf(w, "%s\tversion %d\t%s\t%d rules\t%s\tsha256:%s\n", rs.ID, rs.Version, rs.Date, len(rs.Rules), rs.Title, rs.SHA256)
+		kind := fmt.Sprintf("%d rules", len(rs.Rules))
+		if rs.PQC != nil {
+			kind = "verdicts per protocol"
+		}
+		fmt.Fprintf(w, "%s\tversion %d\t%s\t%s\t%s\tsha256:%s\n", rs.ID, rs.Version, rs.Date, kind, rs.Title, rs.SHA256)
 	}
 	return nil
 }

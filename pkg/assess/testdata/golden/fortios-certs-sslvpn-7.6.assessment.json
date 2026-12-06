@@ -13,11 +13,340 @@
   },
   "ruleSets": [
     {
+      "id": "pqc",
+      "version": 1,
+      "date": "2026-12-06",
+      "title": "Post-quantum key exchange and authentication",
+      "sha256": "490ff41edfbc1427273351ce0a936cbc5ef44a1a2b523b4a3560f37a4afadf8c"
+    },
+    {
       "id": "classical",
       "version": 1,
       "date": "2026-12-06",
       "title": "Classical weaknesses",
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+    }
+  ],
+  "protocols": [
+    {
+      "bomRef": "crypto/0f030373dbc271de",
+      "name": "FortiOS IPsec phase1-interface dc-sig",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "hybrid",
+        "label": "Hybrid",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-384"
+        ],
+        "additionalRounds": [
+          [
+            "ML-KEM-768"
+          ]
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          }
+        ],
+        "notes": [
+          "addke-responder"
+        ]
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "FortiOS certificate local vpn-rsa"
+        ]
+      },
+      "lines": {
+        "first": 132,
+        "last": 137
+      }
+    },
+    {
+      "bomRef": "crypto/eed05a51b27ee786",
+      "name": "FortiOS IPsec phase1-interface partner-sig",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-521"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-521"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+      },
+      "lines": {
+        "first": 142,
+        "last": 146
+      }
+    },
+    {
+      "bomRef": "crypto/8f8e13dc41be1a85",
+      "name": "FortiOS SSL VPN TLS 1.2",
+      "type": "tls",
+      "version": "1.2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "X25519",
+          "ECP-384",
+          "FFDHE-4096"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "FortiOS certificate local gw-ecdsa"
+        ]
+      },
+      "lines": {
+        "first": 151,
+        "last": 157
+      }
+    },
+    {
+      "bomRef": "crypto/dbe5100d6641110d",
+      "name": "FortiOS SSL VPN TLS 1.3",
+      "type": "tls",
+      "version": "1.3",
+      "keyExchange": {
+        "verdict": "pq-offered",
+        "label": "Hybrid offered, classical allowed",
+        "nistCategory": 3,
+        "offered": [
+          "X25519MLKEM768",
+          "SecP384r1MLKEM1024",
+          "ML-KEM-768",
+          "X25519",
+          "ECP-384",
+          "FFDHE-4096"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "X25519MLKEM768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "SecP384r1MLKEM1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          },
+          {
+            "algorithms": [
+              "ML-KEM-768"
+            ],
+            "class": "pq",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "X25519"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "FFDHE-4096"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "mlkem-alone"
+        ]
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "FortiOS certificate local gw-ecdsa"
+        ]
+      },
+      "lines": {
+        "first": 151,
+        "last": 157
+      }
+    },
+    {
+      "bomRef": "crypto/0f34a94eec2c894c",
+      "name": "FortiOS admin HTTPS TLS 1.2",
+      "type": "tls",
+      "version": "1.2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+      },
+      "lines": {
+        "first": 7,
+        "last": 7
+      }
+    },
+    {
+      "bomRef": "crypto/65a6cd6b8e04073c",
+      "name": "FortiOS admin HTTPS TLS 1.3",
+      "type": "tls",
+      "version": "1.3",
+      "keyExchange": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "options": [],
+        "notes": [],
+        "reason": "the CBOM does not record the key exchange options"
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+      },
+      "lines": {
+        "first": 7,
+        "last": 7
+      }
+    },
+    {
+      "bomRef": "crypto/25da7361c512f1e5",
+      "name": "FortiOS admin SSH",
+      "type": "ssh",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "diffie-hellman-group14-sha256",
+          "diffie-hellman-group16-sha512",
+          "diffie-hellman-group18-sha512",
+          "diffie-hellman-group-exchange-sha256",
+          "curve25519-sha256@libssh.org",
+          "ecdh-sha2-nistp256",
+          "ecdh-sha2-nistp384",
+          "ecdh-sha2-nistp521"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "diffie-hellman-group14-sha256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group16-sha512"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group18-sha512"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group-exchange-sha256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "curve25519-sha256@libssh.org"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp384"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp521"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ecdsa-sha2-nistp521",
+          "ecdsa-sha2-nistp384",
+          "ecdsa-sha2-nistp256",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-ed25519"
+        ]
+      },
+      "defaults": "7.6"
     }
   ],
   "findings": [],

@@ -6,7 +6,7 @@
 | CBOM SHA-256 | `66ff82584357735cea783a7728314c4b0037ddcb851e894625c3d0c1fe696f90` |
 | CBOM serial number | urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
-| Rule sets | `classical` version 1 (2026-12-06) |
+| Rule sets | `pqc` version 1 (2026-12-06), `classical` version 1 (2026-12-06) |
 | Tool | cbom-netscan test |
 
 ## How to read it
@@ -17,6 +17,54 @@
   citing its source, and nothing more. A component that no rule matches is
   not thereby strong.
 - **Treat it as confidential**, like the CBOM: it lists weak spots.
+
+## Post-quantum key exchange and authentication (`pqc` version 1)
+
+For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only NIST-standardised post-quantum algorithms count.
+
+**0 of 6 protocols can use post-quantum key exchange; none requires it.**
+
+| Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
+|---|---|---|---|---|---|
+| FortiOS IPsec phase1-interface test-vpn1 (vdom root) | MODP-2048, ECP-256 | Classical only | — | Pre-shared key | 100–104 |
+| FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) | MODP-1024 | Classical only (note 1) | — | Pre-shared key | 136–137 |
+| FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) | MODP-2048 | Classical only, from phase 1 FortiOS IPsec phase1-interface test-vpn1 (vdom root) | — | Pre-shared key, from phase 1 | 112–113 |
+| FortiOS admin HTTPS TLS 1.1 | Not recorded | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 13 |
+| FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 13 |
+| FortiOS admin SSH | diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521 | Classical only | — | Classical: ecdsa-sha2-nistp521, ecdsa-sha2-nistp384, ecdsa-sha2-nistp256, rsa-sha2-256, rsa-sha2-512, ssh-ed25519 | defaults (7.6) |
+
+Notes:
+
+1. In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a strong key would keep the keys from a quantum computer. The CBOM cannot show the key's strength, and pre-shared keys are often passwords, so this is noted, not counted.
+
+Key exchange verdicts:
+
+- **Post-quantum**: Every option a peer can choose includes a NIST-standardised post-quantum KEM, and at least one uses it without a classical exchange.
+- **Hybrid**: Every option combines a classical exchange with a NIST-standardised post-quantum KEM.
+- **Classical + post-quantum preshared key**: An IKEv2 tunnel requires an RFC 8784 post-quantum preshared key, which protects the IPsec traffic keys if it is strong, although its key exchange options are not all post-quantum.
+- **Hybrid offered, classical allowed**: Some options include a NIST-standardised post-quantum KEM and some do not, so a handshake can end up classical: with a peer that has no post-quantum support, or by the peers' choice among the options. Also when an RFC 8784 post-quantum preshared key is optional.
+- **Classical only**: No option includes a NIST-standardised post-quantum KEM. An option whose only post-quantum KEM is not a NIST standard counts as not post-quantum, and the KEM is named in a note.
+- **Unknown**: The CBOM does not record which options a peer can choose, or an option is not recognised.
+
+Authentication verdicts:
+
+- **Post-quantum**: Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature.
+- **Classical**: At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA.
+- **Pre-shared key**: IKE authenticates with a pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show.
+- **Unknown**: No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; or a post-quantum certificate's chain is not recorded.
+
+### Basis and sources (`pqc` version 1, 2026-12-06)
+
+- ML-KEM-512 (category 1), ML-KEM-768 (category 3), ML-KEM-1024 (category 5), FIPS 203. NIST FIPS 203, §8: "Concretely, ML-KEM-512 is claimed to be in security category 1, ML-KEM-768 is claimed to be in security category 3, and ML-KEM-1024 is claimed to be in security category 5." Checked 2026-12-06, <https://doi.org/10.6028/NIST.FIPS.203>.
+- ML-DSA-44 (category 2), ML-DSA-65 (category 3), ML-DSA-87 (category 5), FIPS 204. NIST FIPS 204, §4: "Concretely, the parameter set ML-DSA-44 is claimed to be in security strength category 2, ML-DSA-65 is claimed to be in category 3, and ML-DSA-87 is claimed to be in category 5 [6]." Checked 2026-12-06, <https://doi.org/10.6028/NIST.FIPS.204>.
+- In IKEv2, each additional key exchange round is required unless it lists NONE, so an option is the initial group plus one choice per round. RFC 9370, §2.2.1: "A Transform ID NONE MAY be added to those transform types that contain key exchange methods which the initiator believes are optional according to its local policy." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1>. RFC 9370, §2.2.1: "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1>.
+- An IPsec phase 2 takes its phase 1's verdict. In IKEv2 its first child SA is created in IKE_AUTH, with keys from SK_d alone, so its own PFS and additional key exchanges protect only later child SAs. In IKEv1 Quick Mode mixes its PFS exchange into each SA's keys, but that exchange is classical, since additional key exchanges exist for IKEv2 only, so it cannot raise the verdict. A required PPK is mixed into SK_d, so it carries into every child SA. RFC 7296, §2.17: "A single Child SA is created by the IKE_AUTH exchange, and additional Child SAs can optionally be created in CREATE_CHILD_SA exchanges." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc7296#section-2.17>. RFC 7296, §2.17: "KEYMAT = prf+(SK_d, Ni \| Nr)" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc7296#section-2.17>. RFC 7296, §2.17: "KEYMAT = prf+(SK_d, g^ir (new) \| Ni \| Nr)" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc7296#section-2.17>. RFC 9370, §2.2.4: "KEYMAT = prf+ (SK_d, SK(0) \| Ni \| Nr \| SK(1) \| ... SK(n))" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.4>. RFC 2409, §5.5: "If PFS is desired and KE payloads were exchanged, the new keying material is defined as KEYMAT = prf(SKEYID_d, g(qm)^xy \| protocol \| SPI \| Ni_b \| Nr_b)" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc2409#section-5.5>. RFC 8784, §3: "That is, we use the standard IKEv2 key derivation process, except that the three resulting subkeys SK_d, SK_pi, and SK_pr (marked with primes in the formula above) are then run through the prf+ again, this time using the PPK as the key." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-3>.
+- Note `mlkem-alone`: Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30): "At present, the reported attack falls far short of compromising the current NIST standards, and delaying the transition would prolong reliance on existing systems that can be broken with far fewer quantum resources than this new attack requires." Checked 2026-12-06, <https://cirg.org/statements/1/>. Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30): "We also encourage hybrids that combine schemes based on different mathematical foundations, and we recommend designing agile systems so that individual schemes can be replaced quickly if the need arises." Checked 2026-12-06, <https://cirg.org/statements/1/>.
+- Note `lowest-category`: Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30): "We recommend that those adopting the current NIST standards choose the highest security level each application can support." Checked 2026-12-06, <https://cirg.org/statements/1/>.
+- Note `other-kem`: NIST, Post-Quantum Cryptography: Selected Algorithms (page updated 2026-12-04): "HQC (2025) FIPS coming soon." Checked 2026-12-06, <https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/selected-algorithms>.
+- Note `ppk`: RFC 8784, §6: "So, even if the (EC)DH can be trivially solved, the attacker still can't recover any key material (except for the SK_ei, SK_er, SK_ai, and SK_ar values for the initial IKE exchange) unless they can find the PPK, which is too difficult if the PPK has enough entropy (for example, 256 bits)." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-6>. RFC 8784, §6: "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-6>. RFC 8784, §1: "This document does not replace the authentication checks that the protocol does; instead, they are strengthened by using an additional secret key." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-1>.
+- Note `ikev1-psk`: RFC 8784, §1: "IKEv1 [RFC2409], when used with strong preshared keys, is not vulnerable to quantum attacks because those keys are one of the inputs to the key derivation function." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-1>. RFC 8784, §6: "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-6>.
+- Note `addke-responder`: RFC 9370, §2.2.1: "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1>.
 
 ## Classical weaknesses (`classical` version 1)
 
@@ -49,6 +97,11 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 
 ## What the report does not judge
 
+- Symmetric ciphers and hashes, for quantum risk.
+- What a peer actually negotiates: the CBOM records the configuration.
+- Post-quantum algorithms other than ML-KEM and ML-DSA, such as SLH-DSA or composite signatures: version 1 does not count them, so they give a note or an unknown verdict.
+- Whether a pre-shared key or a post-quantum preshared key is strong: the CBOM does not show keys.
+- Compliance with a framework such as CNSA 2.0 or NIST IR 8547.
 - Quantum risk: that is the pqc rule set.
 - Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.
 - Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.

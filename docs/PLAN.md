@@ -77,6 +77,24 @@ It worked if at least 3 people ran it on real configs and at least 1 asks for so
 
 The date and the threshold stay (§7 S7): fewer than 3 outside people means no new features after v0.5.0. "Ran it" now means: told us they ran it on a real config.
 
+### Update, 6 Dec 2026 (evening)
+
+All five items were built the same day, ahead of the timeline above, and
+each was reviewed independently and corrected before merging:
+
+- #52, the decision table and property tests: PR #56, merged.
+- #51, the trust-to-run kit: PR #57.
+- #53, the fleet summary: PR #58.
+- #54, `show full-configuration` input (`--no-header`): PR #59.
+- #39, `diff`: PR #60.
+
+If they are merged before ~21 Dec, they ship in v0.4.0, and the scope of
+v0.5.0 is to be decided. Still open from this plan:
+
+- the practitioner sessions and the teaching post;
+- the outside review request for `docs/verdicts.md` (#52);
+- defaults tables for the firmware versions the sessions report (#54).
+
 ---
 
 ## Revised plan, 4 Dec 2026 (replaces §1 from Week 9)

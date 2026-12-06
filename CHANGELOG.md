@@ -11,7 +11,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
-  `ppk`, `pq-offered`, `classical` or `unknown`) with its NIST category and
+  `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST
+  category and
   notes, and an authentication verdict (`pq`, `classical`, `psk` or
   `unknown`), in the Markdown report's protocol table and in the JSON
   report's `protocols`. It reads the `cbom-netscan:kex:` properties, so a
@@ -21,10 +22,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   (RFC 7296 §2.17), and IKEv1 has no post-quantum key exchange (a KEM,
   round or PPK recorded on IKEv1 gives `unknown`). An IKEv1 pre-shared key
   is noted, not counted (RFC 8784 §1: it is an input to the key derivation,
-  but its strength is not shown). TLS 1.2 and below are always classical. Authentication follows the certificate chain: a post-quantum
-  verdict needs every key and signature up to a self-signed certificate in
-  the CBOM to be post-quantum. Only ML-KEM (FIPS 203) and ML-DSA (FIPS 204)
-  count; other KEMs get a note.
+  but its strength is not shown). TLS 1.2 and below are always classical.
+  Authentication follows the certificate chain: a post-quantum verdict
+  needs every key and signature up to a self-signed certificate in the CBOM
+  to be post-quantum. Only ML-KEM (FIPS 203) and ML-DSA (FIPS 204) count as
+  NIST post-quantum. When every option has a post-quantum KEM but some only
+  one that is not a NIST standard (sntrup761, FrodoKEM, Kyber), the verdict
+  is `other-pq`, "Post-quantum, not NIST-standardised"; such KEMs are
+  always named in a note.
   Where the CBOM does not settle a verdict, it is `unknown`, with the
   reason. Every verdict and note has a fixture case with its expected
   result (#33, #35).

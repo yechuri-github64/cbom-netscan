@@ -15,7 +15,7 @@ import (
 // §4). They are part of the JSON report's interface; the pqc rule-set file
 // gives each a label or text, and must give exactly these.
 var (
-	KeyExchangeVerdicts    = []string{"pq", "hybrid", "ppk", "pq-offered", "classical", "unknown"}
+	KeyExchangeVerdicts    = []string{"pq", "hybrid", "other-pq", "ppk", "pq-optional", "classical", "unknown"}
 	AuthenticationVerdicts = []string{"pq", "classical", "psk", "unknown"}
 	PQCNotes               = []string{"mlkem-alone", "lowest-category", "other-kem", "ppk", "ikev1-psk", "addke-responder"}
 )

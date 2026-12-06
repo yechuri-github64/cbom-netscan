@@ -261,12 +261,14 @@ cbom-netscan fortios fw01.conf | cbom-netscan assess -f json -   # in one pipe
 Two rule sets are built in, and both apply by default:
 
 - `pqc` gives each protocol (IPsec phase 1 and 2, TLS version, SSH) a key
-  exchange verdict (post-quantum, hybrid, classical with a required
-  post-quantum preshared key, hybrid offered but classical allowed,
-  classical only, or unknown) with its NIST category, and an authentication
-  verdict. Key exchange comes first: it decides whether traffic recorded
-  today can be decrypted once a quantum computer exists. Only ML-KEM and
-  ML-DSA count; other post-quantum KEMs are named in a note. A phase 2 takes
+  exchange verdict (post-quantum, hybrid, post-quantum but not
+  NIST-standardised, classical with a required post-quantum preshared key,
+  post-quantum optional, classical only, or unknown) with its NIST
+  category, and an authentication verdict. Key exchange comes first: it
+  decides whether traffic recorded today can be decrypted once a quantum
+  computer exists. Only ML-KEM and ML-DSA count as NIST post-quantum; other
+  post-quantum KEMs, such as sntrup761 or FrodoKEM, are named in a note, and
+  give their own verdict when every option has one. A phase 2 takes
   its phase 1's verdict: in IKEv2 its first child SA's keys come from the
   IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
   does not say which options a peer can choose, or contradicts itself, the

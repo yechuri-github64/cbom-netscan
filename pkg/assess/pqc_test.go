@@ -28,7 +28,7 @@ type want struct {
 var wantPQC = map[string]want{
 	// TLS: the options are the groups; a hybrid's parts are not options.
 	"tls hybrid only":                   {kex: "hybrid", cat: 3, auth: "classical"},
-	"tls hybrid and classical":          {kex: "pq-offered", cat: 3, auth: "classical"},
+	"tls hybrid and classical":          {kex: "pq-optional", cat: 3, auth: "classical"},
 	"tls mlkem alone":                   {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 3},
 	"tls mlkem-512 alone":               {kex: "pq", cat: 1, notes: []string{"mlkem-alone", "lowest-category"}, auth: "classical"},
 	"tls hybrid and mlkem-1024 alone":   {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "classical"},
@@ -42,17 +42,23 @@ var wantPQC = map[string]want{
 	"tls combiner cycle":                {kex: "unknown", auth: "classical"},
 	"tls cert without key":              {kex: "classical", auth: "unknown"},
 	// SSH: the options are the key exchange methods; the host keys authenticate.
-	"ssh hybrid offered":         {kex: "pq-offered", cat: 3, auth: "classical"},
-	"ssh other kem only":         {kex: "classical", notes: []string{"other-kem"}, auth: "classical"},
-	"ssh unrecognised":           {kex: "unknown", auth: "unknown"},
-	"ssh combiner without parts": {kex: "unknown", auth: "classical"},
+	"ssh hybrid offered":             {kex: "pq-optional", cat: 3, auth: "classical"},
+	"ssh other kem only":             {kex: "other-pq", notes: []string{"other-kem"}, auth: "classical"},
+	"ssh other kem and classical":    {kex: "classical", notes: []string{"other-kem"}, auth: "classical"},
+	"ssh mlkem hybrid and other kem": {kex: "other-pq", notes: []string{"other-kem"}, auth: "classical"},
+	"ssh unrecognised":               {kex: "unknown", auth: "unknown"},
+	"ssh combiner without parts":     {kex: "unknown", auth: "classical"},
 	// IKE: an option is the initial group plus one choice per round.
 	"ike mandatory round":                     {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, auth: "classical"},
-	"ike optional round":                      {kex: "pq-offered", cat: 3, auth: "classical"},
+	"ike optional round":                      {kex: "pq-optional", cat: 3, auth: "classical"},
 	"ike kem in ke without kex options":       {kex: "unknown", auth: "classical"},
-	"ike frodo round":                         {kex: "classical", notes: []string{"other-kem"}, auth: "classical"},
+	"ike frodo round":                         {kex: "other-pq", notes: []string{"other-kem", "addke-responder"}, auth: "classical"},
+	"ike optional frodo round":                {kex: "classical", notes: []string{"other-kem"}, auth: "classical"},
+	"ike mlkem or frodo round":                {kex: "other-pq", notes: []string{"other-kem", "addke-responder"}, auth: "classical"},
+	"ike mlkem or frodo optional":             {kex: "pq-optional", cat: 3, notes: []string{"other-kem"}, auth: "classical"},
+	"p2 no pfs under frodo":                   {kex: "other-pq", notes: []string{"other-kem", "addke-responder"}, fromPhase1: "ike frodo round", auth: "classical"},
 	"ike ppk required":                        {kex: "ppk", notes: []string{"ppk"}, auth: "psk"},
-	"ike ppk optional":                        {kex: "pq-offered", notes: []string{"ppk"}, auth: "psk"},
+	"ike ppk optional":                        {kex: "pq-optional", notes: []string{"ppk"}, auth: "psk"},
 	"ike ppk unknown":                         {kex: "unknown", auth: "psk"},
 	"ike ppk required with an unknown option": {kex: "ppk", notes: []string{"ppk"}, auth: "psk"},
 	"ikev1 psk":                               {kex: "classical", notes: []string{"ikev1-psk"}, auth: "psk"},
@@ -207,6 +213,15 @@ func TestPQCOptions(t *testing.T) {
 	if want := []string{"ECP-384=classical", "ECP-384+ML-KEM-768=hybrid"}; !slices.Equal(got, want) {
 		t.Errorf("options = %q, want %q", got, want)
 	}
+	// A hybrid whose post-quantum part is not a NIST standard is an other-kem
+	// option, not a classical one.
+	var mixed []string
+	for _, o := range byName["ssh mlkem hybrid and other kem"].KeyExchange.Options {
+		mixed = append(mixed, strings.Join(o.Algorithms, "+")+"="+o.Class)
+	}
+	if want := []string{"mlkem768x25519-sha256=hybrid", "sntrup761x25519-sha512=other-kem"}; !slices.Equal(mixed, want) {
+		t.Errorf("options = %q, want %q", mixed, want)
+	}
 	if !slices.Equal(k.Offered, []string{"ECP-384"}) || len(k.Rounds) != 1 || !slices.Equal(k.Rounds[0], []string{"none", "ML-KEM-768"}) {
 		t.Errorf("recorded form = %q %q", k.Offered, k.Rounds)
 	}
@@ -226,7 +241,7 @@ func TestPQCExampleA(t *testing.T) {
 	r := Run(readFile(t, "../testdata/golden/fortios-certs-sslvpn-7.6.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
 	want := map[string]string{
 		"FortiOS IPsec phase1-interface dc-sig":      "hybrid",
-		"FortiOS SSL VPN TLS 1.3":                    "pq-offered",
+		"FortiOS SSL VPN TLS 1.3":                    "pq-optional",
 		"FortiOS IPsec phase1-interface partner-sig": "classical",
 		"FortiOS SSL VPN TLS 1.2":                    "classical",
 		"FortiOS admin SSH":                          "classical",

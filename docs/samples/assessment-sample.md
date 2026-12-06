@@ -93,9 +93,9 @@ defaults) are **classical only**; admin HTTPS TLS 1.1 and 1.2 are
 - Symmetric ciphers and hashes for quantum risk: they are outside the
   `pqc` rule set in v0.4.
 - What clients actually negotiate: that needs a live observation, such as
-  a testssl.sh result (planned for v0.5).
+  a testssl.sh result (not planned yet; ask if you need it).
 - Compliance with a framework: CERT-In Table 9 completeness is a separate
-  rule set (planned for v0.5).
+  rule set (not planned yet; ask if you need it).
 
 ## Questions for practitioners
 

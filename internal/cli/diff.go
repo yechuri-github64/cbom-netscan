@@ -35,8 +35,9 @@ func newDiffCmd(version string) *cobra.Command {
 		Long: `Compares two CycloneDX 1.6 CBOMs of the same device, such as last
 quarter's and this quarter's from "cbom-netscan fortios", and writes what
 changed: the post-quantum summary before and after, the protocols whose pqc
-verdicts changed, and the components added, removed and changed. Markdown,
-the default, is for reading; JSON is for tools.
+result changed (verdicts, categories, notes, PPK, the reason for an unknown
+verdict), and the components added, removed and changed. Markdown, the
+default, is for reading; JSON is for tools.
 
 Components are matched by bom-ref, which cbom-netscan derives from a
 component's type and name since version 0.3.0, so a renamed component shows

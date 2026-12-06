@@ -44,10 +44,17 @@ with totals by protocol type and verdict. Markdown, the default, is for
 reading; CSV is for spreadsheets.
 
 A directory stands for the files directly in it whose names end in .cdx.json.
-The device column shows each CBOM's path as given.
+Symbolic links to files count; a file named twice counts once. The device
+column shows each CBOM's path as given, and every device has a row, also
+one that cannot be read or has no protocol.
 
-CSV cells that a spreadsheet could run as a formula (starting with =, +, -,
-@, a tab or a carriage return) get a leading apostrophe.
+CSV fields are all quoted; characters that are not printable are written
+as escapes such as \t; and a field that a spreadsheet could run as a
+formula (starting with =, +, - or @, after any spaces, or their full-width
+forms) gets a leading apostrophe. The nist_category column is filled only
+where every option has that category (Post-quantum, Hybrid);
+nist_category_offered is the category of the post-quantum options a peer
+may pick.
 
 The exit status is non-zero if a CBOM cannot be read; the summary is still
 written for the others and lists the ones not read. The summary is as
@@ -72,9 +79,21 @@ confidential as the CBOMs: files written with -o get mode 0600.`,
 }
 
 // fleetPaths expands the arguments: a directory stands for the files
-// directly in it whose names end in .cdx.json, in name order.
+// directly in it whose names end in .cdx.json, in name order, symbolic links
+// to files included. A file named twice counts once.
 func fleetPaths(args []string) ([]string, error) {
 	var paths []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		key := p
+		if abs, err := filepath.Abs(p); err == nil {
+			key = abs
+		}
+		if !seen[key] {
+			seen[key] = true
+			paths = append(paths, p)
+		}
+	}
 	for _, arg := range args {
 		if arg == stdinArg {
 			return nil, errors.New("fleet reads files and directories, not standard input")
@@ -84,7 +103,7 @@ func fleetPaths(args []string) ([]string, error) {
 			return nil, err
 		}
 		if !info.IsDir() {
-			paths = append(paths, arg)
+			add(arg)
 			continue
 		}
 		entries, err := os.ReadDir(arg)
@@ -93,8 +112,12 @@ func fleetPaths(args []string) ([]string, error) {
 		}
 		n := 0
 		for _, e := range entries {
-			if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".cdx.json") {
-				paths = append(paths, filepath.Join(arg, e.Name()))
+			p := filepath.Join(arg, e.Name())
+			if !strings.HasSuffix(e.Name(), ".cdx.json") {
+				continue
+			}
+			if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() {
+				add(p)
 				n++
 			}
 		}
@@ -147,6 +170,9 @@ func runFleet(stdout, stderr io.Writer, args []string, o fleetOpts) error {
 		for _, wr := range r.Warnings {
 			fmt.Fprintf(stderr, "%s: warning: %s [%s]\n", terminalSafe(path), terminalSafe(wr.Message), terminalSafe(wr.Code))
 		}
+		if len(r.Protocols) == 0 {
+			fmt.Fprintf(stderr, "%s: warning: the CBOM records no protocol; is it the CBOM you meant?\n", terminalSafe(path))
+		}
 		devs = append(devs, report.NewFleetDevice(path, c, r))
 	}
 
@@ -166,9 +192,7 @@ func runFleet(stdout, stderr io.Writer, args []string, o fleetOpts) error {
 
 	var out []byte
 	if o.format == "csv" {
-		if out, err = report.FleetCSV(devs); err != nil {
-			return err
-		}
+		out = report.FleetCSV(devs, rs)
 	} else {
 		out = report.FleetMarkdown(devs, rs, report.FleetMeta{ToolVersion: o.version, AssessedAt: at})
 	}

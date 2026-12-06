@@ -2,17 +2,28 @@
 
 | | |
 |---|---|
-| CBOMs | 3 read, 1 not read (listed below) |
+| CBOMs | 4 read, 1 not read |
 | Rule set | `pqc` version 1 (2026-12-06), SHA-256 `52dcc950ce52400494a2527bd92d6a2a7852998c3e95dccc8c39d6c18f9cbf4f` |
 | Tool | cbom-netscan test |
 
 ## How to read it
 
-- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates.
+- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.
 - **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.
+- **A NIST category with "if chosen"** is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.
 - **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.
 
 **2 of 16 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.**
+
+## Devices
+
+| Device | Protocols | Classical only or unknown | Status |
+|---|---|---|---|
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | 7 | 5 | Read |
+| cboms/fortios-ipsec-multivdom-7.6.cdx.json | 3 | 3 | Read |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | 6 | 6 | Read |
+| cboms/broken.cdx.json | — | — | Not read: unexpected end of JSON input |
+| cboms/sbom-not-cbom.cdx.json | 0 | — | No protocol in the CBOM |
 
 ## Totals
 
@@ -24,17 +35,17 @@
 | SSH | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | **All** | **16** | **0** | **1** | **0** | **0** | **1** | **13** | **1** |
 
-## Protocols
+## Protocols, worst first
 
 | Device | Protocol | Scope | Key exchange | NIST category | Notes | Authentication | Config lines |
 |---|---|---|---|---|---|---|---|
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface dc-sig | — | Hybrid | 3 | `addke-responder` | Classical | 132–137 |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.3 | — | Post-quantum optional | 3 | `mlkem-alone` | Classical | 151–157 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown | 7 |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface partner-sig | — | Classical only | — | — | Unknown | 142–146 |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.2 | — | Classical only | — | — | Classical | 151–157 |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 7 |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown | 7 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.3 | — | Post-quantum optional | 3 if chosen | `mlkem-alone` | Classical | 151–157 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface dc-sig | — | Hybrid | 3 | `addke-responder` | Classical | 132–137 |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom branch) | vdom branch | Classical only | — | — | Pre-shared key | 36–38 |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 20–21 |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase2-interface to-dc-p2 (vdom root) | vdom root | Classical only, from phase 1 FortiOS IPsec phase1-interface to-dc (vdom root) | — | — | Pre-shared key, from phase 1 | 28 |
@@ -44,10 +55,6 @@
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.1 | — | Classical only | — | — | Unknown | 13 |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 13 |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
-
-## Not read
-
-- cboms/broken.cdx.json: unexpected end of JSON input
 
 ## What the verdicts mean
 

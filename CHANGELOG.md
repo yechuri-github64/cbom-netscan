@@ -12,10 +12,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - `cbom-netscan fleet <cbom | directory>...`: the `pqc` verdicts of many
   CBOMs in one table, a row per protocol (device, protocol, scope, key
   exchange and authentication verdicts, notes, configuration lines), with
-  totals by protocol type and verdict; Markdown or CSV (`-f csv`). CSV
-  cells that a spreadsheet could run as a formula get a leading
-  apostrophe. A CBOM that cannot be read is listed and makes the exit
-  status non-zero; the others are still summarised (#53).
+  totals by protocol type and verdict and a list of every device, worst
+  rows first; Markdown or CSV (`-f csv`, RFC 4180 with every field quoted
+  and CRLF line ends). In the CSV, unprintable characters are escaped and
+  a field a spreadsheet could run as a formula gets a leading apostrophe;
+  `nist_category` counts only categories every option has, and
+  `nist_category_offered` those of optional post-quantum options. A CBOM
+  that cannot be read gets a `not-read` row and makes the exit status
+  non-zero; one with no protocol gets a `no-protocols` row and a warning.
+  Symbolic links count, and a file named twice counts once (#53).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

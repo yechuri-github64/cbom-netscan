@@ -307,9 +307,14 @@ cbom-netscan fleet -f csv cboms/ -o fleet.csv    # CSV, for spreadsheets
 
 A directory stands for the `*.cdx.json` files directly in it, and the
 device column shows each CBOM's path, so name the CBOMs after the devices.
-CSV cells that a spreadsheet could run as a formula get a leading
-apostrophe. A CBOM that cannot be read is listed in the summary and makes
-the exit status non-zero; the others are still summarised. An example is
+Every device appears: one that cannot be read, or has no protocol, gets its
+own row and makes the exit status non-zero or a warning; the others are
+still summarised. Rows come worst first. In the CSV, every field is quoted,
+unprintable characters are escaped, and a field a spreadsheet could run as
+a formula gets a leading apostrophe; `nist_category` is filled only where
+every option has that category (Post-quantum, Hybrid), and
+`nist_category_offered` gives the category of optional post-quantum
+options, so a filter on the first does not count optional protection. An example is
 [pkg/assess/testdata/golden/fleet.md](pkg/assess/testdata/golden/fleet.md).
 
 ## Limitations

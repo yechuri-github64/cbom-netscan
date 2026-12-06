@@ -55,11 +55,15 @@ func TestFleet_DirectoryWithABrokenCBOM(t *testing.T) {
 		t.Fatal(err)
 	}
 	devices := map[string]int{}
+	var brokenVerdict string
 	for _, r := range recs[1:] {
 		devices[filepath.Base(r[0])]++
+		if filepath.Base(r[0]) == "broken.cdx.json" {
+			brokenVerdict = r[5]
+		}
 	}
-	if devices["fw01.cdx.json"] != 7 || devices["fw02.cdx.json"] == 0 || len(devices) != 2 {
-		t.Errorf("rows per device = %v, want 7 for fw01 and some for fw02 only", devices)
+	if devices["fw01.cdx.json"] != 7 || devices["fw02.cdx.json"] == 0 || devices["broken.cdx.json"] != 1 || len(devices) != 3 || brokenVerdict != "not-read" {
+		t.Errorf("rows per device = %v (broken: %q), want 7 for fw01, some for fw02, one not-read row for broken", devices, brokenVerdict)
 	}
 	if runtime.GOOS != "windows" {
 		if info, err := os.Stat(out); err != nil || info.Mode().Perm() != 0o600 {
@@ -84,6 +88,34 @@ func TestFleet_Markdown(t *testing.T) {
 	}
 	if strings.Contains(stdout, "| Assessed |") {
 		t.Error("--reproducible without SOURCE_DATE_EPOCH still records a time")
+	}
+}
+
+// A file named twice, directly and through its directory, counts once; a
+// symbolic link to a CBOM counts.
+func TestFleet_DuplicatesAndLinks(t *testing.T) {
+	dir := fleetDir(t)
+	if err := os.Remove(filepath.Join(dir, "broken.cdx.json")); err != nil {
+		t.Fatal(err)
+	}
+	linked := t.TempDir()
+	if err := os.Symlink(filepath.Join(dir, "fw01.cdx.json"), filepath.Join(linked, "latest.cdx.json")); err != nil {
+		t.Skipf("no symbolic links here: %v", err)
+	}
+	stdout, stderr, err := run(t, "fleet", "-f", "csv", dir, filepath.Join(dir, "fw01.cdx.json"), linked)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	recs, err := csv.NewReader(strings.NewReader(stdout)).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	devices := map[string]int{}
+	for _, r := range recs[1:] {
+		devices[filepath.Base(r[0])]++
+	}
+	if devices["fw01.cdx.json"] != 7 || devices["latest.cdx.json"] != 7 {
+		t.Errorf("rows per device = %v, want fw01 once (7 rows) and the link (7 rows)", devices)
 	}
 }
 

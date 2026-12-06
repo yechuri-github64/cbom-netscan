@@ -9,6 +9,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- A no-network check in CI: the binary runs on every test backup and
+  golden CBOM under `strace`, after a control run, and any network system
+  call fails the build (`.github/scripts/no-network.sh`). The README now
+  starts with an excerpt of an assessment report and shows how to run the
+  tool in a container with no network; release verification moves to
+  [docs/install.md](docs/install.md) (#51).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

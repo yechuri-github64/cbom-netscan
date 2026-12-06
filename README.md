@@ -9,6 +9,30 @@ device is configured to use, with the config line each one comes from.
 > backup file offline. There is **no live TLS scanning yet**, and no other
 > vendors. See [what it does not do](#limitations).
 
+## What you get
+
+```sh
+cbom-netscan fortios backup.conf -o backup.cdx.json   # the inventory (CBOM)
+cbom-netscan assess backup.cdx.json -o report.md      # the assessment
+```
+
+An excerpt of the report for one of the synthetic test backups
+(`pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf`):
+
+> **2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.**
+>
+> | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
+> |---|---|---|---|---|---|
+> | FortiOS IPsec phase1-interface dc-sig | ECP-384, then ML-KEM-768 | Hybrid (note 1) | 3 | Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local vpn-rsa) | 132–137 |
+> | FortiOS SSL VPN TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ML-KEM-768, X25519, ECP-384, FFDHE-4096 | Post-quantum optional (note 2) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local gw-ecdsa) | 151–157 |
+> | FortiOS IPsec phase1-interface partner-sig | ECP-521 | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 142–146 |
+
+The full report has all 7 protocols, the notes, the classical findings
+(TLS 1.0 and 1.1, 3DES, SHA-1, MODP-1024, short RSA keys) with the config
+line of each, and the quoted source of every rule. Everything runs on your
+machine, [with no network](#run-it-with-no-network). How each verdict is
+decided is on one page: [docs/verdicts.md](docs/verdicts.md).
+
 ## What it reports
 
 From a FortiOS standard configuration backup (the text file that starts with
@@ -55,42 +79,12 @@ other standard, and it does not show what a device negotiates at run time.
 
 Requires nothing at run time; one static binary.
 
-**From a release** (Linux, macOS, Windows; amd64 and arm64). Download the
+**From a release** (Linux, macOS, Windows; amd64 and arm64): download the
 archive for your platform and `checksums.txt` from the
-[releases page](https://github.com/yechuri-github64/cbom-netscan/releases),
-then verify them:
-
-```sh
-VERSION=X.Y.Z   # the release you downloaded, without the "v"
-# The checksums file is signed with Sigstore keyless signing (cosign v3).
-cosign verify-blob checksums.txt \
-  --bundle checksums.txt.sigstore.json \
-  --certificate-identity "https://github.com/yechuri-github64/cbom-netscan/.github/workflows/release.yml@refs/tags/v${VERSION}" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-sha256sum --ignore-missing -c checksums.txt
-tar -xzf "cbom-netscan_${VERSION}_linux_amd64.tar.gz" cbom-netscan
-```
-
-Each archive has a CycloneDX SBOM next to it
-(`cbom-netscan_${VERSION}_linux_amd64.tar.gz.sbom.json`). Every archive and SBOM
-also has a SLSA build provenance attestation from the release workflow,
-which the GitHub CLI checks. `gh attestation verify` calls the GitHub API, so
-log in first with `gh auth login` (or set `GH_TOKEN`); logged out, it stops
-with "please run: gh auth login".
-
-```sh
-gh attestation verify "cbom-netscan_${VERSION}_linux_amd64.tar.gz" \
-  --repo yechuri-github64/cbom-netscan \
-  --signer-workflow yechuri-github64/cbom-netscan/.github/workflows/release.yml
-```
-
-The archives are reproducible: rebuilding a release tag gives byte-identical
-archives (static build with `-trimpath`, the Go toolchain `go.mod` names,
-fixed file owner, and the commit time as every timestamp). The SBOMs and
-`checksums.txt` are not: each SBOM records when it was generated and a
-random serial number, and `checksums.txt` lists the SBOMs' hashes too. To check a
-rebuild, compare the archives' own SHA-256 hashes, not two `checksums.txt`
-files.
+[releases page](https://github.com/yechuri-github64/cbom-netscan/releases).
+Every release is signed and has an SBOM and build provenance for each
+archive; [docs/install.md](docs/install.md) shows how to check them before
+you run anything.
 
 **With Go 1.26 or later:**
 
@@ -107,6 +101,28 @@ go install github.com/yechuri-github64/cbom-netscan/cmd/cbom-netscan@latest
 git clone https://github.com/yechuri-github64/cbom-netscan.git
 cd cbom-netscan && go build -o cbom-netscan ./cmd/cbom-netscan
 ```
+
+## Run it with no network
+
+cbom-netscan only reads the files you give it: it opens no network
+connection, and sends nothing anywhere. You don't have to take that on
+trust. Run the Linux binary in a container that has no network, with the
+backup mounted read-only:
+
+```sh
+mkdir -p out
+docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work:ro" -v "$PWD/out:/out" -w /work \
+  debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e \
+  ./cbom-netscan fortios backup.conf -o /out/backup.cdx.json
+```
+
+The image is Debian 12 slim, pinned by digest; any Linux image works, since
+the binary is static. Every CI run also runs the binary on all test backups
+and golden CBOMs under `strace` and fails on any network system call
+(`.github/scripts/no-network.sh`). The binary does contain Go's `net`
+package, because `crypto/x509` imports it; the check shows that nothing
+calls it. More options are in [docs/install.md](docs/install.md#run-it-with-no-network).
 
 ## Try it
 

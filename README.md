@@ -1,13 +1,24 @@
 # cbom-netscan
 
-cbom-netscan turns a network appliance's configuration backup into a
+**Which of your FortiGate's VPN tunnels and services could a future quantum
+computer break, using traffic recorded today?** cbom-netscan answers that
+from the configuration backup, on your own machine.
+
+It turns a FortiOS configuration backup into a
 [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) Cryptography Bill of
 Materials (CBOM): the protocols, algorithms, certificates, and keys the
 device is configured to use, with the config line each one comes from.
+Then it assesses the CBOM: for every IPsec tunnel, SSL VPN and admin
+service, whether the key exchange is post-quantum (ML-KEM), hybrid or
+classical only, and whether authentication is post-quantum, each verdict
+with its source (FIPS 203 and 204, the RFCs). It also flags classical
+weaknesses such as 3DES, SHA-1 and TLS 1.0, and maps the CBOM to CERT-In's
+CBOM minimum elements (Table 9).
 
-> **Status: cbom-netscan 0.x supports FortiOS configuration backups only.** It reads the
-> backup file offline. There is **no live TLS scanning yet**, and no other
-> vendors. See [what it does not do](#limitations).
+> **Status: 0.x, FortiOS only.** It only reads the files you give it: it
+> never scans or connects to anything, and keeps no secrets in its output.
+> It reports what the configuration allows, not what a peer negotiates.
+> See [what it does not do](#limitations).
 
 ## What you get
 
@@ -371,13 +382,16 @@ options, so a filter on the first does not count optional protection. An example
 
 ## Limitations
 
-- FortiOS configuration backups only. No live TLS scanning, no other vendors
-  yet.
+- FortiOS configuration backups only; no other vendors yet.
+- It reads the configuration and never scans a live device, so it shows
+  what a device allows, not what a peer negotiates: a tunnel that offers
+  post-quantum options can still end up classical with a peer that lacks
+  them (the report says "Post-quantum optional").
 - Not a compliance certification: the CBOM describes the configuration, and
   the CERT-In and CA/Browser Forum fields in it are information for a
   reviewer, not a verdict.
 - TLS 1.2 cipher suites are not derivable from a backup and are reported as
-  unknown; a live scan is needed for those.
+  unknown; a scan with another tool, such as testssl.sh, is needed for those.
 - Firmware defaults are known for FortiOS 7.4.12, 7.6.3–7.6.7, and 8.0.1.
   For other versions, settings left at their default are reported as unknown.
 - Some sections are not inventoried yet (for example SSL inspection

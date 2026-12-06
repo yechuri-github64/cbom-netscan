@@ -9,6 +9,30 @@ device is configured to use, with the config line each one comes from.
 > backup file offline. There is **no live TLS scanning yet**, and no other
 > vendors. See [what it does not do](#limitations).
 
+## What you get
+
+```sh
+cbom-netscan fortios backup.conf -o backup.cdx.json   # the inventory (CBOM)
+cbom-netscan assess backup.cdx.json -o report.md      # the assessment
+```
+
+An excerpt of the report for one of the synthetic test backups
+(`pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf`):
+
+> **2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.**
+>
+> | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
+> |---|---|---|---|---|---|
+> | FortiOS IPsec phase1-interface dc-sig | ECP-384, then ML-KEM-768 | Hybrid (note 1) | 3 | Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local vpn-rsa) | 132–137 |
+> | FortiOS SSL VPN TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ML-KEM-768, X25519, ECP-384, FFDHE-4096 | Post-quantum optional (note 2) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local gw-ecdsa) | 151–157 |
+> | FortiOS IPsec phase1-interface partner-sig | ECP-521 | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 142–146 |
+
+The full report has all 7 protocols, the notes, the classical findings
+(TLS 1.0 and 1.1, 3DES, SHA-1, MODP-1024, short RSA keys) with the config
+line of each, and the quoted source of every rule. Everything runs on your
+machine, [with no network](#run-it-with-no-network). How each verdict is
+decided is on one page: [docs/verdicts.md](docs/verdicts.md).
+
 ## What it reports
 
 From a FortiOS standard configuration backup (the text file that starts with
@@ -55,42 +79,12 @@ other standard, and it does not show what a device negotiates at run time.
 
 Requires nothing at run time; one static binary.
 
-**From a release** (Linux, macOS, Windows; amd64 and arm64). Download the
+**From a release** (Linux, macOS, Windows; amd64 and arm64): download the
 archive for your platform and `checksums.txt` from the
-[releases page](https://github.com/yechuri-github64/cbom-netscan/releases),
-then verify them:
-
-```sh
-VERSION=X.Y.Z   # the release you downloaded, without the "v"
-# The checksums file is signed with Sigstore keyless signing (cosign v3).
-cosign verify-blob checksums.txt \
-  --bundle checksums.txt.sigstore.json \
-  --certificate-identity "https://github.com/yechuri-github64/cbom-netscan/.github/workflows/release.yml@refs/tags/v${VERSION}" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-sha256sum --ignore-missing -c checksums.txt
-tar -xzf "cbom-netscan_${VERSION}_linux_amd64.tar.gz" cbom-netscan
-```
-
-Each archive has a CycloneDX SBOM next to it
-(`cbom-netscan_${VERSION}_linux_amd64.tar.gz.sbom.json`). Every archive and SBOM
-also has a SLSA build provenance attestation from the release workflow,
-which the GitHub CLI checks. `gh attestation verify` calls the GitHub API, so
-log in first with `gh auth login` (or set `GH_TOKEN`); logged out, it stops
-with "please run: gh auth login".
-
-```sh
-gh attestation verify "cbom-netscan_${VERSION}_linux_amd64.tar.gz" \
-  --repo yechuri-github64/cbom-netscan \
-  --signer-workflow yechuri-github64/cbom-netscan/.github/workflows/release.yml
-```
-
-The archives are reproducible: rebuilding a release tag gives byte-identical
-archives (static build with `-trimpath`, the Go toolchain `go.mod` names,
-fixed file owner, and the commit time as every timestamp). The SBOMs and
-`checksums.txt` are not: each SBOM records when it was generated and a
-random serial number, and `checksums.txt` lists the SBOMs' hashes too. To check a
-rebuild, compare the archives' own SHA-256 hashes, not two `checksums.txt`
-files.
+[releases page](https://github.com/yechuri-github64/cbom-netscan/releases).
+Every release is signed and has an SBOM and build provenance for each
+archive; [docs/install.md](docs/install.md) shows how to check them before
+you run anything.
 
 **With Go 1.26 or later:**
 
@@ -107,6 +101,29 @@ go install github.com/yechuri-github64/cbom-netscan/cmd/cbom-netscan@latest
 git clone https://github.com/yechuri-github64/cbom-netscan.git
 cd cbom-netscan && go build -o cbom-netscan ./cmd/cbom-netscan
 ```
+
+## Run it with no network
+
+cbom-netscan only reads the files you give it: it opens no network
+connection, and sends nothing anywhere. You don't have to take that on
+trust. Run the Linux binary in a container that has no network, with the
+backup mounted read-only:
+
+```sh
+mkdir -p out
+docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work:ro" -v "$PWD/out:/out" -w /work \
+  debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e \
+  ./cbom-netscan fortios backup.conf -o /out/backup.cdx.json
+```
+
+The image is Debian 12 slim, pinned by digest; any Linux image works, since
+the binary is static. Every CI run also builds the binary as a release is
+built, runs every subcommand on all test backups and golden CBOMs under
+`strace`, and fails on any network system call
+(`.github/scripts/no-network.sh`). The binary does contain Go's `net`
+package, because `crypto/x509` imports it; the check shows that nothing
+calls it on those inputs. More options are in [docs/install.md](docs/install.md#run-it-with-no-network).
 
 ## Try it
 
@@ -309,6 +326,33 @@ configuration line numbers are not compared. It warns when the new CBOM is
 older than the old one, when the CBOMs come from different tool versions,
 or when they share no component. An example is
 [pkg/assess/testdata/golden/diff.md](pkg/assess/testdata/golden/diff.md).
+### Summarise a fleet
+
+Nobody audits one firewall. `fleet` applies the `pqc` rule set to many
+CBOMs, usually one per device, and writes one table with a row per
+protocol: device, protocol, scope (VDOM), key exchange and authentication
+verdicts, notes and configuration lines, with totals by protocol type and
+verdict ("6 IPsec phase 1s: 1 hybrid, 5 classical only").
+
+```sh
+for f in backups/*.conf; do
+  cbom-netscan fortios "$f" -o "cboms/$(basename "$f" .conf).cdx.json"
+done
+cbom-netscan fleet cboms/ -o fleet.md            # Markdown, for reading
+cbom-netscan fleet -f csv cboms/ -o fleet.csv    # CSV, for spreadsheets
+```
+
+A directory stands for the `*.cdx.json` files directly in it, and the
+device column shows each CBOM's path, so name the CBOMs after the devices.
+Every device appears: one that cannot be read, or has no protocol, gets its
+own row and makes the exit status non-zero or a warning; the others are
+still summarised. Rows come worst first. In the CSV, every field is quoted,
+unprintable characters are escaped, and a field a spreadsheet could run as
+a formula gets a leading apostrophe; `nist_category` is filled only where
+every option has that category (Post-quantum, Hybrid), and
+`nist_category_offered` gives the category of optional post-quantum
+options, so a filter on the first does not count optional protection. An example is
+[pkg/assess/testdata/golden/fleet.md](pkg/assess/testdata/golden/fleet.md).
 
 ## Limitations
 
@@ -339,6 +383,8 @@ design questions are in [§8](MAPPING.md#8-open-decisions).
 - [docs/fortios-parser-research.md](docs/fortios-parser-research.md): the
   FortiOS fields, defaults, and versions the parser is built on, with
   sources.
+- [docs/verdicts.md](docs/verdicts.md): the whole logic of the `pqc`
+  verdicts on one page, for review by people who know IKE, TLS and SSH.
 - [docs/samples/assessment-sample.md](docs/samples/assessment-sample.md):
   the hand-written sample used for the practitioner sessions, made before
   `assess` existed; what `assess` reports for the same fixtures is in

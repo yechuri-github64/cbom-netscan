@@ -59,6 +59,7 @@ The output is an inventory, not a compliance certification.`,
 	root.AddCommand(newFortiOSCmd(version))
 	root.AddCommand(newAssessCmd(version))
 	root.AddCommand(newDiffCmd(version))
+	root.AddCommand(newFleetCmd(version))
 	return root
 }
 

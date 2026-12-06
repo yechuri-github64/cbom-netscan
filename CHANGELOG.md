@@ -5,31 +5,69 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-06
+
+This release adds `assess`: for every IPsec tunnel, SSL VPN and admin
+service in a CBOM, whether its key exchange and authentication are
+post-quantum, hybrid or classical, each verdict with its source. `fleet`
+puts many devices in one table, `diff` compares two dates, and
+`--no-header` reads `show full-configuration` output. CI now shows that
+the binary makes no network calls.
 
 ### Added
 
-- `cbom-netscan diff <old> <new>`: what changed between two CBOMs of the
-  same device: the post-quantum summary before and after, the protocols
-  whose `pqc` result changed (verdicts, categories, notes, PPK, the reason
-  for an unknown verdict, the phase 1 a phase 2 follows), and the
-  components added, removed and changed, field by field, certificate
-  validity, algorithm mode and key size included (references by name;
-  configuration line numbers and the sources of defaults are not
-  compared). Markdown or JSON (`cbom-netscan/diff/v1`). Warns when the
-  CBOMs share no component, one was not made by cbom-netscan, they come
-  from different tool versions, the new one is older, or a bom-ref is
-  duplicated or missing; the assessment's own warnings are passed on (#39).
-- `cbom-netscan fortios --no-header` also reads FortiOS CLI output without
-  the `#config-version=` header, such as that of `show full-configuration`,
-  where every setting is explicit. The model and firmware version are then
-  unknown: no defaults table applies, settings missing from the output are
-  `unknown`, and a `no-header` warning says so. The first non-blank line
-  must open a config block; a pager line or prompt later in the output
-  stops the parse at its line. Without the flag, such input is refused
-  with a message that names the flag. UTF-16 input (as Windows
-  PowerShell's `>` writes it) is refused with a message saying so, with
-  or without the flag (#54).
+- `cbom-netscan assess <cbom.json | ->`: checks a CycloneDX 1.6 CBOM against
+  built-in rule sets and writes a Markdown report for auditors or, with
+  `-f json`, a JSON report for tools (format `cbom-netscan/assessment/v1`).
+  Rule sets are JSON files embedded in the binary; every rule cites its
+  source with a verbatim quote and the date it was checked, and every
+  report names the rule sets' versions, dates and SHA-256.
+  `--list-rule-sets` prints them. Text from the CBOM is escaped in both
+  formats, so a crafted name cannot add Markdown or act on a terminal. The
+  exit status is zero whenever the report is written (#32;
+  docs/proposals/assess.md).
+- The `classical` rule set, version 1: TLS 1.0 and 1.1, DTLS 1.0, 3DES,
+  finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits,
+  and SHA-1 (disallowed in signatures, deprecated in HMAC, PRFs and key
+  exchange). These are PR #10's rules, moved out of the CBOM (#34).
+- The `pqc` rule set, version 1, applied by `assess` by default together
+  with `classical`. For each protocol it gives a key exchange verdict
+  (`pq`, `hybrid`, `other-pq`, `ppk`, `pq-optional`, `classical` or
+  `unknown`) with its NIST category and notes, and an authentication
+  verdict (`pq`, `classical`, `psk` or `unknown`), in the Markdown report's
+  protocol table and in the JSON report's `protocols`.
+  - It reads the `cbom-netscan:kex:` properties, so a hybrid's parts are
+    not counted as options and an optional RFC 9370 round allows a
+    classical fallback.
+  - A phase 2 takes its phase 1's verdict: in IKEv2 the first child SA is
+    created in IKE_AUTH with keys from SK_d alone (RFC 7296 §2.17), and
+    IKEv1 has no post-quantum key exchange (a KEM, round or PPK recorded
+    on IKEv1 gives `unknown`). An IKEv1 pre-shared key is noted, not
+    counted: it is an input to the key derivation (RFC 8784 §1), but its
+    strength is not shown.
+  - TLS 1.2 and below are always classical, and a TLS protocol whose
+    version is not recorded gets nothing better than classical.
+  - Authentication follows the certificate chain: a post-quantum verdict
+    needs every key and signature up to a self-signed certificate in the
+    CBOM to be post-quantum.
+  - Only ML-KEM (FIPS 203) and ML-DSA (FIPS 204) count as NIST
+    post-quantum. When every option has a post-quantum KEM but some only
+    one that is not a NIST standard (sntrup761, FrodoKEM, Kyber), the
+    verdict is `other-pq`, "Post-quantum, not NIST-standardised"; such
+    KEMs are always named in a note.
+  - Where the CBOM does not settle a verdict, it is `unknown`, with the
+    reason. Every verdict and note has a fixture case with its expected
+    result (#33, #35).
+- [docs/verdicts.md](docs/verdicts.md): the decision table of the `pqc`
+  rule set on one page: what counts, every key exchange and
+  authentication rule in order, the notes and the labels. A test fails if
+  it misses a verdict, label or note of the rule set, or names another
+  version. Property tests over 1,200 generated protocols check that adding
+  a classical option or an optional round never improves a verdict, that
+  an unrecognised option gives `unknown`, that the order of options does
+  not matter, and that a phase 2 has its phase 1's verdict; each verdict
+  is also compared with an oracle written from the page, not from the
+  code (#52).
 - `cbom-netscan fleet <cbom | directory>...`: the `pqc` verdicts of many
   CBOMs in one table, a row per protocol (device, protocol, scope, key
   exchange and authentication verdicts, notes, configuration lines), with
@@ -42,63 +80,45 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   that cannot be read gets a `not-read` row and makes the exit status
   non-zero; one with no protocol gets a `no-protocols` row and a warning.
   Symbolic links count, and a file named twice counts once (#53).
-- [docs/verdicts.md](docs/verdicts.md): the decision table of the `pqc`
-  rule set on one page, with what counts, every key exchange and
-  authentication rule in order, the notes and the labels. A test fails if
-  it misses a verdict, label or note of the rule set, or names another
-  version. Property tests over generated TLS 1.3 groups and IKEv2
-  proposals check that adding a classical option or an optional round
-  never improves a verdict, that an unrecognised option gives `unknown`,
-  that the order of options does not matter, and that a phase 2 has its
-  phase 1's verdict; each generated verdict is also compared with an
-  oracle written from the page, not from the code (#52).
+- `cbom-netscan diff <old> <new>`: what changed between two CBOMs of the
+  same device: the post-quantum summary before and after, the protocols
+  whose `pqc` result changed (verdicts, categories, notes, PPK, the reason
+  for an unknown verdict, the phase 1 a phase 2 follows), and the
+  components added, removed and changed, field by field, certificate
+  validity, algorithm mode and key size included. References are compared
+  by name; configuration line numbers and the sources of defaults are not
+  compared. Markdown or JSON (`cbom-netscan/diff/v1`). It warns when the
+  CBOMs share no component, one was not made by cbom-netscan, they come
+  from different tool versions, the new one is older, or a bom-ref is
+  duplicated or missing, and passes on the assessment's own warnings
+  (#39).
+- `cbom-netscan fortios --no-header` also reads FortiOS CLI output without
+  the `#config-version=` header, such as that of `show full-configuration`,
+  where every setting is explicit. The model and firmware version are then
+  unknown: no defaults table applies, settings missing from the output are
+  `unknown`, and a `no-header` warning says so. The first non-blank line
+  must open a config block; a pager line or prompt later in the output
+  stops the parse at its line. Without the flag, such input is refused
+  with a message that names the flag. UTF-16 input (as Windows
+  PowerShell's `>` writes it) is refused with a message saying so, with
+  or without the flag (#54).
 - A no-network check in CI: the binary, built as a release is, runs every
   subcommand on the test backups and golden CBOMs under `strace`, after a
   control run, and any network system call fails the build
   (`.github/scripts/no-network.sh`). Runs that do not start, fail or write
-  nothing fail it too, and so does a subcommand it does not run. The README now
-  starts with an excerpt of an assessment report and shows how to run the
-  tool in a container with no network; release verification moves to
-  [docs/install.md](docs/install.md) (#51).
-- The `pqc` rule set, version 1, applied by `assess` by default with
-  `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
-  `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST
-  category and
-  notes, and an authentication verdict (`pq`, `classical`, `psk` or
-  `unknown`), in the Markdown report's protocol table and in the JSON
-  report's `protocols`. It reads the `cbom-netscan:kex:` properties, so a
-  hybrid's parts are not counted as options and an optional RFC 9370 round
-  allows a classical fallback. A phase 2 takes its phase 1's verdict: in
-  IKEv2 the first child SA is created in IKE_AUTH with keys from SK_d alone
-  (RFC 7296 §2.17), and IKEv1 has no post-quantum key exchange (a KEM,
-  round or PPK recorded on IKEv1 gives `unknown`). An IKEv1 pre-shared key
-  is noted, not counted (RFC 8784 §1: it is an input to the key derivation,
-  but its strength is not shown). TLS 1.2 and below are always classical, and a TLS protocol whose
-  version is not recorded gets nothing better than classical.
-  Authentication follows the certificate chain: a post-quantum verdict
-  needs every key and signature up to a self-signed certificate in the CBOM
-  to be post-quantum. Only ML-KEM (FIPS 203) and ML-DSA (FIPS 204) count as
-  NIST post-quantum. When every option has a post-quantum KEM but some only
-  one that is not a NIST standard (sntrup761, FrodoKEM, Kyber), the verdict
-  is `other-pq`, "Post-quantum, not NIST-standardised"; such KEMs are
-  always named in a note.
-  Where the CBOM does not settle a verdict, it is `unknown`, with the
-  reason. Every verdict and note has a fixture case with its expected
-  result (#33, #35).
-- `cbom-netscan assess <cbom.json | ->`: checks a CycloneDX 1.6 CBOM against
-  built-in rule sets and writes a Markdown report for auditors or, with
-  `-f json`, a JSON report for tools (format `cbom-netscan/assessment/v1`).
-  The first rule set, `classical` version 1, flags TLS 1.0 and 1.1, DTLS
-  1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below
-  2048 bits, and SHA-1 (disallowed in signatures, deprecated in HMAC, PRFs
-  and key exchange): PR #10's rules, moved out of the CBOM. Rule sets are
-  JSON files embedded in the binary; every rule cites its source with a
-  verbatim quote and the date it was checked, and every report names the
-  rule sets' versions, dates and SHA-256. Text from the CBOM is escaped in
-  both formats, so a crafted name cannot add Markdown or act on a terminal.
-  `--list-rule-sets` prints the rule sets (#32, #34;
-  docs/proposals/assess.md).
-
+  nothing fail it too, and so does a subcommand it does not run. The
+  README now starts with an excerpt of an assessment report and shows how
+  to run the tool in a container with no network; release verification
+  moves to [docs/install.md](docs/install.md) (#51).
+- Protocol properties that list the key exchange options a peer can choose
+  from, without FortiOS terms (MAPPING.md §4.5):
+  `cbom-netscan:kex:options` (TLS groups, SSH methods, IKE DH groups,
+  phase 2 PFS groups, or `none` for a phase 2 without PFS),
+  `cbom-netscan:kex:additional-<N>` (each RFC 9370 round, with `none`
+  when it is optional) and `cbom-netscan:kex:ppk` (RFC 8784 PPK
+  `required` or `optional`). The references could not say this: a
+  protocol references a hybrid group and its parts, and IKEv2 `ke` mixes
+  DH alternatives with additional rounds (#33).
 - A `cert-reference-ambiguous` warning when an IPsec tunnel, the SSL VPN,
   or admin HTTPS names a local certificate whose `edit` blocks carry
   different certificates. The protocol is linked to the first copy, but
@@ -110,16 +130,6 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   = `inferred`: FortiOS proposals name only the cipher (`aria128`, `sm4`),
   so the CBC mode is inferred, not read from the backup. SEED-CBC is not
   marked, since RFC 4196 defines SEED in CBC mode for IPsec.
-- Protocol properties that list the key exchange options a peer can choose
-  from, without FortiOS terms (MAPPING.md §4.5):
-  `cbom-netscan:kex:options` (TLS groups, SSH methods, IKE DH groups,
-  phase 2 PFS groups, or `none` for a phase 2 without PFS),
-  `cbom-netscan:kex:additional-<N>` (each RFC 9370 round, with `none`
-  when it is optional) and `cbom-netscan:kex:ppk` (RFC 8784 PPK
-  `required` or `optional`). The references could not say this: a
-  protocol references a hybrid group and its parts, and IKEv2 `ke` mixes
-  DH alternatives with additional rounds. Groundwork for the `assess`
-  command (#33).
 
 ### Fixed
 
@@ -396,6 +406,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.4.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.2.0
 [0.1.2]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.1.2

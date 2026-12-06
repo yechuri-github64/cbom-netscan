@@ -1,7 +1,11 @@
 # Proposal: the `assess` command
 
 Status: **approved** on 2026-12-04, with every decision in §11 as
-recommended. Nothing here is implemented yet.
+recommended, and **implemented in 0.4.0**. Independent reviews changed some
+of it (a phase 2 takes its phase 1's verdict, an IKEv1 pre-shared key is
+noted but not counted, the verdicts `other-pq` and `pq-optional`). Where
+this proposal and the code differ, the code and
+[docs/verdicts.md](../verdicts.md) are the reference.
 It covers [#32](https://github.com/yechuri-github64/cbom-netscan/issues/32)
 (the command, the rule-set format and the reports), and the parts of #33
 (`pqc`), #34 (`classical`) and #35 (verdict fixtures) that shape them. The

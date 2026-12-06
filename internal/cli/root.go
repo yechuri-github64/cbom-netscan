@@ -24,9 +24,15 @@ from a FortiOS configuration backup:
   cbom-netscan fortios backup.conf -o backup.cdx.json
 
 and checks a CBOM against built-in rule sets, writing a Markdown or JSON
-report:
+report with a post-quantum verdict for every protocol:
 
   cbom-netscan assess backup.cdx.json -o backup-assessment.md
+
+fleet puts the verdicts of many CBOMs in one table, and diff compares two
+CBOMs of the same device:
+
+  cbom-netscan fleet cboms/ -o fleet.md
+  cbom-netscan diff old.cdx.json new.cdx.json
 
 The CBOM currently reports:
   - admin HTTPS (TLS versions and cipher suites) and admin SSH (key exchange,
@@ -42,7 +48,9 @@ The CBOM currently reports:
     including post-quantum groups, server certificate) from
     config vpn ssl settings.
 
-Only configuration backups are read; there is no live TLS scanning yet.
+It reads only the files you give it: configuration backups, or with
+fortios --no-header CLI output such as show full-configuration. There is
+no live TLS scanning, and it never connects to anything.
 Secret values (passwords, ENC values, private keys) are never written to the
 CBOM or printed in warnings.
 

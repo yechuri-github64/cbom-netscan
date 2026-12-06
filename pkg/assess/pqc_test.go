@@ -55,7 +55,7 @@ var wantPQC = map[string]want{
 	"ike ppk optional":                        {kex: "pq-offered", notes: []string{"ppk"}, auth: "psk"},
 	"ike ppk unknown":                         {kex: "unknown", auth: "psk"},
 	"ike ppk required with an unknown option": {kex: "ppk", notes: []string{"ppk"}, auth: "psk"},
-	"ikev1 psk":                               {kex: "ppk", notes: []string{"ikev1-psk"}, auth: "psk"},
+	"ikev1 psk":                               {kex: "classical", notes: []string{"ikev1-psk"}, auth: "psk"},
 	"ike no auth":                             {kex: "classical", auth: "unknown"},
 	"p1 classical":                            {kex: "classical", auth: "classical"},
 	// IPsec phase 2 under IKEv2: its phase 1's verdict, whatever its own PFS,
@@ -73,9 +73,9 @@ var wantPQC = map[string]want{
 	// IKEv1: the better of its phase 1 and its own PFS exchange (RFC 2409
 	// §5.5), and a pre-shared key is an input to the keys (RFC 8784 §1).
 	"p1v1 classical cert":             {kex: "classical", auth: "classical"},
-	"p2v1 kem pfs under v1 classical": {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "classical"},
-	"p2v1 no pfs under v1 psk":        {kex: "ppk", notes: []string{"ikev1-psk"}, fromPhase1: "ikev1 psk", auth: "psk"},
-	"ike unknown version psk":         {kex: "unknown", auth: "psk"},
+	"p2v1 kem pfs under v1 classical": {kex: "unknown", auth: "classical"},
+	"p2v1 no pfs under v1 psk":        {kex: "classical", notes: []string{"ikev1-psk"}, fromPhase1: "ikev1 psk", auth: "psk"},
+	"ike unknown version psk":         {kex: "classical", auth: "psk"},
 	// PPK, rounds and categories.
 	"ike ppk required without kex options": {kex: "ppk", notes: []string{"ppk"}, auth: "psk"},
 	"ike ppk bad value":                    {kex: "unknown", auth: "psk"},
@@ -85,13 +85,35 @@ var wantPQC = map[string]want{
 	"ssh with ppk":                         {kex: "unknown", auth: "classical"},
 	// TLS 1.2 and below cannot be post-quantum.
 	"tls12 no options":               {kex: "classical", auth: "classical"},
-	"tls12 hybrid option":            {kex: "unknown", auth: "classical"},
+	"tls12 hybrid option":            {kex: "classical", auth: "classical"},
 	"tls kem oid labelled key-agree": {kex: "unknown", auth: "classical"},
 	// Authentication: the whole certificate chain, and only listed algorithms.
 	"tls mldsa leaf, rsa ca":                         {kex: "classical", auth: "classical"},
 	"tls mldsa leaf, ca missing":                     {kex: "classical", auth: "unknown"},
 	"ike falcon auth":                                {kex: "classical", auth: "unknown"},
 	"ssh pq host key with an unrecognised algorithm": {kex: "classical", auth: "unknown"},
+	// Round 3 (second review): IKEv1 has no RFC 8784 PPK, no RFC 9370 rounds,
+	// no KEM; versions are normalised; authentication needs every method
+	// and the whole chain; several phase 1s must agree on everything.
+	"ikev1 ppk required":                      {kex: "unknown", auth: "psk"},
+	"ike unknown version ppk required":        {kex: "unknown", auth: "classical"},
+	"ikev1 round and ppk":                     {kex: "unknown", auth: "classical"},
+	"p2 round under ikev1":                    {kex: "unknown", auth: "classical"},
+	"ike version spelled IKEv1 with a round":  {kex: "unknown", auth: "classical"},
+	"ike mixed auth psk and rsa":              {kex: "classical", auth: "classical"},
+	"ike mldsa auth without certificate":      {kex: "classical", auth: "unknown"},
+	"ike pq chain with rsa auth alg":          {kex: "classical", auth: "classical"},
+	"ike pq chain":                            {kex: "classical", auth: "pq", authCat: 3},
+	"p1 classical mldsa":                      {kex: "classical", auth: "pq", authCat: 3},
+	"p2 parents agree on kex, differ on auth": {kex: "unknown", auth: "unknown"},
+	"tls rsa leaf, ca without key":            {kex: "classical", auth: "classical"},
+	"tls chain cycle":                         {kex: "classical", auth: "unknown"},
+	"tls two CAs with one subject":            {kex: "classical", auth: "unknown"},
+	"tls version spelled TLSv1.2":             {kex: "classical", auth: "classical"},
+	"tls option names a part only":            {kex: "unknown", auth: "classical"},
+	"tls name-only mlkem as key-agree":        {kex: "unknown", auth: "classical"},
+	"tls 257 options":                         {kex: "unknown", auth: "classical"},
+	"ike 4160 combinations":                   {kex: "unknown", auth: "classical"},
 }
 
 func pqcRuleSet(t *testing.T) *rules.RuleSet {
@@ -230,6 +252,7 @@ func TestPQCOwnTool(t *testing.T) {
 		"own tls13 classical refs without kex options": "unknown",
 		"own tls12 without options":                    "classical",
 		"own tls unknown version with classical refs":  "unknown",
+		"own tls13 with a duplicated ref":              "unknown",
 	}
 	for _, p := range r.Protocols {
 		if w, ok := want[p.Name]; !ok || p.KeyExchange.Verdict != w {
@@ -238,5 +261,64 @@ func TestPQCOwnTool(t *testing.T) {
 	}
 	if len(r.Protocols) != len(want) {
 		t.Errorf("%d protocols, want %d", len(r.Protocols), len(want))
+	}
+}
+
+// Another tool's CBOM (no cbom-netscan property): a protocol whose key
+// exchange references are all classical is judged from them; a KEM, or an
+// algorithm whose role cannot be told, makes it unknown.
+func TestPQCOtherTool(t *testing.T) {
+	r := Run(readFile(t, "testdata/pqc/other-tool.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
+	want := map[string]string{
+		"other tls13 classical refs":             "classical",
+		"other tls13 with an unclassifiable ref": "unknown",
+		"other tls13 with a kem":                 "unknown",
+		"other ike classical":                    "classical",
+	}
+	for _, p := range r.Protocols {
+		if w, ok := want[p.Name]; !ok || p.KeyExchange.Verdict != w {
+			t.Errorf("%s: %s, want %s (reason %q)", p.Name, p.KeyExchange.Verdict, w, p.KeyExchange.Reason)
+		}
+	}
+	if len(r.Protocols) != len(want) {
+		t.Errorf("%d protocols, want %d", len(r.Protocols), len(want))
+	}
+}
+
+// The size limits give unknown for the right reason, a post-quantum
+// signature recorded as something other than a signature is not trusted,
+// and version spellings are normalised.
+func TestPQCLimitsAndContradictions(t *testing.T) {
+	r := Run(readFile(t, "testdata/pqc/verdicts.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
+	reasons := map[string]string{
+		"tls 257 options":       "more than 256",
+		"ike 4160 combinations": "more than 4096 combinations",
+	}
+	for _, p := range r.Protocols {
+		if want, ok := reasons[p.Name]; ok && !strings.Contains(p.KeyExchange.Reason, want) {
+			t.Errorf("%s: reason %q, want it to mention %q", p.Name, p.KeyExchange.Reason, want)
+		}
+	}
+	run := &pqcRun{d: pqcRuleSet(t).PQC}
+	if class, _ := run.algClass(&Component{Name: "x", OID: "2.16.840.1.101.3.4.3.18", Primitive: "pke"}); class != "unknown" {
+		t.Errorf("ML-DSA OID recorded as pke: %s, want unknown", class)
+	}
+	if class, cat := run.algClass(&Component{Name: "ML-DSA-65", OID: "2.16.840.1.101.3.4.3.18", Primitive: "signature"}); class != "pq" || cat != 3 {
+		t.Errorf("ML-DSA-65: %s %d, want pq 3", class, cat)
+	}
+	for _, v := range []string{"1", "1.0", "IKEv1", "v1"} {
+		if ikeVersion(v) != "1" {
+			t.Errorf("ikeVersion(%q) = %q, want 1", v, ikeVersion(v))
+		}
+	}
+	for _, v := range []string{"1.2", "TLSv1.2", "DTLS 1.0", "SSLv3", "tls1.1"} {
+		if !legacyTLS(v) {
+			t.Errorf("legacyTLS(%q) = false, want true", v)
+		}
+	}
+	for _, v := range []string{"1.3", "TLSv1.3", ""} {
+		if legacyTLS(v) {
+			t.Errorf("legacyTLS(%q) = true, want false", v)
+		}
 	}
 }

@@ -82,6 +82,50 @@
           ]
         }
       }
+    },
+    {
+      "bom-ref": "a:dup",
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "a:dup",
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem"
+        }
+      }
+    },
+    {
+      "bom-ref": "p:own-dup",
+      "type": "cryptographic-asset",
+      "name": "own tls13 with a duplicated ref",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:dup"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519"
+        }
+      ]
     }
   ]
 }

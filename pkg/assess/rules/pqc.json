@@ -147,8 +147,8 @@
       },
       {
         "id": "ppk",
-        "label": "Classical + preshared key",
-        "meaning": "The keys also depend on a preshared key, so a quantum computer cannot recover them without it, if it is strong: an RFC 8784 post-quantum preshared key that an IKEv2 tunnel requires, or the pre-shared key of an IKEv1 tunnel. The key exchange options themselves are not all post-quantum."
+        "label": "Classical + post-quantum preshared key",
+        "meaning": "An IKEv2 tunnel requires an RFC 8784 post-quantum preshared key, which protects the IPsec traffic keys if it is strong, although its key exchange options are not all post-quantum."
       },
       {
         "id": "pq-offered",
@@ -257,7 +257,7 @@
       },
       {
         "id": "ikev1-psk",
-        "text": "In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a quantum computer cannot recover the keys without it, if the key has enough entropy, which the CBOM cannot show.",
+        "text": "In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a strong key would keep the keys from a quantum computer. The CBOM cannot show the key's strength, and pre-shared keys are often passwords, so this is noted, not counted.",
         "sources": [
           {
             "cite": "RFC 8784, §1",
@@ -275,7 +275,7 @@
       },
       {
         "id": "addke-responder",
-        "text": "The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. Whether it also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.",
+        "text": "The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. The source covers only that direction. Whether the device also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.",
         "sources": [
           {
             "cite": "RFC 9370, §2.2.1",
@@ -307,7 +307,7 @@
       },
       {
         "id": "phase2",
-        "about": "An IKEv2 phase 2 takes its phase 1's verdict: its first child SA is created in IKE_AUTH, with keys from SK_d alone, so its own PFS and additional key exchanges protect only later child SAs. An IKEv1 phase 2 takes the better of its phase 1's verdict and its own PFS exchange, since Quick Mode mixes that exchange into every SA's keys. A required PPK is mixed into SK_d, so it carries into every child SA.",
+        "about": "An IPsec phase 2 takes its phase 1's verdict. In IKEv2 its first child SA is created in IKE_AUTH, with keys from SK_d alone, so its own PFS and additional key exchanges protect only later child SAs. In IKEv1 Quick Mode mixes its PFS exchange into each SA's keys, but that exchange is classical, since additional key exchanges exist for IKEv2 only, so it cannot raise the verdict. A required PPK is mixed into SK_d, so it carries into every child SA.",
         "sources": [
           {
             "cite": "RFC 7296, §2.17",

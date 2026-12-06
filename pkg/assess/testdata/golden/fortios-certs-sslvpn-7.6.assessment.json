@@ -17,7 +17,7 @@
       "version": 1,
       "date": "2026-12-06",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "6052a8021b21e544c3b3178f9801f96adf3a65d3238ee0ad029e1f8d87203c6b"
+      "sha256": "490ff41edfbc1427273351ce0a936cbc5ef44a1a2b523b4a3560f37a4afadf8c"
     },
     {
       "id": "classical",
@@ -121,26 +121,7 @@
           "ECP-384",
           "FFDHE-4096"
         ],
-        "options": [
-          {
-            "algorithms": [
-              "X25519"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "ECP-384"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "FFDHE-4096"
-            ],
-            "class": "classical"
-          }
-        ],
+        "options": [],
         "notes": []
       },
       "authentication": {

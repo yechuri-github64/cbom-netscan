@@ -266,11 +266,11 @@ Two rule sets are built in, and both apply by default:
   classical only, or unknown) with its NIST category, and an authentication
   verdict. Key exchange comes first: it decides whether traffic recorded
   today can be decrypted once a quantum computer exists. Only ML-KEM and
-  ML-DSA count; other post-quantum KEMs are named in a note. An IKEv2 phase 2
-  takes its phase 1's verdict, since its first child SA's keys come from the
-  IKE SA alone; an IKEv1 phase 2 takes the better of its phase 1's and its
-  own PFS exchange. When the CBOM does not say which options a peer can
-  choose, the verdict is unknown, never a guess.
+  ML-DSA count; other post-quantum KEMs are named in a note. A phase 2 takes
+  its phase 1's verdict: in IKEv2 its first child SA's keys come from the
+  IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
+  does not say which options a peer can choose, or contradicts itself, the
+  verdict is unknown, never a guess.
 - `classical` flags TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
   Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1 in
   signatures (disallowed) or in HMAC, PRFs and key exchange (deprecated).

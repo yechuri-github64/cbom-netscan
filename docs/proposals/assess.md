@@ -144,7 +144,7 @@ The protocol's verdict comes from the set of options:
 |---|---|---|
 | `pq` | Post-quantum | Every option has a standardised post-quantum KEM, and at least one has no classical part |
 | `hybrid` | Hybrid | Every option combines a classical exchange with a standardised post-quantum KEM |
-| `ppk` | Classical + preshared key | IKEv2 with `kex:ppk` = `required`, or IKEv1 with pre-shared-key authentication (RFC 8784 §1: the key is an input to the key derivation), and options that are not all hybrid or post-quantum (decision 7; IKEv1 added after the review of 6 Dec) |
+| `ppk` | Classical + post-quantum preshared key | IKEv2 with `kex:ppk` = `required`, and options that are not all hybrid or post-quantum (decision 7). An IKEv1 pre-shared key, though an input to the key derivation (RFC 8784 §1), is only noted (`ikev1-psk`): its strength is not shown, and such keys are often passwords |
 | `pq-offered` | Hybrid offered, classical allowed | Some options have a standardised post-quantum KEM and some do not; or `kex:ppk` = `optional` |
 | `classical` | Classical only | No option has a standardised post-quantum KEM |
 | `unknown` | Unknown | The options are not recorded, or one is unrecognised |
@@ -208,15 +208,20 @@ a PFS exchange, `KEYMAT = prf+(SK_d, g^ir (new) | Ni | Nr)`, and the RFC
 9370 additional key exchanges (§2.2.4). So the first child SA's traffic is
 exactly as protected as the IKE SA.
 
-- **IKEv2 phase 2** (and a phase 1 of unknown version): takes its phase 1's
-  verdict, shown as, for example, "Hybrid, from phase 1 `dc-sig`". Its own
-  PFS groups are shown but do not change the verdict.
-- **IKEv1 phase 2**: takes the better of its phase 1's verdict and its own
-  (in the order of §4.3), since Quick Mode mixes its PFS exchange into every
-  SA's keys (RFC 2409 §5.5). It is `unknown` only if neither side is known
-  to be protected and at least one is unknown.
-- Without PFS, or with a required PPK (mixed into SK_d, RFC 8784 §3), the
-  phase 1 verdict carries into the phase 2.
+So **every phase 2 takes its phase 1's verdict**, shown as, for example,
+"Hybrid, from phase 1 `dc-sig`"; its own PFS groups are shown but do not
+change the verdict.
+
+- **IKEv2**: as above, the first child SA's keys come from SK_d alone.
+- **IKEv1**: Quick Mode mixes its PFS exchange into each SA's keys (RFC 2409
+  §5.5), but that exchange is classical, since additional key exchanges
+  exist for IKEv2 only (RFC 9370), so it cannot raise the verdict. A KEM or
+  an additional round recorded on an IKEv1 phase 1 or phase 2 is a
+  contradiction and gives `unknown`; so does an RFC 8784 PPK on IKEv1.
+- With a required PPK (mixed into SK_d, RFC 8784 §3) the phase 1 verdict
+  `ppk` carries into the phase 2.
+- Several phase 1 parents must agree on IKE version, key exchange and
+  authentication verdicts, or the phase 2 is `unknown`.
 
 Getting this wrong either way is a security bug: reporting every phase 2
 under a hybrid tunnel as classical, or, as the first version did, a phase 2

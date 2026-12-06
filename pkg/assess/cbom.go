@@ -29,7 +29,11 @@ type CBOM struct {
 	Warnings     []Warning    // what could not be read
 
 	byRef map[string]*Component // the first component with each bom-ref
+	dup   map[string]bool       // bom-refs used by more than one component
 }
+
+// Duplicated reports whether more than one component uses bom-ref ref.
+func (c *CBOM) Duplicated(ref string) bool { return c.dup[ref] }
 
 // Get returns the component with bom-ref ref, or nil.
 func (c *CBOM) Get(ref string) *Component { return c.byRef[ref] }
@@ -272,6 +276,10 @@ func (c *CBOM) walk(cs []rawComponent, seen map[string]bool) {
 			}
 			if comp.Ref != "" {
 				if seen[comp.Ref] {
+					if c.dup == nil {
+						c.dup = map[string]bool{}
+					}
+					c.dup[comp.Ref] = true
 					c.Warnings = append(c.Warnings, Warning{
 						Code:    "duplicate-bom-ref",
 						Message: fmt.Sprintf("bom-ref %q is used by more than one component; references to it are ambiguous", clip(comp.Ref, 80)),

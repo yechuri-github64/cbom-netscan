@@ -16,7 +16,7 @@ import (
 // here, keep the old ones, and note the change in the CHANGELOG.
 var pinned = map[string]map[int]string{
 	"pqc": {
-		1: "6052a8021b21e544c3b3178f9801f96adf3a65d3238ee0ad029e1f8d87203c6b",
+		1: "490ff41edfbc1427273351ce0a936cbc5ef44a1a2b523b4a3560f37a4afadf8c",
 	},
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",

@@ -289,6 +289,29 @@ finds. The report is as confidential as the CBOM: `-o` writes it with mode
 [pkg/assess/testdata/golden/](pkg/assess/testdata/golden/), and the design is
 in [docs/proposals/assess.md](docs/proposals/assess.md).
 
+### Summarise a fleet
+
+Nobody audits one firewall. `fleet` applies the `pqc` rule set to many
+CBOMs, usually one per device, and writes one table with a row per
+protocol: device, protocol, scope (VDOM), key exchange and authentication
+verdicts, notes and configuration lines, with totals by protocol type and
+verdict ("6 IPsec phase 1s: 1 hybrid, 5 classical only").
+
+```sh
+for f in backups/*.conf; do
+  cbom-netscan fortios "$f" -o "cboms/$(basename "$f" .conf).cdx.json"
+done
+cbom-netscan fleet cboms/ -o fleet.md            # Markdown, for reading
+cbom-netscan fleet -f csv cboms/ -o fleet.csv    # CSV, for spreadsheets
+```
+
+A directory stands for the `*.cdx.json` files directly in it, and the
+device column shows each CBOM's path, so name the CBOMs after the devices.
+CSV cells that a spreadsheet could run as a formula get a leading
+apostrophe. A CBOM that cannot be read is listed in the summary and makes
+the exit status non-zero; the others are still summarised. An example is
+[pkg/assess/testdata/golden/fleet.md](pkg/assess/testdata/golden/fleet.md).
+
 ## Limitations
 
 - FortiOS configuration backups only. No live TLS scanning, no other vendors

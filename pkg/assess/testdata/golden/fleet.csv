@@ -1,0 +1,17 @@
+device,protocol,scope,type,version,key_exchange,key_exchange_label,nist_category,notes,from_phase1,key_exchange_reason,authentication,authentication_label,authentication_reason,config_lines
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS IPsec phase1-interface dc-sig,,ike,2,hybrid,Hybrid,3,addke-responder,,,classical,Classical,,132 to 137
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS SSL VPN TLS 1.3,,tls,1.3,pq-optional,Post-quantum optional,3,mlkem-alone,,,classical,Classical,,151 to 157
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS IPsec phase1-interface partner-sig,,ike,2,classical,Classical only,,,,,unknown,Unknown,"no authentication is recorded, for example a certificate that is not in the backup",142 to 146
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS SSL VPN TLS 1.2,,tls,1.2,classical,Classical only,,,,,classical,Classical,,151 to 157
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS admin HTTPS TLS 1.2,,tls,1.2,classical,Classical only,,,,,unknown,Unknown,"no authentication is recorded, for example a certificate that is not in the backup",7
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS admin SSH,,ssh,,classical,Classical only,,,,,classical,Classical,,defaults 7.6
+cboms/fortios-certs-sslvpn-7.6.cdx.json,FortiOS admin HTTPS TLS 1.3,,tls,1.3,unknown,Unknown,,,,the CBOM does not record the key exchange options,unknown,Unknown,"no authentication is recorded, for example a certificate that is not in the backup",7
+cboms/fortios-ipsec-multivdom-7.6.cdx.json,FortiOS IPsec phase1-interface to-dc (vdom branch),vdom branch,ike,2,classical,Classical only,,,,,psk,Pre-shared key,,36 to 38
+cboms/fortios-ipsec-multivdom-7.6.cdx.json,FortiOS IPsec phase1-interface to-dc (vdom root),vdom root,ike,2,classical,Classical only,,,,,psk,Pre-shared key,,20 to 21
+cboms/fortios-ipsec-multivdom-7.6.cdx.json,FortiOS IPsec phase2-interface to-dc-p2 (vdom root),vdom root,ipsec,,classical,Classical only,,,FortiOS IPsec phase1-interface to-dc (vdom root),,psk,Pre-shared key,,28
+cboms/fortios-fgvm-multivdom-7.6.cdx.json,FortiOS IPsec phase1-interface test-vpn1 (vdom root),vdom root,ike,2,classical,Classical only,,,,,psk,Pre-shared key,,100 to 104
+cboms/fortios-fgvm-multivdom-7.6.cdx.json,FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom),vdom testvdom,ike,1,classical,Classical only,,ikev1-psk,,,psk,Pre-shared key,,136 to 137
+cboms/fortios-fgvm-multivdom-7.6.cdx.json,FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root),vdom root,ipsec,,classical,Classical only,,,FortiOS IPsec phase1-interface test-vpn1 (vdom root),,psk,Pre-shared key,,112 to 113
+cboms/fortios-fgvm-multivdom-7.6.cdx.json,FortiOS admin HTTPS TLS 1.1,,tls,1.1,classical,Classical only,,,,,unknown,Unknown,"no authentication is recorded, for example a certificate that is not in the backup",13
+cboms/fortios-fgvm-multivdom-7.6.cdx.json,FortiOS admin HTTPS TLS 1.2,,tls,1.2,classical,Classical only,,,,,unknown,Unknown,"no authentication is recorded, for example a certificate that is not in the backup",13
+cboms/fortios-fgvm-multivdom-7.6.cdx.json,FortiOS admin SSH,,ssh,,classical,Classical only,,,,,classical,Classical,,defaults 7.6

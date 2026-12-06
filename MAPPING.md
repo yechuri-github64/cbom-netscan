@@ -318,6 +318,7 @@ warning, from the parser or an extractor, counts toward the
 | `no-default-table` | No defaults table for this firmware; unset fields are `unknown` |
 | `unknown-token` | A configured token is not a known option (kept if it looks like one, dropped and not shown otherwise) |
 | `implied-next` | An `end` closed an `edit` without `next`; read as `next` then `end` |
+| `no-header` | The input has no `#config-version=` header (read with `--no-header`, as for `show full-configuration` output): the model and firmware version are unknown, so no defaults table applies |
 | `vdom-mode-unknown` | The header has no `vdom=` field, or a value other than 0 or 1; the VDOM mode is taken from the configuration instead |
 | `vdom-mode-conflict` | The header declares single-VDOM (`vdom=0`), but the file has a top-level `config global` or `config vdom` block; it is kept as an ordinary block |
 | `unexpected-content` | In a multi-VDOM backup, lines outside the expected structure: `set` or `edit` lines directly in `config global`, lines outside an `edit` in `config vdom`, or a top-level block outside both. They are ignored, or the block is placed in the global scope |

@@ -20,6 +20,16 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   CBOMs share no component, one was not made by cbom-netscan, they come
   from different tool versions, the new one is older, or a bom-ref is
   duplicated or missing; the assessment's own warnings are passed on (#39).
+- `cbom-netscan fortios --no-header` also reads FortiOS CLI output without
+  the `#config-version=` header, such as that of `show full-configuration`,
+  where every setting is explicit. The model and firmware version are then
+  unknown: no defaults table applies, settings missing from the output are
+  `unknown`, and a `no-header` warning says so. The first non-blank line
+  must open a config block; a pager line or prompt later in the output
+  stops the parse at its line. Without the flag, such input is refused
+  with a message that names the flag. UTF-16 input (as Windows
+  PowerShell's `>` writes it) is refused with a message saying so, with
+  or without the flag (#54).
 - `cbom-netscan fleet <cbom | directory>...`: the `pqc` verdicts of many
   CBOMs in one table, a row per protocol (device, protocol, scope, key
   exchange and authentication verdicts, notes, configuration lines), with

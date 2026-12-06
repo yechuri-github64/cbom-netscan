@@ -204,6 +204,8 @@ cbom-netscan fortios <backup.conf | -> [flags]
                              than this (default 100000)
       --max-evidence int     refuse backups that need more evidence
                              occurrences and warnings than this (default 500000)
+      --no-header       also read CLI output without the #config-version=
+                        header, such as show full-configuration
 ```
 
 The last three are memory limits: a backup is untrusted input, and a small
@@ -228,6 +230,19 @@ With `--reproducible`, two runs on the same backup give byte-identical output:
 the serial number is derived from the backup and the tool version, and the
 timestamp and certificate-expiry reference time come from
 `SOURCE_DATE_EPOCH` (without it, expiry is recorded as "not evaluated").
+
+**CLI output instead of a backup.** `--no-header` also reads FortiOS CLI
+output that lacks the `#config-version=` header, such as that of
+`show full-configuration` with paging off, where every setting is
+explicit. The model and firmware version are then unknown, so no defaults
+table applies: a setting missing from the output is reported as unknown,
+and a `no-header` warning says so. The first non-blank line must open a
+config block, so remove any prompt or command line before it. A pager line
+(`--More--`) or a prompt inside the output stops the parse at its line:
+turn paging off first (`config system console`, `set output standard`), or
+save the output to a file over SSH. Save the file as UTF-8; Windows
+PowerShell's `>` writes UTF-16, which is refused (use
+`Out-File -Encoding utf8`).
 
 Evidence records the backup's file name only, never its full path. With `-`
 as the backup, it is read from standard input (the same `--max-size`

@@ -462,8 +462,13 @@ func TestLexer_Reject(t *testing.T) {
 			wantMsg: "malformed #config-version line: bad field format",
 		},
 		{
-			name:    "plain_text",
+			name:    "config_without_header",
 			input:   "config system global\n    set hostname fw01\nend\n",
+			wantMsg: "not a FortiOS config backup: config blocks without a #config-version= header, as in show full-configuration output, which needs --no-header",
+		},
+		{
+			name:    "plain_text",
+			input:   "hello\nworld\n",
 			wantMsg: "not a FortiOS config backup: unrecognised format",
 		},
 	}

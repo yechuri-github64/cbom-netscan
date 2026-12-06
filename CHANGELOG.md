@@ -9,6 +9,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `cbom-netscan diff <old> <new>`: what changed between two CBOMs of the
+  same device: the post-quantum summary before and after, the protocols
+  whose `pqc` verdicts changed, and the components added, removed and
+  changed, field by field (references by name; configuration line numbers
+  and the sources of defaults are not compared). Markdown or JSON
+  (`cbom-netscan/diff/v1`). Warns when the CBOMs have no component in
+  common or one was not made by cbom-netscan (#39).
 - The `pqc` rule set, version 1, applied by `assess` by default with
   `classical`: for each protocol a key exchange verdict (`pq`, `hybrid`,
   `other-pq`, `ppk`, `pq-optional`, `classical` or `unknown`) with its NIST

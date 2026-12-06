@@ -289,6 +289,24 @@ finds. The report is as confidential as the CBOM: `-o` writes it with mode
 [pkg/assess/testdata/golden/](pkg/assess/testdata/golden/), and the design is
 in [docs/proposals/assess.md](docs/proposals/assess.md).
 
+### Compare two CBOMs
+
+Regulators ask for progress, not snapshots. `diff` compares two CBOMs of
+the same device, for example from two quarters:
+
+```sh
+cbom-netscan diff fw01-2026q4.cdx.json fw01-2027q1.cdx.json -o fw01-changes.md
+cbom-netscan diff -f json old.cdx.json new.cdx.json | jq '.verdictChanges'
+```
+
+It shows the post-quantum summary before and after, the protocols whose
+`pqc` verdicts changed ("Post-quantum optional → Hybrid"), and the
+components added, removed and changed, field by field. Components are
+matched by bom-ref, which cbom-netscan derives from type and name since
+0.3.0, so a renamed component shows as removed and added; configuration
+line numbers are not compared. An example is
+[pkg/assess/testdata/golden/diff.md](pkg/assess/testdata/golden/diff.md).
+
 ## Limitations
 
 - FortiOS configuration backups only. No live TLS scanning, no other vendors

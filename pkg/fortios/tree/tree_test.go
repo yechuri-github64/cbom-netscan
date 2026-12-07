@@ -273,6 +273,17 @@ config vdom @2
 `,
 		},
 		{
+			// A per-VDOM export: many blocks outside config vdom, one warning.
+			name:  "multi_three_stray_blocks",
+			input: hdrMulti + "config system global\nend\nconfig firewall policy\nend\nconfig vpn ipsec phase1-interface\nend\n",
+			head:  "mode=multi detected=false warnings=[unexpected-content@2]",
+			want: `scope global
+config system global @2
+config firewall policy @4
+config vpn ipsec phase1-interface @6
+`,
+		},
+		{
 			name:  "multi_stray_top_level_block",
 			input: hdrMulti + "config system global\n    set hostname fw01\nend\n",
 			head:  "mode=multi detected=false warnings=[unexpected-content@2]",

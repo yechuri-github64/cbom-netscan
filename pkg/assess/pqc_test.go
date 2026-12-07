@@ -27,9 +27,12 @@ type want struct {
 // way is a security bug (docs/PLAN.md §7 S13), so every field is checked.
 var wantPQC = map[string]want{
 	// TLS: the options are the groups; a hybrid's parts are not options.
-	"tls hybrid only":                   {kex: "hybrid", cat: 3, auth: "classical"},
-	"tls hybrid and classical":          {kex: "pq-optional", cat: 3, auth: "classical"},
-	"tls mlkem alone":                   {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 3},
+	"tls hybrid only":          {kex: "hybrid", cat: 3, auth: "classical"},
+	"tls hybrid and classical": {kex: "pq-optional", cat: 3, auth: "classical"},
+	"tls mlkem alone":          {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 3},
+	// SLH-DSA (version 2): the lowest category in the chain counts.
+	"tls slh-dsa chain":                 {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
+	"tls ml-dsa leaf under slh-dsa ca":  {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
 	"tls mlkem-512 alone":               {kex: "pq", cat: 1, notes: []string{"mlkem-alone", "lowest-category"}, auth: "classical"},
 	"tls hybrid and mlkem-1024 alone":   {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "classical"},
 	"tls combiner without kex options":  {kex: "unknown", auth: "classical"},
@@ -330,9 +333,22 @@ func TestPQCLimitsAndContradictions(t *testing.T) {
 	if class, cat := run.algClass(&Component{Name: "ML-DSA-65", OID: "2.16.840.1.101.3.4.3.18", Primitive: "signature"}); class != "pq" || cat != 3 {
 		t.Errorf("ML-DSA-65: %s %d, want pq 3", class, cat)
 	}
-	// Version 1 does not count SLH-DSA, although the CBOM names it.
-	if class, _ := run.algClass(&Component{Name: "SLH-DSA-SHA2-128s", OID: "2.16.840.1.101.3.4.3.20", Primitive: "signature"}); class != "unknown" {
-		t.Errorf("SLH-DSA-SHA2-128s: %s, want unknown", class)
+	// SLH-DSA counts from version 2 on, pure and pre-hash, by OID; recorded
+	// with another primitive it is unknown, as ML-DSA is.
+	for _, c := range []struct {
+		name, oid string
+		cat       int
+	}{
+		{"SLH-DSA-SHA2-128s", "2.16.840.1.101.3.4.3.20", 1},
+		{"SLH-DSA-SHAKE-192f", "2.16.840.1.101.3.4.3.29", 3},
+		{"HashSLH-DSA-SHAKE-256f-with-SHAKE256", "2.16.840.1.101.3.4.3.46", 5},
+	} {
+		if class, cat := run.algClass(&Component{Name: c.name, OID: c.oid, Primitive: "signature"}); class != "pq" || cat != c.cat {
+			t.Errorf("%s: %s %d, want pq %d", c.name, class, cat, c.cat)
+		}
+	}
+	if class, _ := run.algClass(&Component{Name: "x", OID: "2.16.840.1.101.3.4.3.20", Primitive: "pke"}); class != "unknown" {
+		t.Errorf("SLH-DSA OID recorded as pke: %s, want unknown", class)
 	}
 	for _, v := range []string{"1", "1.0", "IKEv1", "v1"} {
 		if ikeVersion(v) != "1" {

@@ -7,6 +7,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+### Changed
+
+- `pqc` rule set version 2 (2026-12-07) counts SLH-DSA (FIPS 205), pure
+  and pre-hash, as post-quantum authentication, with the category of its
+  parameter set (FIPS 205 §11 and Table 2). A chain of ML-DSA and SLH-DSA
+  certificates is `pq` with the lowest category; in version 1 SLH-DSA was
+  `unknown`. Reports name the new version and SHA-256.
+
 ### Fixed
 
 - The two-part version message names FortiOS 5.4 and older, which write

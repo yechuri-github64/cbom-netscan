@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
-This page holds the whole logic of the `pqc` rule set, `pqc` version 1
-(2026-12-06), on one page, so that people who know IKE, TLS and SSH can
+This page holds the whole logic of the `pqc` rule set, `pqc` version 2
+(2026-12-07), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -102,9 +102,9 @@ signature. Then:
 |---|---|---|
 | 1 | Nothing is recorded, for example a factory certificate that is not in the backup | `unknown` |
 | 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
-| 3 | Any algorithm is not recognised, including SLH-DSA and composite signatures in version 1, or ML-DSA recorded with a primitive other than `signature` | `unknown` |
+| 3 | Any algorithm is not recognised, including composite signatures, or ML-DSA or SLH-DSA recorded with a primitive other than `signature` | `unknown` |
 | 4 | The chain is incomplete: a certificate's key or signature algorithm is not recorded, an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
-| 5 | Every key and signature is ML-DSA (FIPS 204) | `pq`, with the lowest category |
+| 5 | Every key and signature is ML-DSA (FIPS 204) or SLH-DSA (FIPS 205, pure or pre-hash) | `pq`, with the lowest category |
 
 A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
 algorithm, but its strength depends on the key, which the CBOM does not

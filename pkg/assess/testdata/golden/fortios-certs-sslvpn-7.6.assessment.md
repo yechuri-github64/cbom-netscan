@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | fortios-certs-sslvpn-7.6.cdx.json |
-| CBOM SHA-256 | `9c5a6080e8c6e33e3c5d08bef7d8f343e77ee6bf87d632e3dcb65ca651358cb8` |
+| CBOM SHA-256 | `efcb2e2e38038bf174454bc6d78d67f8db302fe8d65e96a03a9a0d00903e9241` |
 | CBOM serial number | urn:uuid:ff7dfb9c-6297-5c9d-bf5d-53e8b0d30b7f |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Rule set `pqc` | version 2 (2026-12-07), SHA-256 `6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889` |

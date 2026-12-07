@@ -1,11 +1,15 @@
 {
   "table": "7.6",
   "versions": [
+    "7.6.0",
+    "7.6.1",
+    "7.6.2",
     "7.6.3",
     "7.6.4",
     "7.6.5",
     "7.6.6",
-    "7.6.7"
+    "7.6.7",
+    "7.6.8"
   ],
   "sections": {
     "system global": {
@@ -14,7 +18,7 @@
           "tlsv1-2",
           "tlsv1-3"
         ],
-        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1"
+        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "admin-https-ssl-ciphersuites": {
         "value": [
@@ -22,29 +26,29 @@
           "TLS-AES-256-GCM-SHA384",
           "TLS-CHACHA20-POLY1305-SHA256"
         ],
-        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1"
+        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "admin-https-ssl-banned-ciphers": {
         "value": [],
-        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1 (no default listed)"
+        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1 (no default listed); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "admin-server-cert": {
         "value": [
           "Fortinet_GUI_Server"
         ],
-        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1"
+        "source": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "strong-crypto": {
         "value": [
           "enable"
         ],
-        "source": "CLI-7.6.7 p1549–1592 (system global), via research notes §3.1"
+        "source": "CLI-7.6.7 p1549–1592 (system global), via research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ssl-static-key-ciphers": {
         "value": [
           "enable"
         ],
-        "source": "CLI-7.6.7 p1549–1592 (system global), via research notes §3.1"
+        "source": "CLI-7.6.7 p1549–1592 (system global), via research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       }
     },
     "system ssh-config": {
@@ -53,7 +57,7 @@
           "aes256-ctr",
           "aes256-gcm@openssh.com"
         ],
-        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2"
+        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ssh-kex-algo": {
         "value": [
@@ -66,7 +70,7 @@
           "ecdh-sha2-nistp384",
           "ecdh-sha2-nistp521"
         ],
-        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2"
+        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ssh-mac-algo": {
         "value": [
@@ -75,7 +79,7 @@
           "hmac-sha2-512",
           "hmac-sha2-512-etm@openssh.com"
         ],
-        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2"
+        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ssh-hsk-algo": {
         "value": [
@@ -86,7 +90,7 @@
           "rsa-sha2-512",
           "ssh-ed25519"
         ],
-        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2"
+        "source": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       }
     },
     "vpn ipsec phase1-interface": {
@@ -94,17 +98,17 @@
         "value": [
           "1"
         ],
-        "source": "CLI-7.6.3–7.6.7 via research notes §3.3"
+        "source": "CLI-7.6.3–7.6.7 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "proposal": {
         "undocumented": true,
-        "source": "research notes §3.3, §8.4: the CLI reference gives no default"
+        "source": "research notes §3.3, §8.4: the CLI reference gives no default; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "dhgrp": {
         "value": [
           "14"
         ],
-        "source": "CLI HTML 7.6.4 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; CLI-7.6.3 via research notes §3.3",
+        "source": "CLI HTML 7.6.4 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; CLI-7.6.3 via research notes §3.3; the same in 7.6.0–7.6.2 (CLI HTML, verified 2026-12-07)",
         "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9.",
         "byVersion": {
           "7.6.5": {
@@ -127,6 +131,13 @@
             ],
             "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3",
             "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
+          },
+          "7.6.8": {
+            "value": [
+              "20"
+            ],
+            "source": "CLI HTML 7.6.8 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07",
+            "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
           }
         }
       },
@@ -134,47 +145,47 @@
         "value": [
           "psk"
         ],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "signature-hash-alg": {
         "value": [
           "sha2-512"
         ],
-        "source": "CLI-7.6.7 p2286–2318 via research notes §3.3"
+        "source": "CLI-7.6.7 p2286–2318 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ppk": {
         "value": [
           "disable"
         ],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable)"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke1": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke2": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke3": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke4": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke5": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke6": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke7": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3"
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       }
     },
     "vpn ipsec phase1": {
@@ -182,17 +193,17 @@
         "value": [
           "1"
         ],
-        "source": "CLI-7.6.3–7.6.7 via research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI-7.6.3–7.6.7 via research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "proposal": {
         "undocumented": true,
-        "source": "research notes §3.3, §8.4: the CLI reference gives no default The policy-based table has the same fields (research notes §3.3)."
+        "source": "research notes §3.3, §8.4: the CLI reference gives no default The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "dhgrp": {
         "value": [
           "14"
         ],
-        "source": "CLI HTML 7.6.4 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; CLI-7.6.3 via research notes §3.3 The policy-based table has the same fields (research notes §3.3).",
+        "source": "CLI HTML 7.6.4 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; CLI-7.6.3 via research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 (CLI HTML, verified 2026-12-07)",
         "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9.",
         "byVersion": {
           "7.6.5": {
@@ -215,6 +226,13 @@
             ],
             "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 The policy-based table has the same fields (research notes §3.3).",
             "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
+          },
+          "7.6.8": {
+            "value": [
+              "20"
+            ],
+            "source": "CLI HTML 7.6.8 574570212/config-vpn-ipsec-phase1, verified 2026-12-07",
+            "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
           }
         }
       },
@@ -222,65 +240,65 @@
         "value": [
           "psk"
         ],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "signature-hash-alg": {
         "value": [
           "sha2-512"
         ],
-        "source": "CLI-7.6.7 p2286–2318 via research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI-7.6.7 p2286–2318 via research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ppk": {
         "value": [
           "disable"
         ],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable). The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable). The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke1": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke2": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke3": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke4": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke5": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke6": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke7": {
         "value": [],
-        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14 (no default); research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       }
     },
     "vpn ipsec phase2-interface": {
       "proposal": {
         "undocumented": true,
-        "source": "research notes §3.4, §8.4: the CLI reference gives no default"
+        "source": "research notes §3.4, §8.4: the CLI reference gives no default; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "pfs": {
         "value": [
           "enable"
         ],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "dhgrp": {
         "value": [
           "14"
         ],
-        "source": "research notes §3.4 (7.6.3, 7.6.4: as phase1)",
+        "source": "research notes §3.4 (7.6.3, 7.6.4: as phase1); the same in 7.6.0–7.6.2 (CLI HTML, verified 2026-12-07)",
         "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9.",
         "byVersion": {
           "7.6.5": {
@@ -303,54 +321,61 @@
             ],
             "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4",
             "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
+          },
+          "7.6.8": {
+            "value": [
+              "20"
+            ],
+            "source": "CLI HTML 7.6.8 252893715/config-vpn-ipsec-phase2-interface, verified 2026-12-07",
+            "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
           }
         }
       },
       "addke1": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke2": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke3": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke4": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke5": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke6": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke7": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4"
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       }
     },
     "vpn ipsec phase2": {
       "proposal": {
         "undocumented": true,
-        "source": "research notes §3.4, §8.4: the CLI reference gives no default The policy-based table has the same fields (research notes §3.3)."
+        "source": "research notes §3.4, §8.4: the CLI reference gives no default The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "pfs": {
         "value": [
           "enable"
         ],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "dhgrp": {
         "value": [
           "14"
         ],
-        "source": "research notes §3.4 (7.6.3, 7.6.4: as phase1) The policy-based table has the same fields (research notes §3.3).",
+        "source": "research notes §3.4 (7.6.3, 7.6.4: as phase1) The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 (CLI HTML, verified 2026-12-07)",
         "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9.",
         "byVersion": {
           "7.6.5": {
@@ -373,36 +398,43 @@
             ],
             "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4 The policy-based table has the same fields (research notes §3.3).",
             "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
+          },
+          "7.6.8": {
+            "value": [
+              "20"
+            ],
+            "source": "CLI HTML 7.6.8 143662319/config-vpn-ipsec-phase2, verified 2026-12-07",
+            "note": "CLI reference default. AG-7.6.7 says FortiGate uses DH groups 20 and 21 by default, and RN-8.0.0 (bug 1182788) replaces default groups 5 and 14 with 20 and 21 for CLI-configured tunnels; see research notes §9."
           }
         }
       },
       "addke1": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke2": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke3": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke4": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke5": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke6": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "addke7": {
         "value": [],
-        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3)."
+        "source": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14 (no default); research notes §3.4 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       }
     },
     "vpn ssl settings": {
@@ -410,7 +442,7 @@
         "value": [
           "high"
         ],
-        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7"
+        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "banned-cipher": {
         "value": [
@@ -418,7 +450,7 @@
           "SHA256",
           "SHA384"
         ],
-        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7"
+        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ciphersuite": {
         "value": [
@@ -426,27 +458,27 @@
           "TLS-AES-256-GCM-SHA384",
           "TLS-CHACHA20-POLY1305-SHA256"
         ],
-        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7"
+        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ssl-min-proto-ver": {
         "value": [
           "tls1-2"
         ],
-        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7"
+        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "ssl-max-proto-ver": {
         "value": [
           "tls1-3"
         ],
-        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7"
+        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "servercert": {
         "value": [],
-        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7 (no default)"
+        "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7 (no default); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
       },
       "tls-groups": {
         "undocumented": true,
-        "source": "not in the 7.6.3/7.6.4 CLI reference; tls-groups was added in 7.6.5 (research notes §3.7)",
+        "source": "not in the 7.6.3/7.6.4 CLI reference; tls-groups was added in 7.6.5 (research notes §3.7); the same in 7.6.0–7.6.2 (CLI HTML, verified 2026-12-07)",
         "byVersion": {
           "7.6.5": {
             "value": [
@@ -495,6 +527,94 @@
               "FFDHE8192"
             ],
             "source": "CLI HTML 7.6.7 114404382/config-vpn-ssl-settings, verified 2026-10-14; research notes §3.7"
+          },
+          "7.6.8": {
+            "value": [
+              "P-521",
+              "P-384",
+              "ML-KEM768",
+              "ML-KEM1024",
+              "P-384-MLKEM1024",
+              "P-256-MLKEM768",
+              "X25519-MLKEM768",
+              "X448",
+              "FFDHE4096",
+              "FFDHE6144",
+              "FFDHE8192"
+            ],
+            "source": "CLI HTML 7.6.8 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          }
+        }
+      },
+      "dtls-tunnel": {
+        "undocumented": true,
+        "source": "not in the 7.6.3–7.6.8 CLI reference",
+        "byVersion": {
+          "7.6.0": {
+            "value": [
+              "enable"
+            ],
+            "source": "CLI HTML 7.6.0 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          },
+          "7.6.1": {
+            "value": [
+              "enable"
+            ],
+            "source": "CLI HTML 7.6.1 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          },
+          "7.6.2": {
+            "value": [
+              "enable"
+            ],
+            "source": "CLI HTML 7.6.2 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          }
+        }
+      },
+      "dtls-min-proto-ver": {
+        "undocumented": true,
+        "source": "not in the 7.6.3–7.6.8 CLI reference",
+        "byVersion": {
+          "7.6.0": {
+            "value": [
+              "dtls1-0"
+            ],
+            "source": "CLI HTML 7.6.0 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          },
+          "7.6.1": {
+            "value": [
+              "dtls1-0"
+            ],
+            "source": "CLI HTML 7.6.1 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          },
+          "7.6.2": {
+            "value": [
+              "dtls1-0"
+            ],
+            "source": "CLI HTML 7.6.2 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          }
+        }
+      },
+      "dtls-max-proto-ver": {
+        "undocumented": true,
+        "source": "not in the 7.6.3–7.6.8 CLI reference",
+        "byVersion": {
+          "7.6.0": {
+            "value": [
+              "dtls1-2"
+            ],
+            "source": "CLI HTML 7.6.0 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          },
+          "7.6.1": {
+            "value": [
+              "dtls1-2"
+            ],
+            "source": "CLI HTML 7.6.1 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+          },
+          "7.6.2": {
+            "value": [
+              "dtls1-2"
+            ],
+            "source": "CLI HTML 7.6.2 114404382/config-vpn-ssl-settings, verified 2026-12-07"
           }
         }
       }

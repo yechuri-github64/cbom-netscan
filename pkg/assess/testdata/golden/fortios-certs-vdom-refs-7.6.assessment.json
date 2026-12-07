@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-vdom-refs-7.6.cdx.json",
-    "sha256": "25bc8b6753619cc41c5aefa9100c3e192a557656f7b41ad4643f88d5b1d42ebd",
+    "sha256": "6c98a48e0db48b1b436f7ed6dc393c5f4389844c4b8b987e1dafbc86f4351915",
     "serialNumber": "urn:uuid:648cf863-6a76-5708-b021-fc8f6bfefb77",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"

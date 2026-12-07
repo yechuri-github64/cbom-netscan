@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-ipsec-7.6.cdx.json",
-    "sha256": "ebb3c5ba5840c258dfe3c70d5b686a398896a737c6d4864b6535c1ce98139166",
+    "sha256": "dfad84ff0f831a6c2e0fd73473ac21637e87614ef08fdb76ec15b02199242984",
     "serialNumber": "urn:uuid:4103c3e3-73bb-5805-a346-df80ca2fa091",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | fortios-certs-vdom-refs-7.6.cdx.json |
-| CBOM SHA-256 | `25bc8b6753619cc41c5aefa9100c3e192a557656f7b41ad4643f88d5b1d42ebd` |
+| CBOM SHA-256 | `6c98a48e0db48b1b436f7ed6dc393c5f4389844c4b8b987e1dafbc86f4351915` |
 | CBOM serial number | urn:uuid:648cf863-6a76-5708-b021-fc8f6bfefb77 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Rule set `pqc` | version 2 (2026-12-07), SHA-256 `6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889` |

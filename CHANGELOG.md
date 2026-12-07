@@ -12,8 +12,9 @@ Fixes from tests on 49 real FortiOS configurations published on GitHub.
 ### Added
 
 - `inferred` provenance. On firmware with no defaults table, a tunnel with
-  a `psksecret` and no `authmethod` line gets `authmethod` = `psk` with
-  source `inferred` and the reason in `fortios:authmethod:inferred-from`:
+  a `psksecret` and no `authmethod` or `authmethod-remote` line gets
+  `authmethod` = `psk` with source `inferred` and the reason in
+  `fortios:authmethod:inferred-from`:
   a backup writes only settings that differ from the default, and the
   documented default is `psk` in every defaults table. `assess` then
   reports pre-shared-key authentication instead of `unknown`.

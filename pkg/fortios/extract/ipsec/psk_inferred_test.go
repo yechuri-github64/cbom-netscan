@@ -13,8 +13,8 @@ import (
 // tunnel with a psksecret and no authmethod line authenticates with the
 // pre-shared key (the documented default in every table); the value is marked
 // inferred, with the reason, and the key joins the authentication. A
-// configured authmethod, a missing psksecret, or firmware with a table are
-// not inferred.
+// configured authmethod, a missing or empty psksecret, authmethod-remote, or
+// firmware with a table are not inferred.
 func TestPSKInferredWithoutDefaults(t *testing.T) {
 	const h728 = "#config-version=FGVM64-7.2.8-FW-build1639-240313:opmode=0:vdom=0:user=admin\n"
 	const psk = "        set psksecret ENC c3ludGhldGljLXBzaw==\n"
@@ -41,9 +41,17 @@ func TestPSKInferredWithoutDefaults(t *testing.T) {
 
 	prop(t, find(t, extract(t, config(h728, "")), name), "authmethod:source", "unknown")
 
-	c := find(t, extract(t, config(h728, "        set authmethod signature\n"+psk)), name)
+	sigInv := extract(t, config(h728, "        set authmethod signature\n"+psk))
+	c := find(t, sigInv, name)
 	prop(t, c, "authmethod:source", "configured")
 	prop(t, c, "authmethod:value", "signature")
+	// The key joins the authentication only when it is used.
+	if k := find(t, sigInv, name+" pre-shared key"); slices.Contains(c.Proto.IKEAuth, k.ID) || slices.Contains(c.Proto.Refs, k.ID) {
+		t.Errorf("with authmethod signature, the pre-shared key %s is part of the authentication: %+v", k.ID, c.Proto)
+	}
+
+	prop(t, find(t, extract(t, config(h728, "        set psksecret \"\"\n")), name), "authmethod:source", "unknown")
+	prop(t, find(t, extract(t, config(h728, "        set authmethod-remote signature\n"+psk)), name), "authmethod:source", "unknown")
 
 	prop(t, find(t, extract(t, config(hdr767, psk)), name), "authmethod:source", "default")
 }

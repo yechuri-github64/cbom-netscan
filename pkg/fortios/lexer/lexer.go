@@ -135,11 +135,17 @@ func headerFault(f string) string {
 		// No -FW- part: split after the first version-shaped part, so the
 		// fault is put on the build, not on the version.
 		parts := strings.Split(f, "-")
-		for i := 1; i < len(parts); i++ {
+		found := false
+		for i := 1; i < len(parts) && !found; i++ {
 			if headerVersionRE.MatchString(parts[i]) || headerVersion2RE.MatchString(parts[i]) {
 				head, tail = strings.Join(parts[:i+1], "-"), strings.Join(parts[i+1:], "-")
-				break
+				found = true
 			}
+		}
+		// Neither -FW- nor a version: another format altogether, such as
+		// the "FortiGate-VM64 v6.2.3,build1066,…" of get system status.
+		if !found {
+			return "field format (expected MODEL-X.Y.Z-FW-buildN)"
 		}
 	}
 	j := strings.LastIndex(head, "-")
@@ -151,7 +157,7 @@ func headerFault(f string) string {
 	case model == "":
 		return "model"
 	case headerVersion2RE.MatchString(version):
-		return "version (a two-part version, as FortiOS 4.x and older write, is not supported)"
+		return "version (a two-part version such as 5.04, as FortiOS 5.4 and older write, is not supported)"
 	case !headerVersionRE.MatchString(version):
 		return "version"
 	case !headerBuildRE.MatchString(tail):
@@ -258,8 +264,8 @@ func (l *Lexer) orNil(err error) (*Lexer, error) {
 
 // headerless prepares l for input without a #config-version= header and
 // reports true, or reports false if the input has the header after all, for
-// readHeader to read. Nothing is consumed but a UTF-8 BOM, so line 1 is the
-// input's first line.
+// readHeader to read. Only a UTF-8 BOM and the blank or comment lines before
+// the first config block are consumed; line 1 is the input's first line.
 func (l *Lexer) headerless() (bool, error) {
 	const bom = "\xEF\xBB\xBF"
 	if b, _ := l.r.Peek(len(bom)); string(b) == bom {
@@ -275,7 +281,7 @@ func (l *Lexer) headerless() (bool, error) {
 	if err != nil && err != io.EOF {
 		return false, fmt.Errorf("fortios lexer: reading input: %w", err)
 	}
-	first := ""
+	first, skipBytes, skipLines := "", 0, 0
 	for _, line := range strings.Split(string(buf), "\n") {
 		// A header after comment lines: the input is a backup after all, and
 		// readHeader reads it.
@@ -288,6 +294,8 @@ func (l *Lexer) headerless() (bool, error) {
 			first = strings.TrimSpace(line)
 			break
 		}
+		skipBytes += len(line) + 1
+		skipLines++
 	}
 	// Only blank or comment lines, in the whole input or in as much of it as
 	// the buffer holds. Input that is all blank is classified as empty below.
@@ -298,6 +306,13 @@ func (l *Lexer) headerless() (bool, error) {
 		// As in readHeader, only a classification is reported, never input bytes.
 		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first line is not a config block (%s)", l.classify(first))
 	}
+	// The lines before the first config block are consumed here, so Next()
+	// starts at that block (it does not take ! lines for comments); line
+	// numbers still count them.
+	if _, err := l.r.Discard(skipBytes); err != nil {
+		return false, fmt.Errorf("fortios lexer: reading input: %w", err)
+	}
+	l.line += skipLines
 	l.Header = &ConfigHeader{}
 	// The warning points at line 1, the input's first line; there is no
 	// #config-version symbol to name.
@@ -356,11 +371,13 @@ func (l *Lexer) restIsBlank() bool {
 }
 
 // skipBeforeHeader reports whether line may come before the #config-version=
-// header or the first config block: a blank line, or a comment line that is
-// neither the header nor an encrypted backup's #FGBK.
+// header or the first config block: a blank line, a ! comment line (some
+// config collectors write them), or a # comment line that is neither the
+// header nor an encrypted backup's #FGBK. FortiOS never starts a line with !.
 func skipBeforeHeader(line string) bool {
 	t := strings.TrimSpace(line)
-	return t == "" || (strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "#config-version=") && !strings.HasPrefix(t, "#FGBK"))
+	return t == "" || strings.HasPrefix(t, "!") ||
+		(strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "#config-version=") && !strings.HasPrefix(t, "#FGBK"))
 }
 
 // readHeader reads and parses the #config-version= line, after any blank or

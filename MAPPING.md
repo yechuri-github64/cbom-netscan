@@ -555,6 +555,10 @@ with SSL offload), `firewall access-proxy`,
   configured; the default `Fortinet_GUI_Server` is recorded by name only.
 - The effective cipher set under `strong-crypto` is not computed; options it
   may disable are marked (§4.1).
+- SSH `diffie-hellman-group-exchange-sha1` and `-sha256` (DH-GEX, RFC 4419)
+  choose the MODP group size during the handshake, within limits the client
+  and server set; the configuration does not say which, so these components
+  have no parameter set (key size). They are classical whatever the size.
 - `ike-transform-id` is added by the IPsec extractor, so an X25519 or
   ML-KEM-768 component that only SSH uses has none. That is expected: the ID
   is an IKE number.

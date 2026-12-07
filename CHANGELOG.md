@@ -5,6 +5,20 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Fixed
+
+- The two-part version message names FortiOS 5.4 and older, which write
+  versions such as `5.04`, not only 4.x.
+- A `#config-version=` field in another form, such as
+  `FortiGate-VM64 v6.2.3,build1066,…`, is reported as not in the
+  `MODEL-X.Y.Z-FW-buildN` form instead of with a bare "bad version".
+- `!` comment lines before the header or the first config block are
+  skipped like `#` lines.
+- MAPPING.md says why SSH group exchange (DH-GEX) key exchanges have no
+  key size in the CBOM.
+
 ## [0.4.1] - 2026-12-07
 
 This release fixes what testing v0.4.0 on 49 real FortiOS configurations,

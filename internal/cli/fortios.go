@@ -90,11 +90,15 @@ certification.`,
 			if cmd.Flags().Changed("output") && o.out == "" {
 				return errors.New("-o/--output needs a file name; leave it out to write the CBOM to stdout")
 			}
+			// -o - means stdout, as for the input.
+			if o.out == stdinArg {
+				o.out = ""
+			}
 			o.stdin = cmd.InOrStdin()
 			return runFortiOS(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), args[0], o)
 		},
 	}
-	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the CBOM to this file instead of stdout")
+	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the CBOM to this file instead of stdout (- means stdout)")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	cmd.Flags().BoolVar(&o.reproducible, "reproducible", false, "derive serialNumber from the input and tool version; timestamp from SOURCE_DATE_EPOCH or omitted")
 	cmd.Flags().Int64Var(&o.maxSizeMiB, "max-size", 256, "refuse backups larger than this many MiB")
@@ -218,7 +222,10 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	if w := cov.Warning(name); w != nil {
 		inv.AddWarning(*w)
 	}
-	// Checked after the last addition, the coverage warning, so it is
+	if w := cov.EmptyWarning(name); w != nil {
+		inv.AddWarning(*w)
+	}
+	// Checked after the last additions, the coverage warnings, so it is
 	// counted like every other warning.
 	if err := inv.Exceeded(); err != nil {
 		return limitErr(display, err)

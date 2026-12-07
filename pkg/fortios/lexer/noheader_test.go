@@ -94,7 +94,7 @@ func TestNoHeaderRefusals(t *testing.T) {
 		{"a PEM file", "-----BEGIN PRIVATE KEY-----\nMIIB\n", lexer.Options{NoHeader: true}, "PEM/key file"},
 		{"an encrypted backup", "#FGBK|1|xyz\n", lexer.Options{NoHeader: true}, "encrypted FortiOS backup"},
 		{"an empty file", "\n\n", lexer.Options{NoHeader: true}, "empty file"},
-		{"more than 4 KiB of blank lines", strings.Repeat("\n", 5000) + fullConfig, lexer.Options{NoHeader: true}, "bytes are blank"},
+		{"more than 4 KiB of blank lines", strings.Repeat("\n", 5000) + fullConfig, lexer.Options{NoHeader: true}, "hold no config block"},
 		{"UTF-16 from PowerShell", "\xFF\xFEc\x00o\x00n\x00f\x00", lexer.Options{NoHeader: true}, "UTF-16"},
 		{"UTF-16 without the option", "\xFF\xFEc\x00o\x00n\x00f\x00", lexer.Options{}, "UTF-16"},
 	} {

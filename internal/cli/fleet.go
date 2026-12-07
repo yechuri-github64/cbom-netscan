@@ -67,11 +67,15 @@ confidential as the CBOMs: files written with -o get mode 0600.`,
 			if cmd.Flags().Changed("output") && o.out == "" {
 				return errors.New("-o/--output needs a file name; leave it out to write the summary to stdout")
 			}
+			// -o - means stdout, as for the input.
+			if o.out == stdinArg {
+				o.out = ""
+			}
 			return runFleet(cmd.OutOrStdout(), cmd.ErrOrStderr(), args, o)
 		},
 	}
 	cmd.Flags().StringVarP(&o.format, "format", "f", "markdown", "summary format: markdown or csv")
-	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the summary to this file instead of stdout")
+	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the summary to this file instead of stdout (- means stdout)")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	cmd.Flags().BoolVar(&o.reproducible, "reproducible", false, "take the assessment time from SOURCE_DATE_EPOCH, or omit it")
 	cmd.Flags().Int64Var(&o.maxSizeMiB, "max-size", 256, "refuse CBOMs larger than this many MiB, each")

@@ -6,7 +6,8 @@
 | CBOM SHA-256 | `25bc8b6753619cc41c5aefa9100c3e192a557656f7b41ad4643f88d5b1d42ebd` |
 | CBOM serial number | urn:uuid:648cf863-6a76-5708-b021-fc8f6bfefb77 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
-| Rule sets | `pqc` version 1 (2026-12-06), `classical` version 1 (2026-12-06) |
+| Rule set `pqc` | version 1 (2026-12-06), SHA-256 `52dcc950ce52400494a2527bd92d6a2a7852998c3e95dccc8c39d6c18f9cbf4f` |
+| Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
 | Tool | cbom-netscan test |
 
 ## How to read it

@@ -441,6 +441,52 @@ var mlDSA = map[string]struct {
 	"2.16.840.1.101.3.4.3.19": {"ML-DSA-87", "87", 5},
 }
 
+// slhDSA are the SLH-DSA parameter sets of FIPS 205, pure and pre-hash, by
+// the OIDs NIST registers under sigAlgs (CSOR, 2.16.840.1.101.3.4.3.20 to
+// .31 and .35 to .46), with the security category of FIPS 205 Table 2. The
+// pqc rule set does not count SLH-DSA in version 1, so it stays unknown
+// there; here it is named instead of shown as a bare OID.
+var slhDSA = map[string]struct {
+	name, psi string
+	level     int
+}{
+	"2.16.840.1.101.3.4.3.20": {"SLH-DSA-SHA2-128s", "SHA2-128s", 1},
+	"2.16.840.1.101.3.4.3.21": {"SLH-DSA-SHA2-128f", "SHA2-128f", 1},
+	"2.16.840.1.101.3.4.3.22": {"SLH-DSA-SHA2-192s", "SHA2-192s", 3},
+	"2.16.840.1.101.3.4.3.23": {"SLH-DSA-SHA2-192f", "SHA2-192f", 3},
+	"2.16.840.1.101.3.4.3.24": {"SLH-DSA-SHA2-256s", "SHA2-256s", 5},
+	"2.16.840.1.101.3.4.3.25": {"SLH-DSA-SHA2-256f", "SHA2-256f", 5},
+	"2.16.840.1.101.3.4.3.26": {"SLH-DSA-SHAKE-128s", "SHAKE-128s", 1},
+	"2.16.840.1.101.3.4.3.27": {"SLH-DSA-SHAKE-128f", "SHAKE-128f", 1},
+	"2.16.840.1.101.3.4.3.28": {"SLH-DSA-SHAKE-192s", "SHAKE-192s", 3},
+	"2.16.840.1.101.3.4.3.29": {"SLH-DSA-SHAKE-192f", "SHAKE-192f", 3},
+	"2.16.840.1.101.3.4.3.30": {"SLH-DSA-SHAKE-256s", "SHAKE-256s", 5},
+	"2.16.840.1.101.3.4.3.31": {"SLH-DSA-SHAKE-256f", "SHAKE-256f", 5},
+	"2.16.840.1.101.3.4.3.35": {"HashSLH-DSA-SHA2-128s-with-SHA256", "SHA2-128s", 1},
+	"2.16.840.1.101.3.4.3.36": {"HashSLH-DSA-SHA2-128f-with-SHA256", "SHA2-128f", 1},
+	"2.16.840.1.101.3.4.3.37": {"HashSLH-DSA-SHA2-192s-with-SHA512", "SHA2-192s", 3},
+	"2.16.840.1.101.3.4.3.38": {"HashSLH-DSA-SHA2-192f-with-SHA512", "SHA2-192f", 3},
+	"2.16.840.1.101.3.4.3.39": {"HashSLH-DSA-SHA2-256s-with-SHA512", "SHA2-256s", 5},
+	"2.16.840.1.101.3.4.3.40": {"HashSLH-DSA-SHA2-256f-with-SHA512", "SHA2-256f", 5},
+	"2.16.840.1.101.3.4.3.41": {"HashSLH-DSA-SHAKE-128s-with-SHAKE128", "SHAKE-128s", 1},
+	"2.16.840.1.101.3.4.3.42": {"HashSLH-DSA-SHAKE-128f-with-SHAKE128", "SHAKE-128f", 1},
+	"2.16.840.1.101.3.4.3.43": {"HashSLH-DSA-SHAKE-192s-with-SHAKE256", "SHAKE-192s", 3},
+	"2.16.840.1.101.3.4.3.44": {"HashSLH-DSA-SHAKE-192f-with-SHAKE256", "SHAKE-192f", 3},
+	"2.16.840.1.101.3.4.3.45": {"HashSLH-DSA-SHAKE-256s-with-SHAKE256", "SHAKE-256s", 5},
+	"2.16.840.1.101.3.4.3.46": {"HashSLH-DSA-SHAKE-256f-with-SHAKE256", "SHAKE-256f", 5},
+}
+
+// slhDSAAlg is SLH-DSA as both a key algorithm and a signature algorithm,
+// defined as mlDSAAlg defines ML-DSA.
+func slhDSAAlg(oid string) (alg, bool) {
+	d, ok := slhDSA[oid]
+	if !ok {
+		return alg{}, false
+	}
+	level := d.level
+	return alg{name: d.name, oid: oid, a: model.Algorithm{Primitive: "signature", ParameterSetIdentifier: d.psi, NISTQuantumLevel: &level}}, true
+}
+
 // mlDSAAlg is ML-DSA as both a key algorithm and a signature algorithm, so
 // both uses give the same definition (see ed25519Alg). It is post-quantum, so
 // it gets its NIST category and no classical level (no SP 800-57 Table 2 row),
@@ -485,6 +531,9 @@ func keyAlgorithm(p *parsed) alg {
 	if a, ok := mlDSAAlg(p.keyOID); ok {
 		return a
 	}
+	if a, ok := slhDSAAlg(p.keyOID); ok {
+		return a
+	}
 	switch k := p.cert.PublicKey.(type) {
 	case *rsa.PublicKey:
 		bits := k.N.BitLen()
@@ -522,6 +571,9 @@ func signatureAlgorithm(p *parsed) alg {
 	// itself, without the NIST category, which would give the signature a
 	// definition other than the key's under one name (a merge conflict).
 	if a, ok := mlDSAAlg(p.sigOID); ok {
+		return a
+	}
+	if a, ok := slhDSAAlg(p.sigOID); ok {
 		return a
 	}
 	sa := p.cert.SignatureAlgorithm
@@ -662,6 +714,18 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 	}
 
 	key, sig := keyAlgorithm(p), signatureAlgorithm(p)
+	for _, u := range []struct {
+		role string
+		a    alg
+	}{{"public key", key}, {"signature", sig}} {
+		if u.a.a.Primitive == "unknown" {
+			inv.AddWarning(model.Warning{
+				Code:    "unknown-algorithm",
+				Message: fmt.Sprintf("%s: the algorithm of its %s is not one the tool recognises (%s); it is reported as unknown", name, u.role, u.a.name),
+				Ev:      model.Evidence{Location: location, Line: e.Line, Symbol: tb.path + "/" + e.Name, Context: ctx},
+			})
+		}
+	}
 	keyID := addAlgorithm(inv, location, key, ev)
 	sigID := addAlgorithm(inv, location, sig, ev)
 

@@ -79,7 +79,7 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory) {
 		}
 	}
 	if found && x.r.Defaults == nil {
-		inv.AddWarning(field.NoDefaultsWarning(t.Header.Version, location))
+		inv.AddWarning(field.NoDefaultsWarning(t.Header.Version, location, t.Header.Line))
 	}
 }
 
@@ -115,6 +115,11 @@ func newEntry(scope tree.Scope, section string, e *tree.Entry) entry {
 func (x *extractor) resolve(en entry, name string, sp field.Spec) field.Value {
 	sym := en.section + "/" + en.e.Name + "/" + name
 	return x.r.Resolve(en.e.Attr(name), en.section, name, sym, en.ctx, sp)
+}
+
+// hasValue reports whether a is a set line with a non-empty value.
+func hasValue(a *tree.Attr) bool {
+	return a != nil && !a.Unset && slices.ContainsFunc(a.Values, func(v string) bool { return v != "" })
 }
 
 // refs collects algorithm references for one protocol component, in order
@@ -343,6 +348,15 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 	prop := x.resolve(en, "proposal", specP1Proposal)
 	dh := x.resolve(en, "dhgrp", specDHGroup)
 	auth := x.resolve(en, "authmethod", specAuth)
+	// No authmethod line and no defaults table, but a pre-shared key is set: a
+	// backup writes only settings that differ from the default, and the
+	// documented default is psk in every defaults table (7.4.12, 7.6, 8.0).
+	// Not with authmethod-remote set: the peer may then authenticate in a way
+	// that is not read here.
+	if x.r.Defaults == nil && auth.Source == field.Unknown && hasValue(en.e.Attr("psksecret")) && !hasValue(en.e.Attr("authmethod-remote")) {
+		auth.Tokens, auth.Source = []string{"psk"}, field.Inferred
+		auth.Note = "a psksecret is set and authmethod has no set line; its documented default is psk in every defaults table (7.4.12, 7.6, 8.0)"
+	}
 	for _, v := range []field.Value{ver, prop, dh, auth} {
 		x.r.Record(a, v, true)
 	}

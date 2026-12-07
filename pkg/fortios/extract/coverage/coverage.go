@@ -135,6 +135,20 @@ func (r Report) Properties() map[string]string {
 	return m
 }
 
+// EmptyWarning is a warning when the backup has none of the sections the CBOM
+// inventories, or nil: every value in the CBOM is then a firmware default or
+// unknown, which reads like a device's inventory but is not one.
+func (r Report) EmptyWarning(location string) *model.Warning {
+	if len(r.Inventoried) > 0 {
+		return nil
+	}
+	return &model.Warning{
+		Code:    "no-inventoried-section",
+		Message: "the backup has none of the sections the CBOM inventories (" + strings.Join(Inventoried, ", ") + "); every value in the CBOM is a firmware default or unknown, none read from this backup",
+		Ev:      model.Evidence{Location: location},
+	}
+}
+
 // Warning is one warning naming every section with crypto assets the CBOM
 // does not cover, or nil if there are none. Settings-only sections are not
 // warned about; they are in Properties.

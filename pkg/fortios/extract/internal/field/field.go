@@ -30,6 +30,9 @@ const (
 	Configured = "configured"
 	Default    = "default"
 	Unknown    = "unknown"
+	// Inferred: no set line and no documented default, but the value follows
+	// from another setting; Value.Note says from what.
+	Inferred = "inferred"
 
 	Prefix = "cbom-netscan:fortios:"
 )
@@ -55,6 +58,8 @@ type Value struct {
 	Source  string
 	Line    int            // set when Source is Configured
 	Default defaults.Field // set when Source is Default, or Unknown because undocumented
+	// Note says what an Inferred value was inferred from.
+	Note string
 	// Dropped is set when a configured token was dropped as not a valid
 	// option, so a list built from Tokens is incomplete (model.KexUnknown).
 	Dropped bool
@@ -70,11 +75,14 @@ func MarkConfiguredView(a *model.Asset) {
 // NoDefaultsWarning is the warning for a backup whose version has no
 // defaults table. Every extractor uses it, so the text is identical and the
 // CLI can print it once.
-func NoDefaultsWarning(version, location string) model.Warning {
+func NoDefaultsWarning(version, location string, line int) model.Warning {
+	if line == 0 {
+		line = 1
+	}
 	return model.Warning{
 		Code:    "no-default-table",
 		Message: noDefaultsMessage(version),
-		Ev:      model.Evidence{Location: location, Line: 1, Symbol: noDefaultsSymbol(version)},
+		Ev:      model.Evidence{Location: location, Line: line, Symbol: noDefaultsSymbol(version)},
 	}
 }
 
@@ -191,6 +199,8 @@ func (r *Resolver) Record(a *model.Asset, v Value, withValue bool) {
 		if v.Default.Note != "" {
 			a.Properties[p+":default-note"] = v.Default.Note
 		}
+	case Inferred:
+		a.Properties[p+":inferred-from"] = v.Note
 	case Unknown:
 		if v.Default.Undocumented {
 			a.Properties[p+":unknown-reason"] = "no documented default: " + v.Default.Source

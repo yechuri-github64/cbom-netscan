@@ -41,11 +41,9 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		}
 		w("| CBOM made | %s |\n", made)
 	}
-	var applied []string
 	for _, rs := range r.RuleSets {
-		applied = append(applied, fmt.Sprintf("`%s` version %d (%s)", rs.ID, rs.Version, rs.Date))
+		w("| Rule set `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
 	}
-	w("| Rule sets | %s |\n", strings.Join(applied, ", "))
 	w("| Tool | cbom-netscan %s |\n", text(r.Tool.Version))
 	if r.AssessedAt != "" {
 		w("| Assessed | %s |\n", text(r.AssessedAt))

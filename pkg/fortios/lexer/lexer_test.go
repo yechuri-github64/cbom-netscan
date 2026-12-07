@@ -192,6 +192,7 @@ func TestLexer_DeviceHeader(t *testing.T) {
 		BuildDate:   "260601",
 		OpMode:      "0",
 		VDOMMode:    lexer.VDOMSingle,
+		Line:        1,
 		ConfFileVer: "1234567890123456",
 		BuildNo:     "3704",
 		GlobalVDOM:  "1",
@@ -424,7 +425,7 @@ func TestLexer_Reject(t *testing.T) {
 		{
 			name:    "blank_first_line_then_content",
 			input:   "\nconfig system global\nend\n",
-			wantMsg: "not a FortiOS config backup: unrecognised format",
+			wantMsg: "not a FortiOS config backup: config blocks without a #config-version= header",
 		},
 		{
 			name:    "pem_certificate",

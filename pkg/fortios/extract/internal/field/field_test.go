@@ -170,7 +170,7 @@ func TestMarkConfiguredView(t *testing.T) {
 // TestNoDefaultsWarning: every extractor builds the same warning, so the CLI
 // can print it once.
 func TestNoDefaultsWarning(t *testing.T) {
-	a, b := NoDefaultsWarning("7.2.4", "fw.conf"), NoDefaultsWarning("7.2.4", "fw.conf")
+	a, b := NoDefaultsWarning("7.2.4", "fw.conf", 1), NoDefaultsWarning("7.2.4", "fw.conf", 1)
 	if a != b {
 		t.Errorf("two calls differ: %+v %+v", a, b)
 	}

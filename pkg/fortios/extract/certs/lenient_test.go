@@ -352,3 +352,41 @@ func TestPostQuantumAndPSSKeys(t *testing.T) {
 		}
 	}
 }
+
+// TestSLHDSAAndUnknownAlgorithms: SLH-DSA keys and signatures (FIPS 205, pure
+// and pre-hash) are named with their parameter set and category instead of a
+// bare OID; an algorithm the tool does not know stays a bare OID and gets an
+// unknown-algorithm warning for the key and for the signature.
+func TestSLHDSAAndUnknownAlgorithms(t *testing.T) {
+	cert := func(oid asn1.ObjectIdentifier, keyLen int) string {
+		return forge(t, forgery{spki: spki(t, oid, nil, bytes.Repeat([]byte{0x02}, keyLen)), sigOID: oid})
+	}
+	cfg := certConfig(map[string]string{
+		"a": cert(asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 20}, 32),
+		"b": cert(asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 46}, 64),
+		"c": cert(asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 99999, 1}, 32),
+	})
+	_, inv := extract(t, cfg, now)
+	for _, tc := range []struct{ entry, name, psi, level string }{
+		{"a", "SLH-DSA-SHA2-128s", "SHA2-128s", "1"},
+		{"b", "HashSLH-DSA-SHAKE-256f-with-SHAKE256", "SHAKE-256f", "5"},
+	} {
+		c := find(t, inv, local+tc.entry)
+		key := byID(t, inv, byID(t, inv, c.Cert.SubjectPublicKeyRef).Mat.AlgorithmRef)
+		if key.Name != tc.name || key.Alg.Primitive != "signature" || key.Alg.ParameterSetIdentifier != tc.psi || level(key) != tc.level {
+			t.Errorf("%s: key algorithm = %s %+v", tc.entry, key.Name, *key.Alg)
+		}
+		if c.Cert.SignatureAlgorithmRef != key.ID {
+			t.Errorf("%s: signature algorithm %s, want the key's %s", tc.entry, c.Cert.SignatureAlgorithmRef, key.ID)
+		}
+	}
+	var unknown []string
+	for _, w := range inv.Warnings {
+		if w.Code == "unknown-algorithm" {
+			unknown = append(unknown, w.Message)
+		}
+	}
+	if len(unknown) != 2 || !strings.Contains(unknown[0], local+"c") || !strings.Contains(unknown[0], "OID 1.3.6.1.4.1.99999.1") {
+		t.Errorf("unknown-algorithm warnings = %q, want two (key and signature) for c only", unknown)
+	}
+}

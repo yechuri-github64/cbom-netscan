@@ -330,6 +330,10 @@ func TestPQCLimitsAndContradictions(t *testing.T) {
 	if class, cat := run.algClass(&Component{Name: "ML-DSA-65", OID: "2.16.840.1.101.3.4.3.18", Primitive: "signature"}); class != "pq" || cat != 3 {
 		t.Errorf("ML-DSA-65: %s %d, want pq 3", class, cat)
 	}
+	// Version 1 does not count SLH-DSA, although the CBOM names it.
+	if class, _ := run.algClass(&Component{Name: "SLH-DSA-SHA2-128s", OID: "2.16.840.1.101.3.4.3.20", Primitive: "signature"}); class != "unknown" {
+		t.Errorf("SLH-DSA-SHA2-128s: %s, want unknown", class)
+	}
 	for _, v := range []string{"1", "1.0", "IKEv1", "v1"} {
 		if ikeVersion(v) != "1" {
 			t.Errorf("ikeVersion(%q) = %q, want 1", v, ikeVersion(v))

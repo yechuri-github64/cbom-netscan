@@ -50,6 +50,7 @@ func (t *Tree) assignScopes(roots []*Block) error {
 		return nil
 	}
 
+	var stray []*Block
 	for _, b := range roots {
 		switch b.Path {
 		case "global":
@@ -74,10 +75,18 @@ func (t *Tree) assignScopes(roots []*Block) error {
 				t.add(VDOM(e.Name), e.Blocks...)
 			}
 		default:
-			t.warn(b.Line, "config "+b.Path, "unexpected-content",
-				"top-level config block outside config global and config vdom in a multi-VDOM backup; placed in the global scope")
+			stray = append(stray, b)
 			t.add(ScopeGlobal, b)
 		}
+	}
+	// One warning, not one per block: a per-VDOM export has dozens of them.
+	switch n := len(stray); {
+	case n == 1:
+		t.warn(stray[0].Line, "config "+stray[0].Path, "unexpected-content",
+			"top-level config block outside config global and config vdom in a multi-VDOM backup; placed in the global scope")
+	case n > 1:
+		t.warn(stray[0].Line, "config "+stray[0].Path, "unexpected-content",
+			fmt.Sprintf("%d top-level config blocks outside config global and config vdom in a multi-VDOM backup, the first here; placed in the global scope (a per-VDOM export looks like this)", n))
 	}
 	return nil
 }

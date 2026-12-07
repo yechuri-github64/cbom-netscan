@@ -73,6 +73,7 @@ func TestFleet_DirectoryWithABrokenCBOM(t *testing.T) {
 }
 
 func TestFleet_Markdown(t *testing.T) {
+	t.Setenv("SOURCE_DATE_EPOCH", "")
 	dir := fleetDir(t)
 	if err := os.Remove(filepath.Join(dir, "broken.cdx.json")); err != nil {
 		t.Fatal(err)

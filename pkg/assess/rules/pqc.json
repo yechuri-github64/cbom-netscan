@@ -583,22 +583,22 @@
       {
         "id": "pq",
         "label": "Post-quantum",
-        "meaning": "Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer's own certificate is never in a configuration, so an IKE tunnel shows its own side as post-quantum and the peer's as unknown."
+        "meaning": "Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer's own certificate is never in a configuration, so an IKE tunnel is not pq from one device's configuration."
       },
       {
         "id": "classical",
         "label": "Classical",
-        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including a classical CA the peer's certificate must chain to."
+        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate must chain to."
       },
       {
         "id": "psk",
         "label": "Pre-shared key",
-        "meaning": "IKE authenticates with a pre-shared key in both directions: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show."
+        "meaning": "A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, at least one direction uses a pre-shared key and the other a pre-shared key or a post-quantum signature."
       },
       {
         "id": "unknown",
         "label": "Unknown",
-        "meaning": "No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate's chain is not recorded; or, for IKE, how the peer authenticates is not known."
+        "meaning": "No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate's chain is not recorded; or, for IKE, the peer's side is not known, as for a peer certificate, which is never in a configuration, or EAP."
       }
     ],
     "notes": [

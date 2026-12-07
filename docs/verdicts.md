@@ -121,12 +121,14 @@ authenticates, and how its peer does, in the order `classical`, `unknown`,
 | Peer | Verdict of the peer's side |
 |---|---|
 | Pre-shared key, recorded | `psk` |
-| Signature, and the CA its certificate must chain to is classical | `classical` |
+| Signature, and the CA its certificate must chain to has a classical key (only the CA's key counts: it is the trust anchor) | `classical` |
 | Signature otherwise: the peer's own certificate is never in a configuration | `unknown` |
-| EAP, a pre-shared key that is not recorded, or not recorded at all (other tools, or cbom-netscan before 0.5.0) | `unknown` |
+| EAP, a pre-shared key that is not recorded, a method this version does not know, or not recorded at all (other tools, or cbom-netscan before 0.5.0) | `unknown` |
 
-So an IKE tunnel is never `pq` from one device's configuration: at best this
-device's side is `pq` and the peer's `unknown`.
+So an IKE tunnel is never `pq` from one device's configuration, which never
+holds the peer's certificate; the best it can be is `psk`, when the peer uses
+a recorded pre-shared key and this device a pre-shared key or a post-quantum
+chain. IKEv1 has one method for both peers.
 
 ## 4. Properties the tests check
 

@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-ipsec-7.6.cdx.json",
-    "sha256": "e38f263bffcab0b8169354adf98f540ed3045a77d39a5301369b85c5a7a3f4f2",
+    "sha256": "01709a79f1288a3c9861c5c297cb61ef305a7497ca5686864a5dfb36c7c6666d",
     "serialNumber": "urn:uuid:4103c3e3-73bb-5805-a346-df80ca2fa091",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -17,7 +17,7 @@
       "version": 2,
       "date": "2026-12-07",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "685940d1bdc6bcd404a778508675bfa0eec4fc66bbec9a402f4c3d0a62e601b4"
+      "sha256": "8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb"
     },
     {
       "id": "classical",

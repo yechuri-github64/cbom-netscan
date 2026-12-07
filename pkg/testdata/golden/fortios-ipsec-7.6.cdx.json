@@ -47,7 +47,7 @@
         },
         {
           "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
-          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+          "value": "IKEv1 negotiates one authentication method for both peers, so the peer uses authmethod"
         },
         {
           "name": "cbom-netscan:fortios:authmethod-remote:source",

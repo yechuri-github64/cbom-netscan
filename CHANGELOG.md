@@ -14,8 +14,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   either is enough, so the verdict is the weaker of this device's side and
   the peer's; reports show both. The peer's own certificate is never in a
   configuration, so a certificate-based tunnel is at best `unknown` overall
-  (this device `pq`, the peer `unknown`); a classical CA the peer must chain
-  to makes it `classical`. Before, the verdict described this device's side
+  (this device `pq`, the peer `unknown`); a CA with a classical key that
+  the peer must chain to makes it `classical`. Before, the verdict described this device's side
   only, so a tunnel whose peer uses another method could show `psk` or
   `pq` wrongly. Part of `pqc` rule set version 2.
 - `pqc` rule set version 2 (2026-12-07) counts SLH-DSA (FIPS 205), pure

@@ -504,6 +504,36 @@
       }
     },
     {
+      "bom-ref": "c:peer-pq-sub",
+      "type": "cryptographic-asset",
+      "name": "peer-pq-sub-ca",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectPublicKeyRef": "m:pub-pqca",
+          "subjectName": "CN=Peer PQ sub CA",
+          "issuerName": "CN=Peer RSA CA",
+          "signatureAlgorithmRef": "a:SHA256-RSA"
+        }
+      }
+    },
+    {
+      "bom-ref": "c:peer-rsa-sub",
+      "type": "cryptographic-asset",
+      "name": "peer-rsa-sub-ca",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectPublicKeyRef": "m:pub-rsa",
+          "subjectName": "CN=Peer RSA sub CA",
+          "issuerName": "CN=PQ CA",
+          "signatureAlgorithmRef": "a:ML-DSA-87"
+        }
+      }
+    },
+    {
       "bom-ref": "c:slhca",
       "type": "cryptographic-asset",
       "name": "slh-ca",
@@ -3703,6 +3733,32 @@
       ]
     },
     {
+      "bom-ref": "p:p2-parents-differ-by-side",
+      "type": "cryptographic-asset",
+      "name": "p2 parents differ only by side",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 923,
+            "symbol": "fixture/p2 parents differ only by side"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
       "bom-ref": "p:tls-rsa-leaf-ca-without-key",
       "type": "cryptographic-asset",
       "name": "tls rsa leaf, ca without key",
@@ -4117,6 +4173,92 @@
       ]
     },
     {
+      "bom-ref": "p:dir-psk-rsasub",
+      "type": "cryptographic-asset",
+      "name": "ike dir psk, peer under rsa-key ca signed by pq",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "m:psk"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 921,
+            "symbol": "fixture/ike dir psk, peer under rsa-key ca signed by pq"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "signature"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "c:peer-rsa-sub"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:dir-psk-pqsub",
+      "type": "cryptographic-asset",
+      "name": "ike dir psk, peer under pq-key ca signed by rsa",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "m:psk"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 920,
+            "symbol": "fixture/ike dir psk, peer under pq-key ca signed by rsa"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "signature"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "c:peer-pq-sub"
+        }
+      ]
+    },
+    {
       "bom-ref": "p:dir-pq-sig",
       "type": "cryptographic-asset",
       "name": "ike dir pq, peer signature",
@@ -4351,6 +4493,45 @@
         {
           "name": "cbom-netscan:kex:options",
           "value": "ECP-384"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:dir-psk-odd",
+      "type": "cryptographic-asset",
+      "name": "ike dir psk, peer method not known to this version",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "m:psk"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 922,
+            "symbol": "fixture/ike dir psk, peer method not known to this version"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "kerberos"
         }
       ]
     },
@@ -4744,6 +4925,13 @@
       "ref": "p:dir-pq-psk",
       "dependsOn": [
         "c:mldsa"
+      ]
+    },
+    {
+      "ref": "p:p2-parents-differ-by-side",
+      "dependsOn": [
+        "p:dir-psk-sig",
+        "p:dir-pq-sig"
       ]
     }
   ]

@@ -85,6 +85,59 @@ func TestRemoteAuth(t *testing.T) {
 		}
 	}
 
+	// EAP with a local signature (the usual dial-up setup): authmethod-remote
+	// is not inferred from authmethod.
+	a = find(t, extract(t, hdr767+tunnel("        set authmethod signature\n        set eap enable\n")), name)
+	prop(t, a, "authmethod-remote:source", "unknown")
+	if a.Properties[model.PropAuthRemote] != model.AuthEAP {
+		t.Errorf("eap with signature: remote %q", a.Properties[model.PropAuthRemote])
+	}
+
+	// A remote key the peer does not use is still recorded, and warned about
+	// when it is plaintext; the value is never stored.
+	inv = extract(t, hdr767+tunnel("        set authmethod-remote signature\n        set psksecret-remote hunter2\n"+psk))
+	a = find(t, inv, name)
+	if a.Properties["cbom-netscan:fortios:psksecret-remote:unused"] != "the peer's method is signature" {
+		t.Errorf("unused remote key: %v", a.Properties)
+	}
+	plain := false
+	for _, w := range inv.Warnings {
+		plain = plain || (w.Code == "plaintext-psk" && strings.Contains(w.Message, "remote pre-shared key"))
+	}
+	if !plain {
+		t.Errorf("no plaintext-psk warning for the remote key: %v", inv.Warnings)
+	}
+	noSecrets(t, inv)
+
+	// Both keys, this side signs and the peer uses its own key: psksecret is
+	// left over. Only the remote key: psksecret is not "absent".
+	inv = extract(t, hdr767+tunnel("        set authmethod signature\n        set authmethod-remote psk\n        set psksecret-remote ENC cmVtb3RlLXBzaw==\n"+psk))
+	a = find(t, inv, name)
+	propHas(t, a, "psksecret:unused", "the peer uses psksecret-remote")
+	if refs(a) != find(t, inv, name+" remote pre-shared key").ID {
+		t.Errorf("both keys: refs %q, want the remote key", refs(a))
+	}
+	noSecrets(t, inv)
+	a = find(t, extract(t, hdr767+tunnel("        set authmethod signature\n        set authmethod-remote psk\n        set psksecret-remote ENC cmVtb3RlLXBzaw==\n")), name)
+	if v, ok := a.Properties["cbom-netscan:fortios:psksecret"]; ok {
+		t.Errorf("only the remote key: psksecret = %q, want no property", v)
+	}
+
+	// A token that is not a valid method: configured, and the peer unknown.
+	a = find(t, extract(t, hdr767+tunnel("        set authmethod-remote foo\n"+psk)), name)
+	prop(t, a, "authmethod-remote:source", "configured")
+	if a.Properties[model.PropAuthRemote] != model.AuthUnknown {
+		t.Errorf("dropped token: remote %q, want unknown", a.Properties[model.PropAuthRemote])
+	}
+
+	// IKEv1 has one method and one key: the IKEv2-only settings are ignored.
+	inv = extract(t, hdr767+"config vpn ipsec phase1-interface\n    edit \"t1\"\n        set ike-version 1\n        set proposal aes256-sha256\n        set dhgrp 14\n        set authmethod-remote signature\n        set eap enable\n        set psksecret-remote ENC cmVtb3RlLXBzaw==\n"+psk+"    next\nend\n")
+	a = find(t, inv, name)
+	propHas(t, a, "authmethod-remote:inferred-from", "IKEv1")
+	if a.Properties[model.PropAuthRemote] != model.AuthPSK || refs(a) != find(t, inv, name+" pre-shared key").ID || a.Properties["cbom-netscan:fortios:psksecret-remote:unused"] == "" {
+		t.Errorf("IKEv1: %v", a.Properties)
+	}
+
 	// No defaults table and no authmethod line: neither side is known.
 	a = find(t, extract(t, "#config-version=FGVM64-7.2.7-FW-build1577-240131:opmode=0:vdom=0:user=admin\n"+tunnel("        set authmethod-remote signature\n"+psk)), name)
 	prop(t, a, "authmethod:source", "unknown")
@@ -94,5 +147,31 @@ func TestRemoteAuth(t *testing.T) {
 	a = find(t, extract(t, "#config-version=FGVM64-7.2.7-FW-build1577-240131:opmode=0:vdom=0:user=admin\n"+tunnel("")), name)
 	if a.Properties[model.PropAuthRemote] != model.AuthUnknown {
 		t.Errorf("no table, nothing set: remote %q, want unknown", a.Properties[model.PropAuthRemote])
+	}
+}
+
+// noSecrets fails if a test key's value reaches a property, a warning or
+// evidence.
+func noSecrets(t *testing.T, inv *model.Inventory) {
+	t.Helper()
+	secrets := []string{"hunter2", "c3ludGhldGljLXBzaw==", "cmVtb3RlLXBzaw=="}
+	var texts []string
+	for _, a := range inv.Assets {
+		for k, v := range a.Properties {
+			texts = append(texts, k, v)
+		}
+		for _, e := range a.Evidence {
+			texts = append(texts, e.Symbol, e.Context)
+		}
+	}
+	for _, w := range inv.Warnings {
+		texts = append(texts, w.Message, w.Ev.Symbol, w.Ev.Context)
+	}
+	for _, s := range secrets {
+		for _, x := range texts {
+			if strings.Contains(x, s) {
+				t.Fatalf("a key value reached the output: %q", x)
+			}
+		}
 	}
 }

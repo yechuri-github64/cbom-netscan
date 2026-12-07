@@ -604,7 +604,7 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 	p1, auth := r.kexFor(parent), r.authFor(parent)
 	for _, other := range parents[1:] {
 		o := r.kexFor(other)
-		if ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || r.authFor(other).Verdict != auth.Verdict {
+		if oa := r.authFor(other); ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || oa.Verdict != auth.Verdict || !sameSides(oa, auth) {
 			return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
 		}
 		if o.NISTCategory != 0 && (p1.NISTCategory == 0 || o.NISTCategory < p1.NISTCategory) {
@@ -713,6 +713,11 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 // never in a configuration; EAP is unknown.
 func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	method := p.Properties[model.PropAuthRemote]
+	switch method {
+	case "", model.AuthPSK, model.AuthSignature, model.AuthEAP, model.AuthUnknown:
+	default:
+		method = model.AuthUnknown // a value this version does not know
+	}
 	unknown := func(reason string) AuthResult {
 		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason, Method: method}
 	}
@@ -733,14 +738,22 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 		}
 		return unknown("the peer's pre-shared key is not recorded")
 	case model.AuthSignature:
+		// The CA is the trust anchor for the peer's certificate: its own key
+		// bounds the peer, not the signature on it.
 		for _, c := range refs {
 			if c.AssetType != "certificate" {
 				continue
 			}
-			if a := r.certAuth([]*Component{c}, nil); a.Verdict == "classical" {
-				a.Method = method
-				a.Reason = fmt.Sprintf("the peer's certificate must chain to %s, which is classical", clip(c.Name, 80))
-				return a
+			var key *Component
+			if m := r.c.Get(c.CertKey); m != nil {
+				key = r.c.Get(m.MaterialAlg)
+			}
+			if key == nil {
+				continue
+			}
+			if class, _ := r.algClass(key); class == "classical" {
+				return AuthResult{Verdict: "classical", Algorithms: []string{clip(key.Name, 80)}, Certificates: []string{clip(c.Name, 80)}, Method: method,
+					Reason: fmt.Sprintf("the peer's certificate must chain to %s, whose key is classical", clip(c.Name, 80))}
 			}
 		}
 		return unknown("the peer's certificate is not in the configuration")
@@ -750,9 +763,10 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	return unknown("how the peer authenticates is not known")
 }
 
-// combineSides gives an IKE tunnel's verdict from its two directions.
-// Impersonating either side is enough (RFC 7296 §2.15), so the weaker holds:
-// classical, then unknown, then psk, then pq. The peer's side is never pq.
+// combineSides gives an IKE tunnel's verdict from its two directions. RFC
+// 7296 §2.15 lets each side authenticate with its own method and keys; since
+// impersonating either side is enough, the weaker holds: classical, then
+// unknown, then psk, then pq. The peer's side is never pq.
 func combineSides(local, remote AuthResult) AuthResult {
 	rank := map[string]int{"classical": 0, "unknown": 1, "psk": 2, "pq": 3}
 	out := local
@@ -762,6 +776,17 @@ func combineSides(local, remote AuthResult) AuthResult {
 	}
 	out.Local, out.Remote = &local, &remote
 	return out
+}
+
+// sameSides reports whether two IKE results agree on each direction.
+func sameSides(a, b AuthResult) bool {
+	side := func(x *AuthResult) string {
+		if x == nil {
+			return ""
+		}
+		return x.Verdict
+	}
+	return side(a.Local) == side(b.Local) && side(a.Remote) == side(b.Remote)
 }
 
 // sshAuth judges SSH by its host-key signature algorithms.

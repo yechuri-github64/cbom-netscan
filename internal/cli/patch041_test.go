@@ -5,6 +5,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,5 +56,43 @@ func TestFortiOS_NoInventoriedSection(t *testing.T) {
 	_, stderr, err = run(t, "fortios", fixture)
 	if err != nil || strings.Contains(stderr, "no-inventoried-section") {
 		t.Errorf("a normal backup: err %v, stderr %s; want no no-inventoried-section warning", err, stderr)
+	}
+}
+
+// On firmware with no defaults table, a tunnel with a pre-shared key and no
+// authmethod line is assessed as pre-shared-key authentication.
+func TestPSKInferredEndToEnd(t *testing.T) {
+	dir := t.TempDir()
+	in, cbom := filepath.Join(dir, "fw72.conf"), filepath.Join(dir, "fw72.cdx.json")
+	writeFile(t, in, "#config-version=FGVM64-7.2.8-FW-build1639-240313:opmode=0:vdom=0:user=admin\nconfig vpn ipsec phase1-interface\n    edit \"t1\"\n        set ike-version 2\n        set proposal aes256-sha256\n        set dhgrp 14\n        set psksecret ENC c3ludGhldGljLXBzaw==\n    next\nend\n")
+	if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	stdout, stderr, err := run(t, "assess", "-f", "json", cbom)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	var r struct {
+		Protocols []struct {
+			Name           string `json:"name"`
+			Authentication struct {
+				Verdict string `json:"verdict"`
+			} `json:"authentication"`
+		} `json:"protocols"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &r); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, p := range r.Protocols {
+		if p.Name == "FortiOS IPsec phase1-interface t1" {
+			found = true
+			if p.Authentication.Verdict != "psk" {
+				t.Errorf("t1 authentication = %s, want psk", p.Authentication.Verdict)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("no protocol t1 in %s", stdout)
 	}
 }

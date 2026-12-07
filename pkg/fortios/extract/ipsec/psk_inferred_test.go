@@ -1,0 +1,49 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package ipsec_test
+
+import (
+	"slices"
+	"testing"
+)
+
+// TestPSKInferredWithoutDefaults: on firmware with no defaults table, a
+// tunnel with a psksecret and no authmethod line authenticates with the
+// pre-shared key (the documented default in every table); the value is marked
+// inferred, with the reason, and the key joins the authentication. A
+// configured authmethod, a missing psksecret, or firmware with a table are
+// not inferred.
+func TestPSKInferredWithoutDefaults(t *testing.T) {
+	const h728 = "#config-version=FGVM64-7.2.8-FW-build1639-240313:opmode=0:vdom=0:user=admin\n"
+	const psk = "        set psksecret ENC c3ludGhldGljLXBzaw==\n"
+	config := func(header, extra string) string {
+		return header + "config vpn ipsec phase1-interface\n" +
+			"    edit \"t1\"\n" +
+			"        set proposal aes256-sha256\n" +
+			"        set dhgrp 14\n" +
+			extra +
+			"    next\n" +
+			"end\n"
+	}
+	const name = "FortiOS IPsec phase1-interface t1"
+
+	inv := extract(t, config(h728, psk))
+	a := find(t, inv, name)
+	prop(t, a, "authmethod:source", "inferred")
+	prop(t, a, "authmethod:value", "psk")
+	propHas(t, a, "authmethod:inferred-from", "psksecret is set")
+	key := find(t, inv, name+" pre-shared key")
+	if !slices.Contains(a.Proto.IKEAuth, key.ID) && !slices.Contains(a.Proto.Refs, key.ID) {
+		t.Errorf("the pre-shared key %s is not part of the authentication: %+v", key.ID, a.Proto)
+	}
+
+	prop(t, find(t, extract(t, config(h728, "")), name), "authmethod:source", "unknown")
+
+	c := find(t, extract(t, config(h728, "        set authmethod signature\n"+psk)), name)
+	prop(t, c, "authmethod:source", "configured")
+	prop(t, c, "authmethod:value", "signature")
+
+	prop(t, find(t, extract(t, config(hdr767, psk)), name), "authmethod:source", "default")
+}

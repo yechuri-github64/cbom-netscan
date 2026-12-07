@@ -343,6 +343,13 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 	prop := x.resolve(en, "proposal", specP1Proposal)
 	dh := x.resolve(en, "dhgrp", specDHGroup)
 	auth := x.resolve(en, "authmethod", specAuth)
+	// No authmethod line and no defaults table, but a pre-shared key is set: a
+	// backup writes only settings that differ from the default, and the
+	// documented default is psk in every defaults table (7.4.12, 7.6, 8.0).
+	if psk := en.e.Attr("psksecret"); auth.Source == field.Unknown && psk != nil && !psk.Unset && len(psk.Values) > 0 {
+		auth.Tokens, auth.Source = []string{"psk"}, field.Inferred
+		auth.Note = "a psksecret is set and authmethod has no set line; its documented default is psk in every defaults table (7.4.12, 7.6, 8.0)"
+	}
 	for _, v := range []field.Value{ver, prop, dh, auth} {
 		x.r.Record(a, v, true)
 	}

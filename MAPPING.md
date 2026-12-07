@@ -157,7 +157,8 @@ sources and recorded on the component that uses it:
 
 | Property | Meaning |
 |---|---|
-| `fortios:<field>:source` | `configured` (a `set` line in the backup), `default` (no `set` line, or `unset`; the value is the documented default for this firmware), or `unknown` (no `set` line and no documented default) |
+| `fortios:<field>:source` | `configured` (a `set` line in the backup), `default` (no `set` line, or `unset`; the value is the documented default for this firmware), `inferred` (no `set` line and no defaults table for this firmware, but the value follows from another setting; only `authmethod` = `psk` when a `psksecret` is set, since the documented default is `psk` in every table), or `unknown` (no `set` line and no documented default) |
+| `fortios:<field>:inferred-from` | what an `inferred` value follows from |
 | `fortios:<field>:line` | the line of the `set`, when configured (plus an evidence occurrence) |
 | `fortios:<field>:value` | the tokens used, for configured and default values. Tokens are filtered: an unknown token that looks like an option is kept and warned about (`unknown-token`); anything else is dropped without being shown, so stray secret text never reaches the output |
 | `fortios:defaults-table` | the defaults table used (`7.4`, `7.6`, `8.0`), when any value on the component is a default |

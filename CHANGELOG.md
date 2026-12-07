@@ -11,6 +11,12 @@ Fixes from tests on 49 real FortiOS configurations published on GitHub.
 
 ### Added
 
+- `inferred` provenance. On firmware with no defaults table, a tunnel with
+  a `psksecret` and no `authmethod` line gets `authmethod` = `psk` with
+  source `inferred` and the reason in `fortios:authmethod:inferred-from`:
+  a backup writes only settings that differ from the default, and the
+  documented default is `psk` in every defaults table. `assess` then
+  reports pre-shared-key authentication instead of `unknown`.
 - SLH-DSA keys and signatures (FIPS 205, pure and pre-hash, by NIST's
   registered OIDs) are named with their parameter set and NIST category,
   such as `SLH-DSA-SHA2-128s`, instead of a bare OID. The `pqc` rule set

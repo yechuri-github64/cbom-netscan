@@ -5,6 +5,44 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+Fixes from tests on 49 real FortiOS configurations published on GitHub.
+
+### Added
+
+- SLH-DSA keys and signatures (FIPS 205, pure and pre-hash, by NIST's
+  registered OIDs) are named with their parameter set and NIST category,
+  such as `SLH-DSA-SHA2-128s`, instead of a bare OID. The `pqc` rule set
+  still counts SLH-DSA as `unknown` in version 1.
+- An `unknown-algorithm` warning for a certificate key or signature
+  algorithm the tool does not recognise.
+- A `no-inventoried-section` warning when a backup has none of the
+  sections the CBOM inventories, so a CBOM made only of firmware defaults
+  is not mistaken for a device's inventory.
+
+### Fixed
+
+- The Markdown assessment report names each rule set's SHA-256, as the
+  README and `--help` said it did.
+- `-o -` writes to standard output in `fortios`, `assess`, `fleet` and
+  `diff`, instead of a file named `-`.
+- A header whose model name contains a hyphen, such as a FortiCarrier
+  `FG-5KE`, was refused with "bad version"; it is read now. A two-part
+  version, as FortiOS 4.x and older write, is still refused, with a
+  message that says so.
+- Blank lines before the `#config-version=` header are skipped; line
+  numbers still count them.
+- Pasted captures get a message that says what they look like: a prompt
+  or command line, a PuTTY session log, or comment lines before the
+  configuration. `--no-header` now skips such comment lines, as Oxidized
+  and RANCID write them.
+- A multi-VDOM backup with top-level blocks outside `config global` and
+  `config vdom`, as in a per-VDOM export, gets one `unexpected-content`
+  warning with their count, not one per block.
+- `TestFleet_Markdown` no longer fails when `SOURCE_DATE_EPOCH` is set,
+  and `TestReadRefuses` accepts Go 1.27's JSON error paths.
+
 ## [0.4.0] - 2026-12-06
 
 This release adds `assess`: for every IPsec tunnel, SSL VPN and admin

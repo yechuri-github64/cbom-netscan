@@ -321,9 +321,10 @@ warning, from the parser or an extractor, counts toward the
 | `no-header` | The input has no `#config-version=` header (read with `--no-header`, as for `show full-configuration` output): the model and firmware version are unknown, so no defaults table applies |
 | `vdom-mode-unknown` | The header has no `vdom=` field, or a value other than 0 or 1; the VDOM mode is taken from the configuration instead |
 | `vdom-mode-conflict` | The header declares single-VDOM (`vdom=0`), but the file has a top-level `config global` or `config vdom` block; it is kept as an ordinary block |
-| `unexpected-content` | In a multi-VDOM backup, lines outside the expected structure: `set` or `edit` lines directly in `config global`, lines outside an `edit` in `config vdom`, or a top-level block outside both. They are ignored, or the block is placed in the global scope |
+| `unexpected-content` | In a multi-VDOM backup, lines outside the expected structure: `set` or `edit` lines directly in `config global`, lines outside an `edit` in `config vdom`, or top-level blocks outside both. They are ignored, or the blocks are placed in the global scope. Top-level blocks outside both, as in a per-VDOM export, get one warning with their count |
 | `opaque-secrets` | The backup has a `#private-encryption-key=` line, so its secret fields are encrypted with that key; they are reported as present only |
 | `section-not-inventoried` | The backup has crypto sections the CBOM does not cover yet |
+| `no-inventoried-section` | The backup has none of the sections the CBOM inventories, so every value in the CBOM is a firmware default or unknown |
 | `plaintext-psk` | An IPsec PSK is stored in plaintext in the backup |
 | `plaintext-ppk` | An IPsec RFC 8784 post-quantum preshared key is stored in plaintext in the backup |
 | `plaintext-private-key` | A private key is, or may be, stored unencrypted (§4.2) |
@@ -331,6 +332,7 @@ warning, from the parser or an extractor, counts toward the
 | `cert-unparseable` | A certificate entry has no PEM that parses (and is not a VDOM reference) |
 | `cert-expired` | A certificate expired before the reference time |
 | `cert-reference-missing` | A VDOM entry refers to a global certificate that is not in the backup; reported once, not again by the protocols that use the name |
+| `unknown-algorithm` | A certificate's key or signature algorithm is not one the tool recognises; it is a bare `OID …` component of primitive `unknown` |
 | `unknown-certificate` | A tunnel or SSL VPN names a certificate that is not among the local certificates it can use (for example a built-in one) |
 | `cert-reference-ambiguous` | A tunnel, the SSL VPN or admin HTTPS names a local certificate whose `edit` blocks carry different certificates; it is linked to the first copy, but FortiOS applies a later `edit` on top, so the device may use another |
 | `unknown-phase1` | A phase2 names a phase1 that is not defined in the same scope |
@@ -453,6 +455,12 @@ warning.
     ML-DSA uses one OID for the key and the signature, so it is one
     component. It has no classical level (Table 2 has no row for it) and no
     key size (FIPS 204 names keys by parameter set).
+  - `SLH-DSA-<set>` and `HashSLH-DSA-<set>-with-<hash>` (FIPS 205; NIST
+    OIDs `2.16.840.1.101.3.4.3.20` to `.31` and `.35` to `.46`), for example
+    `SLH-DSA-SHA2-128s`: `signature` with the parameter set (`SHA2-128s`)
+    and NIST category 1, 3 or 5 (FIPS 205 Table 2), one component for the
+    key and the signature, like ML-DSA. The `pqc` rule set does not count
+    SLH-DSA in version 1, so its verdict stays `unknown`.
   - In a certificate read leniently (§2.4), an EC key on a curve Go does
     not implement is named by the curve's OID: `ECDSA-brainpoolP256r1` and
     the other brainpool r1 curves (RFC 5639), `ECDSA-secp256k1`, and

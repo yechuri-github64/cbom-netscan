@@ -144,7 +144,7 @@ func TestReadRefuses(t *testing.T) {
 		{"CycloneDX 1.5", `{"bomFormat":"CycloneDX","specVersion":"1.5"}`, `"1.5" is not supported`},
 		{"CycloneDX 1.7", `{"bomFormat":"CycloneDX","specVersion":"1.7"}`, `"1.7" is not supported`},
 		{"long spec version", `{"bomFormat":"CycloneDX","specVersion":"1.6-and-a-very-long-tail-of-text"}`, `"1.6-and-a-very-l…"`},
-		{"wrong field type", `{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"name":7}]}`, "components.name has the wrong JSON type"},
+		{"wrong field type", `{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"name":7}]}`, "name has the wrong JSON type"}, // Go 1.27 writes components.0.name,
 	}
 	for _, c := range cases {
 		_, err := Read([]byte(c.in))

@@ -34,8 +34,28 @@
       "name": "FortiOS IPsec phase1-interface branch-ikev1",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/d28f81de57614ae5"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "psk"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:default-source",
@@ -149,8 +169,28 @@
       "name": "FortiOS IPsec phase1-interface hq-ikev2",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/11fb41def5a22b5b"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "psk"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:default-source",
@@ -282,6 +322,10 @@
       "name": "FortiOS IPsec phase1-interface pqc-ikev2",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "signature"
+        },
+        {
           "name": "cbom-netscan:fortios:addke1:line",
           "value": "51"
         },
@@ -304,6 +348,18 @@
         {
           "name": "cbom-netscan:fortios:addke2:value",
           "value": "kyber768 hqc192"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "signature"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:line",

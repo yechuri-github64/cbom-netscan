@@ -20,6 +20,8 @@ type want struct {
 	fromPhase1 string
 	auth       string
 	authCat    int
+	// local and remote, when set, are an IKE tunnel's two directions.
+	local, remote string
 }
 
 // The expected verdicts for testdata/pqc/verdicts.cdx.json, one per
@@ -31,19 +33,29 @@ var wantPQC = map[string]want{
 	"tls hybrid and classical": {kex: "pq-optional", cat: 3, auth: "classical"},
 	"tls mlkem alone":          {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 3},
 	// SLH-DSA (version 2): the lowest category in the chain counts.
-	"tls slh-dsa chain":                 {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
-	"tls ml-dsa leaf under slh-dsa ca":  {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
-	"tls mlkem-512 alone":               {kex: "pq", cat: 1, notes: []string{"mlkem-alone", "lowest-category"}, auth: "classical"},
-	"tls hybrid and mlkem-1024 alone":   {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "classical"},
-	"tls combiner without kex options":  {kex: "unknown", auth: "classical"},
-	"tls kem without kex options":       {kex: "unknown", auth: "classical"},
-	"tls classical without kex options": {kex: "classical", auth: "classical"},
-	"tls nothing recorded":              {kex: "unknown", auth: "unknown"},
-	"tls unknown marker":                {kex: "unknown", auth: "classical"},
-	"tls name not referenced":           {kex: "unknown", auth: "classical"},
-	"tls ambiguous name":                {kex: "unknown", auth: "classical"},
-	"tls combiner cycle":                {kex: "unknown", auth: "classical"},
-	"tls cert without key":              {kex: "classical", auth: "unknown"},
+	// IKE: the weaker of this device's side and the peer's (RFC 7296 §2.15).
+	"ike dir psk, peer signature":            {kex: "classical", auth: "unknown", local: "psk", remote: "unknown"},
+	"ike dir psk, peer under classical ca":   {kex: "classical", auth: "classical", local: "psk", remote: "classical"},
+	"ike dir pq, peer signature":             {kex: "classical", auth: "unknown", local: "pq", remote: "unknown"},
+	"ike dir pq, peer under pq ca":           {kex: "classical", auth: "unknown", local: "pq", remote: "unknown"},
+	"ike dir pq, peer psk":                   {kex: "classical", auth: "psk", local: "pq", remote: "psk"},
+	"ike dir psk, peer eap":                  {kex: "classical", auth: "unknown", local: "psk", remote: "unknown"},
+	"ike dir psk, peer key not recorded":     {kex: "classical", auth: "unknown", local: "psk", remote: "unknown"},
+	"ike dir psk, peer key ref is not a key": {kex: "classical", auth: "unknown", local: "psk", remote: "unknown"},
+	"ike dir psk, peer not recorded":         {kex: "classical", auth: "unknown", local: "psk", remote: "unknown"},
+	"tls slh-dsa chain":                      {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
+	"tls ml-dsa leaf under slh-dsa ca":       {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
+	"tls mlkem-512 alone":                    {kex: "pq", cat: 1, notes: []string{"mlkem-alone", "lowest-category"}, auth: "classical"},
+	"tls hybrid and mlkem-1024 alone":        {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "classical"},
+	"tls combiner without kex options":       {kex: "unknown", auth: "classical"},
+	"tls kem without kex options":            {kex: "unknown", auth: "classical"},
+	"tls classical without kex options":      {kex: "classical", auth: "classical"},
+	"tls nothing recorded":                   {kex: "unknown", auth: "unknown"},
+	"tls unknown marker":                     {kex: "unknown", auth: "classical"},
+	"tls name not referenced":                {kex: "unknown", auth: "classical"},
+	"tls ambiguous name":                     {kex: "unknown", auth: "classical"},
+	"tls combiner cycle":                     {kex: "unknown", auth: "classical"},
+	"tls cert without key":                   {kex: "classical", auth: "unknown"},
 	// SSH: the options are the key exchange methods; the host keys authenticate.
 	"ssh hybrid offered":             {kex: "pq-optional", cat: 3, auth: "classical"},
 	"ssh other kem only":             {kex: "other-pq", notes: []string{"other-kem"}, auth: "classical"},
@@ -112,8 +124,8 @@ var wantPQC = map[string]want{
 	"ike mixed auth psk and rsa":              {kex: "classical", auth: "classical"},
 	"ike mldsa auth without certificate":      {kex: "classical", auth: "unknown"},
 	"ike pq chain with rsa auth alg":          {kex: "classical", auth: "classical"},
-	"ike pq chain":                            {kex: "classical", auth: "pq", authCat: 3},
-	"p1 classical mldsa":                      {kex: "classical", auth: "pq", authCat: 3},
+	"ike pq chain":                            {kex: "classical", auth: "unknown", local: "pq", remote: "unknown"}, // the peer is not recorded
+	"p1 classical mldsa":                      {kex: "classical", auth: "unknown", local: "pq", remote: "unknown"},
 	"p2 parents agree on kex, differ on auth": {kex: "unknown", auth: "unknown"},
 	"tls rsa leaf, ca without key":            {kex: "classical", auth: "classical"},
 	"tls chain cycle":                         {kex: "classical", auth: "unknown"},
@@ -164,6 +176,12 @@ func TestPQCVerdicts(t *testing.T) {
 		}
 		if a.Verdict != w.auth || a.NISTCategory != w.authCat {
 			t.Errorf("%s: authentication %s, category %d; want %s, %d (reason %q)", p.Name, a.Verdict, a.NISTCategory, w.auth, w.authCat, a.Reason)
+		}
+		if w.local != "" && (a.Local == nil || a.Remote == nil || a.Local.Verdict != w.local || a.Remote.Verdict != w.remote) {
+			t.Errorf("%s: sides %+v / %+v; want this device %s, peer %s", p.Name, a.Local, a.Remote, w.local, w.remote)
+		}
+		if p.Type == "ike" && (a.Local == nil || a.Remote == nil || a.Remote.Label == "" || (a.Remote.Verdict == "unknown" && a.Remote.Reason == "")) {
+			t.Errorf("%s: an IKE verdict without both sides labelled and explained: %+v / %+v", p.Name, a.Local, a.Remote)
 		}
 		if k.Verdict == "unknown" && k.Reason == "" {
 			t.Errorf("%s: unknown key exchange without a reason", p.Name)

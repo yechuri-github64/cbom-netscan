@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-sslvpn-7.6.cdx.json",
-    "sha256": "9c5a6080e8c6e33e3c5d08bef7d8f343e77ee6bf87d632e3dcb65ca651358cb8",
+    "sha256": "d5a759afb65c35366e69d1fe3f44091daebfa4efc3a7301e9c8ac069ee33361a",
     "serialNumber": "urn:uuid:ff7dfb9c-6297-5c9d-bf5d-53e8b0d30b7f",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -17,7 +17,7 @@
       "version": 2,
       "date": "2026-12-07",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889"
+      "sha256": "685940d1bdc6bcd404a778508675bfa0eec4fc66bbec9a402f4c3d0a62e601b4"
     },
     {
       "id": "classical",
@@ -69,7 +69,26 @@
         ],
         "certificates": [
           "FortiOS certificate local vpn-rsa"
-        ]
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "RSA-2048",
+            "ECDSA-SHA384",
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "FortiOS certificate local vpn-rsa"
+          ]
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "lines": {
         "first": 132,
@@ -101,7 +120,20 @@
         "verdict": "unknown",
         "label": "Unknown",
         "algorithms": [],
-        "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+        "reason": "no authentication is recorded, for example a certificate that is not in the backup",
+        "local": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "lines": {
         "first": 142,

@@ -87,7 +87,7 @@ one's. Its authentication is its phase 1's.
 
 | Protocol | Judged from |
 |---|---|
-| IKE | The certificates the tunnel depends on, with its authentication algorithms. Without a certificate: its algorithms, but a post-quantum result is `unknown`, since the chain cannot be checked. Only a pre-shared key: `psk`. A pre-shared key next to a post-quantum chain: `psk`, since either is enough to impersonate |
+| IKE | Both directions, each judged on its own; the verdict is the weaker (below). This device: the certificates the tunnel depends on, with its authentication algorithms; without a certificate, its algorithms, but a post-quantum result is `unknown`, since the chain cannot be checked; only a pre-shared key, `psk`; a pre-shared key next to a post-quantum chain, `psk`. The peer: see below |
 | TLS | The certificate chain only |
 | Other protocol types | Nothing: `unknown` |
 | SSH | The host-key signature algorithms. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
@@ -109,6 +109,24 @@ signature. Then:
 A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
 algorithm, but its strength depends on the key, which the CBOM does not
 show.
+
+**IKE in both directions.** In IKEv2 each side authenticates with its own
+method and keys (RFC 7296 §2.15), and impersonating either side is enough,
+so an IKE tunnel's verdict is the weaker of two: how this device
+authenticates, and how its peer does, in the order `classical`, `unknown`,
+`psk`, `pq`. The report shows both. The peer's side comes from
+`cbom-netscan:auth:remote` and `cbom-netscan:auth:remote-refs`
+(MAPPING.md §4.6):
+
+| Peer | Verdict of the peer's side |
+|---|---|
+| Pre-shared key, recorded | `psk` |
+| Signature, and the CA its certificate must chain to is classical | `classical` |
+| Signature otherwise: the peer's own certificate is never in a configuration | `unknown` |
+| EAP, a pre-shared key that is not recorded, or not recorded at all (other tools, or cbom-netscan before 0.5.0) | `unknown` |
+
+So an IKE tunnel is never `pq` from one device's configuration: at best this
+device's side is `pq` and the peer's `unknown`.
 
 ## 4. Properties the tests check
 

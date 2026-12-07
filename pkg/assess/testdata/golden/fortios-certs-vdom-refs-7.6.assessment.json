@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-vdom-refs-7.6.cdx.json",
-    "sha256": "25bc8b6753619cc41c5aefa9100c3e192a557656f7b41ad4643f88d5b1d42ebd",
+    "sha256": "5bc3d27e1634662963034667b446b81e072c4b2bd1f28982bf8104e74f8eb67a",
     "serialNumber": "urn:uuid:648cf863-6a76-5708-b021-fc8f6bfefb77",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -17,7 +17,7 @@
       "version": 2,
       "date": "2026-12-07",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889"
+      "sha256": "685940d1bdc6bcd404a778508675bfa0eec4fc66bbec9a402f4c3d0a62e601b4"
     },
     {
       "id": "classical",
@@ -59,7 +59,26 @@
         ],
         "certificates": [
           "FortiOS certificate local Fortinet_Factory (global)"
-        ]
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "RSA-2048",
+            "ECDSA-SHA384",
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "FortiOS certificate local Fortinet_Factory (global)"
+          ]
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "lines": {
         "first": 226,

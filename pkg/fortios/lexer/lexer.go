@@ -131,6 +131,16 @@ func headerFault(f string) string {
 	head, tail := f, ""
 	if i := strings.LastIndex(f, "-FW-"); i >= 0 {
 		head, tail = f[:i], f[i+1:]
+	} else {
+		// No -FW- part: split after the first version-shaped part, so the
+		// fault is put on the build, not on the version.
+		parts := strings.Split(f, "-")
+		for i := 1; i < len(parts); i++ {
+			if headerVersionRE.MatchString(parts[i]) || headerVersion2RE.MatchString(parts[i]) {
+				head, tail = strings.Join(parts[:i+1], "-"), strings.Join(parts[i+1:], "-")
+				break
+			}
+		}
 	}
 	j := strings.LastIndex(head, "-")
 	if j < 0 {
@@ -267,15 +277,21 @@ func (l *Lexer) headerless() (bool, error) {
 	}
 	first := ""
 	for _, line := range strings.Split(string(buf), "\n") {
+		// A header after comment lines: the input is a backup after all, and
+		// readHeader reads it.
+		if strings.HasPrefix(line, prefix) {
+			return false, nil
+		}
 		// Blank lines and comment lines (Oxidized and RANCID write some)
 		// come before the first config block.
-		// An encrypted backup (#FGBK) is not a comment: it is refused as such.
-		if t := strings.TrimSpace(line); t != "" && (!strings.HasPrefix(t, "#") || strings.HasPrefix(t, "#FGBK")) {
-			first = t
+		if !skipBeforeHeader(line) {
+			first = strings.TrimSpace(line)
 			break
 		}
 	}
-	if first == "" && len(buf) == l.r.Size() {
+	// Only blank or comment lines, in the whole input or in as much of it as
+	// the buffer holds. Input that is all blank is classified as empty below.
+	if first == "" && (len(buf) == l.r.Size() || strings.TrimSpace(string(buf)) != "") {
 		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first %d bytes hold no config block, only blank or comment lines", len(buf))
 	}
 	if !strings.HasPrefix(first, "config ") {
@@ -289,8 +305,6 @@ func (l *Lexer) headerless() (bool, error) {
 	return true, nil
 }
 
-// readHeader reads and parses line 1, then the header-block lines after it.
-// On return, l.line is the number of the first line Next() will read.
 // promptRE matches a FortiOS CLI prompt with a command after it, such as
 // "FGT60E # show" or "FG (root) $ show full-configuration".
 var promptRE = regexp.MustCompile(`^[^\s#$]+(\s+\([^)]*\))?\s*[#$]\s+\S`)
@@ -316,8 +330,6 @@ func (l *Lexer) classify(first string) string {
 		return "a PuTTY session log; save only the command output, without the log header, prompts or pager lines"
 	case promptRE.MatchString(t):
 		return "a prompt or command line, as in a pasted terminal session; remove it and everything before the configuration"
-	case strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "#config-version="):
-		return "comment lines before the configuration, as Oxidized or RANCID write; read it with --no-header, which skips them"
 	case strings.HasPrefix(t, "-----BEGIN "),
 		strings.HasPrefix(t, "ssh-rsa "), strings.HasPrefix(t, "ssh-ed25519 "),
 		strings.HasPrefix(t, "ecdsa-sha2-"), strings.HasPrefix(t, "PuTTY-User-Key-File-"):
@@ -343,6 +355,17 @@ func (l *Lexer) restIsBlank() bool {
 	}
 }
 
+// skipBeforeHeader reports whether line may come before the #config-version=
+// header or the first config block: a blank line, or a comment line that is
+// neither the header nor an encrypted backup's #FGBK.
+func skipBeforeHeader(line string) bool {
+	t := strings.TrimSpace(line)
+	return t == "" || (strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "#config-version=") && !strings.HasPrefix(t, "#FGBK"))
+}
+
+// readHeader reads and parses the #config-version= line, after any blank or
+// comment lines, then the header-block lines after it. On return, l.line is
+// the number of the first line Next() will read.
 func (l *Lexer) readHeader() error {
 	first, err := l.r.ReadString('\n')
 	if err != nil && err != io.EOF {
@@ -356,15 +379,21 @@ func (l *Lexer) readHeader() error {
 	const bom = "\xEF\xBB\xBF"
 	first = strings.TrimPrefix(first, bom)
 
-	// Blank lines before the header (a copy with a leading newline) are
-	// skipped; the header keeps its own line number.
-	for strings.TrimSpace(first) == "" && err == nil {
+	// Blank lines and comment lines before the header (a copy with a leading
+	// newline; Oxidized and RANCID put comments first) are skipped; the
+	// header keeps its own line number.
+	comments := false
+	for skipBeforeHeader(first) && err == nil {
+		comments = comments || strings.TrimSpace(first) != ""
 		l.line++
 		first, err = l.r.ReadString('\n')
 		if err != nil && err != io.EOF {
 			return fmt.Errorf("fortios lexer: reading header: %w", err)
 		}
 		first = strings.TrimRight(first, "\r\n")
+	}
+	if skipBeforeHeader(first) && (comments || strings.TrimSpace(first) != "") {
+		return fmt.Errorf("fortios lexer: not a FortiOS config backup: only comment and blank lines, without a #config-version= header")
 	}
 	l.headerLine = l.line
 

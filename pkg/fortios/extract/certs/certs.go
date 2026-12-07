@@ -441,10 +441,6 @@ var mlDSA = map[string]struct {
 	"2.16.840.1.101.3.4.3.19": {"ML-DSA-87", "87", 5},
 }
 
-// mlDSAAlg is ML-DSA as both a key algorithm and a signature algorithm, so
-// both uses give the same definition (see ed25519Alg). It is post-quantum, so
-// it gets its NIST category and no classical level (no SP 800-57 Table 2 row),
-// and no key size: FIPS 204 names keys by parameter set, not by bits.
 // slhDSA are the SLH-DSA parameter sets of FIPS 205, pure and pre-hash, by
 // the OIDs NIST registers under sigAlgs (CSOR, 2.16.840.1.101.3.4.3.20 to
 // .31 and .35 to .46), with the security category of FIPS 205 Table 2. The
@@ -480,6 +476,8 @@ var slhDSA = map[string]struct {
 	"2.16.840.1.101.3.4.3.46": {"HashSLH-DSA-SHAKE-256f-with-SHAKE256", "SHAKE-256f", 5},
 }
 
+// slhDSAAlg is SLH-DSA as both a key algorithm and a signature algorithm,
+// defined as mlDSAAlg defines ML-DSA.
 func slhDSAAlg(oid string) (alg, bool) {
 	d, ok := slhDSA[oid]
 	if !ok {
@@ -489,6 +487,10 @@ func slhDSAAlg(oid string) (alg, bool) {
 	return alg{name: d.name, oid: oid, a: model.Algorithm{Primitive: "signature", ParameterSetIdentifier: d.psi, NISTQuantumLevel: &level}}, true
 }
 
+// mlDSAAlg is ML-DSA as both a key algorithm and a signature algorithm, so
+// both uses give the same definition (see ed25519Alg). It is post-quantum, so
+// it gets its NIST category and no classical level (no SP 800-57 Table 2 row),
+// and no key size: FIPS 204 names keys by parameter set, not by bits.
 func mlDSAAlg(oid string) (alg, bool) {
 	d, ok := mlDSA[oid]
 	if !ok {

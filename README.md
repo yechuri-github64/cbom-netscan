@@ -251,7 +251,9 @@ table applies: a setting missing from the output is reported as unknown,
 and a `no-header` warning says so. The first non-blank line must open a
 config block; blank lines and comment lines before it (as Oxidized and
 RANCID write them) are skipped, but a prompt or command line, or a PuTTY
-log header, is refused with a message saying so: remove it. A pager line
+log header, is refused with a message saying so: remove it. Comment lines
+before a `#config-version=` header are skipped too, with or without
+`--no-header`, so the model and firmware version are kept. A pager line
 (`--More--`) or a prompt inside the output stops the parse at its line:
 turn paging off first (`config system console`, `set output standard`), or
 save the output to a file over SSH. Save the file as UTF-8; Windows

@@ -144,7 +144,7 @@ func (r Report) EmptyWarning(location string) *model.Warning {
 	}
 	return &model.Warning{
 		Code:    "no-inventoried-section",
-		Message: "the backup has none of the sections the CBOM inventories (" + strings.Join(Inventoried, ", ") + "); every value in the CBOM is a firmware default or unknown, not this device's configuration",
+		Message: "the backup has none of the sections the CBOM inventories (" + strings.Join(Inventoried, ", ") + "); every value in the CBOM is a firmware default or unknown, none read from this backup",
 		Ev:      model.Evidence{Location: location},
 	}
 }

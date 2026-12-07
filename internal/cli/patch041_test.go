@@ -96,3 +96,24 @@ func TestPSKInferredEndToEnd(t *testing.T) {
 		t.Errorf("no protocol t1 in %s", stdout)
 	}
 }
+
+// Comment lines before the header, as Oxidized writes them, are skipped and
+// the header is read, so its defaults table applies. With --no-header, a
+// comment holding quotes is skipped.
+func TestFortiOS_CommentsBeforeHeader(t *testing.T) {
+	dir := t.TempDir()
+	in := filepath.Join(dir, "oxidized.conf")
+	writeFile(t, in, "# Version: FortiGate-VM64 v7.6.5,build3651\n# Serial-Number: FGVMXXXX\n\n#config-version=FGVM64-7.6.5-FW-build3651-251002:opmode=0:vdom=0:user=oxidized\nconfig system global\n    set strong-crypto enable\nend\n")
+	stdout, stderr, err := run(t, "fortios", in)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	if !strings.Contains(stdout, `"cbom-netscan:fortios:defaults-table"`) || strings.Contains(stderr, "no-header") {
+		t.Errorf("the header after the comment lines was not read; stderr: %s", stderr)
+	}
+	cli := filepath.Join(dir, "cli.txt")
+	writeFile(t, cli, "# show full-configuration of \"fw1\"\nconfig system global\n    set hostname \"fw1\"\nend\n")
+	if _, stderr, err := run(t, "fortios", "--no-header", cli); err != nil {
+		t.Errorf("--no-header with a quoted comment: %v\n%s", err, stderr)
+	}
+}

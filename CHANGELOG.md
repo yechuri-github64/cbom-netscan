@@ -37,8 +37,9 @@ Fixes from tests on 49 real FortiOS configurations published on GitHub.
   `FG-5KE`, was refused with "bad version"; it is read now. A two-part
   version, as FortiOS 4.x and older write, is still refused, with a
   message that says so.
-- Blank lines before the `#config-version=` header are skipped; line
-  numbers still count them.
+- Blank lines and comment lines before the `#config-version=` header, as
+  Oxidized and RANCID write them, are skipped; line numbers still count
+  them.
 - Pasted captures get a message that says what they look like: a prompt
   or command line, a PuTTY session log, or comment lines before the
   configuration. `--no-header` now skips such comment lines, as Oxidized

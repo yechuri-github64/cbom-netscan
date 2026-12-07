@@ -5,6 +5,22 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Added
+
+- Defaults tables for FortiOS 7.0.14–7.0.19 and 7.2.8–7.2.14, taken from
+  the CLI reference page of every covered patch release. Settings left at
+  their default on those versions are now reported with the default
+  instead of as unknown.
+
+### Fixed
+
+- On FortiOS 7.2 and earlier, `ssh-enc-algo`, `ssh-kex-algo` and
+  `ssh-mac-algo` are in `config system global`; they were looked for only
+  in `config system ssh-config` (7.4 on), so a configured value was
+  missed. They are read from `system global` now.
+
 ## [0.4.1] - 2026-12-07
 
 This release fixes what testing v0.4.0 on 49 real FortiOS configurations,

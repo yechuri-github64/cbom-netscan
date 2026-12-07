@@ -527,9 +527,15 @@ settings and `cipher-suites: unknown` instead of guessing. A live scan
 
 ### 7.3 Defaults only for specific firmware versions
 
-Defaults tables cover FortiOS **7.4.12**, **7.6.3–7.6.7**, and **8.0.1**, for
-`system global`, `system ssh-config`, the IPsec phase1/phase2 tables, and
-`vpn ssl settings`. Other versions get no defaults: fields not set in the
+Defaults tables cover FortiOS **7.0.14–7.0.19**, **7.2.8–7.2.14**,
+**7.4.12**, **7.6.3–7.6.7**, and **8.0.1**, for `system global`,
+`system ssh-config`, the IPsec phase1/phase2 tables, and `vpn ssl settings`.
+In 7.0 and 7.2 the SSH algorithm settings are in `system global` (there is
+no `system ssh-config` before 7.4), and they are read from there; those
+versions have no host key algorithm setting, so `ssh-hsk-algo` is
+`unknown`. The 7.0 and 7.2 tables were taken from the CLI reference pages
+of every covered patch release (the earlier patches have no CLI reference
+online), and the only default that changes is `ssh-kex-algo` in 7.2.8. Other versions get no defaults: fields not set in the
 backup are `unknown`, with one `no-default-table` warning. Some defaults
 also differ within a table by build (`byVersion`, for example `tls-groups`
 from 7.6.5).
@@ -560,7 +566,8 @@ with SSL offload), `firewall access-proxy`,
   is an IKE number.
 - Certificate validity is judged against today's Baseline Requirements text;
   the limits before 2020 are not modelled.
-- DTLS exists only in 7.4.12, so DTLS components appear only for that version.
+- DTLS tunnel settings exist in 7.0, 7.2 and 7.4.12 (removed with SSL VPN
+  tunnel mode in 7.6), so DTLS components appear only for those versions.
 - `merge-conflict` warnings name the component and, when the second copy
   has evidence, its file and line.
 - CycloneDX 1.6 only; a 1.7 emitter (with `tlsGroups` and certificate

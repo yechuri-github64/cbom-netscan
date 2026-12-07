@@ -396,7 +396,8 @@ options, so a filter on the first does not count optional protection. An example
   reviewer, not a verdict.
 - TLS 1.2 cipher suites are not derivable from a backup and are reported as
   unknown; a scan with another tool, such as testssl.sh, is needed for those.
-- Firmware defaults are known for FortiOS 7.4.12, 7.6.3–7.6.7, and 8.0.1.
+- Firmware defaults are known for FortiOS 7.0.14–7.0.19, 7.2.8–7.2.14,
+  7.4.12, 7.6.3–7.6.7, and 8.0.1.
   For other versions, settings left at their default are reported as unknown.
 - Some sections are not inventoried yet (for example SSL inspection
   profiles, SSH local keys, manual-key IPsec); the CBOM lists them and warns.

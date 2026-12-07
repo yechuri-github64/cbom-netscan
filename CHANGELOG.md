@@ -5,7 +5,7 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.4.1] - 2026-12-07
 
 This release fixes what testing v0.4.0 on 49 real FortiOS configurations,
 published on GitHub, turned up: backups and captures it refused or

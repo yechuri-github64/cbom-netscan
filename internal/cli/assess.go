@@ -82,13 +82,17 @@ Files written with -o are created with mode 0600; stdout is not protected.`,
 			if cmd.Flags().Changed("output") && o.out == "" {
 				return errors.New("-o/--output needs a file name; leave it out to write the report to stdout")
 			}
+			// -o - means stdout, as for the input.
+			if o.out == stdinArg {
+				o.out = ""
+			}
 			o.stdin = cmd.InOrStdin()
 			return runAssess(cmd.OutOrStdout(), cmd.ErrOrStderr(), args[0], o)
 		},
 	}
 	cmd.Flags().StringSliceVarP(&o.ruleSets, "rule-set", "r", defaultRuleSets, "rule sets to apply, comma-separated (see --list-rule-sets)")
 	cmd.Flags().StringVarP(&o.format, "format", "f", "markdown", "report format: markdown or json")
-	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the report to this file instead of stdout")
+	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the report to this file instead of stdout (- means stdout)")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	cmd.Flags().BoolVar(&o.reproducible, "reproducible", false, "take the assessment time from SOURCE_DATE_EPOCH, or omit it")
 	cmd.Flags().Int64Var(&o.maxSizeMiB, "max-size", 256, "refuse CBOMs larger than this many MiB")

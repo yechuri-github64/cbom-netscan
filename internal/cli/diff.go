@@ -55,11 +55,15 @@ comparison is as confidential as the CBOMs: files written with -o get mode
 			if cmd.Flags().Changed("output") && o.out == "" {
 				return errors.New("-o/--output needs a file name; leave it out to write the comparison to stdout")
 			}
+			// -o - means stdout, as for the input.
+			if o.out == stdinArg {
+				o.out = ""
+			}
 			return runDiff(cmd.OutOrStdout(), cmd.ErrOrStderr(), args[0], args[1], o)
 		},
 	}
 	cmd.Flags().StringVarP(&o.format, "format", "f", "markdown", "output format: markdown or json")
-	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the comparison to this file instead of stdout")
+	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the comparison to this file instead of stdout (- means stdout)")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	cmd.Flags().Int64Var(&o.maxSizeMiB, "max-size", 256, "refuse CBOMs larger than this many MiB, each")
 	return cmd

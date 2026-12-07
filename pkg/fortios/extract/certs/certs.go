@@ -444,8 +444,7 @@ var mlDSA = map[string]struct {
 // slhDSA are the SLH-DSA parameter sets of FIPS 205, pure and pre-hash, by
 // the OIDs NIST registers under sigAlgs (CSOR, 2.16.840.1.101.3.4.3.20 to
 // .31 and .35 to .46), with the security category of FIPS 205 Table 2. The
-// pqc rule set does not count SLH-DSA in version 1, so it stays unknown
-// there; here it is named instead of shown as a bare OID.
+// pqc rule set (version 2 on) lists the same names and OIDs.
 var slhDSA = map[string]struct {
 	name, psi string
 	level     int

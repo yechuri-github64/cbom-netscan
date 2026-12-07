@@ -460,8 +460,8 @@ warning.
     OIDs `2.16.840.1.101.3.4.3.20` to `.31` and `.35` to `.46`), for example
     `SLH-DSA-SHA2-128s`: `signature` with the parameter set (`SHA2-128s`)
     and NIST category 1, 3 or 5 (FIPS 205 Table 2), one component for the
-    key and the signature, like ML-DSA. The `pqc` rule set does not count
-    SLH-DSA in version 1, so its verdict stays `unknown`.
+    key and the signature, like ML-DSA. The `pqc` rule set counts SLH-DSA
+    as post-quantum from version 2 on.
   - In a certificate read leniently (§2.4), an EC key on a curve Go does
     not implement is named by the curve's OID: `ECDSA-brainpoolP256r1` and
     the other brainpool r1 curves (RFC 5639), `ECDSA-secp256k1`, and

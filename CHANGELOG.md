@@ -5,6 +5,16 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Changed
+
+- `pqc` rule set version 2 (2026-12-07) counts SLH-DSA (FIPS 205), pure
+  and pre-hash, as post-quantum authentication, with the category of its
+  parameter set (FIPS 205 §11 and Table 2). A chain of ML-DSA and SLH-DSA
+  certificates is `pq` with the lowest category; in version 1 SLH-DSA was
+  `unknown`. Reports name the new version and SHA-256.
+
 ## [0.4.1] - 2026-12-07
 
 This release fixes what testing v0.4.0 on 49 real FortiOS configurations,

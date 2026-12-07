@@ -56,8 +56,8 @@ From a FortiOS standard configuration backup (the text file that starts with
   key exchanges (ML-KEM and others), authentication by PSK or certificate,
   phase2 proposals (`config vpn ipsec phase1/phase2` and the `-interface`
   variants).
-- **Certificates**: key and signature algorithms (including ML-DSA and
-  RSA-PSS keys), validity, expiry, and the CA/Browser Forum validity limit
+- **Certificates**: key and signature algorithms (including ML-DSA,
+  SLH-DSA and RSA-PSS keys), validity, expiry, and the CA/Browser Forum validity limit
   as information (`config vpn certificate local/ca/remote`,
   `config certificate …`). A certificate Go's `crypto/x509` refuses only
   for its curve (brainpool, secp256k1) or a negative serial number is read
@@ -313,8 +313,9 @@ Two rule sets are built in, and both apply by default:
   post-quantum optional, classical only, or unknown) with its NIST
   category, and an authentication verdict. Key exchange comes first: it
   decides whether traffic recorded today can be decrypted once a quantum
-  computer exists. Only ML-KEM and ML-DSA count as NIST post-quantum; other
-  post-quantum KEMs, such as sntrup761 or FrodoKEM, are named in a note, and
+  computer exists. Only ML-KEM, ML-DSA and SLH-DSA count as NIST
+  post-quantum; other post-quantum KEMs, such as sntrup761 or FrodoKEM, are
+  named in a note, and
   give their own verdict when every option has one. A phase 2 takes
   its phase 1's verdict: in IKEv2 its first child SA's keys come from the
   IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM

@@ -6,7 +6,7 @@
 | SHA-256 | — | — |
 | Made | 2026-10-11T00:00:00Z by cbom-netscan test | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Components | 58 | 58 |
-| Rule set | `pqc` version 1 (2026-12-06) | the same |
+| Rule set | `pqc` version 2 (2026-12-07) | the same |
 | Tool | cbom-netscan test | |
 
 **Before:** 2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.

@@ -5,49 +5,52 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.4.1] - 2026-12-07
 
-Fixes from tests on 49 real FortiOS configurations published on GitHub.
+This release fixes what testing v0.4.0 on 49 real FortiOS configurations,
+published on GitHub, turned up: backups and captures it refused or
+misread, `-o -`, and a missing hash in the Markdown report. It also names
+SLH-DSA certificates, adds two warnings, and, on firmware with no defaults
+table, infers pre-shared-key authentication from a set `psksecret`.
 
 ### Added
 
 - `inferred` provenance. On firmware with no defaults table, a tunnel with
   a `psksecret` and no `authmethod` or `authmethod-remote` line gets
-  `authmethod` = `psk` with source `inferred` and the reason in
-  `fortios:authmethod:inferred-from`:
-  a backup writes only settings that differ from the default, and the
-  documented default is `psk` in every defaults table. `assess` then
-  reports pre-shared-key authentication instead of `unknown`.
+  `authmethod` = `psk`, with source `inferred` and the reason in
+  `fortios:authmethod:inferred-from`: a backup writes only settings that
+  differ from the default, and the documented default is `psk` in every
+  defaults table. `assess` then reports pre-shared-key authentication
+  instead of `unknown`.
+- A `no-inventoried-section` warning when a backup has none of the
+  sections the CBOM inventories, so a CBOM made only of firmware defaults
+  is not mistaken for a device's inventory.
 - SLH-DSA keys and signatures (FIPS 205, pure and pre-hash, by NIST's
   registered OIDs) are named with their parameter set and NIST category,
   such as `SLH-DSA-SHA2-128s`, instead of a bare OID. The `pqc` rule set
   still counts SLH-DSA as `unknown` in version 1.
 - An `unknown-algorithm` warning for a certificate key or signature
   algorithm the tool does not recognise.
-- A `no-inventoried-section` warning when a backup has none of the
-  sections the CBOM inventories, so a CBOM made only of firmware defaults
-  is not mistaken for a device's inventory.
 
 ### Fixed
 
-- The Markdown assessment report names each rule set's SHA-256, as the
-  README and `--help` said it did.
-- `-o -` writes to standard output in `fortios`, `assess`, `fleet` and
-  `diff`, instead of a file named `-`.
 - A header whose model name contains a hyphen, such as a FortiCarrier
   `FG-5KE`, was refused with "bad version"; it is read now. A two-part
   version, as FortiOS 4.x and older write, is still refused, with a
   message that says so.
 - Blank lines and comment lines before the `#config-version=` header, as
-  Oxidized and RANCID write them, are skipped; line numbers still count
-  them.
+  Oxidized and RANCID write them, are skipped, with or without
+  `--no-header`; line numbers still count them.
 - Pasted captures get a message that says what they look like: a prompt
-  or command line, a PuTTY session log, or comment lines before the
-  configuration. `--no-header` now skips such comment lines, as Oxidized
-  and RANCID write them.
+  or command line, or a PuTTY session log. `--no-header` skips comment
+  lines before the first config block.
 - A multi-VDOM backup with top-level blocks outside `config global` and
   `config vdom`, as in a per-VDOM export, gets one `unexpected-content`
   warning with their count, not one per block.
+- `-o -` writes to standard output in `fortios`, `assess`, `fleet` and
+  `diff`, instead of a file named `-`.
+- The Markdown assessment report names each rule set's SHA-256, as the
+  README and `--help` said it did.
 - `TestFleet_Markdown` no longer fails when `SOURCE_DATE_EPOCH` is set,
   and `TestReadRefuses` accepts Go 1.27's JSON error paths.
 
@@ -452,6 +455,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.4.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.1
 [0.4.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.2.0

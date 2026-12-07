@@ -222,7 +222,10 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	if w := cov.Warning(name); w != nil {
 		inv.AddWarning(*w)
 	}
-	// Checked after the last addition, the coverage warning, so it is
+	if w := cov.EmptyWarning(name); w != nil {
+		inv.AddWarning(*w)
+	}
+	// Checked after the last additions, the coverage warnings, so it is
 	// counted like every other warning.
 	if err := inv.Exceeded(); err != nil {
 		return limitErr(display, err)

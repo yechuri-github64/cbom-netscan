@@ -7,6 +7,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -36,5 +37,23 @@ func TestOutputDashIsStdout(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, "-")); err == nil {
 			t.Fatalf("%s -o -: wrote a file named \"-\"", args[0])
 		}
+	}
+}
+
+// A backup with none of the inventoried sections still gives a CBOM, but
+// says that every value in it is a firmware default.
+func TestFortiOS_NoInventoriedSection(t *testing.T) {
+	in := filepath.Join(t.TempDir(), "policy-only.conf")
+	writeFile(t, in, "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\nconfig firewall policy\n    edit 1\n        set name \"allow\"\n    next\nend\n")
+	_, stderr, err := run(t, "fortios", in)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	if !strings.Contains(stderr, "[no-inventoried-section]") || !strings.Contains(stderr, "firmware default") {
+		t.Errorf("stderr = %s, want a no-inventoried-section warning", stderr)
+	}
+	_, stderr, err = run(t, "fortios", fixture)
+	if err != nil || strings.Contains(stderr, "no-inventoried-section") {
+		t.Errorf("a normal backup: err %v, stderr %s; want no no-inventoried-section warning", err, stderr)
 	}
 }

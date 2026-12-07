@@ -79,7 +79,7 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory) {
 		}
 	}
 	if found && x.r.Defaults == nil {
-		inv.AddWarning(field.NoDefaultsWarning(t.Header.Version, location))
+		inv.AddWarning(field.NoDefaultsWarning(t.Header.Version, location, t.Header.Line))
 	}
 }
 

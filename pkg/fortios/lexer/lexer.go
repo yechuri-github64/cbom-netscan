@@ -82,6 +82,9 @@ type ConfigHeader struct {
 	BuildDate string   // build date as YYMMDD, e.g. "260601"; empty if missing or not 6 digits
 	OpMode    string   // opmode= value, e.g. "0"; empty if absent
 	VDOMMode  VDOMMode // from vdom=; VDOMUnknown if absent or not 0/1
+	// Line is the #config-version= line number: 1 unless blank lines come
+	// first; 0 for input read without a header.
+	Line int
 
 	ConfFileVer string // #conf_file_ver= value; empty if absent
 	BuildNo     string // #buildno= value; empty if absent
@@ -110,30 +113,38 @@ const (
 // headerRE matches the first colon-separated field after "#config-version=".
 // Capture groups: (1) model, (2) version, (3) build number, (4) whatever
 // follows the build number, which is the build date when it is 6 digits.
-var headerRE = regexp.MustCompile(`^([^-]+)-(\d+\.\d+\.\d+)-FW-build(\d+)(?:-(.*))?$`)
+// The model may contain hyphens (FG-5KE, a FortiCarrier chassis), so it is
+// matched lazily up to the version.
+var headerRE = regexp.MustCompile(`^(.+?)-(\d+\.\d+\.\d+)-FW-build(\d+)(?:-(.*))?$`)
 
 var buildDateRE = regexp.MustCompile(`^\d{6}$`)
 
 var (
-	headerVersionRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
-	headerBuildRE   = regexp.MustCompile(`^FW-build\d+(?:-.*)?$`)
+	headerVersionRE  = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+	headerVersion2RE = regexp.MustCompile(`^\d+\.\d+$`)
+	headerBuildRE    = regexp.MustCompile(`^FW-build\d+(?:-.*)?$`)
 )
 
 // headerFault names the part of the first #config-version field that does
 // not parse. The result is a fixed word and never contains input bytes.
 func headerFault(f string) string {
-	model, rest, ok := strings.Cut(f, "-")
-	switch {
-	case !ok:
+	head, tail := f, ""
+	if i := strings.LastIndex(f, "-FW-"); i >= 0 {
+		head, tail = f[:i], f[i+1:]
+	}
+	j := strings.LastIndex(head, "-")
+	if j < 0 {
 		return "field format"
+	}
+	model, version := head[:j], head[j+1:]
+	switch {
 	case model == "":
 		return "model"
-	}
-	version, rest, ok := strings.Cut(rest, "-")
-	switch {
+	case headerVersion2RE.MatchString(version):
+		return "version (a two-part version, as FortiOS 4.x and older write, is not supported)"
 	case !headerVersionRE.MatchString(version):
 		return "version"
-	case !ok || !headerBuildRE.MatchString(rest):
+	case !headerBuildRE.MatchString(tail):
 		return "build"
 	}
 	return "field format"
@@ -154,6 +165,9 @@ type Lexer struct {
 	hasPending  bool
 	// Header is set by New() and holds the parsed #config-version= fields.
 	Header *ConfigHeader
+	// headerLine is the #config-version= line's number (1 unless blank lines
+	// come first), 0 before it is read.
+	headerLine int
 	// Warnings are non-fatal problems found while reading the header.
 	// Messages never contain secret values.
 	Warnings []model.Warning
@@ -161,7 +175,11 @@ type Lexer struct {
 
 // warn records a warning about the #config-version line.
 func (l *Lexer) warn(code, msg string) {
-	l.warnAt(1, "#config-version", code, msg)
+	line := l.headerLine
+	if line == 0 {
+		line = 1
+	}
+	l.warnAt(line, "#config-version", code, msg)
 }
 
 func (l *Lexer) warnAt(line int, symbol, code, msg string) {
@@ -249,13 +267,16 @@ func (l *Lexer) headerless() (bool, error) {
 	}
 	first := ""
 	for _, line := range strings.Split(string(buf), "\n") {
-		if t := strings.TrimSpace(line); t != "" {
+		// Blank lines and comment lines (Oxidized and RANCID write some)
+		// come before the first config block.
+		// An encrypted backup (#FGBK) is not a comment: it is refused as such.
+		if t := strings.TrimSpace(line); t != "" && (!strings.HasPrefix(t, "#") || strings.HasPrefix(t, "#FGBK")) {
 			first = t
 			break
 		}
 	}
 	if first == "" && len(buf) == l.r.Size() {
-		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first %d bytes are blank", len(buf))
+		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first %d bytes hold no config block, only blank or comment lines", len(buf))
 	}
 	if !strings.HasPrefix(first, "config ") {
 		// As in readHeader, only a classification is reported, never input bytes.
@@ -270,6 +291,10 @@ func (l *Lexer) headerless() (bool, error) {
 
 // readHeader reads and parses line 1, then the header-block lines after it.
 // On return, l.line is the number of the first line Next() will read.
+// promptRE matches a FortiOS CLI prompt with a command after it, such as
+// "FGT60E # show" or "FG (root) $ show full-configuration".
+var promptRE = regexp.MustCompile(`^[^\s#$]+(\s+\([^)]*\))?\s*[#$]\s+\S`)
+
 var yamlKeyRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*:\s*$`)
 
 // classify names what a rejected file looks like from its first line. The
@@ -287,6 +312,12 @@ func (l *Lexer) classify(first string) string {
 		return "looks like YAML"
 	case strings.HasPrefix(t, "config "):
 		return "config blocks without a #config-version= header, as in show full-configuration output, which needs --no-header"
+	case strings.Contains(t, "PuTTY log"):
+		return "a PuTTY session log; save only the command output, without the log header, prompts or pager lines"
+	case promptRE.MatchString(t):
+		return "a prompt or command line, as in a pasted terminal session; remove it and everything before the configuration"
+	case strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "#config-version="):
+		return "comment lines before the configuration, as Oxidized or RANCID write; read it with --no-header, which skips them"
 	case strings.HasPrefix(t, "-----BEGIN "),
 		strings.HasPrefix(t, "ssh-rsa "), strings.HasPrefix(t, "ssh-ed25519 "),
 		strings.HasPrefix(t, "ecdsa-sha2-"), strings.HasPrefix(t, "PuTTY-User-Key-File-"):
@@ -324,6 +355,18 @@ func (l *Lexer) readHeader() error {
 	// or files edited on Windows will be rejected.
 	const bom = "\xEF\xBB\xBF"
 	first = strings.TrimPrefix(first, bom)
+
+	// Blank lines before the header (a copy with a leading newline) are
+	// skipped; the header keeps its own line number.
+	for strings.TrimSpace(first) == "" && err == nil {
+		l.line++
+		first, err = l.r.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return fmt.Errorf("fortios lexer: reading header: %w", err)
+		}
+		first = strings.TrimRight(first, "\r\n")
+	}
+	l.headerLine = l.line
 
 	const prefix = "#config-version="
 	if !strings.HasPrefix(first, prefix) {
@@ -367,8 +410,9 @@ func (l *Lexer) readHeader() error {
 		l.warn("vdom-mode-unknown", "#config-version has no vdom= field; VDOM mode will be detected from the config tree")
 	}
 
+	h.Line = l.headerLine
 	l.Header = h
-	l.line = 2
+	l.line = l.headerLine + 1
 	return l.readMetaLines()
 }
 

@@ -70,11 +70,14 @@ func MarkConfiguredView(a *model.Asset) {
 // NoDefaultsWarning is the warning for a backup whose version has no
 // defaults table. Every extractor uses it, so the text is identical and the
 // CLI can print it once.
-func NoDefaultsWarning(version, location string) model.Warning {
+func NoDefaultsWarning(version, location string, line int) model.Warning {
+	if line == 0 {
+		line = 1
+	}
 	return model.Warning{
 		Code:    "no-default-table",
 		Message: noDefaultsMessage(version),
-		Ev:      model.Evidence{Location: location, Line: 1, Symbol: noDefaultsSymbol(version)},
+		Ev:      model.Evidence{Location: location, Line: line, Symbol: noDefaultsSymbol(version)},
 	}
 }
 

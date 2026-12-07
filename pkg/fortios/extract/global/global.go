@@ -67,7 +67,7 @@ func newExtractor(t *tree.Tree, location string, inv *model.Inventory) *extracto
 		x.scope = tree.ScopeGlobal
 	}
 	if x.r.Defaults == nil {
-		inv.AddWarning(field.NoDefaultsWarning(t.Header.Version, location))
+		inv.AddWarning(field.NoDefaultsWarning(t.Header.Version, location, t.Header.Line))
 	}
 	x.strongV = x.resolve(sectionGlobal, "strong-crypto", specEnableDis)
 	x.strong = strings.Join(x.strongV.Tokens, " ") == "enable"

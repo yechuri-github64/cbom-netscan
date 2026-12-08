@@ -7,6 +7,17 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+This release is about first runs on real firmware and about judging IKE
+authentication fairly. Defaults tables now cover 35 FortiOS patch
+releases (7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0–7.6.8 and
+8.0.0–8.0.1), so settings left at their default are reported with the
+documented value instead of as unknown, and SSH settings on 7.0 and 7.2
+are read where those versions keep them. The `pqc` rule set, version 2,
+judges an IKE tunnel by the weaker of its two directions and counts
+SLH-DSA as post-quantum. Results can differ from 0.4.x on the same
+backup: more defaults, more DTLS components, and IKE verdicts that
+include the peer's side.
+
 ### Added
 
 - Defaults tables for FortiOS 7.0.14–7.0.19 and 7.2.8–7.2.14, taken from
@@ -36,9 +47,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   the peer's; reports show both. The peer's own certificate is never in a
   configuration, so a certificate-based tunnel is at best `unknown` overall
   (this device `pq`, the peer `unknown`); a CA with a classical key that
-  the peer must chain to makes it `classical`. Before, the verdict described this device's side
-  only, so a tunnel whose peer uses another method could show `psk` or
-  `pq` wrongly. Part of `pqc` rule set version 2.
+  the peer must chain to makes it `classical`. Before, the verdict
+  described this device's side only, so a tunnel whose peer uses another
+  method could show `psk` or `pq` wrongly. Part of `pqc` rule set
+  version 2.
 - `pqc` rule set version 2 (2026-12-08) counts SLH-DSA (FIPS 205), pure
   and pre-hash, as post-quantum authentication, with the category of its
   parameter set (FIPS 205 §11 and Table 2). A chain of ML-DSA and SLH-DSA
@@ -521,6 +533,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.5.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.0
 [0.4.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.1
 [0.4.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.3.0

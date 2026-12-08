@@ -165,7 +165,8 @@ func (x *extractor) remoteMethod(en entry, a *model.Asset, local field.Value) st
 // its certificate must chain to (peerCA). The peer's own certificate is never
 // in a configuration. A psksecret-remote is recorded whenever it is set, like
 // psksecret, so a plaintext one is warned about; one the peer does not use
-// (another method, or IKEv1, which has one key) is marked unused.
+// (another known method, or IKEv1, which has one key) is marked unused. When
+// the peer's method is unknown, the key may be in use, so nothing is claimed.
 func (x *extractor) remoteCredential(scope tree.Scope, en entry, a *model.Asset, remote, pskID string) {
 	ikev1 := a.Proto.Version == "1"
 	remoteKey := ""
@@ -175,7 +176,7 @@ func (x *extractor) remoteCredential(scope tree.Scope, en entry, a *model.Asset,
 		switch {
 		case ikev1:
 			a.Properties[field.Prefix+"psksecret-remote:unused"] = "IKEv1 uses one key for both peers"
-		case remote != model.AuthPSK:
+		case remote != model.AuthPSK && remote != model.AuthUnknown:
 			a.Properties[field.Prefix+"psksecret-remote:unused"] = "the peer's method is " + remote
 		}
 	}
@@ -549,8 +550,8 @@ func (x *extractor) certificates(scope tree.Scope, cert field.Value, tunnel *mod
 // presence-only secret-key component for it (secretKey), or "" if none is
 // set. It is used when this side uses psk, or when the peer does and has no
 // key of its own (remoteKey, psksecret-remote). A key that is needed but not
-// set is marked absent; one neither side uses is marked unused. When this
-// side's method is unknown, neither is claimed.
+// set is marked absent; one neither side uses is marked unused. When either
+// side's method is unknown, the key may be in use, so unused is not claimed.
 func (x *extractor) psk(en entry, tunnel *model.Asset, method, remote string, remoteKey bool) string {
 	used := method == "psk" || (remote == model.AuthPSK && !remoteKey)
 	attr := en.e.Attr("psksecret")
@@ -561,7 +562,7 @@ func (x *extractor) psk(en entry, tunnel *model.Asset, method, remote string, re
 		return ""
 	}
 	tunnel.Properties[field.Prefix+"psksecret"] = "present"
-	if !used && method != "" {
+	if !used && method != "" && remote != model.AuthUnknown {
 		why := "authmethod is " + method
 		if remote == model.AuthPSK {
 			why += ", and the peer uses psksecret-remote"

@@ -125,7 +125,8 @@ func (x *extractor) resolve(en entry, name string, sp field.Spec) field.Value {
 // either, the peer is taken to use authmethod, recorded as inferred, since
 // FortiOS documents authmethod-remote without a default. IKEv1 negotiates one
 // method for both peers (RFC 2409), so there the peer uses authmethod and the
-// IKEv2-only settings are ignored.
+// IKEv2-only settings are ignored. A tunnel whose IKE version is unknown is
+// treated as IKEv2 here.
 func (x *extractor) remoteMethod(en entry, a *model.Asset, local field.Value) string {
 	ikev1 := a.Proto.Version == "1"
 	eap := !ikev1 && attrIs(en.e.Attr("eap"), "enable")

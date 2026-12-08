@@ -343,7 +343,12 @@ From FortiOS:
   (`fortios:peer-ca` names it). `peertype any`, `one` and `dialup` accept
   any installed CA, including factory ones that are not in the backup. The
   peer's own certificate is never in a configuration. Only the CA's own key
-  counts: a CA with a classical key makes the peer's side classical.
+  counts: a CA with a classical key makes the peer's side classical. This
+  takes the CA named in `user peer` as the trust anchor, against whose key
+  FortiOS checks the peer's certificate; Fortinet does not document whether
+  it also builds the chain on to a root, in which case that root's key
+  would count too. Either way the result is never better than it should
+  be: an ML-DSA CA under an RSA root gives `unknown`, not `pq`.
 
 ## 5. Warnings
 
@@ -615,7 +620,10 @@ with SSL offload), `firewall access-proxy`,
   the limits before 2020 are not modelled.
 - DTLS tunnel settings exist in 7.0, 7.2, 7.4 and 7.6.0–7.6.2 (they are not
   in the 7.6.3 and later CLI references), so DTLS components appear only for
-  those versions.
+  those versions. With no defaults table (an uncovered patch, or
+  `--no-header`), DTLS is reported only when the backup sets
+  `dtls-tunnel enable`: a backup that leaves it at its default, which is on
+  in those versions, gets no DTLS component.
 - `merge-conflict` warnings name the component and, when the second copy
   has evidence, its file and line.
 - CycloneDX 1.6 only; a 1.7 emitter (with `tlsGroups` and certificate

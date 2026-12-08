@@ -5,7 +5,7 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-08
 
 This release is about first runs on real firmware and about judging IKE
 authentication fairly. Defaults tables now cover 35 FortiOS patch

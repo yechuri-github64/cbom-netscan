@@ -259,8 +259,10 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 		})
 	}
 
-	// DTLS settings exist up to 7.6.2; on later versions they resolve to
-	// unknown and nothing is emitted.
+	// DTLS settings exist in 7.0 to 7.6.2. On 7.6.3 and later, which have
+	// none, and on a version with no defaults table and no dtls-tunnel line,
+	// dtls-tunnel resolves to unknown and nothing is emitted (MAPPING.md
+	// §7.5).
 	dtls := resolve("dtls-tunnel", specEnableDis)
 	if strings.Join(dtls.Tokens, " ") != "enable" {
 		return

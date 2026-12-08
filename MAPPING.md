@@ -130,11 +130,11 @@ Also recorded as properties, since 1.6 has no field for them:
 | Section (every scope) | Components | Research notes |
 |---|---|---|
 | `system global` | Admin HTTPS: one `tls` protocol per version in `admin-https-ssl-versions`; TLS 1.3 suites from `admin-https-ssl-ciphersuites`; `strong-crypto`, `admin-server-cert` (by name) recorded as properties; a configured `admin-server-cert` is linked to that local certificate | §3.1 |
-| `system ssh-config` | Admin SSH: one `ssh` protocol referencing cipher, MAC, key-exchange, and host-key algorithms | §3.2 |
+| `system ssh-config` (`system global` in 7.0, 7.2 and 7.4.3) | Admin SSH: one `ssh` protocol referencing cipher, MAC, key-exchange, and host-key algorithms. With a defaults table, the section it lists the settings under is read, and a set line in the other is ignored with an `ssh-setting-ignored` warning; without a table, a set line in either section is read | §3.2 |
 | `vpn ipsec phase1-interface`, `vpn ipsec phase1` | One `ike` protocol per tunnel; IKEv2 in `ikev2TransformTypes`, IKEv1 and unknown versions in `cryptoRefArray`; a PSK as a `secret-key` (presence only); RFC 8784 `ppk` / `ppk-secret` as a presence-only `secret-key` (not an IKE auth transform); a signature tunnel depends on its certificates | §3.3 |
 | `vpn ipsec phase2-interface`, `vpn ipsec phase2` | One `ipsec` protocol per phase2, depending on its phase1 | §3.4 |
 | `vpn certificate local/ca/remote`, `certificate local/ca/remote` | One `certificate` per entry, its public key, key algorithm, and signature algorithm; a `private-key` (presence only) for local certificates; `enroll-protocol` when set | §3.8 |
-| `vpn ssl settings` | One `tls` protocol per enabled version (DTLS separately on 7.4.12), referencing TLS groups and the server certificate | §3.7 |
+| `vpn ssl settings` | One `tls` protocol per enabled version (DTLS separately, where the firmware has DTLS tunnel settings: §7.5), referencing TLS groups and the server certificate | §3.7 |
 
 Sections that hold crypto but are not read yet are listed in the CBOM's
 metadata property `cbom-netscan:fortios:sections-not-inventoried` and give a
@@ -161,7 +161,7 @@ sources and recorded on the component that uses it:
 | `fortios:<field>:inferred-from` | what an `inferred` value follows from |
 | `fortios:<field>:line` | the line of the `set`, when configured (plus an evidence occurrence) |
 | `fortios:<field>:value` | the tokens used, for configured and default values. Tokens are filtered: an unknown token that looks like an option is kept and warned about (`unknown-token`); anything else is dropped without being shown, so stray secret text never reaches the output |
-| `fortios:defaults-table` | the defaults table used (`7.4`, `7.6`, `8.0`), when any value on the component is a default |
+| `fortios:defaults-table` | the defaults table used (`7.0`, `7.2`, `7.4`, `7.6`, `8.0`), when any value on the component is a default |
 | `fortios:<field>:default-source` | the document the default comes from (CLI reference page, verification date) |
 | `fortios:<field>:default-note` | a caveat on that default, when the sources disagree (for example the IKE DH group default) |
 | `fortios:<field>:unknown-reason` | why a value is unknown: the field is not documented for this firmware (for example `tls-groups` before 7.6.5) |
@@ -186,7 +186,7 @@ Other configuration properties:
 | `fortios:cipher-suites` = `unknown` | TLS 1.2 and below, DTLS | The suite list is not derivable from the backup (§7.2) |
 | `fortios:tls-version` = `unknown` | SSL VPN | The versions could not be resolved, so one component stands for the section |
 | `fortios:tls-groups:tls13-only` | SSL VPN TLS 1.2 and below, and the unknown-version component | The configured ML-KEM and hybrid groups, which are not referenced by this component because they are defined for TLS 1.3 only (§6.3) |
-| `fortios:transport` = `dtls` | SSL VPN DTLS (7.4.12) | Distinguishes DTLS from TLS, since 1.6 has no DTLS protocol type |
+| `fortios:transport` = `dtls` | SSL VPN DTLS (§7.5) | Distinguishes DTLS from TLS, since 1.6 has no DTLS protocol type |
 | `fortios:ike-transform-id` | DH group and KEM algorithms used by IPsec | The IKEv2 Transform Type 4 ID (the DH group number, or the KEM ID such as 36 for ML-KEM-768), because the component is named by algorithm |
 | `fortios:ike-transform-id:private-use` = `true` | Kyber, FrodoKEM, BIKE, HQC | IDs 1080–1094 are in RFC 7296's private-use range (1024 and above): Fortinet's numbers, not IANA assignments |
 | `fortios:mode:source` = `inferred` | ARIA-128/192/256-CBC and SM4-CBC | FortiOS names only the cipher (`aria128`, `sm4`), not the mode; CBC is inferred, as in every FortiOS proposal that pairs a cipher with a separate hash. SEED-CBC is not marked: RFC 4196 defines SEED in CBC mode for IPsec |
@@ -343,7 +343,12 @@ From FortiOS:
   (`fortios:peer-ca` names it). `peertype any`, `one` and `dialup` accept
   any installed CA, including factory ones that are not in the backup. The
   peer's own certificate is never in a configuration. Only the CA's own key
-  counts: a CA with a classical key makes the peer's side classical.
+  counts: a CA with a classical key makes the peer's side classical. This
+  takes the CA named in `user peer` as the trust anchor, against whose key
+  FortiOS checks the peer's certificate; Fortinet does not document whether
+  it also builds the chain on to a root, in which case that root's key
+  would count too. Either way the result is never better than it should
+  be: an ML-DSA CA under an RSA root gives `unknown`, not `pq`.
 
 ## 5. Warnings
 
@@ -355,6 +360,7 @@ warning, from the parser or an extractor, counts toward the
 | Code | Meaning |
 |---|---|
 | `no-default-table` | No defaults table for this firmware; unset fields are `unknown` |
+| `ssh-setting-ignored` | An SSH algorithm setting is set in the section this firmware does not read it from (`system global` or `system ssh-config`, per its defaults table); the line is ignored |
 | `unknown-token` | A configured token is not a known option (kept if it looks like one, dropped and not shown otherwise) |
 | `implied-next` | An `end` closed an `edit` without `next`; read as `next` then `end` |
 | `no-header` | The input has no `#config-version=` header (read with `--no-header`, as for `show full-configuration` output): the model and firmware version are unknown, so no defaults table applies |
@@ -568,10 +574,14 @@ settings and `cipher-suites: unknown` instead of guessing. A live scan
 Defaults tables cover FortiOS **7.0.14–7.0.19**, **7.2.8–7.2.14**,
 **7.4.4–7.4.14**, **7.6.0–7.6.8**, and **8.0.0–8.0.1**, for `system global`,
 `system ssh-config`, the IPsec phase1/phase2 tables, and `vpn ssl settings`.
-In 7.0 and 7.2 the SSH algorithm settings are in `system global` (there is
-no `system ssh-config` before 7.4), and they are read from there; those
-versions have no host key algorithm setting, so `ssh-hsk-algo` is
-`unknown`. The 7.0 and 7.2 tables were taken from the CLI reference pages
+In 7.0 and 7.2 the SSH algorithm settings are in `system global` (their CLI
+references have no `system ssh-config` page), and they are read from there;
+those versions document no host key algorithm setting, so `ssh-hsk-algo` is
+`unknown`. 7.4.3, which has no table, still keeps them in `system global`,
+with the host key algorithms as `ssh-hostkey-algo`: its set lines for the other
+three are read, but a configured `ssh-hostkey-algo` is not, so `ssh-hsk-algo` is
+`unknown` there even when configured. Older firmware may use other SSH
+settings, which are not read. The 7.0 and 7.2 tables were taken from the CLI reference pages
 of every covered patch release (the earlier patches have no CLI reference
 online), and the only default that changes is `ssh-kex-algo` in 7.2.8. Other versions get no defaults: fields not set in the
 backup are `unknown`, with one `no-default-table` warning. Some defaults
@@ -610,7 +620,10 @@ with SSL offload), `firewall access-proxy`,
   the limits before 2020 are not modelled.
 - DTLS tunnel settings exist in 7.0, 7.2, 7.4 and 7.6.0–7.6.2 (they are not
   in the 7.6.3 and later CLI references), so DTLS components appear only for
-  those versions.
+  those versions. With no defaults table (an uncovered patch, or
+  `--no-header`), DTLS is reported only when the backup sets
+  `dtls-tunnel enable`: a backup that leaves it at its default, which is on
+  in those versions, gets no DTLS component.
 - `merge-conflict` warnings name the component and, when the second copy
   has evidence, its file and line.
 - CycloneDX 1.6 only; a 1.7 emitter (with `tlsGroups` and certificate

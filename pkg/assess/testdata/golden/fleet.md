@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOMs | 4 read, 1 not read |
-| Rule set | `pqc` version 2 (2026-12-07), SHA-256 `8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb` |
+| Rule set | `pqc` version 2 (2026-12-08), SHA-256 `af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440` |
 | Tool | cbom-netscan test |
 
 ## How to read it
@@ -76,5 +76,5 @@ Authentication:
 
 - **Post-quantum**: Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer's own certificate is never in a configuration, so an IKE tunnel is not pq from one device's configuration.
 - **Classical**: At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate must chain to.
-- **Pre-shared key**: A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, at least one direction uses a pre-shared key and the other a pre-shared key or a post-quantum signature.
+- **Pre-shared key**: A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, the peer uses a pre-shared key that the configuration records, and this device a pre-shared key or a post-quantum certificate chain (the peer's side is never post-quantum from one configuration).
 - **Unknown**: No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate's chain is not recorded; or, for IKE, the peer's side is not known, as for a peer certificate, which is never in a configuration, or EAP.

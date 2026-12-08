@@ -1,13 +1,13 @@
 {
   "id": "pqc",
   "version": 2,
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "title": "Post-quantum key exchange and authentication",
-  "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only NIST-standardised post-quantum algorithms count.",
+  "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.",
   "notJudged": [
     "Symmetric ciphers and hashes, for quantum risk.",
     "What a peer actually negotiates: the CBOM records the configuration.",
-    "Post-quantum algorithms other than ML-KEM, ML-DSA and SLH-DSA, such as composite signatures: version 2 does not count them, so they give a note or an unknown verdict.",
+    "Post-quantum algorithms other than ML-KEM, ML-DSA and SLH-DSA, such as pre-hash ML-DSA (HashML-DSA, FIPS 204), the stateful hash-based signatures LMS and XMSS (NIST SP 800-208), and composite signatures: version 2 does not count them, so they give a note or an unknown verdict.",
     "Whether a pre-shared key or a post-quantum preshared key is strong: the CBOM does not show keys.",
     "Compliance with a framework such as CNSA 2.0 or NIST IR 8547."
   ],
@@ -593,7 +593,7 @@
       {
         "id": "psk",
         "label": "Pre-shared key",
-        "meaning": "A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, at least one direction uses a pre-shared key and the other a pre-shared key or a post-quantum signature."
+        "meaning": "A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, the peer uses a pre-shared key that the configuration records, and this device a pre-shared key or a post-quantum certificate chain (the peer's side is never post-quantum from one configuration)."
       },
       {
         "id": "unknown",

@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
 This page holds the whole logic of the `pqc` rule set, `pqc` version 2
-(2026-12-07), on one page, so that people who know IKE, TLS and SSH can
+(2026-12-08), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -121,7 +121,7 @@ authenticates, and how its peer does, in the order `classical`, `unknown`,
 | Peer | Verdict of the peer's side |
 |---|---|
 | Pre-shared key, recorded | `psk` |
-| Signature, and the CA its certificate must chain to has a classical key (only the CA's key counts: it is the trust anchor) | `classical` |
+| Signature, and the CA its certificate must chain to has a classical key (only the CA's key counts, taking that CA as the trust anchor: MAPPING.md §4.6) | `classical` |
 | Signature otherwise: the peer's own certificate is never in a configuration | `unknown` |
 | EAP, a pre-shared key that is not recorded, a method this version does not know, or not recorded at all (other tools, or cbom-netscan before 0.5.0) | `unknown` |
 

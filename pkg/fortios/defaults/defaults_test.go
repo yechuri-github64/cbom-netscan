@@ -20,13 +20,24 @@ var requiredFields = map[string][]string{
 		"admin-https-ssl-versions", "admin-https-ssl-ciphersuites", "admin-https-ssl-banned-ciphers",
 		"admin-server-cert", "strong-crypto", "ssl-static-key-ciphers",
 	},
-	// In system global for 7.2 and earlier; sshField looks in both.
+	// Under system global in the 7.0 and 7.2 tables (sshSections).
 	"system ssh-config":          {"ssh-enc-algo", "ssh-kex-algo", "ssh-mac-algo", "ssh-hsk-algo"},
 	"vpn ipsec phase1-interface": {"ike-version", "proposal", "dhgrp", "authmethod", "ppk", "signature-hash-alg"},
 	"vpn ipsec phase1":           {"ike-version", "proposal", "dhgrp", "authmethod", "ppk", "signature-hash-alg"},
 	"vpn ipsec phase2-interface": {"proposal", "pfs", "dhgrp"},
 	"vpn ipsec phase2":           {"proposal", "pfs", "dhgrp"},
 	"vpn ssl settings":           {"algorithm", "banned-cipher", "ciphersuite", "ssl-min-proto-ver", "ssl-max-proto-ver", "tls-groups", "servercert"},
+}
+
+// sshSections says where each release line keeps its SSH algorithm settings:
+// system global in 7.0 and 7.2 (no ssh-config page in their CLI references),
+// system ssh-config from 7.4.4.
+var sshSections = map[string]string{
+	"7.0": "system global",
+	"7.2": "system global",
+	"7.4": "system ssh-config",
+	"7.6": "system ssh-config",
+	"8.0": "system ssh-config",
 }
 
 func TestTables_WellFormed(t *testing.T) {
@@ -44,12 +55,25 @@ func TestTables_WellFormed(t *testing.T) {
 				t.Errorf("table %s: version %q is not maj.min.patch", tb.Name, v)
 			}
 		}
+		sshAt, known := sshSections[tb.Name]
+		if !known {
+			t.Errorf("table %s: not in sshSections; say where its SSH settings live", tb.Name)
+		}
 		for section, fields := range requiredFields {
 			for _, f := range fields {
-				got, ok := tb.Field(section, f)
-				if !ok && section == "system ssh-config" {
-					got, ok = tb.Field("system global", f)
+				lookIn, other := section, ""
+				if section == "system ssh-config" {
+					lookIn, other = sshAt, "system ssh-config"
+					if sshAt == other {
+						other = "system global"
+					}
+					// The extractor reads the section the table names, so a
+					// field in both, or in the wrong one, is a defect.
+					if _, dup := tb.Field(other, f); dup {
+						t.Errorf("table %s: %s is under %s, but this line keeps it under %s", tb.Name, f, other, sshAt)
+					}
 				}
+				got, ok := tb.Field(lookIn, f)
 				if !ok {
 					t.Errorf("table %s: missing %s / %s", tb.Name, section, f)
 					continue
@@ -166,6 +190,7 @@ func TestForVersion(t *testing.T) {
 		{"7.6.7", "7.6"},
 		{"8.0.0", "8.0"},
 		{"8.0.1", "8.0"},
+		{"8.0.2", ""},
 		{"7.0.8", ""},
 		{"7.0.13", ""},
 		{"7.0.14", "7.0"},
@@ -187,7 +212,9 @@ func TestForVersion(t *testing.T) {
 	}
 }
 
-// TestKexDefaults pins the one value that differs between release lines.
+// TestKexDefaults pins which release lines' SSH key-exchange default includes
+// the ML-KEM hybrid (only 8.0). Values within a line can also differ by patch
+// (byVersion, for example 7.2.8); TestSSHInSystemGlobalBefore74 covers those.
 func TestKexDefaults(t *testing.T) {
 	const pq = "mlkem768x25519-sha256"
 	for version, wantPQ := range map[string]bool{"7.0.19": false, "7.2.14": false, "7.4.12": false, "7.6.7": false, "8.0.1": true} {

@@ -38,14 +38,14 @@ func TestBangCommentLines(t *testing.T) {
 func TestHeaderFormats(t *testing.T) {
 	for _, c := range []struct{ name, field, want string }{
 		{"get system status form", "FortiGate-VM64 v6.2.3,build1066,191218 (GA)", "bad field format (expected MODEL-X.Y.Z-FW-buildN)"},
-		{"FortiOS 5.4", "FG100D-5.04-FW-build1111-160812", "FortiOS 5.4 and older"},
-		{"FortiOS 5.2", "FG100D-5.02-FW-build670-150318", "two-part version"},
+		{"two-part version", "FG100D-4.03-FW-build7777-110101", "two-part version such as 5.04, as older FortiOS releases write"},
 	} {
 		_, err := lexer.New(strings.NewReader("#config-version=" + c.field + ":opmode=0:vdom=0:user=admin\nconfig system global\nend\n"))
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
 		}
-		if err != nil && (strings.Contains(err.Error(), "FG100D") || strings.Contains(err.Error(), "VM64")) {
+		if err != nil && (strings.Contains(err.Error(), "FG100D") || strings.Contains(err.Error(), "VM64") ||
+			strings.Contains(err.Error(), "4.03") || strings.Contains(err.Error(), "7777") || strings.Contains(err.Error(), "6.2.3")) {
 			t.Errorf("%s: the error quotes the input: %v", c.name, err)
 		}
 	}

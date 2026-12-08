@@ -738,8 +738,9 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 		}
 		return unknown("the peer's pre-shared key is not recorded")
 	case model.AuthSignature:
-		// The CA is the trust anchor for the peer's certificate: its own key
-		// bounds the peer, not the signature on it.
+		// The CA is taken as the trust anchor for the peer's certificate
+		// (MAPPING.md §4.6): its own key bounds the peer, not the signature
+		// on it.
 		for _, c := range refs {
 			if c.AssetType != "certificate" {
 				continue

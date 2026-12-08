@@ -104,22 +104,41 @@ func (x *extractor) resolve(section, name string, sp field.Spec) field.Value {
 }
 
 // sshSection is where an SSH algorithm setting lives: config system
-// ssh-config from FortiOS 7.4, config system global in 7.2 and earlier (the
-// 7.0 and 7.2 CLI references have no ssh-config page, and list ssh-enc-algo,
-// ssh-kex-algo and ssh-mac-algo under system global). A set line decides;
-// without one, the section the defaults table lists the field under; without
-// a table, ssh-config.
+// ssh-config in the versions with the 7.4 (from 7.4.4), 7.6 and 8.0 tables,
+// config system global in those with the 7.0 and 7.2 tables (their CLI
+// references have no ssh-config page). 7.4.3 still keeps the settings in
+// system global, with the host keys under another name, which is not read.
+// With a defaults table, the section it lists the field under decides, and a
+// set line in the other section, which that firmware does not read, is
+// reported (ssh-setting-ignored). Without a table, a set line decides, in
+// either section; without one, ssh-config.
 func (x *extractor) sshSection(name string) string {
+	if x.r.Defaults != nil {
+		for _, section := range []string{sectionSSH, sectionGlobal} {
+			if _, ok := x.r.Defaults.Field(section, name); !ok {
+				continue
+			}
+			other := sectionGlobal
+			if section == sectionGlobal {
+				other = sectionSSH
+			}
+			for _, b := range x.t.Blocks(x.scope, other) {
+				if a := b.Attr(name); a != nil {
+					x.inv.AddWarning(model.Warning{
+						Code:    "ssh-setting-ignored",
+						Message: fmt.Sprintf("%s is set under config %s, but this firmware reads it from config %s; the line is ignored", name, other, section),
+						Ev:      model.Evidence{Location: x.r.Loc, Line: a.Line, Symbol: other + "/" + name},
+					})
+				}
+			}
+			return section
+		}
+	}
 	for _, section := range []string{sectionSSH, sectionGlobal} {
 		for _, b := range x.t.Blocks(x.scope, section) {
 			if b.Attr(name) != nil {
 				return section
 			}
-		}
-	}
-	if x.r.Defaults != nil {
-		if _, ok := x.r.Defaults.Field(sectionGlobal, name); ok {
-			return sectionGlobal
 		}
 	}
 	return sectionSSH

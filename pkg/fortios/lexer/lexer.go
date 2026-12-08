@@ -157,7 +157,7 @@ func headerFault(f string) string {
 	case model == "":
 		return "model"
 	case headerVersion2RE.MatchString(version):
-		return "version (a two-part version such as 5.04, as FortiOS 5.4 and older write, is not supported)"
+		return "version (a two-part version such as 5.04, as older FortiOS releases write, is not supported)"
 	case !headerVersionRE.MatchString(version):
 		return "version"
 	case !headerBuildRE.MatchString(tail):

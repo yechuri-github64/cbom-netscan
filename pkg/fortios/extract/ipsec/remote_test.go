@@ -5,9 +5,12 @@
 package ipsec_test
 
 import (
+	"bytes"
+	"context"
 	"strings"
 	"testing"
 
+	"github.com/yechuri-github64/cbom-netscan/pkg/emit/cdx16"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -130,6 +133,32 @@ func TestRemoteAuth(t *testing.T) {
 		t.Errorf("dropped token: remote %q, want unknown", a.Properties[model.PropAuthRemote])
 	}
 
+	// The peer's method unknown: the peer may use either key, so neither is
+	// called unused, though both are recorded. With no defaults table, no
+	// authmethod line and no psksecret (from which psk would be inferred),
+	// both sides are unknown.
+	const hdr727 = "#config-version=FGVM64-7.2.7-FW-build1577-240131:opmode=0:vdom=0:user=admin\n"
+	for what, c := range map[string]struct{ cfg, psksecret string }{
+		"invalid authmethod-remote": {hdr767 + tunnel("        set authmethod signature\n        set authmethod-remote foo\n        set psksecret-remote ENC cmVtb3RlLXBzaw==\n"+psk), "present"},
+		"no table":                  {hdr727 + tunnel("        set psksecret-remote ENC cmVtb3RlLXBzaw==\n"), ""},
+	} {
+		inv = extract(t, c.cfg)
+		a = find(t, inv, name)
+		if a.Properties[model.PropAuthRemote] != model.AuthUnknown {
+			t.Errorf("%s: remote %q, want unknown", what, a.Properties[model.PropAuthRemote])
+		}
+		for _, k := range []string{"psksecret:unused", "psksecret-remote:unused"} {
+			if v, ok := a.Properties["cbom-netscan:fortios:"+k]; ok {
+				t.Errorf("%s: %s = %q, want no property", what, k, v)
+			}
+		}
+		if got := a.Properties["cbom-netscan:fortios:psksecret"]; got != c.psksecret {
+			t.Errorf("%s: psksecret = %q, want %q", what, got, c.psksecret)
+		}
+		prop(t, a, "psksecret-remote", "present")
+		noSecrets(t, inv)
+	}
+
 	// IKEv1 has one method and one key: the IKEv2-only settings are ignored.
 	inv = extract(t, hdr767+"config vpn ipsec phase1-interface\n    edit \"t1\"\n        set ike-version 1\n        set proposal aes256-sha256\n        set dhgrp 14\n        set authmethod-remote signature\n        set eap enable\n        set psksecret-remote ENC cmVtb3RlLXBzaw==\n"+psk+"    next\nend\n")
 	a = find(t, inv, name)
@@ -137,6 +166,20 @@ func TestRemoteAuth(t *testing.T) {
 	if a.Properties[model.PropAuthRemote] != model.AuthPSK || refs(a) != find(t, inv, name+" pre-shared key").ID || a.Properties["cbom-netscan:fortios:psksecret-remote:unused"] == "" {
 		t.Errorf("IKEv1: %v", a.Properties)
 	}
+	if _, ok := a.Properties["cbom-netscan:fortios:eap"]; ok {
+		t.Errorf("IKEv1: eap recorded, but IKEv1 has no EAP")
+	}
+	noSecrets(t, inv)
+
+	// A key component's bom-ref does not depend on the key's value, so the
+	// CBOM cannot be used to test guesses at it.
+	other := strings.Replace(psk, "c3ludGhldGljLXBzaw==", "ZGlmZmVyZW50LXBzaw==", 1)
+	id1 := find(t, extract(t, hdr767+tunnel(psk)), name+" pre-shared key").ID
+	inv = extract(t, hdr767+tunnel(other))
+	if id2 := find(t, inv, name+" pre-shared key").ID; id1 != id2 {
+		t.Errorf("the key component's bom-ref changes with the key value: %s, %s", id1, id2)
+	}
+	noSecrets(t, inv)
 
 	// No defaults table and no authmethod line: neither side is known.
 	a = find(t, extract(t, "#config-version=FGVM64-7.2.7-FW-build1577-240131:opmode=0:vdom=0:user=admin\n"+tunnel("        set authmethod-remote signature\n"+psk)), name)
@@ -151,11 +194,15 @@ func TestRemoteAuth(t *testing.T) {
 }
 
 // noSecrets fails if a test key's value reaches a property, a warning or
-// evidence.
+// evidence, or anywhere in the CBOM written from the inventory.
 func noSecrets(t *testing.T, inv *model.Inventory) {
 	t.Helper()
-	secrets := []string{"hunter2", "c3ludGhldGljLXBzaw==", "cmVtb3RlLXBzaw=="}
-	var texts []string
+	secrets := []string{"hunter2", "c3ludGhldGljLXBzaw==", "cmVtb3RlLXBzaw==", "ZGlmZmVyZW50LXBzaw=="}
+	var cbom bytes.Buffer
+	if err := (cdx16.Emitter{}).Emit(context.Background(), &cbom, inv, model.Meta{}); err != nil {
+		t.Fatalf("emit: %v", err)
+	}
+	texts := []string{cbom.String()}
 	for _, a := range inv.Assets {
 		for k, v := range a.Properties {
 			texts = append(texts, k, v)
@@ -169,8 +216,8 @@ func noSecrets(t *testing.T, inv *model.Inventory) {
 	}
 	for _, s := range secrets {
 		for _, x := range texts {
-			if strings.Contains(x, s) {
-				t.Fatalf("a key value reached the output: %q", x)
+			if i := strings.Index(x, s); i >= 0 {
+				t.Fatalf("the test key %q reached the output: …%s…", s, x[max(0, i-80):i])
 			}
 		}
 	}

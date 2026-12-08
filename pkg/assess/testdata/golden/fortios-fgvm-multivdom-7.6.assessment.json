@@ -15,9 +15,9 @@
     {
       "id": "pqc",
       "version": 2,
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb"
+      "sha256": "af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440"
     },
     {
       "id": "classical",

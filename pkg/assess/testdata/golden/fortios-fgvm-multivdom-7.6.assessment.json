@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-fgvm-multivdom-7.6.cdx.json",
-    "sha256": "b70dbfc02382bf6f3a4ac28cf8f9d0253816f518fe119c626d97e47e9006c464",
+    "sha256": "0f16e131c27b0a459391d7e896e7f6173f04a5d74f86509f6cd434a13298016e",
     "serialNumber": "urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"

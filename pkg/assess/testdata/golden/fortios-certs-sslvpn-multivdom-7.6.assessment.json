@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-sslvpn-multivdom-7.6.cdx.json",
-    "sha256": "708cc23e4d96c59fe5e201ef02ef2e8be8613459d6387e3ed504f21354353e77",
+    "sha256": "420e799a39de8ff9767747f2b8586d96350840bdab3b830da7e760cc0958cd67",
     "serialNumber": "urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"

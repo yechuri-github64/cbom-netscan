@@ -279,6 +279,22 @@ end
 			},
 		},
 		{
+			// 7.6.0 to 7.6.2 still have DTLS; 7.6.3 on do not.
+			name: "dtls_761",
+			cfg:  "#config-version=FGVMH6-7.6.1-FW-build3355-241216:opmode=0:vdom=0:user=admin\n" + "config vpn ssl settings\n    set ssl-max-proto-ver tls1-2\nend\n",
+			check: func(t *testing.T, inv *model.Inventory) {
+				eq(t, "protocols", protocols(inv), []string{tls + "1.2", "FortiOS SSL VPN DTLS 1.0", "FortiOS SSL VPN DTLS 1.2"})
+				prop(t, find(t, inv, "FortiOS SSL VPN DTLS 1.2"), "dtls-tunnel:source", "default")
+			},
+		},
+		{
+			name: "no_dtls_768",
+			cfg:  "#config-version=FGVMH6-7.6.8-FW-build3800-261101:opmode=0:vdom=0:user=admin\n" + "config vpn ssl settings\n    set ssl-max-proto-ver tls1-2\nend\n",
+			check: func(t *testing.T, inv *model.Inventory) {
+				eq(t, "protocols", protocols(inv), []string{tls + "1.2"})
+			},
+		},
+		{
 			name: "dtls_disabled_7412",
 			cfg:  hdr7412 + "config vpn ssl settings\n    set dtls-tunnel disable\n    set dtls-min-proto-ver dtls1-2\nend\n",
 			check: func(t *testing.T, inv *model.Inventory) {

@@ -28,8 +28,9 @@
 //     whose version is unknown, since its options are not known. A hybrid
 //     group is listed by its own name; its parts are not options.
 //
-// 7.4.12 also has DTLS (dtls-tunnel, dtls-min/max-proto-ver), emitted as
-// separate protocol components when DTLS is enabled.
+// 7.0, 7.2, 7.4 and 7.6.0 to 7.6.2 also have DTLS (dtls-tunnel,
+// dtls-min/max-proto-ver), emitted as separate protocol components when DTLS
+// is enabled.
 package sslvpn
 
 import (
@@ -258,7 +259,7 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 		})
 	}
 
-	// DTLS settings exist only in 7.4.12; on other versions they resolve to
+	// DTLS settings exist up to 7.6.2; on later versions they resolve to
 	// unknown and nothing is emitted.
 	dtls := resolve("dtls-tunnel", specEnableDis)
 	if strings.Join(dtls.Tokens, " ") != "enable" {

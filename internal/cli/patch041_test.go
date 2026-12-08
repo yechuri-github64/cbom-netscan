@@ -64,7 +64,7 @@ func TestFortiOS_NoInventoriedSection(t *testing.T) {
 func TestPSKInferredEndToEnd(t *testing.T) {
 	dir := t.TempDir()
 	in, cbom := filepath.Join(dir, "fw72.conf"), filepath.Join(dir, "fw72.cdx.json")
-	writeFile(t, in, "#config-version=FGVM64-7.2.8-FW-build1639-240313:opmode=0:vdom=0:user=admin\nconfig vpn ipsec phase1-interface\n    edit \"t1\"\n        set ike-version 2\n        set proposal aes256-sha256\n        set dhgrp 14\n        set psksecret ENC c3ludGhldGljLXBzaw==\n    next\nend\n")
+	writeFile(t, in, "#config-version=FGVM64-7.2.7-FW-build1577-240131:opmode=0:vdom=0:user=admin\nconfig vpn ipsec phase1-interface\n    edit \"t1\"\n        set ike-version 2\n        set proposal aes256-sha256\n        set dhgrp 14\n        set psksecret ENC c3ludGhldGljLXBzaw==\n    next\nend\n")
 	if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
 		t.Fatalf("%v\n%s", err, stderr)
 	}

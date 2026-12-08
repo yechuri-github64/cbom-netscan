@@ -171,7 +171,7 @@ func TestFortiOS_FatalErrors(t *testing.T) {
 // and line, while secret text dropped by the extractor is not echoed.
 func TestFortiOS_WarningsOnStderr(t *testing.T) {
 	in := filepath.Join(t.TempDir(), "fw.conf")
-	writeFile(t, in, `#config-version=FGVMH6-7.4.8-FW-build2795-250523:opmode=0:vdom=0:user=admin
+	writeFile(t, in, `#config-version=FGVMH6-7.4.2-FW-build2571-231219:opmode=0:vdom=0:user=admin
 config firewall address
     edit "a"
 end
@@ -189,7 +189,7 @@ end
 	for _, want := range []string{
 		"fw.conf:4: warning:",
 		"[implied-next]",
-		"fw.conf:1: warning: no defaults table for FortiOS 7.4.8",
+		"fw.conf:1: warning: no defaults table for FortiOS 7.4.2",
 		"[no-default-table]",
 		"fw.conf:6: warning:",
 		"[unknown-token]",
@@ -370,7 +370,7 @@ func TestFortiOS_IPsecWired(t *testing.T) {
 // defaults table; the CLI prints it once.
 func TestFortiOS_SharedWarningPrintedOnce(t *testing.T) {
 	in := filepath.Join(t.TempDir(), "fw.conf")
-	writeFile(t, in, "#config-version=FGVMH6-7.4.8-FW-build2795-250523:opmode=0:vdom=0:user=admin\n"+
+	writeFile(t, in, "#config-version=FGVMH6-7.4.2-FW-build2571-231219:opmode=0:vdom=0:user=admin\n"+
 		"config vpn ipsec phase1-interface\n    edit \"t\"\n        set proposal aes256-sha256\n    next\nend\n")
 	_, stderr, err := run(t, "fortios", in)
 	if err != nil {

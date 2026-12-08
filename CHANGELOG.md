@@ -44,10 +44,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Fixed
 
-- On FortiOS 7.2 and earlier, `ssh-enc-algo`, `ssh-kex-algo` and
+- On FortiOS 7.0 and 7.2, `ssh-enc-algo`, `ssh-kex-algo` and
   `ssh-mac-algo` are in `config system global`; they were looked for only
-  in `config system ssh-config` (7.4 on), so a configured value was
-  missed. They are read from `system global` now.
+  in `config system ssh-config`, where 7.4.4 and later keep them, so a
+  configured value was missed. They are read from `system global` now.
+  With a defaults table, the section the table lists them under is read,
+  and a line in the other section, which that firmware does not read, is
+  ignored with a new `ssh-setting-ignored` warning. Without a table, a set
+  line in either section is read.
 - The two-part version message names FortiOS 5.4 and older, which write
   versions such as `5.04`, not only 4.x.
 - A `#config-version=` field in another form, such as

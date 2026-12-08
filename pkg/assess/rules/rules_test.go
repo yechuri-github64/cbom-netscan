@@ -17,7 +17,7 @@ import (
 var pinned = map[string]map[int]string{
 	"pqc": {
 		1: "52dcc950ce52400494a2527bd92d6a2a7852998c3e95dccc8c39d6c18f9cbf4f",
-		2: "6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889",
+		2: "8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb",
 	},
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",

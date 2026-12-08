@@ -7,8 +7,35 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+### Added
+
+- Defaults tables for FortiOS 7.0.14–7.0.19 and 7.2.8–7.2.14, taken from
+  the CLI reference page of every covered patch release. Settings left at
+  their default on those versions are now reported with the default
+  instead of as unknown.
+- The 7.4, 7.6 and 8.0 defaults tables also cover 7.4.4–7.4.11,
+  7.4.13–7.4.14, 7.6.0–7.6.2, 7.6.8 and 8.0.0, whose CLI reference pages
+  give the same defaults (7.6.8: DH group 20 and the ML-KEM `tls-groups`,
+  as 7.6.5–7.6.7). 7.6.0–7.6.2 also get the DTLS defaults, which 7.6.3 and
+  later do not document. 7.4.3 is not covered: its SSH settings are still
+  in `system global`, with the host keys under another name.
+
+- `cbom-netscan:auth:remote` and `cbom-netscan:auth:remote-refs` on IKE
+  tunnels: how the peer authenticates and what the configuration holds
+  about its credential (MAPPING.md §4.6), from FortiOS `authmethod-remote`,
+  `eap`, `psksecret-remote`, and `peertype peer` with a `user peer` CA.
+
 ### Changed
 
+- IKE authentication is judged in both directions. In IKEv2 each side
+  authenticates with its own method (RFC 7296 §2.15), and impersonating
+  either is enough, so the verdict is the weaker of this device's side and
+  the peer's; reports show both. The peer's own certificate is never in a
+  configuration, so a certificate-based tunnel is at best `unknown` overall
+  (this device `pq`, the peer `unknown`); a CA with a classical key that
+  the peer must chain to makes it `classical`. Before, the verdict described this device's side
+  only, so a tunnel whose peer uses another method could show `psk` or
+  `pq` wrongly. Part of `pqc` rule set version 2.
 - `pqc` rule set version 2 (2026-12-07) counts SLH-DSA (FIPS 205), pure
   and pre-hash, as post-quantum authentication, with the category of its
   parameter set (FIPS 205 §11 and Table 2). A chain of ML-DSA and SLH-DSA
@@ -17,6 +44,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Fixed
 
+- On FortiOS 7.2 and earlier, `ssh-enc-algo`, `ssh-kex-algo` and
+  `ssh-mac-algo` are in `config system global`; they were looked for only
+  in `config system ssh-config` (7.4 on), so a configured value was
+  missed. They are read from `system global` now.
 - The two-part version message names FortiOS 5.4 and older, which write
   versions such as `5.04`, not only 4.x.
 - A `#config-version=` field in another form, such as

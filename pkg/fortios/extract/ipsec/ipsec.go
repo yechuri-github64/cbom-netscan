@@ -117,6 +117,122 @@ func (x *extractor) resolve(en entry, name string, sp field.Spec) field.Value {
 	return x.r.Resolve(en.e.Attr(name), en.section, name, sym, en.ctx, sp)
 }
 
+// remoteMethod records how the peer authenticates and returns
+// model.AuthPSK, AuthSignature, AuthEAP or AuthUnknown (model.PropAuthRemote).
+// In IKEv2 each side may use its own method (RFC 7296 §2.15):
+// authmethod-remote sets the peer's when present, and eap enable makes it EAP
+// (FortiOS taken as the EAP server, as in FortiClient dial-up). Without
+// either, the peer is taken to use authmethod, recorded as inferred, since
+// FortiOS documents authmethod-remote without a default. IKEv1 negotiates one
+// method for both peers (RFC 2409), so there the peer uses authmethod and the
+// IKEv2-only settings are ignored.
+func (x *extractor) remoteMethod(en entry, a *model.Asset, local field.Value) string {
+	ikev1 := a.Proto.Version == "1"
+	eap := !ikev1 && attrIs(en.e.Attr("eap"), "enable")
+	v := x.resolve(en, "authmethod-remote", specAuth)
+	if ikev1 || v.Source != field.Configured {
+		v = field.Value{Field: v.Field, Symbol: v.Symbol, Context: v.Context, Source: field.Unknown}
+		// With EAP the peer's method is EAP, so nothing is inferred.
+		if !eap && local.Source != field.Unknown && len(local.Tokens) == 1 {
+			v.Tokens, v.Source = local.Tokens, field.Inferred
+			v.Note = "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+			if ikev1 {
+				v.Note = "IKEv1 negotiates one authentication method for both peers, so the peer uses authmethod"
+			}
+		}
+	}
+	x.r.Record(a, v, true)
+	method := model.AuthUnknown
+	if len(v.Tokens) == 1 {
+		switch v.Tokens[0] {
+		case "psk":
+			method = model.AuthPSK
+		case "signature":
+			method = model.AuthSignature
+		}
+	}
+	if eap {
+		a.Properties[field.Prefix+"eap"] = "enable"
+		method = model.AuthEAP
+	}
+	a.Properties[model.PropAuthRemote] = method
+	return method
+}
+
+// remoteCredential records what the configuration holds about the peer's
+// credential (model.PropAuthRemoteRefs): for psk, its key (psksecret-remote,
+// or else the tunnel's psksecret, one key both ways); for signature, the CA
+// its certificate must chain to (peerCA). The peer's own certificate is never
+// in a configuration. A psksecret-remote is recorded whenever it is set, like
+// psksecret, so a plaintext one is warned about; one the peer does not use
+// (another method, or IKEv1, which has one key) is marked unused.
+func (x *extractor) remoteCredential(scope tree.Scope, en entry, a *model.Asset, remote, pskID string) {
+	ikev1 := a.Proto.Version == "1"
+	remoteKey := ""
+	if attr := en.e.Attr("psksecret-remote"); hasValue(attr) {
+		a.Properties[field.Prefix+"psksecret-remote"] = "present"
+		remoteKey = x.secretKey(en, attr, "psksecret-remote", "remote pre-shared key")
+		switch {
+		case ikev1:
+			a.Properties[field.Prefix+"psksecret-remote:unused"] = "IKEv1 uses one key for both peers"
+		case remote != model.AuthPSK:
+			a.Properties[field.Prefix+"psksecret-remote:unused"] = "the peer's method is " + remote
+		}
+	}
+	ref := ""
+	switch remote {
+	case model.AuthPSK:
+		ref = pskID
+		if remoteKey != "" && !ikev1 {
+			ref = remoteKey
+		}
+	case model.AuthSignature:
+		ref = x.peerCA(scope, en, a)
+	}
+	if ref != "" {
+		a.Properties[model.PropAuthRemoteRefs] = ref
+	}
+}
+
+// peerCA returns the bom-ref of the CA certificate the peer's certificate
+// must chain to, when the configuration pins one: peertype peer, a user peer
+// (a per-VDOM table) that names a CA in the backup and does not disable
+// mandatory-ca-verify, and the local trust store (cert-trust-store not ems).
+// Otherwise "": peertype any, one and dialup accept any installed CA,
+// including factory ones that are not in the backup. A CA bounds the peer
+// only from below: a classical CA key makes the peer's side classical, a
+// post-quantum one proves nothing about the peer's own key.
+func (x *extractor) peerCA(scope tree.Scope, en entry, a *model.Asset) string {
+	if !attrIs(en.e.Attr("peertype"), "peer") || attrIs(en.e.Attr("cert-trust-store"), "ems") {
+		return ""
+	}
+	peer := en.e.Attr("peer")
+	if !hasValue(peer) {
+		return ""
+	}
+	for _, e := range x.t.Get(scope, "user peer") {
+		if e.Name != peer.Values[0] {
+			continue
+		}
+		ca := e.Attr("ca")
+		if attrIs(e.Attr("mandatory-ca-verify"), "disable") || !hasValue(ca) {
+			return ""
+		}
+		r := certs.CARef(x.t, scope, ca.Values[0])
+		if r.Missing || r.Ambiguous {
+			return ""
+		}
+		a.Properties[field.Prefix+"peer-ca"] = ca.Values[0]
+		return r.Cert
+	}
+	return ""
+}
+
+// attrIs reports whether a is a set line with the single value v.
+func attrIs(a *tree.Attr, v string) bool {
+	return a != nil && !a.Unset && len(a.Values) == 1 && a.Values[0] == v
+}
+
 // hasValue reports whether a is a set line with a non-empty value.
 func hasValue(a *tree.Attr) bool {
 	return a != nil && !a.Unset && slices.ContainsFunc(a.Values, func(v string) bool { return v != "" })
@@ -370,6 +486,7 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 	x.addke(en, a, &rs, addkeApplies(a.Proto.Version))
 
 	method := strings.Join(auth.Tokens, " ")
+	remote := x.remoteMethod(en, a, auth)
 	if method == "signature" {
 		x.r.Record(a, x.resolve(en, "signature-hash-alg", specSigHash), true)
 	}
@@ -379,11 +496,15 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 			x.certificates(scope, cert, a, &rs)
 		}
 	}
-	// A PSK is reported whenever one is set, even if the tunnel authenticates
-	// with signatures; it is part of the auth transform only for psk.
-	if id := x.psk(en, a, method); id != "" && method == "psk" {
-		rs.add(&rs.auth, id)
+	// A PSK is reported whenever one is set, even if neither side uses it;
+	// it is part of the auth transform only when this side uses psk. The
+	// auth transform is this device's credential; the peer's is recorded
+	// by remoteCredential.
+	pskID := x.psk(en, a, method, remote, a.Proto.Version != "1" && hasValue(en.e.Attr("psksecret-remote")))
+	if pskID != "" && method == "psk" {
+		rs.add(&rs.auth, pskID)
 	}
+	x.remoteCredential(scope, en, a, remote, pskID)
 	x.ppk(en, a)
 
 	rs.apply(a.Proto, a.Proto.Version == "2")
@@ -424,23 +545,39 @@ func (x *extractor) certificates(scope tree.Scope, cert field.Value, tunnel *mod
 	}
 }
 
-// psk records whether a pre-shared key is set and in which form, and returns
-// the bom-ref of a presence-only secret-key component, or "" if none is set.
-// The key value is never stored: only its first token is inspected, to tell
-// an ENC blob or the FortinetPasswordMask placeholder from plaintext.
-//
-// A plaintext key is a finding in itself (the backup was taken without
-// encrypting secrets), so it also produces a plaintext-psk warning, still
-// without the value. A key on a tunnel whose authmethod is not psk is marked
-// unused, since it is left over rather than in effect.
-func (x *extractor) psk(en entry, tunnel *model.Asset, method string) string {
+// psk records whether a pre-shared key is set and returns the bom-ref of a
+// presence-only secret-key component for it (secretKey), or "" if none is
+// set. It is used when this side uses psk, or when the peer does and has no
+// key of its own (remoteKey, psksecret-remote). A key that is needed but not
+// set is marked absent; one neither side uses is marked unused. When this
+// side's method is unknown, neither is claimed.
+func (x *extractor) psk(en entry, tunnel *model.Asset, method, remote string, remoteKey bool) string {
+	used := method == "psk" || (remote == model.AuthPSK && !remoteKey)
 	attr := en.e.Attr("psksecret")
 	if attr == nil || attr.Unset || len(attr.Values) == 0 {
-		if method == "psk" {
+		if used {
 			tunnel.Properties[field.Prefix+"psksecret"] = "absent"
 		}
 		return ""
 	}
+	tunnel.Properties[field.Prefix+"psksecret"] = "present"
+	if !used && method != "" {
+		why := "authmethod is " + method
+		if remote == model.AuthPSK {
+			why += ", and the peer uses psksecret-remote"
+		}
+		tunnel.Properties[field.Prefix+"psksecret:unused"] = why
+	}
+	return x.secretKey(en, attr, "psksecret", "pre-shared key")
+}
+
+// secretKey adds a presence-only secret-key component for the key in attr
+// (field name, described as what) and returns its bom-ref. The key value is
+// never stored: only its first token is inspected, to tell an ENC blob or the
+// FortinetPasswordMask placeholder from plaintext. A plaintext key is a
+// finding in itself (the backup was taken without encrypting secrets), so it
+// also produces a plaintext-psk warning, still without the value.
+func (x *extractor) secretKey(en entry, attr *tree.Attr, name, what string) string {
 	form := "plaintext"
 	switch attr.Values[0] {
 	case "ENC":
@@ -448,26 +585,22 @@ func (x *extractor) psk(en entry, tunnel *model.Asset, method string) string {
 	case "FortinetPasswordMask":
 		form = "masked"
 	}
-	tunnel.Properties[field.Prefix+"psksecret"] = "present"
-	if method != "psk" {
-		tunnel.Properties[field.Prefix+"psksecret:unused"] = "authmethod is " + method
-	}
 	if form == "plaintext" {
 		x.inv.AddWarning(model.Warning{
 			Code:    "plaintext-psk",
-			Message: en.label + " has a plaintext pre-shared key in the backup (value not shown); take backups with secrets encrypted",
-			Ev:      model.Evidence{Location: x.r.Loc, Line: attr.Line, Symbol: en.section + "/" + en.e.Name + "/psksecret", Context: en.ctx},
+			Message: en.label + " has a plaintext " + what + " in the backup (value not shown); take backups with secrets encrypted",
+			Ev:      model.Evidence{Location: x.r.Loc, Line: attr.Line, Symbol: en.section + "/" + en.e.Name + "/" + name, Context: en.ctx},
 		})
 	}
 
-	v := field.Value{Field: "psksecret", Symbol: en.section + "/" + en.e.Name + "/psksecret", Context: en.ctx, Line: attr.Line}
+	v := field.Value{Field: name, Symbol: en.section + "/" + en.e.Name + "/" + name, Context: en.ctx, Line: attr.Line}
 	m := &model.Asset{
 		Type: model.AssetTypeRelatedMaterial,
-		Name: en.label + " pre-shared key",
+		Name: en.label + " " + what,
 		Mat:  &model.Material{Type: "secret-key"},
 		Properties: map[string]string{
-			field.Prefix + "psksecret:form": form,
-			field.Prefix + "psksecret:line": strconv.Itoa(attr.Line),
+			field.Prefix + name + ":form": form,
+			field.Prefix + name + ":line": strconv.Itoa(attr.Line),
 		},
 		Evidence: []model.Evidence{x.r.Evidence(v)},
 	}

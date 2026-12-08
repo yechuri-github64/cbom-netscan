@@ -75,6 +75,14 @@ type AuthResult struct {
 	Algorithms   []string `json:"algorithms"`
 	Certificates []string `json:"certificates,omitempty"`
 	Reason       string   `json:"reason,omitempty"`
+	// Method is one side's method (Remote only): psk, signature, eap or
+	// unknown.
+	Method string `json:"method,omitempty"`
+	// Local and Remote are an IKE tunnel's two directions (RFC 7296 §2.15):
+	// how this device authenticates, and how its peer does. Impersonating
+	// either side is enough, so the verdict is the weaker of the two.
+	Local  *AuthResult `json:"local,omitempty"`
+	Remote *AuthResult `json:"remote,omitempty"`
 }
 
 const (
@@ -221,6 +229,11 @@ func runPQC(c *CBOM, rs *rules.RuleSet) []ProtocolResult {
 		}
 		res.KeyExchange.Label = rules.Label(r.d.KeyExchange, res.KeyExchange.Verdict)
 		res.Authentication.Label = rules.Label(r.d.Authentication, res.Authentication.Verdict)
+		for _, side := range []*AuthResult{res.Authentication.Local, res.Authentication.Remote} {
+			if side != nil {
+				side.Label = rules.Label(r.d.Authentication, side.Verdict)
+			}
+		}
 		res.Lines, res.Defaults = lines(comp)
 		out = append(out, res)
 	}
@@ -591,7 +604,7 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 	p1, auth := r.kexFor(parent), r.authFor(parent)
 	for _, other := range parents[1:] {
 		o := r.kexFor(other)
-		if ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || r.authFor(other).Verdict != auth.Verdict {
+		if oa := r.authFor(other); ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || oa.Verdict != auth.Verdict || !sameSides(oa, auth) {
 			return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
 		}
 		if o.NISTCategory != 0 && (p1.NISTCategory == 0 || o.NISTCategory < p1.NISTCategory) {
@@ -634,71 +647,174 @@ func (r *pqcRun) computeAuth(p *Component) AuthResult {
 	}
 	switch p.ProtoType {
 	case "ike":
-		refs := p.IKEAuth
-		if len(refs) == 0 && len(p.IKEKE) == 0 {
-			refs = p.Refs // IKEv1 or unknown version: one cryptoRefArray
-		}
-		var algs []*Component
-		psk := false
-		for _, ref := range refs {
-			c := r.c.Get(ref)
-			switch {
-			case c == nil:
-			case c.MaterialType == "secret-key":
-				psk = true
-			case c.Primitive == "signature" || c.Primitive == "pke" || len(p.IKEAuth) > 0:
-				algs = append(algs, c)
-			}
-		}
-		var a AuthResult
-		switch {
-		case len(certs) > 0:
-			a = r.certAuth(certs, algs)
-		case len(algs) > 0:
-			a = r.algAuth(algs, nil)
-			if a.Verdict == "pq" {
-				a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
-			}
-		case psk:
-			return AuthResult{Verdict: "psk", Algorithms: []string{}}
-		default:
-			return none
-		}
-		// A pre-shared key next to a public-key method (one per direction,
-		// RFC 7296 §2.15): either is enough to impersonate, so the weaker
-		// verdict holds; a post-quantum chain plus a PSK is psk.
-		if psk && a.Verdict == "pq" {
-			a.Verdict, a.NISTCategory = "psk", 0
-		}
-		return a
+		return combineSides(r.ikeLocal(p, certs), r.ikeRemote(p))
 	case "tls":
 		if len(certs) == 0 {
 			return none
 		}
 		return r.certAuth(certs, nil)
 	case "ssh":
-		var keys []*Component
-		unrecognised := false
-		for _, ref := range p.Refs {
-			c := r.c.Get(ref)
-			switch {
-			case c == nil:
-			case c.Primitive == "signature":
-				keys = append(keys, c)
-			case c.Primitive == "unknown" || c.Primitive == "" || c.Primitive == "other":
-				unrecognised = true // might be a host-key algorithm
-			}
-		}
-		if len(keys) == 0 {
-			return none
-		}
-		a := r.algAuth(keys, nil)
-		if a.Verdict == "pq" && unrecognised {
-			a = unknown("an algorithm the CBOM does not recognise may be a host-key algorithm")
-		}
-		return a
+		return r.sshAuth(p)
 	}
 	return none
+}
+
+// ikeLocal judges how this device authenticates an IKE tunnel: the
+// certificates it depends on with its auth algorithms, else those
+// algorithms, else its pre-shared key.
+func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
+	unknown := func(reason string) AuthResult {
+		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+	}
+	refs := p.IKEAuth
+	if len(refs) == 0 && len(p.IKEKE) == 0 {
+		refs = p.Refs // IKEv1 or unknown version: one cryptoRefArray
+	}
+	var algs []*Component
+	psk := false
+	for _, ref := range refs {
+		c := r.c.Get(ref)
+		switch {
+		case c == nil:
+		case c.MaterialType == "secret-key":
+			psk = true
+		case c.Primitive == "signature" || c.Primitive == "pke" || len(p.IKEAuth) > 0:
+			algs = append(algs, c)
+		}
+	}
+	var a AuthResult
+	switch {
+	case len(certs) > 0:
+		a = r.certAuth(certs, algs)
+	case len(algs) > 0:
+		a = r.algAuth(algs, nil)
+		if a.Verdict == "pq" {
+			a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
+		}
+	case psk:
+		return AuthResult{Verdict: "psk", Algorithms: []string{}}
+	default:
+		return unknown("no authentication is recorded, for example a certificate that is not in the backup")
+	}
+	// A pre-shared key next to a public-key method: either is enough to
+	// impersonate, so the weaker verdict holds; a post-quantum chain plus
+	// a PSK is psk.
+	if psk && a.Verdict == "pq" {
+		a.Verdict, a.NISTCategory = "psk", 0
+	}
+	return a
+}
+
+// ikeRemote judges how an IKE peer authenticates, from model.PropAuthRemote
+// and model.PropAuthRemoteRefs. Without them (other tools, or cbom-netscan
+// before 0.5.0) the peer's side is unknown. A remote pre-shared key is psk;
+// a remote signature is classical only when the CA its certificate must chain
+// to is classical, and otherwise unknown, since the peer's own certificate is
+// never in a configuration; EAP is unknown.
+func (r *pqcRun) ikeRemote(p *Component) AuthResult {
+	method := p.Properties[model.PropAuthRemote]
+	switch method {
+	case "", model.AuthPSK, model.AuthSignature, model.AuthEAP, model.AuthUnknown:
+	default:
+		method = model.AuthUnknown // a value this version does not know
+	}
+	unknown := func(reason string) AuthResult {
+		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason, Method: method}
+	}
+	var refs []*Component
+	for _, ref := range strings.Fields(p.Properties[model.PropAuthRemoteRefs]) {
+		if c := r.c.Get(ref); c != nil {
+			refs = append(refs, c)
+		}
+	}
+	switch method {
+	case "":
+		return unknown("how the peer authenticates is not recorded (no " + model.PropAuthRemote + ")")
+	case model.AuthPSK:
+		for _, c := range refs {
+			if c.MaterialType == "secret-key" {
+				return AuthResult{Verdict: "psk", Algorithms: []string{}, Method: method}
+			}
+		}
+		return unknown("the peer's pre-shared key is not recorded")
+	case model.AuthSignature:
+		// The CA is the trust anchor for the peer's certificate: its own key
+		// bounds the peer, not the signature on it.
+		for _, c := range refs {
+			if c.AssetType != "certificate" {
+				continue
+			}
+			var key *Component
+			if m := r.c.Get(c.CertKey); m != nil {
+				key = r.c.Get(m.MaterialAlg)
+			}
+			if key == nil {
+				continue
+			}
+			if class, _ := r.algClass(key); class == "classical" {
+				return AuthResult{Verdict: "classical", Algorithms: []string{clip(key.Name, 80)}, Certificates: []string{clip(c.Name, 80)}, Method: method,
+					Reason: fmt.Sprintf("the peer's certificate must chain to %s, whose key is classical", clip(c.Name, 80))}
+			}
+		}
+		return unknown("the peer's certificate is not in the configuration")
+	case model.AuthEAP:
+		return unknown("the peer authenticates with EAP, whose method is not in the configuration")
+	}
+	return unknown("how the peer authenticates is not known")
+}
+
+// combineSides gives an IKE tunnel's verdict from its two directions. RFC
+// 7296 §2.15 lets each side authenticate with its own method and keys; since
+// impersonating either side is enough, the weaker holds: classical, then
+// unknown, then psk, then pq. The peer's side is never pq.
+func combineSides(local, remote AuthResult) AuthResult {
+	rank := map[string]int{"classical": 0, "unknown": 1, "psk": 2, "pq": 3}
+	out := local
+	if rank[remote.Verdict] < rank[local.Verdict] {
+		out = remote
+		out.Method = ""
+	}
+	out.Local, out.Remote = &local, &remote
+	return out
+}
+
+// sameSides reports whether two IKE results agree on each direction.
+func sameSides(a, b AuthResult) bool {
+	side := func(x *AuthResult) string {
+		if x == nil {
+			return ""
+		}
+		return x.Verdict
+	}
+	return side(a.Local) == side(b.Local) && side(a.Remote) == side(b.Remote)
+}
+
+// sshAuth judges SSH by its host-key signature algorithms.
+func (r *pqcRun) sshAuth(p *Component) AuthResult {
+	unknown := func(reason string) AuthResult {
+		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+	}
+	none := unknown("no authentication is recorded, for example a certificate that is not in the backup")
+	var keys []*Component
+	unrecognised := false
+	for _, ref := range p.Refs {
+		c := r.c.Get(ref)
+		switch {
+		case c == nil:
+		case c.Primitive == "signature":
+			keys = append(keys, c)
+		case c.Primitive == "unknown" || c.Primitive == "" || c.Primitive == "other":
+			unrecognised = true // might be a host-key algorithm
+		}
+	}
+	if len(keys) == 0 {
+		return none
+	}
+	a := r.algAuth(keys, nil)
+	if a.Verdict == "pq" && unrecognised {
+		a = unknown("an algorithm the CBOM does not recognise may be a host-key algorithm")
+	}
+	return a
 }
 
 // algClass says whether an authentication algorithm is post-quantum (with

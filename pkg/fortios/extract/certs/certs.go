@@ -199,6 +199,16 @@ type Refs struct {
 // certificate (range global, no PEM) resolves to the global one. It returns the bom-refs Extract gives that
 // certificate, without adding anything to an inventory.
 func Ref(t *tree.Tree, scope tree.Scope, name string) Refs {
+	return ref(t, scope, name, "local")
+}
+
+// CARef is Ref for a CA certificate (vpn certificate ca), such as the CA a
+// user peer's certificate must chain to.
+func CARef(t *tree.Tree, scope tree.Scope, name string) Refs {
+	return ref(t, scope, name, "ca")
+}
+
+func ref(t *tree.Tree, scope tree.Scope, name, kind string) Refs {
 	scopes := []tree.Scope{scope}
 	if scope.Kind == tree.KindVDOM {
 		scopes = append(scopes, tree.ScopeGlobal)
@@ -206,7 +216,7 @@ func Ref(t *tree.Tree, scope tree.Scope, name string) Refs {
 	reference := false // a VDOM entry names a global certificate
 	for _, s := range scopes {
 		for _, tb := range tables {
-			if tb.kind != "local" {
+			if tb.kind != kind {
 				continue
 			}
 			for _, e := range t.Get(s, tb.path) {

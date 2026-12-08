@@ -1,0 +1,249 @@
+{
+  "table": "7.0",
+  "versions": [
+    "7.0.14",
+    "7.0.15",
+    "7.0.16",
+    "7.0.17",
+    "7.0.18",
+    "7.0.19"
+  ],
+  "sections": {
+    "system global": {
+      "admin-https-ssl-versions": {
+        "value": [
+          "tlsv1-2",
+          "tlsv1-3"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "admin-https-ssl-ciphersuites": {
+        "value": [
+          "TLS-AES-128-GCM-SHA256",
+          "TLS-AES-256-GCM-SHA384",
+          "TLS-CHACHA20-POLY1305-SHA256"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "admin-https-ssl-banned-ciphers": {
+        "value": [],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "admin-server-cert": {
+        "value": [
+          "self-sign"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "strong-crypto": {
+        "value": [
+          "enable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "ssl-static-key-ciphers": {
+        "value": [
+          "enable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "ssh-enc-algo": {
+        "value": [
+          "chacha20-poly1305@openssh.com",
+          "aes256-ctr",
+          "aes256-gcm@openssh.com"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "ssh-kex-algo": {
+        "value": [
+          "diffie-hellman-group-exchange-sha256",
+          "curve25519-sha256@libssh.org",
+          "ecdh-sha2-nistp256",
+          "ecdh-sha2-nistp384",
+          "ecdh-sha2-nistp521"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "ssh-mac-algo": {
+        "value": [
+          "hmac-sha2-256",
+          "hmac-sha2-256-etm@openssh.com",
+          "hmac-sha2-512",
+          "hmac-sha2-512-etm@openssh.com"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 339914554/config-system-global, verified 2026-12-07"
+      },
+      "ssh-hsk-algo": {
+        "undocumented": true,
+        "source": "not in the 7.0.14–7.0.19 CLI reference; it has no host key algorithm setting (ssh-hsk-algo is in config system ssh-config from 7.4)"
+      }
+    },
+    "vpn ipsec phase1-interface": {
+      "ike-version": {
+        "value": [
+          "1"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07"
+      },
+      "proposal": {
+        "undocumented": true,
+        "source": "CLI HTML 7.0.14–7.0.19 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07: the CLI reference gives no default (research notes §3.3, §8.4)"
+      },
+      "dhgrp": {
+        "value": [
+          "14"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07"
+      },
+      "authmethod": {
+        "value": [
+          "psk"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07"
+      },
+      "signature-hash-alg": {
+        "value": [
+          "sha2-512"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07"
+      },
+      "ppk": {
+        "value": [
+          "disable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07"
+      }
+    },
+    "vpn ipsec phase1": {
+      "ike-version": {
+        "value": [
+          "1"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 574570212/config-vpn-ipsec-phase1, verified 2026-12-07"
+      },
+      "proposal": {
+        "undocumented": true,
+        "source": "CLI HTML 7.0.14–7.0.19 574570212/config-vpn-ipsec-phase1, verified 2026-12-07: the CLI reference gives no default (research notes §3.3, §8.4)"
+      },
+      "dhgrp": {
+        "value": [
+          "14"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 574570212/config-vpn-ipsec-phase1, verified 2026-12-07"
+      },
+      "authmethod": {
+        "value": [
+          "psk"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 574570212/config-vpn-ipsec-phase1, verified 2026-12-07"
+      },
+      "signature-hash-alg": {
+        "value": [
+          "sha2-512"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 574570212/config-vpn-ipsec-phase1, verified 2026-12-07"
+      },
+      "ppk": {
+        "value": [
+          "disable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 574570212/config-vpn-ipsec-phase1, verified 2026-12-07"
+      }
+    },
+    "vpn ipsec phase2-interface": {
+      "proposal": {
+        "undocumented": true,
+        "source": "CLI HTML 7.0.14–7.0.19 252893715/config-vpn-ipsec-phase2-interface, verified 2026-12-07: the CLI reference gives no default (research notes §3.3, §8.4)"
+      },
+      "pfs": {
+        "value": [
+          "enable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 252893715/config-vpn-ipsec-phase2-interface, verified 2026-12-07"
+      },
+      "dhgrp": {
+        "value": [
+          "14"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 252893715/config-vpn-ipsec-phase2-interface, verified 2026-12-07"
+      }
+    },
+    "vpn ipsec phase2": {
+      "proposal": {
+        "undocumented": true,
+        "source": "CLI HTML 7.0.14–7.0.19 143662319/config-vpn-ipsec-phase2, verified 2026-12-07: the CLI reference gives no default (research notes §3.3, §8.4)"
+      },
+      "pfs": {
+        "value": [
+          "enable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 143662319/config-vpn-ipsec-phase2, verified 2026-12-07"
+      },
+      "dhgrp": {
+        "value": [
+          "14"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 143662319/config-vpn-ipsec-phase2, verified 2026-12-07"
+      }
+    },
+    "vpn ssl settings": {
+      "algorithm": {
+        "value": [
+          "high"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "banned-cipher": {
+        "value": [],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "ciphersuite": {
+        "value": [
+          "TLS-AES-128-GCM-SHA256",
+          "TLS-AES-256-GCM-SHA384",
+          "TLS-CHACHA20-POLY1305-SHA256"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "ssl-min-proto-ver": {
+        "value": [
+          "tls1-2"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "ssl-max-proto-ver": {
+        "value": [
+          "tls1-3"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "servercert": {
+        "value": [],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "tls-groups": {
+        "undocumented": true,
+        "source": "not in the 7.0.14–7.0.19 CLI reference; tls-groups was added in 7.6.5 (research notes §3.7)"
+      },
+      "dtls-tunnel": {
+        "value": [
+          "enable"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "dtls-min-proto-ver": {
+        "value": [
+          "dtls1-0"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      },
+      "dtls-max-proto-ver": {
+        "value": [
+          "dtls1-2"
+        ],
+        "source": "CLI HTML 7.0.14–7.0.19 114404382/config-vpn-ssl-settings, verified 2026-12-07"
+      }
+    }
+  }
+}

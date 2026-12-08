@@ -193,7 +193,9 @@ Other configuration properties:
 | `fortios:addke:applies`, `fortios:addke:applies-reason` | IKE tunnels with `addke` that is not counted | `no` on IKEv1 (RFC 9370 is IKEv2-only), `unknown` when the IKE version is unknown |
 | `fortios:hybrid` | SSH hybrid key-exchange algorithm (the combiner) | Names its parts, e.g. `ML-KEM-768 + X25519` |
 | `fortios:phase1name` | IPsec phase2 | The phase1 it belongs to |
-| `fortios:psksecret` = `present`/`absent`, `fortios:psksecret:unused`; `fortios:psksecret:form`, `fortios:psksecret:line` | IPsec phase1; its pre-shared key component | Whether a PSK is set, and its form (`ENC`, `masked`, `plaintext`) and line, never its value; `psksecret:unused` names the authmethod when the tunnel does not use the PSK |
+| `fortios:psksecret` = `present`/`absent`, `fortios:psksecret:unused`; `fortios:psksecret:form`, `fortios:psksecret:line` | IPsec phase1; its pre-shared key component | Whether a PSK is set, and its form (`ENC`, `masked`, `plaintext`) and line, never its value; `psksecret:unused` names the authmethod when neither side uses the PSK (the peer may use its own `psksecret-remote`) |
+| `fortios:psksecret-remote` = `present`; `fortios:psksecret-remote:form`, `fortios:psksecret-remote:line` | IPsec phase1; its remote pre-shared key component | The same for the remote key; `psksecret-remote:unused` when the peer does not use it (§4.6) |
+| `fortios:eap`, `fortios:peer-ca` | IPsec phase1 | `enable` when the peer authenticates with EAP; the name of the CA the peer's certificate must chain to (§4.6) |
 | `fortios:ppk:value` | IPsec phase1 | RFC 8784 PPK mode: `disable`, `allow`, or `require` |
 | `fortios:ppk-secret` = `present`/`absent`, `fortios:ppk-secret:unused`; `fortios:ppk-secret:form`, `fortios:ppk-secret:line` | IPsec phase1; its post-quantum preshared key component | Whether a PPK is set, and its form, never its value; `ppk-secret:unused` when `ppk` is not `allow` or `require` |
 | `fortios:certificate-kind` | certificates | `local`, `ca`, or `remote` |
@@ -306,6 +308,42 @@ The properties are absent when the options are not known: admin HTTPS (its
 groups are not in the backup), an SSL VPN component whose version is
 unknown, a field that is unknown (§4.1), a phase 2 whose `pfs` is unknown,
 and TLS 1.2 with only TLS 1.3 groups configured.
+
+### 4.6 The peer's authentication
+
+An IKE tunnel's CycloneDX auth references (`ikev2TransformTypes.auth`, or
+the `cryptoRefArray` for IKEv1) and the certificates it depends on describe
+this device's own credential. In IKEv2 each side authenticates with its own
+method and keys (RFC 7296 §2.15), so two vendor-neutral properties record
+the peer's:
+
+| Property | Value |
+|---|---|
+| `cbom-netscan:auth:remote` | `psk`, `signature`, `eap`, or `unknown` |
+| `cbom-netscan:auth:remote-refs` | the bom-ref of what the configuration holds about the peer's credential: the pre-shared key it uses, or the CA certificate its certificate must chain to; absent when there is none |
+
+From FortiOS:
+
+- `authmethod-remote` sets the peer's method. Without it the peer is taken to
+  use `authmethod`, recorded as `fortios:authmethod-remote:source` =
+  `inferred`, since FortiOS documents `authmethod-remote` without a default.
+- `eap enable` makes it `eap` (`fortios:eap`), taking FortiOS as the EAP
+  server, as in FortiClient dial-up; nothing is inferred then.
+- A peer using `psk` uses `psksecret-remote` when set (a presence-only
+  component named "… remote pre-shared key"), otherwise the tunnel's
+  `psksecret`: one key both ways. A `psksecret-remote` is recorded whenever
+  it is set, and marked `fortios:psksecret-remote:unused` when the peer does
+  not use it.
+- IKEv1 negotiates one method for both peers: the peer uses `authmethod` and
+  `psksecret`, and `authmethod-remote`, `eap` and `psksecret-remote` are
+  ignored.
+- A peer using `signature` is bound by a CA only with `peertype peer`, a
+  `config user peer` entry (in the tunnel's VDOM) whose `ca` is in the backup and whose
+  `mandatory-ca-verify` is not `disable`, and `cert-trust-store` not `ems`
+  (`fortios:peer-ca` names it). `peertype any`, `one` and `dialup` accept
+  any installed CA, including factory ones that are not in the backup. The
+  peer's own certificate is never in a configuration. Only the CA's own key
+  counts: a CA with a classical key makes the peer's side classical.
 
 ## 5. Warnings
 
@@ -527,9 +565,15 @@ settings and `cipher-suites: unknown` instead of guessing. A live scan
 
 ### 7.3 Defaults only for specific firmware versions
 
-Defaults tables cover FortiOS **7.4.12**, **7.6.3–7.6.7**, and **8.0.1**, for
-`system global`, `system ssh-config`, the IPsec phase1/phase2 tables, and
-`vpn ssl settings`. Other versions get no defaults: fields not set in the
+Defaults tables cover FortiOS **7.0.14–7.0.19**, **7.2.8–7.2.14**,
+**7.4.4–7.4.14**, **7.6.0–7.6.8**, and **8.0.0–8.0.1**, for `system global`,
+`system ssh-config`, the IPsec phase1/phase2 tables, and `vpn ssl settings`.
+In 7.0 and 7.2 the SSH algorithm settings are in `system global` (there is
+no `system ssh-config` before 7.4), and they are read from there; those
+versions have no host key algorithm setting, so `ssh-hsk-algo` is
+`unknown`. The 7.0 and 7.2 tables were taken from the CLI reference pages
+of every covered patch release (the earlier patches have no CLI reference
+online), and the only default that changes is `ssh-kex-algo` in 7.2.8. Other versions get no defaults: fields not set in the
 backup are `unknown`, with one `no-default-table` warning. Some defaults
 also differ within a table by build (`byVersion`, for example `tls-groups`
 from 7.6.5).
@@ -564,7 +608,9 @@ with SSL offload), `firewall access-proxy`,
   is an IKE number.
 - Certificate validity is judged against today's Baseline Requirements text;
   the limits before 2020 are not modelled.
-- DTLS exists only in 7.4.12, so DTLS components appear only for that version.
+- DTLS tunnel settings exist in 7.0, 7.2, 7.4 and 7.6.0–7.6.2 (they are not
+  in the 7.6.3 and later CLI references), so DTLS components appear only for
+  those versions.
 - `merge-conflict` warnings name the component and, when the second copy
   has evidence, its file and line.
 - CycloneDX 1.6 only; a 1.7 emitter (with `tlsGroups` and certificate

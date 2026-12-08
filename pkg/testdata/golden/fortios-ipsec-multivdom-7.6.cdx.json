@@ -34,12 +34,32 @@
       "name": "FortiOS IPsec phase1-interface to-dc (vdom branch)",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/c64284e6b7684bc7"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
         },
         {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "psk"
+        },
+        {
           "name": "cbom-netscan:fortios:authmethod:default-source",
-          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3"
+          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:source",
@@ -79,7 +99,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ppk:default-source",
-          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable)"
+          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
         },
         {
           "name": "cbom-netscan:fortios:ppk:source",
@@ -171,12 +191,32 @@
       "name": "FortiOS IPsec phase1-interface to-dc (vdom root)",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/7cdcbd811f9030a5"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
         },
         {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "psk"
+        },
+        {
           "name": "cbom-netscan:fortios:authmethod:default-source",
-          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3"
+          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:source",
@@ -220,7 +260,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ppk:default-source",
-          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable)"
+          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
         },
         {
           "name": "cbom-netscan:fortios:ppk:source",
@@ -331,7 +371,7 @@
         },
         {
           "name": "cbom-netscan:fortios:pfs:default-source",
-          "value": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4"
+          "value": "CLI HTML 7.6.7 252893715/config-vpn-ipsec-phase2-interface, verified 2026-10-14; research notes §3.4; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
         },
         {
           "name": "cbom-netscan:fortios:pfs:source",

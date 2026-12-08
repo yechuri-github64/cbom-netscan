@@ -20,6 +20,9 @@ type want struct {
 	fromPhase1 string
 	auth       string
 	authCat    int
+	// local and remote, when set, are an IKE tunnel's two directions;
+	// remoteHas is part of the peer side's reason.
+	local, remote, remoteHas string
 }
 
 // The expected verdicts for testdata/pqc/verdicts.cdx.json, one per
@@ -30,6 +33,21 @@ var wantPQC = map[string]want{
 	"tls hybrid only":          {kex: "hybrid", cat: 3, auth: "classical"},
 	"tls hybrid and classical": {kex: "pq-optional", cat: 3, auth: "classical"},
 	"tls mlkem alone":          {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 3},
+	// IKE: the weaker of this device's side and the peer's (RFC 7296 §2.15).
+	"ike dir psk, peer signature":                        {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "certificate is not in the configuration"},
+	"ike dir psk, peer under classical ca":               {kex: "classical", auth: "classical", local: "psk", remote: "classical", remoteHas: "whose key is classical"},
+	"ike dir psk, peer under pq-key ca signed by rsa":    {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "certificate is not in the configuration"},
+	"ike dir psk, peer under rsa-key ca signed by pq":    {kex: "classical", auth: "classical", local: "psk", remote: "classical", remoteHas: "whose key is classical"},
+	"ike dir pq, peer signature":                         {kex: "classical", auth: "unknown", local: "pq", remote: "unknown", remoteHas: "certificate is not in the configuration"},
+	"ike dir pq, peer under pq ca":                       {kex: "classical", auth: "unknown", local: "pq", remote: "unknown", remoteHas: "certificate is not in the configuration"},
+	"ike dir pq, peer psk":                               {kex: "classical", auth: "psk", local: "pq", remote: "psk"},
+	"ike dir psk, peer eap":                              {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "EAP"},
+	"ike dir psk, peer key not recorded":                 {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "pre-shared key is not recorded"},
+	"ike dir psk, peer key ref is not a key":             {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "pre-shared key is not recorded"},
+	"ike dir psk, peer not recorded":                     {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "not recorded (no cbom-netscan:auth:remote)"},
+	"ike dir psk, peer method not known to this version": {kex: "classical", auth: "unknown", local: "psk", remote: "unknown", remoteHas: "is not known"},
+	// Two phase 1s that agree on the verdict but not on a side: not merged.
+	"p2 parents differ only by side": {kex: "unknown", auth: "unknown"},
 	// SLH-DSA (version 2): the lowest category in the chain counts.
 	"tls slh-dsa chain":                 {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
 	"tls ml-dsa leaf under slh-dsa ca":  {kex: "pq", cat: 3, notes: []string{"mlkem-alone"}, auth: "pq", authCat: 1},
@@ -112,8 +130,8 @@ var wantPQC = map[string]want{
 	"ike mixed auth psk and rsa":              {kex: "classical", auth: "classical"},
 	"ike mldsa auth without certificate":      {kex: "classical", auth: "unknown"},
 	"ike pq chain with rsa auth alg":          {kex: "classical", auth: "classical"},
-	"ike pq chain":                            {kex: "classical", auth: "pq", authCat: 3},
-	"p1 classical mldsa":                      {kex: "classical", auth: "pq", authCat: 3},
+	"ike pq chain":                            {kex: "classical", auth: "unknown", local: "pq", remote: "unknown"}, // the peer is not recorded
+	"p1 classical mldsa":                      {kex: "classical", auth: "unknown", local: "pq", remote: "unknown"},
 	"p2 parents agree on kex, differ on auth": {kex: "unknown", auth: "unknown"},
 	"tls rsa leaf, ca without key":            {kex: "classical", auth: "classical"},
 	"tls chain cycle":                         {kex: "classical", auth: "unknown"},
@@ -164,6 +182,23 @@ func TestPQCVerdicts(t *testing.T) {
 		}
 		if a.Verdict != w.auth || a.NISTCategory != w.authCat {
 			t.Errorf("%s: authentication %s, category %d; want %s, %d (reason %q)", p.Name, a.Verdict, a.NISTCategory, w.auth, w.authCat, a.Reason)
+		}
+		if w.local != "" && (a.Local == nil || a.Remote == nil || a.Local.Verdict != w.local || a.Remote.Verdict != w.remote) {
+			t.Errorf("%s: sides %+v / %+v; want this device %s, peer %s", p.Name, a.Local, a.Remote, w.local, w.remote)
+		}
+		if p.Type == "ike" {
+			switch {
+			case a.Local == nil || a.Remote == nil:
+				t.Errorf("%s: an IKE verdict without both sides", p.Name)
+			case a.Local.Label != rules.Label(rs.PQC.Authentication, a.Local.Verdict) || a.Remote.Label != rules.Label(rs.PQC.Authentication, a.Remote.Verdict):
+				t.Errorf("%s: side labels %q / %q do not match their verdicts %s / %s", p.Name, a.Local.Label, a.Remote.Label, a.Local.Verdict, a.Remote.Verdict)
+			case a.Remote.Verdict == "unknown" && a.Remote.Reason == "":
+				t.Errorf("%s: an unknown peer side without a reason", p.Name)
+			case !slices.Contains([]string{"", "psk", "signature", "eap", "unknown"}, a.Remote.Method):
+				t.Errorf("%s: peer method %q", p.Name, a.Remote.Method)
+			case w.remoteHas != "" && !strings.Contains(a.Remote.Reason, w.remoteHas):
+				t.Errorf("%s: peer reason %q, want it to mention %q", p.Name, a.Remote.Reason, w.remoteHas)
+			}
 		}
 		if k.Verdict == "unknown" && k.Reason == "" {
 			t.Errorf("%s: unknown key exchange without a reason", p.Name)

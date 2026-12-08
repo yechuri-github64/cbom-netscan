@@ -35,6 +35,10 @@ func TestDefaultsUseKnownTokens(t *testing.T) {
 		for section, fields := range specs {
 			for name, sp := range fields {
 				f, ok := tb.Field(section, name)
+				if !ok && section == sectionSSH {
+					// 7.2 and earlier keep the SSH settings in system global.
+					f, ok = tb.Field(sectionGlobal, name)
+				}
 				if !ok {
 					t.Errorf("table %s: no %s / %s", tb.Name, section, name)
 					continue

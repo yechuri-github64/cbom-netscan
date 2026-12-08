@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-sslvpn-multivdom-7.6.cdx.json",
-    "sha256": "37073106d7a9c2445aaab15b39caa1b4e5bec09dfe42047dba2518f026b9ae31",
+    "sha256": "420e799a39de8ff9767747f2b8586d96350840bdab3b830da7e760cc0958cd67",
     "serialNumber": "urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -17,7 +17,7 @@
       "version": 2,
       "date": "2026-12-07",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889"
+      "sha256": "8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb"
     },
     {
       "id": "classical",
@@ -59,7 +59,26 @@
         ],
         "certificates": [
           "FortiOS certificate local shared-gw (global)"
-        ]
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "ECDSA-P256",
+            "ECDSA-SHA384",
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "FortiOS certificate local shared-gw (global)"
+          ]
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "lines": {
         "first": 95,
@@ -97,7 +116,26 @@
         ],
         "certificates": [
           "FortiOS certificate local root-rsa (vdom root)"
-        ]
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "RSA-2048",
+            "ECDSA-SHA384",
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "FortiOS certificate local root-rsa (vdom root)"
+          ]
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "lines": {
         "first": 80,

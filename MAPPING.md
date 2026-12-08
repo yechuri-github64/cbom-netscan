@@ -193,7 +193,9 @@ Other configuration properties:
 | `fortios:addke:applies`, `fortios:addke:applies-reason` | IKE tunnels with `addke` that is not counted | `no` on IKEv1 (RFC 9370 is IKEv2-only), `unknown` when the IKE version is unknown |
 | `fortios:hybrid` | SSH hybrid key-exchange algorithm (the combiner) | Names its parts, e.g. `ML-KEM-768 + X25519` |
 | `fortios:phase1name` | IPsec phase2 | The phase1 it belongs to |
-| `fortios:psksecret` = `present`/`absent`, `fortios:psksecret:unused`; `fortios:psksecret:form`, `fortios:psksecret:line` | IPsec phase1; its pre-shared key component | Whether a PSK is set, and its form (`ENC`, `masked`, `plaintext`) and line, never its value; `psksecret:unused` names the authmethod when the tunnel does not use the PSK |
+| `fortios:psksecret` = `present`/`absent`, `fortios:psksecret:unused`; `fortios:psksecret:form`, `fortios:psksecret:line` | IPsec phase1; its pre-shared key component | Whether a PSK is set, and its form (`ENC`, `masked`, `plaintext`) and line, never its value; `psksecret:unused` names the authmethod when neither side uses the PSK (the peer may use its own `psksecret-remote`) |
+| `fortios:psksecret-remote` = `present`; `fortios:psksecret-remote:form`, `fortios:psksecret-remote:line` | IPsec phase1; its remote pre-shared key component | The same for the remote key; `psksecret-remote:unused` when the peer does not use it (§4.6) |
+| `fortios:eap`, `fortios:peer-ca` | IPsec phase1 | `enable` when the peer authenticates with EAP; the name of the CA the peer's certificate must chain to (§4.6) |
 | `fortios:ppk:value` | IPsec phase1 | RFC 8784 PPK mode: `disable`, `allow`, or `require` |
 | `fortios:ppk-secret` = `present`/`absent`, `fortios:ppk-secret:unused`; `fortios:ppk-secret:form`, `fortios:ppk-secret:line` | IPsec phase1; its post-quantum preshared key component | Whether a PPK is set, and its form, never its value; `ppk-secret:unused` when `ppk` is not `allow` or `require` |
 | `fortios:certificate-kind` | certificates | `local`, `ca`, or `remote` |
@@ -306,6 +308,42 @@ The properties are absent when the options are not known: admin HTTPS (its
 groups are not in the backup), an SSL VPN component whose version is
 unknown, a field that is unknown (§4.1), a phase 2 whose `pfs` is unknown,
 and TLS 1.2 with only TLS 1.3 groups configured.
+
+### 4.6 The peer's authentication
+
+An IKE tunnel's CycloneDX auth references (`ikev2TransformTypes.auth`, or
+the `cryptoRefArray` for IKEv1) and the certificates it depends on describe
+this device's own credential. In IKEv2 each side authenticates with its own
+method and keys (RFC 7296 §2.15), so two vendor-neutral properties record
+the peer's:
+
+| Property | Value |
+|---|---|
+| `cbom-netscan:auth:remote` | `psk`, `signature`, `eap`, or `unknown` |
+| `cbom-netscan:auth:remote-refs` | the bom-ref of what the configuration holds about the peer's credential: the pre-shared key it uses, or the CA certificate its certificate must chain to; absent when there is none |
+
+From FortiOS:
+
+- `authmethod-remote` sets the peer's method. Without it the peer is taken to
+  use `authmethod`, recorded as `fortios:authmethod-remote:source` =
+  `inferred`, since FortiOS documents `authmethod-remote` without a default.
+- `eap enable` makes it `eap` (`fortios:eap`), taking FortiOS as the EAP
+  server, as in FortiClient dial-up; nothing is inferred then.
+- A peer using `psk` uses `psksecret-remote` when set (a presence-only
+  component named "… remote pre-shared key"), otherwise the tunnel's
+  `psksecret`: one key both ways. A `psksecret-remote` is recorded whenever
+  it is set, and marked `fortios:psksecret-remote:unused` when the peer does
+  not use it.
+- IKEv1 negotiates one method for both peers: the peer uses `authmethod` and
+  `psksecret`, and `authmethod-remote`, `eap` and `psksecret-remote` are
+  ignored.
+- A peer using `signature` is bound by a CA only with `peertype peer`, a
+  `config user peer` entry (in the tunnel's VDOM) whose `ca` is in the backup and whose
+  `mandatory-ca-verify` is not `disable`, and `cert-trust-store` not `ems`
+  (`fortios:peer-ca` names it). `peertype any`, `one` and `dialup` accept
+  any installed CA, including factory ones that are not in the backup. The
+  peer's own certificate is never in a configuration. Only the CA's own key
+  counts: a CA with a classical key makes the peer's side classical.
 
 ## 5. Warnings
 

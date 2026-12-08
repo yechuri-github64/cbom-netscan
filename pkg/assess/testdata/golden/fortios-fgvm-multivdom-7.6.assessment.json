@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-fgvm-multivdom-7.6.cdx.json",
-    "sha256": "6ee38b0ce98d9a09e6c807d68b6b995d87218fe9456ffdcc7978793b8a6a789a",
+    "sha256": "0f16e131c27b0a459391d7e896e7f6173f04a5d74f86509f6cd434a13298016e",
     "serialNumber": "urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -17,7 +17,7 @@
       "version": 2,
       "date": "2026-12-07",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889"
+      "sha256": "8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb"
     },
     {
       "id": "classical",
@@ -59,7 +59,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "lines": {
         "first": 100,
@@ -92,7 +103,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "lines": {
         "first": 136,
@@ -122,7 +144,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "fromPhase1": "FortiOS IPsec phase1-interface test-vpn1 (vdom root)",
       "fromPhase1Ref": "crypto/dc11e33b11927ac3",

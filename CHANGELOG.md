@@ -20,8 +20,22 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   later do not document. 7.4.3 is not covered: its SSH settings are still
   in `system global`, with the host keys under another name.
 
+- `cbom-netscan:auth:remote` and `cbom-netscan:auth:remote-refs` on IKE
+  tunnels: how the peer authenticates and what the configuration holds
+  about its credential (MAPPING.md §4.6), from FortiOS `authmethod-remote`,
+  `eap`, `psksecret-remote`, and `peertype peer` with a `user peer` CA.
+
 ### Changed
 
+- IKE authentication is judged in both directions. In IKEv2 each side
+  authenticates with its own method (RFC 7296 §2.15), and impersonating
+  either is enough, so the verdict is the weaker of this device's side and
+  the peer's; reports show both. The peer's own certificate is never in a
+  configuration, so a certificate-based tunnel is at best `unknown` overall
+  (this device `pq`, the peer `unknown`); a CA with a classical key that
+  the peer must chain to makes it `classical`. Before, the verdict described this device's side
+  only, so a tunnel whose peer uses another method could show `psk` or
+  `pq` wrongly. Part of `pqc` rule set version 2.
 - `pqc` rule set version 2 (2026-12-07) counts SLH-DSA (FIPS 205), pure
   and pre-hash, as post-quantum authentication, with the category of its
   parameter set (FIPS 205 §11 and Table 2). A chain of ML-DSA and SLH-DSA

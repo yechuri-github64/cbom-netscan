@@ -34,6 +34,10 @@
       "name": "FortiOS IPsec phase1-interface dc-sig",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "signature"
+        },
+        {
           "name": "cbom-netscan:fortios:addke1:line",
           "value": "135"
         },
@@ -44,6 +48,18 @@
         {
           "name": "cbom-netscan:fortios:addke1:value",
           "value": "ml-kem-768"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "signature"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:line",
@@ -209,8 +225,24 @@
       "name": "FortiOS IPsec phase1-interface partner-sig",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "signature"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "signature"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:line",

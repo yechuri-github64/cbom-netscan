@@ -34,8 +34,28 @@
       "name": "FortiOS IPsec phase1-interface test-vpn1 (vdom root)",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/f28a4bf5b54df0e0"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "authmethod-remote has no set line, so the peer is taken to use authmethod; FortiOS documents no default for it"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "psk"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:default-source",
@@ -173,8 +193,28 @@
       "name": "FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom)",
       "properties": [
         {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/9627f453305fbcdb"
+        },
+        {
           "name": "cbom-netscan:fortios:addke:source",
           "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:inferred-from",
+          "value": "IKEv1 negotiates one authentication method for both peers, so the peer uses authmethod"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:source",
+          "value": "inferred"
+        },
+        {
+          "name": "cbom-netscan:fortios:authmethod-remote:value",
+          "value": "psk"
         },
         {
           "name": "cbom-netscan:fortios:authmethod:default-source",

@@ -169,13 +169,28 @@ func kexText(p assess.ProtocolResult) string {
 	return s
 }
 
-// authText gives the authentication verdict and what it rests on.
+// authText gives the authentication verdict and what it rests on. An IKE
+// tunnel's verdict is the weaker of its two directions, each shown after it.
 func authText(p assess.ProtocolResult) string {
 	a := p.Authentication
 	s := plain(a.Label)
 	if p.FromPhase1 != "" || p.Type == "ipsec" {
 		s += ", from phase 1"
 	}
+	if a.Local != nil && a.Remote != nil {
+		return s + ". This device: " + sideText(*a.Local) + ". Peer: " + sideText(*a.Remote)
+	}
+	return s + authDetail(a)
+}
+
+// sideText gives one direction's verdict and what it rests on.
+func sideText(a assess.AuthResult) string {
+	return plain(a.Label) + authDetail(a)
+}
+
+// authDetail is what a verdict rests on, after a colon, or "".
+func authDetail(a assess.AuthResult) string {
+	s := ""
 	switch {
 	case a.Verdict == "psk":
 		// The key's component name repeats the protocol's; the label says it all.

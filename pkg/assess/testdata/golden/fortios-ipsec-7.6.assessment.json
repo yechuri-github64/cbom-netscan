@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-ipsec-7.6.cdx.json",
-    "sha256": "dfad84ff0f831a6c2e0fd73473ac21637e87614ef08fdb76ec15b02199242984",
+    "sha256": "85d7ed9d3047c1fbca9bc4fa4219553263dc0352216265e26f1646cd32605e4d",
     "serialNumber": "urn:uuid:4103c3e3-73bb-5805-a346-df80ca2fa091",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -17,7 +17,7 @@
       "version": 2,
       "date": "2026-12-07",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889"
+      "sha256": "8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb"
     },
     {
       "id": "classical",
@@ -54,7 +54,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "lines": {
         "first": 42,
@@ -92,7 +103,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "lines": {
         "first": 33,
@@ -154,7 +176,25 @@
         ],
         "certificates": [
           "FortiOS certificate local lab-vpn-cert"
-        ]
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "RSA-2048",
+            "ECDSA-SHA384"
+          ],
+          "certificates": [
+            "FortiOS certificate local lab-vpn-cert"
+          ]
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "lines": {
         "first": 48,
@@ -179,7 +219,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "fromPhase1": "FortiOS IPsec phase1-interface branch-ikev1",
       "fromPhase1Ref": "crypto/6f4b5ebe2d1db62a",
@@ -211,7 +262,18 @@
       "authentication": {
         "verdict": "psk",
         "label": "Pre-shared key",
-        "algorithms": []
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
       },
       "fromPhase1": "FortiOS IPsec phase1-interface hq-ikev2",
       "fromPhase1Ref": "crypto/40325baddbcce50c",
@@ -260,7 +322,25 @@
         ],
         "certificates": [
           "FortiOS certificate local lab-vpn-cert"
-        ]
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "RSA-2048",
+            "ECDSA-SHA384"
+          ],
+          "certificates": [
+            "FortiOS certificate local lab-vpn-cert"
+          ]
+        },
+        "remote": {
+          "verdict": "unknown",
+          "label": "Unknown",
+          "algorithms": [],
+          "reason": "the peer's certificate is not in the configuration",
+          "method": "signature"
+        }
       },
       "fromPhase1": "FortiOS IPsec phase1-interface pqc-ikev2",
       "fromPhase1Ref": "crypto/8f4a44d6629e855b",

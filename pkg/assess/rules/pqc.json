@@ -583,22 +583,22 @@
       {
         "id": "pq",
         "label": "Post-quantum",
-        "meaning": "Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature."
+        "meaning": "Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer's own certificate is never in a configuration, so an IKE tunnel is not pq from one device's configuration."
       },
       {
         "id": "classical",
         "label": "Classical",
-        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA."
+        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate must chain to."
       },
       {
         "id": "psk",
         "label": "Pre-shared key",
-        "meaning": "IKE authenticates with a pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show."
+        "meaning": "A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, at least one direction uses a pre-shared key and the other a pre-shared key or a post-quantum signature."
       },
       {
         "id": "unknown",
         "label": "Unknown",
-        "meaning": "No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; or a post-quantum certificate's chain is not recorded."
+        "meaning": "No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate's chain is not recorded; or, for IKE, the peer's side is not known, as for a peer certificate, which is never in a configuration, or EAP."
       }
     ],
     "notes": [
@@ -757,6 +757,24 @@
             "url": "https://www.rfc-editor.org/rfc/rfc8784#section-3",
             "quote": "That is, we use the standard IKEv2 key derivation process, except that the three resulting subkeys SK_d, SK_pi, and SK_pr (marked with primes in the formula above) are then run through the prf+ again, this time using the PPK as the key.",
             "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "auth-directions",
+        "about": "In IKEv2 each side authenticates with its own method and keys, and impersonating either side is enough, so an IKE tunnel's authentication is the weaker of its two directions: how this device authenticates, and how its peer does.",
+        "sources": [
+          {
+            "cite": "RFC 7296, §2.15",
+            "url": "https://www.rfc-editor.org/rfc/rfc7296#section-2.15",
+            "quote": "There is no requirement that the initiator and responder sign with the same cryptographic algorithms. The choice of cryptographic algorithms depends on the type of key each has. In particular, the initiator may be using a shared key while the responder may have a public signature key and certificate.",
+            "checked": "2026-12-07"
+          },
+          {
+            "cite": "RFC 7296, §2.16",
+            "url": "https://www.rfc-editor.org/rfc/rfc7296#section-2.16",
+            "quote": "Typically, these methods are asymmetric (designed for a user authenticating to a server), and they may not be mutual.",
+            "checked": "2026-12-07"
           }
         ]
       }

@@ -249,8 +249,8 @@ output that lacks the `#config-version=` header, such as that of
 explicit. The model and firmware version are then unknown, so no defaults
 table applies: a setting missing from the output is reported as unknown,
 and a `no-header` warning says so. The first non-blank line must open a
-config block; blank lines and comment lines before it (as Oxidized and
-RANCID write them) are skipped, but a prompt or command line, or a PuTTY
+config block; blank lines and comment lines (`#` or `!`) before it, as
+Oxidized and RANCID write them, are skipped, but a prompt or command line, or a PuTTY
 log header, is refused with a message saying so: remove it. Comment lines
 before a `#config-version=` header are skipped too, with or without
 `--no-header`, so the model and firmware version are kept. A pager line

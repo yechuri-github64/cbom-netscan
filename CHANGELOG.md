@@ -48,6 +48,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   `ssh-mac-algo` are in `config system global`; they were looked for only
   in `config system ssh-config` (7.4 on), so a configured value was
   missed. They are read from `system global` now.
+- The two-part version message names FortiOS 5.4 and older, which write
+  versions such as `5.04`, not only 4.x.
+- A `#config-version=` field in another form, such as
+  `FortiGate-VM64 v6.2.3,build1066,…`, is reported as not in the
+  `MODEL-X.Y.Z-FW-buildN` form instead of with a bare "bad version".
+- `!` comment lines before the header or the first config block are
+  skipped like `#` lines.
+- MAPPING.md says why SSH group exchange (DH-GEX) key exchanges have no
+  key size in the CBOM.
 
 ## [0.4.1] - 2026-12-07
 

@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package global extracts admin HTTPS and SSH crypto from "config system
-// global" and "config system ssh-config" (research notes §3.1-3.2).
+// global" and "config system ssh-config" (research notes §3.1-3.2). The SSH
+// algorithm settings are in ssh-config from FortiOS 7.4 and in system global
+// in 7.2 and earlier (see sshSection).
 //
 // Every field is resolved to one of three sources, recorded on the protocol
 // component as cbom-netscan:fortios:<field>:source:
@@ -99,6 +101,28 @@ func (x *extractor) resolve(section, name string, sp field.Spec) field.Value {
 		}
 	}
 	return x.r.Resolve(attr, section, name, section+"/"+name, "", sp)
+}
+
+// sshSection is where an SSH algorithm setting lives: config system
+// ssh-config from FortiOS 7.4, config system global in 7.2 and earlier (the
+// 7.0 and 7.2 CLI references have no ssh-config page, and list ssh-enc-algo,
+// ssh-kex-algo and ssh-mac-algo under system global). A set line decides;
+// without one, the section the defaults table lists the field under; without
+// a table, ssh-config.
+func (x *extractor) sshSection(name string) string {
+	for _, section := range []string{sectionSSH, sectionGlobal} {
+		for _, b := range x.t.Blocks(x.scope, section) {
+			if b.Attr(name) != nil {
+				return section
+			}
+		}
+	}
+	if x.r.Defaults != nil {
+		if _, ok := x.r.Defaults.Field(sectionGlobal, name); ok {
+			return sectionGlobal
+		}
+	}
+	return sectionSSH
 }
 
 // adminHTTPS emits one TLS protocol component per enabled admin HTTPS
@@ -248,7 +272,7 @@ func (x *extractor) ssh() {
 		}
 	}
 	for _, f := range fields {
-		v := x.resolve(sectionSSH, f.name, field.Spec{Known: keys(f.algs), Pattern: sshTokenRE})
+		v := x.resolve(x.sshSection(f.name), f.name, field.Spec{Known: keys(f.algs), Pattern: sshTokenRE})
 		x.r.Record(p, v, true) // the SSH tokens live here; algorithm components are shared
 		var restricted []string
 		var kex model.KexList

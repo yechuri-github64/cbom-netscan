@@ -20,6 +20,7 @@ var requiredFields = map[string][]string{
 		"admin-https-ssl-versions", "admin-https-ssl-ciphersuites", "admin-https-ssl-banned-ciphers",
 		"admin-server-cert", "strong-crypto", "ssl-static-key-ciphers",
 	},
+	// In system global for 7.2 and earlier; sshField looks in both.
 	"system ssh-config":          {"ssh-enc-algo", "ssh-kex-algo", "ssh-mac-algo", "ssh-hsk-algo"},
 	"vpn ipsec phase1-interface": {"ike-version", "proposal", "dhgrp", "authmethod", "ppk", "signature-hash-alg"},
 	"vpn ipsec phase1":           {"ike-version", "proposal", "dhgrp", "authmethod", "ppk", "signature-hash-alg"},
@@ -46,6 +47,9 @@ func TestTables_WellFormed(t *testing.T) {
 		for section, fields := range requiredFields {
 			for _, f := range fields {
 				got, ok := tb.Field(section, f)
+				if !ok && section == "system ssh-config" {
+					got, ok = tb.Field("system global", f)
+				}
 				if !ok {
 					t.Errorf("table %s: missing %s / %s", tb.Name, section, f)
 					continue
@@ -147,6 +151,14 @@ func TestForVersion(t *testing.T) {
 		{"8.0.0", ""},
 		{"8.0.1", "8.0"},
 		{"7.0.8", ""},
+		{"7.0.13", ""},
+		{"7.0.14", "7.0"},
+		{"7.0.19", "7.0"},
+		{"7.0.20", ""},
+		{"7.2.7", ""},
+		{"7.2.8", "7.2"},
+		{"7.2.14", "7.2"},
+		{"7.2.15", ""},
 	}
 	for _, tc := range cases {
 		got := defaults.ForVersion(tc.version)
@@ -162,8 +174,12 @@ func TestForVersion(t *testing.T) {
 // TestKexDefaults pins the one value that differs between release lines.
 func TestKexDefaults(t *testing.T) {
 	const pq = "mlkem768x25519-sha256"
-	for version, wantPQ := range map[string]bool{"7.4.12": false, "7.6.7": false, "8.0.1": true} {
-		f, ok := defaults.ForVersion(version).Field("system ssh-config", "ssh-kex-algo")
+	for version, wantPQ := range map[string]bool{"7.0.19": false, "7.2.14": false, "7.4.12": false, "7.6.7": false, "8.0.1": true} {
+		d := defaults.ForVersion(version)
+		f, ok := d.Field("system ssh-config", "ssh-kex-algo")
+		if !ok {
+			f, ok = d.Field("system global", "ssh-kex-algo") // 7.2 and earlier
+		}
 		if !ok {
 			t.Fatalf("%s: no ssh-kex-algo default", version)
 		}

@@ -7,6 +7,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+### Added
+
+- Defaults tables for FortiOS 7.0.14–7.0.19 and 7.2.8–7.2.14, taken from
+  the CLI reference page of every covered patch release. Settings left at
+  their default on those versions are now reported with the default
+  instead of as unknown.
+
 ### Changed
 
 - `pqc` rule set version 2 (2026-12-07) counts SLH-DSA (FIPS 205), pure
@@ -14,6 +21,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   parameter set (FIPS 205 §11 and Table 2). A chain of ML-DSA and SLH-DSA
   certificates is `pq` with the lowest category; in version 1 SLH-DSA was
   `unknown`. Reports name the new version and SHA-256.
+
+### Fixed
+
+- On FortiOS 7.2 and earlier, `ssh-enc-algo`, `ssh-kex-algo` and
+  `ssh-mac-algo` are in `config system global`; they were looked for only
+  in `config system ssh-config` (7.4 on), so a configured value was
+  missed. They are read from `system global` now.
 
 ## [0.4.1] - 2026-12-07
 

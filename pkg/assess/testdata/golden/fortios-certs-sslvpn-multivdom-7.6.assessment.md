@@ -6,7 +6,7 @@
 | CBOM SHA-256 | `420e799a39de8ff9767747f2b8586d96350840bdab3b830da7e760cc0958cd67` |
 | CBOM serial number | urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
-| Rule set `pqc` | version 2 (2026-12-07), SHA-256 `8f1b29483550ea4792dcb5db6747ed178721da8ba7883c1e0737b9b1237a69bb` |
+| Rule set `pqc` | version 2 (2026-12-08), SHA-256 `af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
 | Tool | cbom-netscan test |
 
@@ -21,7 +21,7 @@
 
 ## Post-quantum key exchange and authentication (`pqc` version 2)
 
-For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only NIST-standardised post-quantum algorithms count.
+For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.
 
 **2 of 8 protocols can use post-quantum key exchange; none requires it. 1 is unknown.**
 
@@ -54,10 +54,10 @@ Authentication verdicts:
 
 - **Post-quantum**: Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer's own certificate is never in a configuration, so an IKE tunnel is not pq from one device's configuration.
 - **Classical**: At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate must chain to.
-- **Pre-shared key**: A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, at least one direction uses a pre-shared key and the other a pre-shared key or a post-quantum signature.
+- **Pre-shared key**: A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, the peer uses a pre-shared key that the configuration records, and this device a pre-shared key or a post-quantum certificate chain (the peer's side is never post-quantum from one configuration).
 - **Unknown**: No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate's chain is not recorded; or, for IKE, the peer's side is not known, as for a peer certificate, which is never in a configuration, or EAP.
 
-### Basis and sources (`pqc` version 2, 2026-12-07)
+### Basis and sources (`pqc` version 2, 2026-12-08)
 
 - ML-KEM-512 (category 1), ML-KEM-768 (category 3), ML-KEM-1024 (category 5), FIPS 203. NIST FIPS 203, §8: "Concretely, ML-KEM-512 is claimed to be in security category 1, ML-KEM-768 is claimed to be in security category 3, and ML-KEM-1024 is claimed to be in security category 5." Checked 2026-12-06, <https://doi.org/10.6028/NIST.FIPS.203>.
 - ML-DSA-44 (category 2), ML-DSA-65 (category 3), ML-DSA-87 (category 5), FIPS 204. NIST FIPS 204, §4: "Concretely, the parameter set ML-DSA-44 is claimed to be in security strength category 2, ML-DSA-65 is claimed to be in category 3, and ML-DSA-87 is claimed to be in category 5 [6]." Checked 2026-12-06, <https://doi.org/10.6028/NIST.FIPS.204>.
@@ -96,7 +96,7 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 
 - Symmetric ciphers and hashes, for quantum risk.
 - What a peer actually negotiates: the CBOM records the configuration.
-- Post-quantum algorithms other than ML-KEM, ML-DSA and SLH-DSA, such as composite signatures: version 2 does not count them, so they give a note or an unknown verdict.
+- Post-quantum algorithms other than ML-KEM, ML-DSA and SLH-DSA, such as pre-hash ML-DSA (HashML-DSA, FIPS 204), the stateful hash-based signatures LMS and XMSS (NIST SP 800-208), and composite signatures: version 2 does not count them, so they give a note or an unknown verdict.
 - Whether a pre-shared key or a post-quantum preshared key is strong: the CBOM does not show keys.
 - Compliance with a framework such as CNSA 2.0 or NIST IR 8547.
 - Quantum risk: that is the pqc rule set.

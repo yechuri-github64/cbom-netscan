@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
 This page holds the whole logic of the `pqc` rule set, `pqc` version 2
-(2026-12-07), on one page, so that people who know IKE, TLS and SSH can
+(2026-12-08), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.

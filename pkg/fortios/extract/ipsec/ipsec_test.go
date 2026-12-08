@@ -25,7 +25,7 @@ const (
 	hdr767 = "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\n"
 	hdr765 = "#config-version=FGVMH6-7.6.5-FW-build3500-260101:opmode=0:vdom=0:user=admin\n"
 	hdr764 = "#config-version=FGVMH6-7.6.4-FW-build3400-251001:opmode=0:vdom=0:user=admin\n"
-	hdr748 = "#config-version=FGVMH6-7.4.8-FW-build2795-250523:opmode=0:vdom=0:user=admin\n"
+	hdr742 = "#config-version=FGVMH6-7.4.2-FW-build2571-231219:opmode=0:vdom=0:user=admin\n"
 
 	p1 = "FortiOS IPsec phase1-interface "
 	p2 = "FortiOS IPsec phase2-interface "
@@ -294,7 +294,7 @@ end
 		},
 		{
 			name: "addke_not_counted_when_version_unknown",
-			cfg:  hdr748 + "config vpn ipsec phase1-interface\n    edit \"u\"\n        set proposal aes256-sha256\n        set addke1 36\n    next\nend\nconfig vpn ipsec phase2-interface\n    edit \"orphan\"\n        set phase1name \"none\"\n        set addke1 36\n        set pfs enable\n    next\nend\n",
+			cfg:  hdr742 + "config vpn ipsec phase1-interface\n    edit \"u\"\n        set proposal aes256-sha256\n        set addke1 36\n    next\nend\nconfig vpn ipsec phase2-interface\n    edit \"orphan\"\n        set phase1name \"none\"\n        set addke1 36\n        set pfs enable\n    next\nend\n",
 			check: func(t *testing.T, inv *model.Inventory) {
 				tn := find(t, inv, p1+"u")
 				prop(t, tn, "addke:applies", "unknown")
@@ -322,7 +322,7 @@ end
 		},
 		{
 			name: "no_table_reports_unknown",
-			cfg:  hdr748 + "config vpn ipsec phase1-interface\n    edit \"t\"\n        set proposal aes256-sha256\n    next\nend\nconfig vpn ipsec phase2-interface\n    edit \"t2\"\n        set phase1name \"t\"\n    next\nend\n",
+			cfg:  hdr742 + "config vpn ipsec phase1-interface\n    edit \"t\"\n        set proposal aes256-sha256\n    next\nend\nconfig vpn ipsec phase2-interface\n    edit \"t2\"\n        set phase1name \"t\"\n    next\nend\n",
 			check: func(t *testing.T, inv *model.Inventory) {
 				eq(t, "warnings", warnCodes(inv), []string{"no-default-table"})
 				tn := find(t, inv, p1+"t")
@@ -741,9 +741,9 @@ func TestKexOptions(t *testing.T) {
 // PPK whose IKE version is unknown. Options that are not known at all are
 // not recorded.
 func TestKexOptionsIncomplete(t *testing.T) {
-	// hdr748 has no defaults table, so the version of a tunnel that does not
+	// hdr742 has no defaults table, so the version of a tunnel that does not
 	// set ike-version is unknown, and so are fields it does not set.
-	inv := extract(t, hdr748+`config vpn ipsec phase1-interface
+	inv := extract(t, hdr742+`config vpn ipsec phase1-interface
     edit "u"
         set proposal aes256-sha256
         set dhgrp 20 99 x!

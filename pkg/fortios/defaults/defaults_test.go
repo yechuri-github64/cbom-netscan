@@ -89,6 +89,11 @@ func TestIPsecDefaultsByVersion(t *testing.T) {
 		{"7.6.5", "vpn ipsec phase1-interface", "dhgrp", "20", "Model-dependent"},
 		{"7.6.6", "vpn ipsec phase1", "dhgrp", "20", "Model-dependent"},
 		{"7.6.7", "vpn ipsec phase1-interface", "dhgrp", "20", "20 and 21"},
+		{"7.6.8", "vpn ipsec phase1-interface", "dhgrp", "20", "20 and 21"},
+		{"7.6.8", "vpn ipsec phase2", "dhgrp", "20", ""},
+		{"7.6.1", "vpn ipsec phase1-interface", "dhgrp", "14", "20 and 21"},
+		{"7.4.4", "vpn ipsec phase1-interface", "dhgrp", "14", "20 and 21"},
+		{"8.0.0", "vpn ipsec phase2", "dhgrp", "20", ""},
 		{"7.6.7", "vpn ipsec phase2-interface", "dhgrp", "20", ""},
 		{"8.0.1", "vpn ipsec phase2", "dhgrp", "20", ""},
 		{"7.6.7", "vpn ipsec phase1-interface", "ike-version", "1", ""},
@@ -131,8 +136,12 @@ func TestIPsecDefaultsByVersion(t *testing.T) {
 			t.Errorf("%s %s / %s: resolved field still carries ByVersion", tc.version, tc.section, tc.field)
 		}
 	}
-	if _, ok := defaults.ForVersion("7.6.7").Field("vpn ssl settings", "dtls-tunnel"); ok {
-		t.Errorf("7.6.7 has a dtls-tunnel default, but DTLS settings are 7.4.12-only")
+	// DTLS settings are documented up to 7.6.2 and not from 7.6.3.
+	for v, want := range map[string]string{"7.0.19": "enable", "7.2.14": "enable", "7.4.12": "enable", "7.6.2": "enable", "7.6.3": "", "7.6.8": "", "8.0.1": ""} {
+		f, ok := defaults.ForVersion(v).Field("vpn ssl settings", "dtls-tunnel")
+		if got := strings.Join(f.Value, " "); (want == "" && ok && !f.Undocumented) || (want != "" && got != want) {
+			t.Errorf("%s dtls-tunnel = %q (present %v, undocumented %v), want %q", v, got, ok, f.Undocumented, want)
+		}
 	}
 	if _, ok := defaults.ForVersion("7.4.12").Field("vpn ipsec phase1-interface", "addke1"); ok {
 		t.Errorf("7.4.12 has an addke1 default, but addke is absent before 7.6.3")
@@ -144,11 +153,18 @@ func TestForVersion(t *testing.T) {
 		version, want string // want "" means no table
 	}{
 		{"7.4.12", "7.4"},
-		{"7.4.8", ""},
-		{"7.6.2", ""},
+		{"7.4.3", ""}, // its SSH settings are laid out differently; not covered
+		{"7.4.4", "7.4"},
+		{"7.4.8", "7.4"},
+		{"7.4.14", "7.4"},
+		{"7.4.15", ""},
+		{"7.6.0", "7.6"},
+		{"7.6.2", "7.6"},
+		{"7.6.8", "7.6"},
+		{"7.6.9", ""},
 		{"7.6.3", "7.6"},
 		{"7.6.7", "7.6"},
-		{"8.0.0", ""},
+		{"8.0.0", "8.0"},
 		{"8.0.1", "8.0"},
 		{"7.0.8", ""},
 		{"7.0.13", ""},

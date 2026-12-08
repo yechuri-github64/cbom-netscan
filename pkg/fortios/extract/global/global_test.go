@@ -23,7 +23,7 @@ import (
 
 const (
 	hdr76  = "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\n"
-	hdr748 = "#config-version=FGVMH6-7.4.8-FW-build2795-250523:opmode=0:vdom=0:user=admin\n"
+	hdr742 = "#config-version=FGVMH6-7.4.2-FW-build2571-231219:opmode=0:vdom=0:user=admin\n"
 	hdr801 = "#config-version=FGVMH6-8.0.1-FW-build1500-260801:opmode=0:vdom=0:user=admin\n"
 	hdrMul = "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=1:user=admin\n"
 )
@@ -308,7 +308,7 @@ end
 		},
 		{
 			name: "no_table_reports_unknown",
-			cfg:  hdr748 + "config system ssh-config\n    set ssh-enc-algo aes256-ctr\nend\n",
+			cfg:  hdr742 + "config system ssh-config\n    set ssh-enc-algo aes256-ctr\nend\n",
 			check: func(t *testing.T, inv *model.Inventory) {
 				if got := warnCodes(inv); !slices.Equal(got, []string{"no-default-table"}) {
 					t.Errorf("warnings = %v, want [no-default-table]", got)

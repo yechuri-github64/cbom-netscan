@@ -13,6 +13,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   the CLI reference page of every covered patch release. Settings left at
   their default on those versions are now reported with the default
   instead of as unknown.
+- The 7.4, 7.6 and 8.0 defaults tables also cover 7.4.4–7.4.11,
+  7.4.13–7.4.14, 7.6.0–7.6.2, 7.6.8 and 8.0.0, whose CLI reference pages
+  give the same defaults (7.6.8: DH group 20 and the ML-KEM `tls-groups`,
+  as 7.6.5–7.6.7). 7.6.0–7.6.2 also get the DTLS defaults, which 7.6.3 and
+  later do not document. 7.4.3 is not covered: its SSH settings are still
+  in `system global`, with the host keys under another name.
 
 ### Changed
 

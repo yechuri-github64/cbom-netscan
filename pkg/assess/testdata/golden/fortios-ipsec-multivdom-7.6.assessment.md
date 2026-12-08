@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | fortios-ipsec-multivdom-7.6.cdx.json |
-| CBOM SHA-256 | `70fc084ec073cc7442c91157252375ffaf4f68076cbd4ebf307e2cdebcb985b0` |
+| CBOM SHA-256 | `07011e905711210280befb7a7bd59c5dd410c116472604646b7e2d9844c0ba5e` |
 | CBOM serial number | urn:uuid:3a1136f6-393b-58bb-b9a8-8a3fb7dca246 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Rule set `pqc` | version 2 (2026-12-07), SHA-256 `6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889` |

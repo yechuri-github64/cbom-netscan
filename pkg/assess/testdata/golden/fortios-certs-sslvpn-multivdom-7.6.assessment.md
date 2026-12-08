@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | fortios-certs-sslvpn-multivdom-7.6.cdx.json |
-| CBOM SHA-256 | `29d10b6a3315a14ef2c8649f2c648fc2d8b9a1ed88e74eda9d2a6fa3b244168e` |
+| CBOM SHA-256 | `37073106d7a9c2445aaab15b39caa1b4e5bec09dfe42047dba2518f026b9ae31` |
 | CBOM serial number | urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Rule set `pqc` | version 2 (2026-12-07), SHA-256 `6e2e4f52f5345c9956e75fb15a224b5c95113c2f01bd7e29f3dc7d5a544a6889` |

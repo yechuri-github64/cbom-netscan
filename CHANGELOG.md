@@ -7,6 +7,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+### Fixed
+
+- The report excerpt in README.md shows the IKE authentication as 0.5.0
+  reports it, with this device's side and the peer's ("Classical. This
+  device: … Peer: …"). The text under it no longer suggests that the sample
+  backup has classical findings: none of the `classical` rules match it.
+- SECURITY.md points to docs/install.md for the `cosign verify-blob`
+  command; README.md only links there.
+
 ### Security
 
 - Release binaries are built with Go 1.26.12 instead of 1.26.9. Go 1.26.9

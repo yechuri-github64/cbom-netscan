@@ -2,7 +2,7 @@ module github.com/yechuri-github64/cbom-netscan
 
 go 1.26
 
-toolchain go1.26.9
+toolchain go1.26.12
 
 require (
 	github.com/CycloneDX/cyclonedx-go v0.12.0

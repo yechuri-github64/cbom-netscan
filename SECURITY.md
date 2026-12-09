@@ -105,7 +105,7 @@ Only the latest release gets security fixes while the project is at 0.x.
 ## Verifying a release
 
 Release checksums are signed with Sigstore keyless signing from the release
-workflow; see [README.md](README.md#install) for the `cosign verify-blob`
+workflow; see [docs/install.md](docs/install.md) for the `cosign verify-blob`
 command. A signature that does not verify against this repository's
 `release.yml` workflow and a `v*` tag means the files did not come from this
 project's release process.

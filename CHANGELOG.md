@@ -5,6 +5,33 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Fixed
+
+- The report excerpt in README.md shows the IKE authentication as 0.5.0
+  reports it, with this device's side and the peer's ("Classical. This
+  device: … Peer: …"). The text under it no longer suggests that the sample
+  backup has classical findings: none of the `classical` rules match it.
+- SECURITY.md points to docs/install.md for the `cosign verify-blob`
+  command; README.md only links there.
+- The 0.5.0 notes left out two output changes on firmware that the new
+  defaults tables cover. A protocol whose versions now come from the table,
+  such as admin HTTPS, is named with each version: "FortiOS admin HTTPS
+  TLS" becomes "FortiOS admin HTTPS TLS 1.2" and "… TLS 1.3", so `diff`
+  against a 0.4.x CBOM shows it as removed and added, as for any renamed
+  component. And an IPsec phase 2 that leaves `pfs` or `dhgrp` at its
+  default now gets a key exchange instead of unknown: on 7.2, `set dhgrp 20`
+  alone gives ECP-384, and neither setting gives the default MODP-2048.
+
+### Security
+
+- Release binaries are built with Go 1.26.12 instead of 1.26.9. Go 1.26.9
+  has GO-2026-6809 (`crypto/x509` trusts some compromised intermediate
+  certificates; fixed in 1.26.10) and GO-2026-6859 (an HTTP/1 server crash
+  in `net/http`; fixed in 1.26.11). govulncheck finds that cbom-netscan
+  calls neither: it verifies no certificate chains and runs no HTTP server.
+
 ## [0.5.0] - 2026-12-09
 
 This release is about first runs on real firmware and about judging IKE

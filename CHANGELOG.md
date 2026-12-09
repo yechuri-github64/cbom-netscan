@@ -7,6 +7,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+A maintenance release: cbom-netscan's results are the same as 0.5.0's.
+Release binaries are built with Go 1.26.12, which fixes two standard
+library vulnerabilities that cbom-netscan does not call. The report excerpt
+in README.md now matches what 0.5.0 writes, and the notes below record two
+output changes that the 0.5.0 notes left out.
+
 ### Fixed
 
 - The report excerpt in README.md shows the IKE authentication as 0.5.0
@@ -560,6 +566,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.5.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.1
 [0.5.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.0
 [0.4.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.1
 [0.4.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.0

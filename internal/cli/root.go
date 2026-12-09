@@ -63,6 +63,7 @@ The output is an inventory, not a compliance certification.`,
 		// Errors are printed by execute, escaped for the terminal.
 		SilenceErrors: true,
 	}
+	addVersionFlag(root, version, commit, date)
 	root.AddCommand(newVersionCmd(version, commit, date))
 	root.AddCommand(newFortiOSCmd(version))
 	root.AddCommand(newAssessCmd(version))

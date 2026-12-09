@@ -105,8 +105,8 @@ you run anything.
 go install github.com/yechuri-github64/cbom-netscan/cmd/cbom-netscan@latest
 ```
 
-(`cbom-netscan version` then reports the module version, for example
-`0.5.1`, as release binaries do.)
+(`cbom-netscan version`, or `cbom-netscan --version`, then reports the
+module version, for example `0.5.1`, as release binaries do.)
 
 **From source:**
 

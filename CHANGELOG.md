@@ -5,6 +5,14 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Added
+
+- `cbom-netscan --version` prints the same line as `cbom-netscan version`.
+  It has no `-v` shorthand, since `-v` often means verbose;
+  `cbom-netscan version --json` still gives the JSON form.
+
 ## [0.5.1] - 2026-12-09
 
 A maintenance release: cbom-netscan's results are the same as 0.5.0's.

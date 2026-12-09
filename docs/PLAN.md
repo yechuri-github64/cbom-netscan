@@ -1,5 +1,10 @@
 # cbom-netscan: 90-day technical execution plan
 
+> **A plan, not the manual.** It proposes commands that were never built,
+> such as `collect`, `validate`, `scrub` and `--profile`. The commands that
+> exist are `fortios`, `assess`, `diff`, `fleet` and `version`;
+> [README.md](../README.md#usage) documents them.
+
 *Written 11 Oct 2026 (IST). The plan runs Mon 12 Oct 2026 to Sun 10 Jan 2027, 13 weeks. Context comes from `/workspace/oss-mission-report.md`. I checked every external fact on 11 Oct 2026 against a primary source, either by fetching the page/PDF or by cloning the repo and running the tool (method in §0). **(est.)** marks my estimates and judgement calls. **⚠ UNVERIFIED** marks things I could not confirm. Don't treat those as facts until you've checked them yourself.*
 
 Fixed inputs (your decisions): Go, CycloneDX 1.6 CBOM, Phase 1 = FortiGate offline config parser plus a live TLS collector that ingests testssl.sh JSON. Testing uses only sanitised synthetic configs and FortiOS VM eval, never production. Upstream into cbomkit-theia if the maintainers agree, otherwise a standalone repo whose output CBOMkit can import. Time budget: about 10–12 h/week on nights and weekends **(est.)**, so roughly 130–150 h over 13 weeks **(est.)**.

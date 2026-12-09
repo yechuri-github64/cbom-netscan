@@ -5,7 +5,7 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.5.1] - 2026-12-09
 
 A maintenance release: cbom-netscan's results are the same as 0.5.0's.
 Release binaries are built with Go 1.26.12, which fixes two standard

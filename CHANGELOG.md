@@ -5,6 +5,16 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Security
+
+- Release binaries are built with Go 1.26.12 instead of 1.26.9. Go 1.26.9
+  has GO-2026-6809 (`crypto/x509` trusts some compromised intermediate
+  certificates; fixed in 1.26.10) and GO-2026-6859 (an HTTP/1 server crash
+  in `net/http`; fixed in 1.26.11). govulncheck finds that cbom-netscan
+  calls neither: it verifies no certificate chains and runs no HTTP server.
+
 ## [0.5.0] - 2026-12-09
 
 This release is about first runs on real firmware and about judging IKE

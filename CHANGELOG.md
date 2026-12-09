@@ -15,6 +15,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   backup has classical findings: none of the `classical` rules match it.
 - SECURITY.md points to docs/install.md for the `cosign verify-blob`
   command; README.md only links there.
+- The 0.5.0 notes left out two output changes on firmware that the new
+  defaults tables cover. A protocol whose versions now come from the table,
+  such as admin HTTPS, is named with each version: "FortiOS admin HTTPS
+  TLS" becomes "FortiOS admin HTTPS TLS 1.2" and "… TLS 1.3", so `diff`
+  against a 0.4.x CBOM shows it as removed and added, as for any renamed
+  component. And an IPsec phase 2 that leaves `pfs` or `dhgrp` at its
+  default now gets a key exchange instead of unknown: on 7.2, `set dhgrp 20`
+  alone gives ECP-384, and neither setting gives the default MODP-2048.
 
 ### Security
 

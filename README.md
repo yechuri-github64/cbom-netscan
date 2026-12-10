@@ -430,6 +430,10 @@ design questions are in [§8](MAPPING.md#8-open-decisions).
   [pkg/assess/testdata/golden/](pkg/assess/testdata/golden/).
   Feedback is welcome through the
   [practitioner feedback form](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml).
+- [docs/samples/certin-table9-sample.md](docs/samples/certin-table9-sample.md):
+  a hand-made CERT-In Table 9 filled from one test backup's CBOM, for the
+  practitioner sessions to tell whether auditors would submit such a
+  table; no command writes it yet (#38).
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md),
   [SECURITY.md](SECURITY.md).
 

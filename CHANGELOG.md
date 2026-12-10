@@ -12,6 +12,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - `cbom-netscan --version` prints the same line as `cbom-netscan version`.
   It has no `-v` shorthand, since `-v` often means verbose;
   `cbom-netscan version --json` still gives the JSON form.
+- [docs/samples/certin-table9-sample.md](docs/samples/certin-table9-sample.md):
+  a hand-made sample of CERT-In Table 9 filled from one test backup's
+  CBOM, one table per asset type and one column per Table 9 element, with
+  questions for the practitioner sessions. No command writes this table
+  yet; the sessions decide whether one should (#38).
 
 ### Fixed
 

@@ -50,14 +50,28 @@ func newVersionCmd(version, commit, date string) *cobra.Command {
 				return enc.Encode(info)
 			}
 
-			fmt.Fprintf(cmd.OutOrStdout(),
-				"cbom-netscan %s (commit %s, built %s)\n",
-				info.Version, info.Commit, info.Date,
-			)
+			fmt.Fprint(cmd.OutOrStdout(), versionLine(info.Version, info.Commit, info.Date))
 			return nil
 		},
 	}
 
 	cmd.Flags().BoolVar(&jsonOut, "json", false, "Output version information as JSON")
 	return cmd
+}
+
+// versionLine is what both "cbom-netscan version" and "cbom-netscan --version"
+// print, so the two cannot drift apart.
+func versionLine(version, commit, date string) string {
+	return fmt.Sprintf("cbom-netscan %s (commit %s, built %s)\n", version, commit, date)
+}
+
+// addVersionFlag gives root a --version flag that prints versionLine. Cobra
+// adds the flag when Version is set, with the shorthand -v unless a "version"
+// flag already exists; declaring it here first leaves -v out, since -v often
+// means verbose. The template is the line as one quoted string constant, so
+// "{{" in a build value is printed, not read as a template action.
+func addVersionFlag(root *cobra.Command, version, commit, date string) {
+	root.Version = version
+	root.SetVersionTemplate(fmt.Sprintf("{{%q}}", versionLine(version, commit, date)))
+	root.Flags().Bool("version", false, "print the version, as the version command does")
 }

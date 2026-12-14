@@ -125,34 +125,46 @@ func Compare(oldC, newC *CBOM, pqc *rules.RuleSet, oldMeta, newMeta Meta) *Diff 
 		Changed:    []DiffChange{},
 		Warnings:   []Warning{},
 	}
-	warn := func(code, format string, a ...any) {
-		d.Warnings = append(d.Warnings, Warning{Code: code, Message: fmt.Sprintf(format, a...)})
-	}
-	sides := []*Side{&d.Old, &d.New}
-	names := []string{"old", "new"}
-	for i, c := range []*CBOM{oldC, newC} {
-		r := Run(c, []*rules.RuleSet{pqc}, []Meta{oldMeta, newMeta}[i])
-		*sides[i] = Side{CBOM: r.CBOM, Components: len(c.Components), Protocols: r.Protocols}
-		for _, w := range r.Warnings {
-			warn(w.Code, "%s CBOM: %s", names[i], w.Message)
-		}
-		dups, noRef := 0, 0
-		for _, comp := range c.Components {
-			switch {
-			case comp.Ref == "":
-				noRef++
-			case c.Get(comp.Ref) != comp:
-				dups++
-			}
-		}
-		if dups > 0 {
-			warn("duplicated-bom-ref", "the %s CBOM has %d components whose bom-ref an earlier component already uses; only the first of each is compared", names[i], dups)
-		}
-		if noRef > 0 {
-			warn("no-bom-ref", "the %s CBOM has %d components without a bom-ref, which cannot be compared", names[i], noRef)
-		}
-	}
+	d.Old = d.side("old", oldC, pqc, oldMeta)
+	d.New = d.side("new", newC, pqc, newMeta)
+	d.matchComponents(oldC, newC)
+	d.compareVerdicts()
+	d.pairWarnings(oldC, newC)
+	return d
+}
 
+func (d *Diff) warn(code, format string, a ...any) {
+	d.Warnings = append(d.Warnings, Warning{Code: code, Message: fmt.Sprintf(format, a...)})
+}
+
+// side assesses one CBOM, named old or new, and warns about the components
+// it cannot compare.
+func (d *Diff) side(name string, c *CBOM, pqc *rules.RuleSet, m Meta) Side {
+	r := Run(c, []*rules.RuleSet{pqc}, m)
+	for _, w := range r.Warnings {
+		d.warn(w.Code, "%s CBOM: %s", name, w.Message)
+	}
+	dups, noRef := 0, 0
+	for _, comp := range c.Components {
+		switch {
+		case comp.Ref == "":
+			noRef++
+		case c.Get(comp.Ref) != comp:
+			dups++
+		}
+	}
+	if dups > 0 {
+		d.warn("duplicated-bom-ref", "the %s CBOM has %d components whose bom-ref an earlier component already uses; only the first of each is compared", name, dups)
+	}
+	if noRef > 0 {
+		d.warn("no-bom-ref", "the %s CBOM has %d components without a bom-ref, which cannot be compared", name, noRef)
+	}
+	return Side{CBOM: r.CBOM, Components: len(c.Components), Protocols: r.Protocols}
+}
+
+// matchComponents matches the components by bom-ref, the first of each
+// only: removed, changed, then added.
+func (d *Diff) matchComponents(oldC, newC *CBOM) {
 	for _, oc := range oldC.Components {
 		if oc.Ref == "" || oldC.Get(oc.Ref) != oc {
 			continue
@@ -172,20 +184,13 @@ func Compare(oldC, newC *CBOM, pqc *rules.RuleSet, oldMeta, newMeta Meta) *Diff 
 			d.Added = append(d.Added, DiffComponent{nc.Ref, nc.Name, nc.AssetType})
 		}
 	}
+}
 
-	// One result per bom-ref and side: a duplicated protocol ref counts once.
-	byRef := func(ps []ProtocolResult) (map[string]ProtocolResult, []string) {
-		m, order := map[string]ProtocolResult{}, []string{}
-		for _, p := range ps {
-			if _, ok := m[p.BOMRef]; !ok {
-				m[p.BOMRef] = p
-				order = append(order, p.BOMRef)
-			}
-		}
-		return m, order
-	}
-	oldP, oldOrder := byRef(d.Old.Protocols)
-	newP, newOrder := byRef(d.New.Protocols)
+// compareVerdicts lists the protocols whose results differ, or that are in
+// one CBOM only: in the old CBOM's order, then the new ones.
+func (d *Diff) compareVerdicts() {
+	oldP, oldOrder := firstByRef(d.Old.Protocols)
+	newP, newOrder := firstByRef(d.New.Protocols)
 	for _, ref := range oldOrder {
 		o := oldP[ref]
 		n, ok := newP[ref]
@@ -201,24 +206,41 @@ func Compare(oldC, newC *CBOM, pqc *rules.RuleSet, oldMeta, newMeta Meta) *Diff 
 			d.Verdicts = append(d.Verdicts, VerdictChange{BOMRef: ref, Name: newP[ref].Name, New: detail(newP[ref])})
 		}
 	}
+}
 
+// firstByRef keeps one result per bom-ref, so a duplicated protocol ref
+// counts once, and returns the refs in order.
+func firstByRef(ps []ProtocolResult) (map[string]ProtocolResult, []string) {
+	m, order := map[string]ProtocolResult{}, []string{}
+	for _, p := range ps {
+		if _, ok := m[p.BOMRef]; !ok {
+			m[p.BOMRef] = p
+			order = append(order, p.BOMRef)
+		}
+	}
+	return m, order
+}
+
+// pairWarnings warns about a pair of CBOMs that may not compare well: no
+// component in common, another generator, different generators, or the
+// new one older than the old.
+func (d *Diff) pairWarnings(oldC, newC *CBOM) {
 	if d.Common == 0 && len(oldC.Components) > 0 && len(newC.Components) > 0 {
-		warn("no-common-component", "the CBOMs have no component in common: they may be of different devices, or one was made by a tool or version whose bom-refs differ (cbom-netscan before 0.3.0, or another generator)")
+		d.warn("no-common-component", "the CBOMs have no component in common: they may be of different devices, or one was made by a tool or version whose bom-refs differ (cbom-netscan before 0.3.0, or another generator)")
 	}
 	for i, c := range []*CBOM{oldC, newC} {
 		if !ownCBOM(c) {
-			warn("foreign-cbom", "the %s CBOM was not made by cbom-netscan, so its bom-refs may not stay the same between runs", names[i])
+			d.warn("foreign-cbom", "the %s CBOM was not made by cbom-netscan, so its bom-refs may not stay the same between runs", []string{"old", "new"}[i])
 		}
 	}
 	if oldC.Generator != newC.Generator && oldC.Generator != "" && newC.Generator != "" {
-		warn("different-generator", "the CBOMs were made by different tools or versions (%s, then %s): some changes may come from the tool, not the configuration", clip(oldC.Generator, 80), clip(newC.Generator, 80))
+		d.warn("different-generator", "the CBOMs were made by different tools or versions (%s, then %s): some changes may come from the tool, not the configuration", clip(oldC.Generator, 80), clip(newC.Generator, 80))
 	}
 	if to, err1 := time.Parse(time.RFC3339, oldC.Timestamp); err1 == nil {
 		if tn, err2 := time.Parse(time.RFC3339, newC.Timestamp); err2 == nil && tn.Before(to) {
-			warn("new-is-older", "the new CBOM (%s) is older than the old one (%s): are the two the right way round?", newC.Timestamp, oldC.Timestamp)
+			d.warn("new-is-older", "the new CBOM (%s) is older than the old one (%s): are the two the right way round?", newC.Timestamp, oldC.Timestamp)
 		}
 	}
-	return d
 }
 
 // compareComponents lists the fields that differ between two components

@@ -129,145 +129,200 @@ type extractor struct {
 }
 
 func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
-	ctx, suffix := scope.Context(), scope.Suffix()
-	resolve := func(name string, sp field.Spec) field.Value {
-		var attr *tree.Attr
-		for _, b := range blocks {
-			if a := b.Attr(name); a != nil {
-				attr = a
-			}
-		}
-		return x.r.Resolve(attr, section, name, section+"/"+name, ctx, sp)
+	s := &sslScope{x: x, blocks: blocks, ctx: scope.Context(), suffix: scope.Suffix()}
+	v := tlsSettings{
+		minVer:    s.resolve("ssl-min-proto-ver", specTLSVersion),
+		maxVer:    s.resolve("ssl-max-proto-ver", specTLSVersion),
+		algorithm: s.resolve("algorithm", specAlgorithm),
+		banned:    s.resolve("banned-cipher", specBanned),
+		suites:    s.resolve("ciphersuite", specSuites),
+		grps:      s.resolve("tls-groups", specGroups),
+		server:    s.resolve("servercert", specCertName),
 	}
+	gs := x.groups(v.grps)
+	s.certRefs = s.serverCerts(scope, v.server)
 
-	minVer, maxVer := resolve("ssl-min-proto-ver", specTLSVersion), resolve("ssl-max-proto-ver", specTLSVersion)
-	algorithm, banned := resolve("algorithm", specAlgorithm), resolve("banned-cipher", specBanned)
-	suites, grps := resolve("ciphersuite", specSuites), resolve("tls-groups", specGroups)
-	server := resolve("servercert", specCertName)
-
-	gs := x.groups(grps)
-	var certRefs []string
-	for _, name := range server.Tokens {
-		r := certs.Ref(x.t, scope, name)
-		if r.Missing && r.Reported {
-			continue // the certificate extractor already warned
-		}
-		if r.Missing {
-			x.inv.AddWarning(model.Warning{
-				Code:    "unknown-certificate",
-				Message: fmt.Sprintf("SSL VPN servercert %q is not among the local certificates it can use (it may be built in)", name),
-				Ev:      x.r.Evidence(server),
-			})
-			continue
-		}
-		if r.Ambiguous {
-			x.inv.AddWarning(model.Warning{
-				Code:    "cert-reference-ambiguous",
-				Message: fmt.Sprintf("SSL VPN servercert %q has edit blocks with different certificates; linked to the first, which may not be the one the device uses", name),
-				Ev:      x.r.Evidence(server),
-			})
-		}
-		certRefs = append(certRefs, r.Cert)
-	}
-
-	newTLS := func(name, version string) *model.Asset {
-		a := &model.Asset{
-			Type:       model.AssetTypeProtocol,
-			Name:       name + suffix,
-			Proto:      &model.Protocol{Type: "tls", Version: version},
-			Properties: map[string]string{},
-			DependsOn:  certRefs,
-		}
-		field.MarkConfiguredView(a)
-		if ctx != "" {
-			a.Properties[field.Prefix+"scope"] = ctx
-		}
-		return a
-	}
-
-	versions := versionRange(minVer, maxVer, tlsVersions)
-	if versions == nil && (len(minVer.Tokens) != 1 || len(maxVer.Tokens) != 1) {
+	versions := versionRange(v.minVer, v.maxVer, tlsVersions)
+	if versions == nil && (len(v.minVer.Tokens) != 1 || len(v.maxVer.Tokens) != 1) {
 		// A version is unknown (no defaults table, or an unknown option), so
 		// one component without a version stands for the section.
 		versions = []string{""}
 	}
 	for _, ver := range versions {
-		name := "FortiOS SSL VPN TLS"
-		if ver != "" {
-			name += " " + versionName[ver]
-		}
-		a := newTLS(name, versionName[ver])
-		if ver == "" {
-			a.Properties[field.Prefix+"tls-version"] = field.Unknown
-		}
-		for _, v := range []field.Value{minVer, maxVer, algorithm, grps, server} {
-			x.r.Record(a, v, true)
-		}
-		switch ver {
-		case "tls1-3":
-			x.r.Record(a, suites, true)
-			for _, s := range suites.Tokens {
-				a.Proto.CipherSuites = append(a.Proto.CipherSuites, model.CipherSuite{Name: s})
-			}
-		case "":
-			x.r.Record(a, suites, true)
-			x.r.Record(a, banned, true)
-			a.Properties[field.Prefix+"cipher-suites"] = field.Unknown
-		default:
-			x.r.Record(a, banned, true)
-			a.Properties[field.Prefix+"cipher-suites"] = field.Unknown
-		}
-		refs := gs.all
-		switch ver {
-		case "tls1-3":
-			field.KexOptions(a, grps, gs.opts)
-		case "":
-			// The options depend on the version, which is unknown.
-		default:
-			field.KexOptions(a, grps, gs.classicalOpts)
-		}
-		if ver != "tls1-3" {
-			// ML-KEM and hybrid groups are defined for TLS 1.3 only. With the
-			// version unknown, the component may stand for TLS 1.2 or below,
-			// so it does not claim them either.
-			refs = gs.classical
-			if len(gs.pq) > 0 {
-				a.Properties[field.Prefix+"tls-groups:tls13-only"] = strings.Join(gs.pq, " ")
-			}
-		}
-		a.Proto.Refs = append(append([]string(nil), refs...), certRefs...)
-		x.inv.Add(a)
+		s.addTLS(ver, v, gs)
 	}
-	if len(minVer.Tokens) == 1 && len(maxVer.Tokens) == 1 && slices.Index(tlsVersions, minVer.Tokens[0]) > slices.Index(tlsVersions, maxVer.Tokens[0]) {
-		at := minVer // point at whichever end is configured
-		if at.Source != field.Configured {
-			at = maxVer
-		}
-		x.inv.AddWarning(model.Warning{
-			Code:    "ssl-version-range-empty",
-			Message: fmt.Sprintf("SSL VPN ssl-min-proto-ver %s is above ssl-max-proto-ver %s%s; no TLS version is enabled", minVer.Tokens[0], maxVer.Tokens[0], suffix),
-			Ev:      x.r.Evidence(at),
-		})
-	}
+	s.warnEmptyRange(v)
+	s.addDTLS(v.server)
+}
 
-	// DTLS settings exist in 7.0 to 7.6.2. On 7.6.3 and later, which have
-	// none, and on a version with no defaults table and no dtls-tunnel line,
-	// dtls-tunnel resolves to unknown and nothing is emitted (MAPPING.md
-	// §7.5).
-	dtls := resolve("dtls-tunnel", specEnableDis)
+// sslScope is the SSL VPN section of one scope while its components are
+// built.
+type sslScope struct {
+	x        *extractor
+	blocks   []*tree.Block
+	ctx      string   // evidence context and scope property: "", "vdom root" or "global"
+	suffix   string   // what component names end with: "", " (vdom root)" or " (global)"
+	certRefs []string // bom-refs of the server certificates
+}
+
+// tlsSettings are a scope's resolved TLS settings.
+type tlsSettings struct {
+	minVer, maxVer, algorithm, banned, suites, grps, server field.Value
+}
+
+// resolve reads a setting from the section's blocks, the last one setting
+// it winning.
+func (s *sslScope) resolve(name string, sp field.Spec) field.Value {
+	var attr *tree.Attr
+	for _, b := range s.blocks {
+		if a := b.Attr(name); a != nil {
+			attr = a
+		}
+	}
+	return s.x.r.Resolve(attr, section, name, section+"/"+name, s.ctx, sp)
+}
+
+// serverCerts gives the bom-refs of the server certificates, and warns
+// about one that is not a local certificate or is ambiguous.
+func (s *sslScope) serverCerts(scope tree.Scope, server field.Value) []string {
+	var refs []string
+	for _, name := range server.Tokens {
+		r := certs.Ref(s.x.t, scope, name)
+		if r.Missing && r.Reported {
+			continue // the certificate extractor already warned
+		}
+		if r.Missing {
+			s.x.inv.AddWarning(model.Warning{
+				Code:    "unknown-certificate",
+				Message: fmt.Sprintf("SSL VPN servercert %q is not among the local certificates it can use (it may be built in)", name),
+				Ev:      s.x.r.Evidence(server),
+			})
+			continue
+		}
+		if r.Ambiguous {
+			s.x.inv.AddWarning(model.Warning{
+				Code:    "cert-reference-ambiguous",
+				Message: fmt.Sprintf("SSL VPN servercert %q has edit blocks with different certificates; linked to the first, which may not be the one the device uses", name),
+				Ev:      s.x.r.Evidence(server),
+			})
+		}
+		refs = append(refs, r.Cert)
+	}
+	return refs
+}
+
+// newTLS is a TLS or DTLS protocol component of the scope.
+func (s *sslScope) newTLS(name, version string) *model.Asset {
+	a := &model.Asset{
+		Type:       model.AssetTypeProtocol,
+		Name:       name + s.suffix,
+		Proto:      &model.Protocol{Type: "tls", Version: version},
+		Properties: map[string]string{},
+		DependsOn:  s.certRefs,
+	}
+	field.MarkConfiguredView(a)
+	if s.ctx != "" {
+		a.Properties[field.Prefix+"scope"] = s.ctx
+	}
+	return a
+}
+
+// addTLS adds the component of one TLS version, or of the section when the
+// version is unknown ("").
+func (s *sslScope) addTLS(ver string, v tlsSettings, gs groupSet) {
+	name := "FortiOS SSL VPN TLS"
+	if ver != "" {
+		name += " " + versionName[ver]
+	}
+	a := s.newTLS(name, versionName[ver])
+	if ver == "" {
+		a.Properties[field.Prefix+"tls-version"] = field.Unknown
+	}
+	for _, f := range []field.Value{v.minVer, v.maxVer, v.algorithm, v.grps, v.server} {
+		s.x.r.Record(a, f, true)
+	}
+	s.recordSuites(a, ver, v)
+	a.Proto.Refs = append(append([]string(nil), s.tlsGroups(a, ver, v.grps, gs)...), s.certRefs...)
+	s.x.inv.Add(a)
+}
+
+// recordSuites records the cipher suites: TLS 1.3's are listed; below 1.3
+// they come from algorithm and banned-cipher, which do not say which.
+func (s *sslScope) recordSuites(a *model.Asset, ver string, v tlsSettings) {
+	switch ver {
+	case "tls1-3":
+		s.x.r.Record(a, v.suites, true)
+		for _, suite := range v.suites.Tokens {
+			a.Proto.CipherSuites = append(a.Proto.CipherSuites, model.CipherSuite{Name: suite})
+		}
+	case "":
+		s.x.r.Record(a, v.suites, true)
+		s.x.r.Record(a, v.banned, true)
+		a.Properties[field.Prefix+"cipher-suites"] = field.Unknown
+	default:
+		s.x.r.Record(a, v.banned, true)
+		a.Properties[field.Prefix+"cipher-suites"] = field.Unknown
+	}
+}
+
+// tlsGroups records the key exchange options of a version and returns the
+// bom-refs of the groups it can use.
+func (s *sslScope) tlsGroups(a *model.Asset, ver string, grps field.Value, gs groupSet) []string {
+	switch ver {
+	case "tls1-3":
+		field.KexOptions(a, grps, gs.opts)
+		return gs.all
+	case "":
+		// The options depend on the version, which is unknown.
+	default:
+		field.KexOptions(a, grps, gs.classicalOpts)
+	}
+	// ML-KEM and hybrid groups are defined for TLS 1.3 only. With the
+	// version unknown, the component may stand for TLS 1.2 or below, so it
+	// does not claim them either.
+	if len(gs.pq) > 0 {
+		a.Properties[field.Prefix+"tls-groups:tls13-only"] = strings.Join(gs.pq, " ")
+	}
+	return gs.classical
+}
+
+// warnEmptyRange warns when ssl-min-proto-ver is above ssl-max-proto-ver.
+func (s *sslScope) warnEmptyRange(v tlsSettings) {
+	if len(v.minVer.Tokens) != 1 || len(v.maxVer.Tokens) != 1 ||
+		slices.Index(tlsVersions, v.minVer.Tokens[0]) <= slices.Index(tlsVersions, v.maxVer.Tokens[0]) {
+		return
+	}
+	at := v.minVer // point at whichever end is configured
+	if at.Source != field.Configured {
+		at = v.maxVer
+	}
+	s.x.inv.AddWarning(model.Warning{
+		Code:    "ssl-version-range-empty",
+		Message: fmt.Sprintf("SSL VPN ssl-min-proto-ver %s is above ssl-max-proto-ver %s%s; no TLS version is enabled", v.minVer.Tokens[0], v.maxVer.Tokens[0], s.suffix),
+		Ev:      s.x.r.Evidence(at),
+	})
+}
+
+// addDTLS adds a component per DTLS version when DTLS is enabled.
+//
+// DTLS settings exist in 7.0 to 7.6.2. On 7.6.3 and later, which have none,
+// and on a version with no defaults table and no dtls-tunnel line,
+// dtls-tunnel resolves to unknown and nothing is emitted (MAPPING.md §7.5).
+func (s *sslScope) addDTLS(server field.Value) {
+	dtls := s.resolve("dtls-tunnel", specEnableDis)
 	if strings.Join(dtls.Tokens, " ") != "enable" {
 		return
 	}
-	dmin, dmax := resolve("dtls-min-proto-ver", specDTLSVersion), resolve("dtls-max-proto-ver", specDTLSVersion)
+	dmin, dmax := s.resolve("dtls-min-proto-ver", specDTLSVersion), s.resolve("dtls-max-proto-ver", specDTLSVersion)
 	for _, ver := range versionRange(dmin, dmax, dtlsVersions) {
-		a := newTLS("FortiOS SSL VPN DTLS "+versionName[ver], versionName[ver])
+		a := s.newTLS("FortiOS SSL VPN DTLS "+versionName[ver], versionName[ver])
 		a.Properties[field.Prefix+"transport"] = "dtls"
 		a.Properties[field.Prefix+"cipher-suites"] = field.Unknown
-		for _, v := range []field.Value{dtls, dmin, dmax, server} {
-			x.r.Record(a, v, true)
+		for _, f := range []field.Value{dtls, dmin, dmax, server} {
+			s.x.r.Record(a, f, true)
 		}
-		a.Proto.Refs = append([]string(nil), certRefs...)
-		x.inv.Add(a)
+		a.Proto.Refs = append([]string(nil), s.certRefs...)
+		s.x.inv.Add(a)
 	}
 }
 

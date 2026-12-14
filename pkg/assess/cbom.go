@@ -246,68 +246,95 @@ func (c *CBOM) walk(cs []rawComponent, seen map[string]bool) {
 	for i := range cs {
 		r := &cs[i]
 		if r.Type == "cryptographic-asset" && r.Crypto != nil {
-			comp := &Component{
-				Ref:        r.BOMRef,
-				Name:       r.Name,
-				AssetType:  r.Crypto.AssetType,
-				OID:        r.Crypto.OID,
-				Properties: map[string]string{},
-			}
-			if a := r.Crypto.Algorithm; a != nil {
-				comp.Primitive, comp.ParamSet, comp.QuantumLvl = a.Primitive, a.ParamSet, a.QuantumLvl
-				comp.AlgMode = rawText(a.Mode)
-			}
-			if p := r.Crypto.Protocol; p != nil {
-				comp.ProtoType, comp.ProtoVer = p.Type, p.Version
-				comp.Refs = append(comp.Refs, p.CryptoRefs...)
-				for _, cs := range p.CipherSuites {
-					comp.Refs = append(comp.Refs, cs.Algorithms...)
-				}
-				if t := p.IKEv2; t != nil {
-					comp.IKEEncr, comp.IKEPRF, comp.IKEInteg, comp.IKEKE, comp.IKEAuth = t.Encr, t.PRF, t.Integ, t.KE, t.Auth
-				}
-			}
-			if cp := r.Crypto.Certificate; cp != nil {
-				comp.CertKey, comp.CertSigAlg = cp.SubjectPublicKeyRef, cp.SignatureAlgorithmRef
-				comp.CertSubject, comp.CertIssuer = cp.SubjectName, cp.IssuerName
-				comp.CertNotBefore, comp.CertNotAfter, comp.CertFormat = rawText(cp.NotValidBefore), rawText(cp.NotValidAfter), rawText(cp.CertificateFormat)
-			}
-			if m := r.Crypto.Material; m != nil {
-				comp.MaterialType, comp.MaterialAlg = m.Type, m.AlgorithmRef
-				comp.MaterialSize, comp.MaterialState = rawText(m.Size), rawText(m.State)
-			}
-			for _, p := range r.Properties {
-				if _, dup := comp.Properties[p.Name]; !dup {
-					comp.Properties[p.Name] = p.Value
-				}
-			}
-			if r.Evidence != nil {
-				for _, o := range r.Evidence.Occurrences {
-					occ := Occurrence{Location: o.Location, Symbol: o.Symbol, Context: o.Context}
-					if o.Line != nil && *o.Line > 0 {
-						occ.Line = *o.Line
-					}
-					comp.Occurrences = append(comp.Occurrences, occ)
-				}
-				slices.SortFunc(comp.Occurrences, compareOccurrence)
-			}
-			if comp.Ref != "" {
-				if seen[comp.Ref] {
-					if c.dup == nil {
-						c.dup = map[string]bool{}
-					}
-					c.dup[comp.Ref] = true
-					c.Warnings = append(c.Warnings, Warning{
-						Code:    "duplicate-bom-ref",
-						Message: fmt.Sprintf("bom-ref %q is used by more than one component; references to it are ambiguous", clip(comp.Ref, 80)),
-					})
-				}
-				seen[comp.Ref] = true
-			}
+			comp := newComponent(r)
+			c.noteRef(comp.Ref, seen)
 			c.Components = append(c.Components, comp)
 		}
 		c.walk(r.Components, seen)
 	}
+}
+
+// newComponent reads one cryptographic asset. Of a repeated property name,
+// the first value counts.
+func newComponent(r *rawComponent) *Component {
+	comp := &Component{
+		Ref:        r.BOMRef,
+		Name:       r.Name,
+		AssetType:  r.Crypto.AssetType,
+		OID:        r.Crypto.OID,
+		Properties: map[string]string{},
+	}
+	comp.readCrypto(r.Crypto)
+	for _, p := range r.Properties {
+		if _, dup := comp.Properties[p.Name]; !dup {
+			comp.Properties[p.Name] = p.Value
+		}
+	}
+	if r.Evidence != nil {
+		comp.Occurrences = occurrences(r.Evidence)
+	}
+	return comp
+}
+
+// readCrypto copies the algorithm, protocol, certificate and related
+// material properties that assess uses.
+func (comp *Component) readCrypto(cr *rawCrypto) {
+	if a := cr.Algorithm; a != nil {
+		comp.Primitive, comp.ParamSet, comp.QuantumLvl = a.Primitive, a.ParamSet, a.QuantumLvl
+		comp.AlgMode = rawText(a.Mode)
+	}
+	if p := cr.Protocol; p != nil {
+		comp.ProtoType, comp.ProtoVer = p.Type, p.Version
+		comp.Refs = append(comp.Refs, p.CryptoRefs...)
+		for _, cs := range p.CipherSuites {
+			comp.Refs = append(comp.Refs, cs.Algorithms...)
+		}
+		if t := p.IKEv2; t != nil {
+			comp.IKEEncr, comp.IKEPRF, comp.IKEInteg, comp.IKEKE, comp.IKEAuth = t.Encr, t.PRF, t.Integ, t.KE, t.Auth
+		}
+	}
+	if cp := cr.Certificate; cp != nil {
+		comp.CertKey, comp.CertSigAlg = cp.SubjectPublicKeyRef, cp.SignatureAlgorithmRef
+		comp.CertSubject, comp.CertIssuer = cp.SubjectName, cp.IssuerName
+		comp.CertNotBefore, comp.CertNotAfter, comp.CertFormat = rawText(cp.NotValidBefore), rawText(cp.NotValidAfter), rawText(cp.CertificateFormat)
+	}
+	if m := cr.Material; m != nil {
+		comp.MaterialType, comp.MaterialAlg = m.Type, m.AlgorithmRef
+		comp.MaterialSize, comp.MaterialState = rawText(m.Size), rawText(m.State)
+	}
+}
+
+// occurrences reads the evidence occurrences, sorted; a line of 0 or less
+// counts as none.
+func occurrences(e *rawEvidence) []Occurrence {
+	var out []Occurrence
+	for _, o := range e.Occurrences {
+		occ := Occurrence{Location: o.Location, Symbol: o.Symbol, Context: o.Context}
+		if o.Line != nil && *o.Line > 0 {
+			occ.Line = *o.Line
+		}
+		out = append(out, occ)
+	}
+	slices.SortFunc(out, compareOccurrence)
+	return out
+}
+
+// noteRef records a component's bom-ref, and warns about one already seen.
+func (c *CBOM) noteRef(ref string, seen map[string]bool) {
+	if ref == "" {
+		return
+	}
+	if seen[ref] {
+		if c.dup == nil {
+			c.dup = map[string]bool{}
+		}
+		c.dup[ref] = true
+		c.Warnings = append(c.Warnings, Warning{
+			Code:    "duplicate-bom-ref",
+			Message: fmt.Sprintf("bom-ref %q is used by more than one component; references to it are ambiguous", clip(ref, 80)),
+		})
+	}
+	seen[ref] = true
 }
 
 func compareOccurrence(a, b Occurrence) int {

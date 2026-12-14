@@ -152,34 +152,34 @@ var nist1, nist3, nist5 = 1, 3, 5
 // group number, so a group that another protocol also uses is one component:
 // the SSH hybrid key exchange's X25519 is IKE group 31. The tunnel's
 // dhgrp:value property keeps the group numbers.
-func modp(n, bits string) alg {
+func modp(bits string) alg {
 	return alg{"MODP-" + bits, model.Algorithm{Primitive: "key-agree", ParameterSetIdentifier: bits}}
 }
 
-func ecdh(n, label, curve string) alg {
+func ecdh(label, curve string) alg {
 	return alg{label, model.Algorithm{Primitive: "key-agree", Curve: curve}}
 }
 
 // dhGroups follows the IANA IKEv2 group registry as listed in research notes
 // §3.3 (Fortinet's docs only say "DH Group N").
 var dhGroups = map[string]alg{
-	"1":  modp("1", "768"),
-	"2":  modp("2", "1024"),
-	"5":  modp("5", "1536"),
-	"14": modp("14", "2048"),
-	"15": modp("15", "3072"),
-	"16": modp("16", "4096"),
-	"17": modp("17", "6144"),
-	"18": modp("18", "8192"),
-	"19": ecdh("19", "ECP-256", "secp256r1"),
-	"20": ecdh("20", "ECP-384", "secp384r1"),
-	"21": ecdh("21", "ECP-521", "secp521r1"),
-	"27": ecdh("27", "brainpoolP224r1", "brainpoolP224r1"),
-	"28": ecdh("28", "brainpoolP256r1", "brainpoolP256r1"),
-	"29": ecdh("29", "brainpoolP384r1", "brainpoolP384r1"),
-	"30": ecdh("30", "brainpoolP512r1", "brainpoolP512r1"),
-	"31": ecdh("31", "X25519", "x25519"),
-	"32": ecdh("32", "X448", "x448"),
+	"1":  modp("768"),
+	"2":  modp("1024"),
+	"5":  modp("1536"),
+	"14": modp("2048"),
+	"15": modp("3072"),
+	"16": modp("4096"),
+	"17": modp("6144"),
+	"18": modp("8192"),
+	"19": ecdh("ECP-256", "secp256r1"),
+	"20": ecdh("ECP-384", "secp384r1"),
+	"21": ecdh("ECP-521", "secp521r1"),
+	"27": ecdh("brainpoolP224r1", "brainpoolP224r1"),
+	"28": ecdh("brainpoolP256r1", "brainpoolP256r1"),
+	"29": ecdh("brainpoolP384r1", "brainpoolP384r1"),
+	"30": ecdh("brainpoolP512r1", "brainpoolP512r1"),
+	"31": ecdh("X25519", "x25519"),
+	"32": ecdh("X448", "x448"),
 }
 
 func kem(name, psi string, level *int) alg {

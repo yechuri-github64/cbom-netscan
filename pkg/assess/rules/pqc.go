@@ -126,7 +126,7 @@ func Label(vs []Verdict, id string) string {
 	return id
 }
 
-// NoteText returns the note with the given ID.
+// Note returns the note with the given ID, and whether there is one.
 func (d *PQCData) Note(id string) (Note, bool) {
 	for _, n := range d.Notes {
 		if n.ID == id {

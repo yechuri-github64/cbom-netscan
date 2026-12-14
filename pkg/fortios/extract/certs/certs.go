@@ -735,8 +735,8 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 			})
 		}
 	}
-	keyID := addAlgorithm(inv, location, key, ev)
-	sigID := addAlgorithm(inv, location, sig, ev)
+	keyID := addAlgorithm(inv, key, ev)
+	sigID := addAlgorithm(inv, sig, ev)
 
 	spki := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
 	pub := &model.Asset{
@@ -770,9 +770,9 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 	if cert.IsCA {
 		c.Properties["cbom-netscan:cert:cabf-max-days"] = "not applicable: CA certificate"
 	} else {
-		max, rule := cabfMaxDays(nb)
-		c.Properties["cbom-netscan:cert:cabf-max-days"] = fmt.Sprintf("%d (%s; Baseline Requirements §6.3.2)", max, rule)
-		c.Properties["cbom-netscan:cert:exceeds-cabf-max"] = strconv.FormatBool(days > max)
+		maxDays, rule := cabfMaxDays(nb)
+		c.Properties["cbom-netscan:cert:cabf-max-days"] = fmt.Sprintf("%d (%s; Baseline Requirements §6.3.2)", maxDays, rule)
+		c.Properties["cbom-netscan:cert:exceeds-cabf-max"] = strconv.FormatBool(days > maxDays)
 		c.Properties["cbom-netscan:cert:cabf-applicability"] = cabfApplicability
 	}
 	if now.IsZero() {
@@ -836,7 +836,7 @@ func addPrivateKey(inv *model.Inventory, location, ctx string, tb table, e *tree
 	})
 }
 
-func addAlgorithm(inv *model.Inventory, location string, a alg, ev []model.Evidence) string {
+func addAlgorithm(inv *model.Inventory, a alg, ev []model.Evidence) string {
 	def := a.a
 	algo.Complete(a.name, &def)
 	oid := a.oid

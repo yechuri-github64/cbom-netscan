@@ -149,7 +149,7 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 		return x.r.Resolve(attr, section, name, section+"/"+name, ctx, sp)
 	}
 
-	min, max := resolve("ssl-min-proto-ver", specTLSVersion), resolve("ssl-max-proto-ver", specTLSVersion)
+	minVer, maxVer := resolve("ssl-min-proto-ver", specTLSVersion), resolve("ssl-max-proto-ver", specTLSVersion)
 	algorithm, banned := resolve("algorithm", specAlgorithm), resolve("banned-cipher", specBanned)
 	suites, grps := resolve("ciphersuite", specSuites), resolve("tls-groups", specGroups)
 	server := resolve("servercert", specCertName)
@@ -194,8 +194,8 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 		return a
 	}
 
-	versions := versionRange(min, max, tlsVersions)
-	if versions == nil && (len(min.Tokens) != 1 || len(max.Tokens) != 1) {
+	versions := versionRange(minVer, maxVer, tlsVersions)
+	if versions == nil && (len(minVer.Tokens) != 1 || len(maxVer.Tokens) != 1) {
 		// A version is unknown (no defaults table, or an unknown option), so
 		// one component without a version stands for the section.
 		versions = []string{""}
@@ -209,7 +209,7 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 		if ver == "" {
 			a.Properties[field.Prefix+"tls-version"] = field.Unknown
 		}
-		for _, v := range []field.Value{min, max, algorithm, grps, server} {
+		for _, v := range []field.Value{minVer, maxVer, algorithm, grps, server} {
 			x.r.Record(a, v, true)
 		}
 		switch ver {
@@ -247,14 +247,14 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 		a.Proto.Refs = append(append([]string(nil), refs...), certRefs...)
 		x.inv.Add(a)
 	}
-	if len(min.Tokens) == 1 && len(max.Tokens) == 1 && slices.Index(tlsVersions, min.Tokens[0]) > slices.Index(tlsVersions, max.Tokens[0]) {
-		at := min // point at whichever end is configured
+	if len(minVer.Tokens) == 1 && len(maxVer.Tokens) == 1 && slices.Index(tlsVersions, minVer.Tokens[0]) > slices.Index(tlsVersions, maxVer.Tokens[0]) {
+		at := minVer // point at whichever end is configured
 		if at.Source != field.Configured {
-			at = max
+			at = maxVer
 		}
 		x.inv.AddWarning(model.Warning{
 			Code:    "ssl-version-range-empty",
-			Message: fmt.Sprintf("SSL VPN ssl-min-proto-ver %s is above ssl-max-proto-ver %s%s; no TLS version is enabled", min.Tokens[0], max.Tokens[0], suffix),
+			Message: fmt.Sprintf("SSL VPN ssl-min-proto-ver %s is above ssl-max-proto-ver %s%s; no TLS version is enabled", minVer.Tokens[0], maxVer.Tokens[0], suffix),
 			Ev:      x.r.Evidence(at),
 		})
 	}
@@ -280,13 +280,13 @@ func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
 	}
 }
 
-// versionRange returns the versions from min to max inclusive, or nil when
-// either is unknown or not a known option, or min is above max.
-func versionRange(min, max field.Value, order []string) []string {
-	if len(min.Tokens) != 1 || len(max.Tokens) != 1 {
+// versionRange returns the versions from lo to hi inclusive, or nil when
+// either is unknown or not a known option, or lo is above hi.
+func versionRange(lo, hi field.Value, order []string) []string {
+	if len(lo.Tokens) != 1 || len(hi.Tokens) != 1 {
 		return nil
 	}
-	i, j := slices.Index(order, min.Tokens[0]), slices.Index(order, max.Tokens[0])
+	i, j := slices.Index(order, lo.Tokens[0]), slices.Index(order, hi.Tokens[0])
 	if i < 0 || j < 0 || i > j {
 		return nil
 	}

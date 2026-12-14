@@ -26,16 +26,19 @@ import (
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
+// Where a value comes from (Value.Source): a set line (Configured), the
+// firmware's documented default (Default), or neither (Unknown).
 const (
 	Configured = "configured"
 	Default    = "default"
 	Unknown    = "unknown"
-	// Inferred: no set line and no documented default, but the value follows
-	// from another setting; Value.Note says from what.
+	// Inferred means no set line and no documented default, but the value
+	// follows from another setting; Value.Note says from what.
 	Inferred = "inferred"
-
-	Prefix = "cbom-netscan:fortios:"
 )
+
+// Prefix starts the names of the FortiOS-specific properties the extractors write.
+const Prefix = "cbom-netscan:fortios:"
 
 // Spec says which configured tokens may reach the CBOM.
 //

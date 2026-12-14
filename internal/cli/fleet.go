@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
@@ -133,11 +132,8 @@ func fleetPaths(args []string) ([]string, error) {
 }
 
 func runFleet(stdout, stderr io.Writer, args []string, o fleetOpts) error {
-	if o.maxSizeMiB <= 0 {
-		return fmt.Errorf("--max-size must be a positive number of MiB, got %d", o.maxSizeMiB)
-	}
-	if o.format != "markdown" && o.format != "csv" {
-		return fmt.Errorf("--format must be markdown or csv, got %q", o.format)
+	if err := o.check(); err != nil {
+		return err
 	}
 	rs, err := rules.Get("pqc")
 	if err != nil {
@@ -147,69 +143,83 @@ func runFleet(stdout, stderr io.Writer, args []string, o fleetOpts) error {
 	if err != nil {
 		return err
 	}
-	if o.out != "" {
-		for _, p := range paths {
-			if err := checkOutput(p, o.out, o.force); err != nil {
-				return err
-			}
-		}
+	if err := checkOutputs(paths, o.out, o.force); err != nil {
+		return err
 	}
 
 	var devs []report.FleetDevice
 	bad := 0
 	for _, path := range paths {
-		data, err := readLimited(path, o.maxSizeMiB)
-		var c *assess.CBOM
-		if err == nil {
-			c, err = assess.Read(data)
-		}
-		if err != nil {
+		dev, ok := readFleetDevice(stderr, path, rs, o)
+		if !ok {
 			bad++
-			fmt.Fprintf(stderr, "%s: not read: %s\n", terminalSafe(path), terminalSafe(err.Error()))
-			devs = append(devs, report.FleetDevice{Name: path, Err: err.Error()})
-			continue
 		}
-		sum := sha256.Sum256(data)
-		r := assess.Run(c, []*rules.RuleSet{rs}, assess.Meta{File: filepath.Base(path), SHA256: hex.EncodeToString(sum[:]), ToolVersion: o.version})
-		for _, wr := range r.Warnings {
-			fmt.Fprintf(stderr, "%s: warning: %s [%s]\n", terminalSafe(path), terminalSafe(wr.Message), terminalSafe(wr.Code))
-		}
-		if len(r.Protocols) == 0 {
-			fmt.Fprintf(stderr, "%s: warning: the CBOM records no protocol; is it the CBOM you meant?\n", terminalSafe(path))
-		}
-		devs = append(devs, report.NewFleetDevice(path, c, r))
+		devs = append(devs, dev)
 	}
 
-	at := ""
-	switch {
-	case o.reproducible:
-		t, ok, err := sourceDateEpoch()
-		if err != nil {
-			return err
-		}
-		if ok {
-			at = t.Format(time.RFC3339)
-		}
-	default:
-		at = assessNow().UTC().Format(time.RFC3339)
+	at, err := assessedAt(o.reproducible)
+	if err != nil {
+		return err
 	}
-
 	var out []byte
 	if o.format == "csv" {
 		out = report.FleetCSV(devs, rs)
 	} else {
 		out = report.FleetMarkdown(devs, rs, report.FleetMeta{ToolVersion: o.version, AssessedAt: at})
 	}
-	if o.out == "" {
-		_, err = stdout.Write(out)
-	} else {
-		err = writeOutput(o.out, out, o.force)
-	}
-	if err != nil {
+	if err := writeResult(stdout, o.out, out, o.force); err != nil {
 		return err
 	}
 	if bad > 0 {
 		return fmt.Errorf("%d of %d CBOMs could not be read; the summary lists them", bad, len(paths))
 	}
 	return nil
+}
+
+// check refuses a size limit that is not positive and an unknown format.
+func (o fleetOpts) check() error {
+	if o.maxSizeMiB <= 0 {
+		return fmt.Errorf("--max-size must be a positive number of MiB, got %d", o.maxSizeMiB)
+	}
+	if o.format != "markdown" && o.format != "csv" {
+		return fmt.Errorf("--format must be markdown or csv, got %q", o.format)
+	}
+	return nil
+}
+
+// checkOutputs runs checkOutput against every input when the summary goes
+// to a file.
+func checkOutputs(paths []string, out string, force bool) error {
+	if out == "" {
+		return nil
+	}
+	for _, p := range paths {
+		if err := checkOutput(p, out, force); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readFleetDevice reads and assesses one CBOM, and says on stderr why it
+// was not read, or what its warnings are. ok is false if it was not read.
+func readFleetDevice(stderr io.Writer, path string, rs *rules.RuleSet, o fleetOpts) (dev report.FleetDevice, ok bool) {
+	data, err := readLimited(path, o.maxSizeMiB)
+	var c *assess.CBOM
+	if err == nil {
+		c, err = assess.Read(data)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "%s: not read: %s\n", terminalSafe(path), terminalSafe(err.Error()))
+		return report.FleetDevice{Name: path, Err: err.Error()}, false
+	}
+	sum := sha256.Sum256(data)
+	r := assess.Run(c, []*rules.RuleSet{rs}, assess.Meta{File: filepath.Base(path), SHA256: hex.EncodeToString(sum[:]), ToolVersion: o.version})
+	for _, wr := range r.Warnings {
+		fmt.Fprintf(stderr, "%s: warning: %s [%s]\n", terminalSafe(path), terminalSafe(wr.Message), terminalSafe(wr.Code))
+	}
+	if len(r.Protocols) == 0 {
+		fmt.Fprintf(stderr, "%s: warning: the CBOM records no protocol; is it the CBOM you meant?\n", terminalSafe(path))
+	}
+	return report.NewFleetDevice(path, c, r), true
 }

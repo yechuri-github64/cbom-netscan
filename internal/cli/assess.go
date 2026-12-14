@@ -39,6 +39,29 @@ type assessOpts struct {
 // assessNow is the assessment time recorded in a report; tests replace it.
 var assessNow = time.Now
 
+// assessedAt is the assessment time a report records: now, or with
+// --reproducible the time SOURCE_DATE_EPOCH gives, and none without it.
+func assessedAt(reproducible bool) (string, error) {
+	if !reproducible {
+		return assessNow().UTC().Format(time.RFC3339), nil
+	}
+	t, ok, err := sourceDateEpoch()
+	if err != nil || !ok {
+		return "", err
+	}
+	return t.Format(time.RFC3339), nil
+}
+
+// writeResult writes a report to stdout, or to the file out when one is
+// given.
+func writeResult(stdout io.Writer, out string, data []byte, force bool) error {
+	if out == "" {
+		_, err := stdout.Write(data)
+		return err
+	}
+	return writeOutput(out, data, force)
+}
+
 func newAssessCmd(version string) *cobra.Command {
 	o := assessOpts{version: version}
 	cmd := &cobra.Command{
@@ -161,18 +184,9 @@ func runAssess(stdout, stderr io.Writer, in string, o assessOpts) error {
 		return fmt.Errorf("%s: %w", in, err)
 	}
 
-	at := ""
-	switch {
-	case o.reproducible:
-		t, ok, err := sourceDateEpoch()
-		if err != nil {
-			return err
-		}
-		if ok {
-			at = t.Format(time.RFC3339)
-		}
-	default:
-		at = assessNow().UTC().Format(time.RFC3339)
+	at, err := assessedAt(o.reproducible)
+	if err != nil {
+		return err
 	}
 	sum := sha256.Sum256(data)
 	r := assess.Run(c, sets, assess.Meta{
@@ -193,9 +207,5 @@ func runAssess(stdout, stderr io.Writer, in string, o assessOpts) error {
 	} else {
 		out = report.Markdown(r, sets)
 	}
-	if o.out == "" {
-		_, err = stdout.Write(out)
-		return err
-	}
-	return writeOutput(o.out, out, o.force)
+	return writeResult(stdout, o.out, out, o.force)
 }

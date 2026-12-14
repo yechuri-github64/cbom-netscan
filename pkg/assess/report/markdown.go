@@ -98,9 +98,19 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 // configuration line, the statuses, and every rule with its sources, so a
 // reader sees what was checked as well as what matched.
 func findingsSection(b *strings.Builder, rs *rules.RuleSet, found []assess.Finding) {
-	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
-	w("\n## %s (`%s` version %d)\n\n%s\n\n", plain(rs.Title), rs.ID, rs.Version, plain(rs.About))
+	fmt.Fprintf(b, "\n## %s (`%s` version %d)\n\n%s\n\n", plain(rs.Title), rs.ID, rs.Version, plain(rs.About))
+	if len(found) == 0 {
+		fmt.Fprintf(b, "**None of the %d rules match.**\n", len(rs.Rules))
+	} else {
+		findingsSummary(b, rs, found)
+		findingsTable(b, found)
+	}
+	rulesAndSources(b, rs)
+}
 
+// findingsSummary writes how many rules match, by status, in how many
+// findings.
+func findingsSummary(b *strings.Builder, rs *rules.RuleSet, found []assess.Finding) {
 	matched := map[string]bool{}
 	byStatus := map[string]int{}
 	for _, f := range found {
@@ -109,54 +119,68 @@ func findingsSection(b *strings.Builder, rs *rules.RuleSet, found []assess.Findi
 			byStatus[f.Status]++
 		}
 	}
-	if len(found) == 0 {
-		w("**None of the %d rules match.**\n", len(rs.Rules))
-	} else {
-		var parts []string
-		for _, st := range statusOrder(rs) {
-			if n := byStatus[st]; n > 0 {
-				parts = append(parts, fmt.Sprintf("%d `%s`", n, st))
-			}
-		}
-		w("**%d of the %d rules match (%s), in %d %s.**\n\n", len(matched), len(rs.Rules), strings.Join(parts, ", "), len(found), plural(len(found), "finding", "findings"))
-		w("| Rule | Status | Found | Where | Line | Source |\n|---|---|---|---|---|---|\n")
-		for _, f := range found {
-			source := ""
-			if len(f.Sources) > 0 {
-				source = plain(f.Sources[0])
-			}
-			if len(f.Occurrences) == 0 {
-				w("| `%s` | %s | %s | no location in the CBOM | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), source)
-				continue
-			}
-			for _, o := range f.Occurrences {
-				where := text(o.Symbol)
-				if where == "" {
-					where = text(o.Location)
-				}
-				if o.Context != "" {
-					where += " (" + text(o.Context) + ")"
-				}
-				line := "—"
-				if o.Line > 0 {
-					line = strconv.Itoa(o.Line)
-				}
-				w("| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, text(f.Component.Name), where, line, source)
-			}
-		}
-	}
-
-	w("\nStatuses:")
+	var parts []string
 	for _, st := range statusOrder(rs) {
-		w(" **%s**: %s", st, plain(rs.Statuses[st]))
-	}
-	w("\n\n### Rules and sources (`%s` version %d, %s)\n\n", rs.ID, rs.Version, rs.Date)
-	for _, rule := range rs.Rules {
-		w("- `%s` (%s): %s.", rule.ID, rule.Status, plain(rule.Summary))
-		for _, s := range rule.Sources {
-			w(" %s: \"%s\" Checked %s, <%s>.", plain(s.Cite), plain(s.Quote), s.Checked, s.URL)
+		if n := byStatus[st]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d `%s`", n, st))
 		}
-		w("\n")
+	}
+	fmt.Fprintf(b, "**%d of the %d rules match (%s), in %d %s.**\n\n", len(matched), len(rs.Rules), strings.Join(parts, ", "), len(found), plural(len(found), "finding", "findings"))
+}
+
+// findingsTable writes one row per finding and configuration line.
+func findingsTable(b *strings.Builder, found []assess.Finding) {
+	b.WriteString("| Rule | Status | Found | Where | Line | Source |\n|---|---|---|---|---|---|\n")
+	for _, f := range found {
+		source := ""
+		if len(f.Sources) > 0 {
+			source = plain(f.Sources[0])
+		}
+		if len(f.Occurrences) == 0 {
+			fmt.Fprintf(b, "| `%s` | %s | %s | no location in the CBOM | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), source)
+			continue
+		}
+		for _, o := range f.Occurrences {
+			fmt.Fprintf(b, "| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, text(f.Component.Name), occurrenceWhere(o), occurrenceLine(o), source)
+		}
+	}
+}
+
+// occurrenceWhere is where an occurrence is: its symbol, or else its
+// location, with its context.
+func occurrenceWhere(o assess.Occurrence) string {
+	where := text(o.Symbol)
+	if where == "" {
+		where = text(o.Location)
+	}
+	if o.Context != "" {
+		where += " (" + text(o.Context) + ")"
+	}
+	return where
+}
+
+// occurrenceLine is an occurrence's line number, or a dash.
+func occurrenceLine(o assess.Occurrence) string {
+	if o.Line > 0 {
+		return strconv.Itoa(o.Line)
+	}
+	return "—"
+}
+
+// rulesAndSources writes the statuses, then every rule with its sources,
+// so a reader sees what was checked as well as what matched.
+func rulesAndSources(b *strings.Builder, rs *rules.RuleSet) {
+	b.WriteString("\nStatuses:")
+	for _, st := range statusOrder(rs) {
+		fmt.Fprintf(b, " **%s**: %s", st, plain(rs.Statuses[st]))
+	}
+	fmt.Fprintf(b, "\n\n### Rules and sources (`%s` version %d, %s)\n\n", rs.ID, rs.Version, rs.Date)
+	for _, rule := range rs.Rules {
+		fmt.Fprintf(b, "- `%s` (%s): %s.", rule.ID, rule.Status, plain(rule.Summary))
+		for _, s := range rule.Sources {
+			fmt.Fprintf(b, " %s: \"%s\" Checked %s, <%s>.", plain(s.Cite), plain(s.Quote), s.Checked, s.URL)
+		}
+		b.WriteString("\n")
 	}
 }
 

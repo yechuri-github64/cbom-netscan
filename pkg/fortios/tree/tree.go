@@ -47,6 +47,28 @@ var (
 // VDOM returns the scope of the named VDOM.
 func VDOM(name string) Scope { return Scope{Kind: KindVDOM, Name: name} }
 
+// Context is how evidence contexts and component names show the scope:
+// "vdom <name>" for a VDOM, "global" for the global scope, and "" for a
+// single-VDOM backup, which has only the one scope.
+func (s Scope) Context() string {
+	switch s.Kind {
+	case KindVDOM:
+		return "vdom " + s.Name
+	case KindGlobal:
+		return "global"
+	}
+	return ""
+}
+
+// Suffix is Context in parentheses after a space, for a component name, or
+// "" for a single-VDOM backup.
+func (s Scope) Suffix() string {
+	if c := s.Context(); c != "" {
+		return " (" + c + ")"
+	}
+	return ""
+}
+
 func (s Scope) String() string {
 	switch s.Kind {
 	case KindSingle:

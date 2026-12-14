@@ -99,14 +99,14 @@ func summary(ps []assess.ProtocolResult) string {
 	var can, require, other, unknown int
 	for _, p := range ps {
 		switch p.KeyExchange.Verdict {
-		case "pq", "hybrid", "ppk":
+		case rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictPPK:
 			can++
 			require++
-		case "pq-optional":
+		case rules.VerdictPQOptional:
 			can++
-		case "other-pq":
+		case rules.VerdictOtherPQ:
 			other++
-		case "unknown":
+		case rules.VerdictUnknown:
 			unknown++
 		}
 	}
@@ -163,7 +163,7 @@ func kexText(p assess.ProtocolResult) string {
 	case "optional":
 		s += "; a post-quantum preshared key is optional"
 	}
-	if k.Verdict == "unknown" && k.Reason != "" {
+	if k.Verdict == rules.VerdictUnknown && k.Reason != "" {
 		s += " (" + text(k.Reason) + ")"
 	}
 	return s
@@ -192,7 +192,7 @@ func sideText(a assess.AuthResult) string {
 func authDetail(a assess.AuthResult) string {
 	s := ""
 	switch {
-	case a.Verdict == "psk":
+	case a.Verdict == rules.VerdictPSK:
 		// The key's component name repeats the protocol's; the label says it all.
 	case len(a.Algorithms) > 0:
 		s += ": " + joinText(a.Algorithms, ", ")

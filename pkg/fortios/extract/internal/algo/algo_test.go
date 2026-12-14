@@ -116,3 +116,41 @@ func TestMarkQuantumVulnerable(t *testing.T) {
 		}
 	}
 }
+
+// TestFiniteFieldLevel checks every row edge of SP 800-57 Part 1 Rev. 5
+// Table 2 (L = 1024, 2048, 3072, 7680, 15360): a size between two rows gets
+// the weaker row.
+func TestFiniteFieldLevel(t *testing.T) {
+	cases := []struct{ bits, want int }{
+		{0, 0}, {512, 0}, {768, 0}, {1023, 0},
+		{1024, 80}, {1536, 80}, {2047, 80},
+		{2048, 112}, {3071, 112},
+		{3072, 128}, {4096, 128}, {6144, 128}, {7679, 128},
+		{7680, 192}, {8192, 192}, {15359, 192},
+		{15360, 256}, {16384, 256},
+	}
+	for _, tc := range cases {
+		if got := finiteFieldLevel(tc.bits); got != tc.want {
+			t.Errorf("finiteFieldLevel(%d) = %d, want %d", tc.bits, got, tc.want)
+		}
+	}
+	// Through Complete: signatures and public-key encryption by modulus size,
+	// key agreement by group size.
+	for _, tc := range []struct {
+		name string
+		in   model.Algorithm
+		want int
+	}{
+		{"RSA-1024", model.Algorithm{Primitive: "pke", ParameterSetIdentifier: "1024"}, 80},
+		{"RSA-4096", model.Algorithm{Primitive: "pke", ParameterSetIdentifier: "4096"}, 128},
+		{"DSA-1024", model.Algorithm{Primitive: "signature", ParameterSetIdentifier: "1024"}, 80},
+		{"MODP-768", model.Algorithm{Primitive: "key-agree", ParameterSetIdentifier: "768"}, 0},
+		{"MODP-8192", model.Algorithm{Primitive: "key-agree", ParameterSetIdentifier: "8192"}, 192},
+	} {
+		a := tc.in
+		Complete(tc.name, &a)
+		if a.ClassicalSecurityLevel == nil || *a.ClassicalSecurityLevel != tc.want {
+			t.Errorf("%s: classical = %v, want %d", tc.name, a.ClassicalSecurityLevel, tc.want)
+		}
+	}
+}

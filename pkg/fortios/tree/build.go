@@ -46,157 +46,209 @@ func nextToken(l *lexer.Lexer) (lexer.Token, error) {
 // Errors never quote attribute values or stray tokens, only keywords, config
 // paths and edit names, so a malformed secret cannot end up in an error.
 func build(l *lexer.Lexer) ([]*Block, []model.Warning, error) {
-	var roots []*Block
-	var stack []frame
-	var warns []model.Warning
-	// The edit names of each open block, with the line of the first use, so
-	// a duplicate is found in O(1) however many entries the table has.
-	editNames := map[*Block]map[string]int{}
-
+	b := builder{editNames: map[*Block]map[string]int{}}
 	tok, err := nextToken(l)
-	for {
-		if err != nil {
-			return nil, nil, fmt.Errorf("fortios tree: %w", err)
-		}
-		if tok.Kind == lexer.TokEOF {
+	for err == nil && tok.Kind != lexer.TokEOF {
+		kw := tok
+		var args []string
+		if args, tok, err = statementArgs(l, kw.Line); err != nil {
 			break
 		}
-
-		kw, line := tok, tok.Line
-		var args []string
-		for {
-			tok, err = nextToken(l)
-			if err != nil || tok.Kind == lexer.TokEOF || tok.Line != line {
-				break
-			}
-			args = append(args, tok.Value)
-		}
-		if err != nil {
-			return nil, nil, fmt.Errorf("fortios tree: %w", err)
-		}
-
-		var top *frame
-		if len(stack) > 0 {
-			top = &stack[len(stack)-1]
-		}
-
-		switch kw.Kind {
-		case lexer.TokConfig:
-			if len(args) == 0 {
-				return nil, nil, errAt(line, "config without a path")
-			}
-			b := &Block{Path: strings.Join(args, " "), Line: line}
-			switch {
-			case top == nil:
-				roots = append(roots, b)
-			case top.entry != nil:
-				top.entry.Blocks = append(top.entry.Blocks, b)
-			default:
-				top.block.Blocks = append(top.block.Blocks, b)
-			}
-			stack = append(stack, frame{block: b})
-
-		case lexer.TokEdit:
-			switch {
-			case top == nil:
-				return nil, nil, errAt(line, "edit outside a config block")
-			case top.entry != nil:
-				return nil, nil, errAt(line, "edit inside edit %q (line %d); missing next", top.entry.Name, top.entry.Line)
-			case len(args) != 1:
-				return nil, nil, errAt(line, "edit needs exactly one name, got %d", len(args))
-			}
-			e := &Entry{Name: args[0], Line: line}
-			names := editNames[top.block]
-			if names == nil {
-				names = map[string]int{}
-				editNames[top.block] = names
-			}
-			if first, dup := names[e.Name]; dup {
-				warns = append(warns, model.Warning{
-					Code:    "duplicate-edit-name",
-					Message: fmt.Sprintf("config %q has a second edit %q (line %d); the first was at line %d", top.block.Path, e.Name, line, first),
-					Ev:      model.Evidence{Line: line, Symbol: top.block.Path + "/" + e.Name},
-				})
-			} else {
-				names[e.Name] = line
-			}
-			top.block.Entries = append(top.block.Entries, e)
-			stack = append(stack, frame{entry: e})
-
-		case lexer.TokSet, lexer.TokUnset:
-			unset := kw.Kind == lexer.TokUnset
-			switch {
-			case top == nil:
-				return nil, nil, errAt(line, "%s outside a config block", kw.Value)
-			case len(args) == 0:
-				return nil, nil, errAt(line, "%s without a field name", kw.Value)
-			case unset && len(args) > 1:
-				return nil, nil, errAt(line, "unset takes only a field name")
-			}
-			a := &Attr{Key: args[0], Line: line, Unset: unset}
-			if !unset {
-				a.Values = append([]string{}, args[1:]...)
-			}
-			if top.entry != nil {
-				top.entry.Attrs = append(top.entry.Attrs, a)
-			} else {
-				top.block.Attrs = append(top.block.Attrs, a)
-			}
-
-		case lexer.TokNext:
-			switch {
-			case len(args) > 0:
-				return nil, nil, errAt(line, "next takes no arguments")
-			case top == nil:
-				return nil, nil, errAt(line, "next without a matching edit")
-			case top.block != nil:
-				return nil, nil, errAt(line, "next without a matching edit (inside config %q from line %d)", top.block.Path, top.block.Line)
-			}
-			stack = stack[:len(stack)-1]
-
-		case lexer.TokEnd:
-			switch {
-			case len(args) > 0:
-				return nil, nil, errAt(line, "end takes no arguments")
-			case top == nil:
-				return nil, nil, errAt(line, "end without a matching config")
-			}
-			// end while an edit is open is an implied next: close the edit,
-			// then the config block around it.
-			//
-			// For a top-level "config vdom" this is the normal layout: every
-			// per-VDOM section of a multi-VDOM backup is
-			// "config vdom / edit <name> / … / end" with no next (verified on
-			// FortiOS 7.6.7 build 3704), so it is not warned about. Anywhere
-			// else, real backups write next and the omission is warned about,
-			// because it usually comes from a doc example or a hand edit.
-			if top.entry != nil {
-				vdomWrapper := len(stack) == 2 && stack[0].block.Path == "vdom"
-				if !vdomWrapper {
-					warns = append(warns, model.Warning{
-						Code:    "implied-next",
-						Message: fmt.Sprintf("end closes edit %q (line %d) without a next; treated as next then end", top.entry.Name, top.entry.Line),
-						Ev:      model.Evidence{Line: line, Symbol: "edit " + top.entry.Name},
-					})
-				}
-				stack = stack[:len(stack)-1]
-			}
-			delete(editNames, stack[len(stack)-1].block)
-			stack = stack[:len(stack)-1]
-
-		case lexer.TokString:
-			return nil, nil, errAt(line, "unexpected quoted string; expected config, edit, set, unset, next, or end")
-		default:
-			return nil, nil, errAt(line, "unexpected word; expected config, edit, set, unset, next, or end")
+		if err := b.statement(kw, args); err != nil {
+			return nil, nil, err
 		}
 	}
-
-	if len(stack) > 0 {
-		f := stack[len(stack)-1]
-		if f.entry != nil {
-			return nil, nil, fmt.Errorf("fortios tree: unexpected end of file: edit %q (line %d) has no next", f.entry.Name, f.entry.Line)
-		}
-		return nil, nil, fmt.Errorf("fortios tree: unexpected end of file: config %q (line %d) has no end", f.block.Path, f.block.Line)
+	if err != nil {
+		return nil, nil, fmt.Errorf("fortios tree: %w", err)
 	}
-	return roots, warns, nil
+	if err := b.unclosed(); err != nil {
+		return nil, nil, err
+	}
+	return b.roots, b.warns, nil
+}
+
+// statementArgs reads the tokens on the keyword's line, and returns them and
+// the first token after them.
+func statementArgs(l *lexer.Lexer, line int) ([]string, lexer.Token, error) {
+	var args []string
+	for {
+		tok, err := nextToken(l)
+		if err != nil || tok.Kind == lexer.TokEOF || tok.Line != line {
+			return args, tok, err
+		}
+		args = append(args, tok.Value)
+	}
+}
+
+// builder is build's state: the top-level blocks so far, the open blocks
+// and entries, and the warnings.
+type builder struct {
+	roots []*Block
+	stack []frame
+	warns []model.Warning
+	// The edit names of each open block, with the line of the first use, so
+	// a duplicate is found in O(1) however many entries the table has.
+	editNames map[*Block]map[string]int
+}
+
+// top is the innermost open block or entry, or nil at the top level.
+func (b *builder) top() *frame {
+	if len(b.stack) == 0 {
+		return nil
+	}
+	return &b.stack[len(b.stack)-1]
+}
+
+// statement applies one statement: its keyword and the rest of its line.
+func (b *builder) statement(kw lexer.Token, args []string) error {
+	switch line := kw.Line; kw.Kind {
+	case lexer.TokConfig:
+		return b.config(line, args)
+	case lexer.TokEdit:
+		return b.edit(line, args)
+	case lexer.TokSet, lexer.TokUnset:
+		return b.set(kw, args)
+	case lexer.TokNext:
+		return b.next(line, args)
+	case lexer.TokEnd:
+		return b.end(line, args)
+	case lexer.TokString:
+		return errAt(line, "unexpected quoted string; expected config, edit, set, unset, next, or end")
+	default:
+		return errAt(line, "unexpected word; expected config, edit, set, unset, next, or end")
+	}
+}
+
+// config opens a block, in the open entry or block or at the top level.
+func (b *builder) config(line int, args []string) error {
+	if len(args) == 0 {
+		return errAt(line, "config without a path")
+	}
+	blk := &Block{Path: strings.Join(args, " "), Line: line}
+	switch top := b.top(); {
+	case top == nil:
+		b.roots = append(b.roots, blk)
+	case top.entry != nil:
+		top.entry.Blocks = append(top.entry.Blocks, blk)
+	default:
+		top.block.Blocks = append(top.block.Blocks, blk)
+	}
+	b.stack = append(b.stack, frame{block: blk})
+	return nil
+}
+
+// edit opens an entry in the open block, and warns about a second entry of
+// the same name.
+func (b *builder) edit(line int, args []string) error {
+	top := b.top()
+	switch {
+	case top == nil:
+		return errAt(line, "edit outside a config block")
+	case top.entry != nil:
+		return errAt(line, "edit inside edit %q (line %d); missing next", top.entry.Name, top.entry.Line)
+	case len(args) != 1:
+		return errAt(line, "edit needs exactly one name, got %d", len(args))
+	}
+	e := &Entry{Name: args[0], Line: line}
+	names := b.editNames[top.block]
+	if names == nil {
+		names = map[string]int{}
+		b.editNames[top.block] = names
+	}
+	if first, dup := names[e.Name]; dup {
+		b.warns = append(b.warns, model.Warning{
+			Code:    "duplicate-edit-name",
+			Message: fmt.Sprintf("config %q has a second edit %q (line %d); the first was at line %d", top.block.Path, e.Name, line, first),
+			Ev:      model.Evidence{Line: line, Symbol: top.block.Path + "/" + e.Name},
+		})
+	} else {
+		names[e.Name] = line
+	}
+	top.block.Entries = append(top.block.Entries, e)
+	b.stack = append(b.stack, frame{entry: e})
+	return nil
+}
+
+// set adds a set or unset line to the open entry or block.
+func (b *builder) set(kw lexer.Token, args []string) error {
+	line, unset, top := kw.Line, kw.Kind == lexer.TokUnset, b.top()
+	switch {
+	case top == nil:
+		return errAt(line, "%s outside a config block", kw.Value)
+	case len(args) == 0:
+		return errAt(line, "%s without a field name", kw.Value)
+	case unset && len(args) > 1:
+		return errAt(line, "unset takes only a field name")
+	}
+	a := &Attr{Key: args[0], Line: line, Unset: unset}
+	if !unset {
+		a.Values = append([]string{}, args[1:]...)
+	}
+	if top.entry != nil {
+		top.entry.Attrs = append(top.entry.Attrs, a)
+	} else {
+		top.block.Attrs = append(top.block.Attrs, a)
+	}
+	return nil
+}
+
+// next closes the open entry.
+func (b *builder) next(line int, args []string) error {
+	switch top := b.top(); {
+	case len(args) > 0:
+		return errAt(line, "next takes no arguments")
+	case top == nil:
+		return errAt(line, "next without a matching edit")
+	case top.block != nil:
+		return errAt(line, "next without a matching edit (inside config %q from line %d)", top.block.Path, top.block.Line)
+	}
+	b.stack = b.stack[:len(b.stack)-1]
+	return nil
+}
+
+// end closes the open block, and an open entry in it first.
+func (b *builder) end(line int, args []string) error {
+	top := b.top()
+	switch {
+	case len(args) > 0:
+		return errAt(line, "end takes no arguments")
+	case top == nil:
+		return errAt(line, "end without a matching config")
+	}
+	// end while an edit is open is an implied next: close the edit,
+	// then the config block around it.
+	//
+	// For a top-level "config vdom" this is the normal layout: every
+	// per-VDOM section of a multi-VDOM backup is
+	// "config vdom / edit <name> / … / end" with no next (verified on
+	// FortiOS 7.6.7 build 3704), so it is not warned about. Anywhere
+	// else, real backups write next and the omission is warned about,
+	// because it usually comes from a doc example or a hand edit.
+	if top.entry != nil {
+		vdomWrapper := len(b.stack) == 2 && b.stack[0].block.Path == "vdom"
+		if !vdomWrapper {
+			b.warns = append(b.warns, model.Warning{
+				Code:    "implied-next",
+				Message: fmt.Sprintf("end closes edit %q (line %d) without a next; treated as next then end", top.entry.Name, top.entry.Line),
+				Ev:      model.Evidence{Line: line, Symbol: "edit " + top.entry.Name},
+			})
+		}
+		b.stack = b.stack[:len(b.stack)-1]
+	}
+	delete(b.editNames, b.stack[len(b.stack)-1].block)
+	b.stack = b.stack[:len(b.stack)-1]
+	return nil
+}
+
+// unclosed reports a block or entry still open at the end of the file.
+func (b *builder) unclosed() error {
+	f := b.top()
+	switch {
+	case f == nil:
+		return nil
+	case f.entry != nil:
+		return fmt.Errorf("fortios tree: unexpected end of file: edit %q (line %d) has no next", f.entry.Name, f.entry.Line)
+	default:
+		return fmt.Errorf("fortios tree: unexpected end of file: config %q (line %d) has no end", f.block.Path, f.block.Line)
+	}
 }

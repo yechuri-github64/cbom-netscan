@@ -621,22 +621,60 @@ func validityDays(c *x509.Certificate) int {
 // addCert adds the components for one certificate entry. from holds the
 // occurrences of VDOM entries that refer to this (global) certificate.
 func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, e *tree.Entry, now time.Time, from []model.Evidence) {
-	name := certName(scope, tb, e)
-	ctx := scope.Context()
-	pemAttr := e.Attr(tb.pemField)
-	sym := tb.path + "/" + e.Name + "/" + tb.pemField
+	ce := certEntry{inv: inv, location: location, tb: tb, e: e, name: certName(scope, tb, e), ctx: scope.Context(),
+		pemAttr: e.Attr(tb.pemField), sym: tb.path + "/" + e.Name + "/" + tb.pemField}
+	c, ev := ce.asset(from)
+	ce.settings(c)
+	ce.scanPEMField(c)
 
+	p, err := parsePEM(ce.pemAttr)
+	if err != nil {
+		ce.unparseable(c, err)
+		return
+	}
+	if p.lenient != "" {
+		c.Properties["cbom-netscan:cert:parse"] = "lenient"
+		c.Properties["cbom-netscan:cert:lenient-reason"] = p.lenient
+	}
+	key, sig := keyAlgorithm(p), signatureAlgorithm(p)
+	ce.warnUnknown(key, sig)
+	keyID := addAlgorithm(inv, key, ev)
+	sigID := addAlgorithm(inv, sig, ev)
+	pub := ce.addPublicKey(p.cert, key, keyID, ev)
+	fillCert(c.Cert, p.cert, sigID, pub.ID)
+	ce.validity(c, p.cert, now)
+	inv.Add(c)
+	addPrivateKey(inv, location, ce.ctx, tb, e, ce.name, &key, keyID)
+}
+
+// certEntry is a certificate entry being added: where it is and what its
+// component is called.
+type certEntry struct {
+	inv      *model.Inventory
+	location string
+	tb       table
+	e        *tree.Entry
+	name     string     // component name
+	ctx      string     // evidence context: "", "vdom root" or "global"
+	pemAttr  *tree.Attr // the certificate field; nil if the entry has none
+	sym      string     // evidence symbol of the certificate field
+}
+
+// asset is the certificate component before its PEM is parsed, and the
+// evidence of its certificate field (none if the entry has no such line).
+// VDOM entries that refer to a global certificate add their occurrences.
+func (ce *certEntry) asset(from []model.Evidence) (*model.Asset, []model.Evidence) {
 	c := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeCertificate, name),
+		ID:         model.BOMRef(model.AssetTypeCertificate, ce.name),
 		Type:       model.AssetTypeCertificate,
-		Name:       name,
+		Name:       ce.name,
 		Cert:       &model.Cert{Format: "X.509", Extension: "pem"},
-		Line:       e.Line,
-		Properties: map[string]string{field.Prefix + "certificate-kind": tb.kind},
+		Line:       ce.e.Line,
+		Properties: map[string]string{field.Prefix + "certificate-kind": ce.tb.kind},
 	}
 	var ev []model.Evidence
-	if pemAttr != nil {
-		ev = []model.Evidence{{Location: location, Line: pemAttr.Line, Symbol: sym, Context: ctx}}
+	if ce.pemAttr != nil {
+		ev = []model.Evidence{{Location: ce.location, Line: ce.pemAttr.Line, Symbol: ce.sym, Context: ce.ctx}}
 	}
 	c.Evidence = append(slices.Clone(ev), from...)
 	if len(from) > 0 {
@@ -647,8 +685,14 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 		slices.Sort(ctx)
 		c.Properties[field.Prefix+"referenced-from"] = strings.Join(slices.Compact(ctx), ", ")
 	}
-	if tb.kind == "local" {
-		if a := e.Attr("enroll-protocol"); a != nil && !a.Unset && len(a.Values) == 1 && knownEnroll[a.Values[0]] {
+	return c, ev
+}
+
+// settings records the entry's known enroll-protocol (local certificates
+// only), source and range values.
+func (ce *certEntry) settings(c *model.Asset) {
+	if ce.tb.kind == "local" {
+		if a := ce.e.Attr("enroll-protocol"); a != nil && !a.Unset && len(a.Values) == 1 && knownEnroll[a.Values[0]] {
 			c.Properties[field.Prefix+"enroll-protocol:value"] = a.Values[0]
 			c.Properties[field.Prefix+"enroll-protocol:line"] = strconv.Itoa(a.Line)
 		}
@@ -657,96 +701,107 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 		key   string
 		known map[string]bool
 	}{{"source", knownSource}, {"range", knownRange}} {
-		if a := e.Attr(f.key); a != nil && !a.Unset && len(a.Values) == 1 && f.known[a.Values[0]] {
+		if a := ce.e.Attr(f.key); a != nil && !a.Unset && len(a.Values) == 1 && f.known[a.Values[0]] {
 			c.Properties[field.Prefix+f.key+":value"] = a.Values[0]
 			c.Properties[field.Prefix+f.key+":line"] = strconv.Itoa(a.Line)
 		}
 	}
+}
 
-	// Look at what else the field holds before parsing. A private key block
-	// is counted by its BEGIN line only and warned about, never read.
-	if text := pemText(pemAttr); text != "" {
-		f := scanCertField(text)
-		if f.keyBlocks > 0 {
-			c.Properties["cbom-netscan:cert:key-blocks-in-certificate-field"] = strconv.Itoa(f.keyBlocks)
-			inv.AddWarning(model.Warning{
-				Code:    "private-key-in-certificate-field",
-				Message: fmt.Sprintf("%s: the certificate field also holds a private key block (not read or shown); keys belong in private-key, and this one may be unencrypted in the backup", name),
-				Ev:      model.Evidence{Location: location, Line: pemAttr.Line, Symbol: sym, Context: ctx},
-			})
-		}
-		if f.extraCerts > 0 {
-			c.Properties["cbom-netscan:cert:additional-certificate-blocks"] = strconv.Itoa(f.extraCerts)
-		}
-		if f.other > 0 {
-			c.Properties["cbom-netscan:cert:other-pem-blocks"] = strconv.Itoa(f.other)
-		}
-	}
-
-	p, err := parsePEM(pemAttr)
-	if err != nil {
-		c.Properties["cbom-netscan:cert:parse"] = "failed"
-		line := 0
-		if pemAttr != nil {
-			line = pemAttr.Line
-		}
-		inv.AddWarning(model.Warning{
-			Code:    "cert-unparseable",
-			Message: fmt.Sprintf("%s: %v; reported without certificate details", name, err),
-			Ev:      model.Evidence{Location: location, Line: line, Symbol: sym, Context: ctx},
-		})
-		inv.Add(c)
-		addPrivateKey(inv, location, ctx, tb, e, name, nil, "")
+// scanPEMField looks at what else the certificate field holds before it is
+// parsed. A private key block is counted by its BEGIN line only and warned
+// about, never read.
+func (ce *certEntry) scanPEMField(c *model.Asset) {
+	text := pemText(ce.pemAttr)
+	if text == "" {
 		return
 	}
-	cert := p.cert
-	if p.lenient != "" {
-		c.Properties["cbom-netscan:cert:parse"] = "lenient"
-		c.Properties["cbom-netscan:cert:lenient-reason"] = p.lenient
+	f := scanCertField(text)
+	if f.keyBlocks > 0 {
+		c.Properties["cbom-netscan:cert:key-blocks-in-certificate-field"] = strconv.Itoa(f.keyBlocks)
+		ce.inv.AddWarning(model.Warning{
+			Code:    "private-key-in-certificate-field",
+			Message: fmt.Sprintf("%s: the certificate field also holds a private key block (not read or shown); keys belong in private-key, and this one may be unencrypted in the backup", ce.name),
+			Ev:      model.Evidence{Location: ce.location, Line: ce.pemAttr.Line, Symbol: ce.sym, Context: ce.ctx},
+		})
 	}
+	if f.extraCerts > 0 {
+		c.Properties["cbom-netscan:cert:additional-certificate-blocks"] = strconv.Itoa(f.extraCerts)
+	}
+	if f.other > 0 {
+		c.Properties["cbom-netscan:cert:other-pem-blocks"] = strconv.Itoa(f.other)
+	}
+}
 
-	key, sig := keyAlgorithm(p), signatureAlgorithm(p)
+// unparseable adds a certificate whose PEM does not parse, without its
+// details, and warns.
+func (ce *certEntry) unparseable(c *model.Asset, err error) {
+	c.Properties["cbom-netscan:cert:parse"] = "failed"
+	line := 0
+	if ce.pemAttr != nil {
+		line = ce.pemAttr.Line
+	}
+	ce.inv.AddWarning(model.Warning{
+		Code:    "cert-unparseable",
+		Message: fmt.Sprintf("%s: %v; reported without certificate details", ce.name, err),
+		Ev:      model.Evidence{Location: ce.location, Line: line, Symbol: ce.sym, Context: ce.ctx},
+	})
+	ce.inv.Add(c)
+	addPrivateKey(ce.inv, ce.location, ce.ctx, ce.tb, ce.e, ce.name, nil, "")
+}
+
+// warnUnknown warns about a key or signature algorithm the tool does not
+// recognise.
+func (ce *certEntry) warnUnknown(key, sig alg) {
 	for _, u := range []struct {
 		role string
 		a    alg
 	}{{"public key", key}, {"signature", sig}} {
 		if u.a.a.Primitive == "unknown" {
-			inv.AddWarning(model.Warning{
+			ce.inv.AddWarning(model.Warning{
 				Code:    "unknown-algorithm",
-				Message: fmt.Sprintf("%s: the algorithm of its %s is not one the tool recognises (%s); it is reported as unknown", name, u.role, u.a.name),
-				Ev:      model.Evidence{Location: location, Line: e.Line, Symbol: tb.path + "/" + e.Name, Context: ctx},
+				Message: fmt.Sprintf("%s: the algorithm of its %s is not one the tool recognises (%s); it is reported as unknown", ce.name, u.role, u.a.name),
+				Ev:      model.Evidence{Location: ce.location, Line: ce.e.Line, Symbol: ce.tb.path + "/" + ce.e.Name, Context: ce.ctx},
 			})
 		}
 	}
-	keyID := addAlgorithm(inv, key, ev)
-	sigID := addAlgorithm(inv, sig, ev)
+}
 
+// addPublicKey adds the certificate's public key and returns the stored
+// copy: a different key under the same name (a second edit) is split off
+// as … (line N), and the certificate must point at it.
+func (ce *certEntry) addPublicKey(cert *x509.Certificate, key alg, keyID string, ev []model.Evidence) *model.Asset {
 	spki := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
-	pub := &model.Asset{
-		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, name+" public key"),
+	return ce.inv.Add(&model.Asset{
+		ID:   model.BOMRef(model.AssetTypeRelatedMaterial, ce.name+" public key"),
 		Type: model.AssetTypeRelatedMaterial,
-		Name: name + " public key",
-		Line: e.Line,
+		Name: ce.name + " public key",
+		Line: ce.e.Line,
 		Mat: &model.Material{
 			Type: "public-key", ID: "spki-sha256:" + hex.EncodeToString(spki[:]), AlgorithmRef: keyID,
 			Size: sizePtr(key.bits),
 		},
 		Evidence: ev,
-	}
-	// The stored copy: a different key under the same name (a second edit)
-	// is split off as … (line N), and the certificate must point at it.
-	pub = inv.Add(pub)
+	})
+}
 
+// fillCert copies the parsed certificate's details into the component.
+func fillCert(c *model.Cert, cert *x509.Certificate, sigID, pubID string) {
 	nb, na := cert.NotBefore.UTC(), cert.NotAfter.UTC()
 	fp := sha256.Sum256(cert.Raw)
-	c.Cert.SubjectName = cert.Subject.String()
-	c.Cert.IssuerName = cert.Issuer.String()
-	c.Cert.NotValidBefore, c.Cert.NotValidAfter = &nb, &na
-	c.Cert.SignatureAlgorithmRef = sigID
-	c.Cert.SubjectPublicKeyRef = pub.ID
-	c.Cert.SHA256 = hex.EncodeToString(fp[:])
-	c.Cert.Serial = cert.SerialNumber.Text(16)
+	c.SubjectName = cert.Subject.String()
+	c.IssuerName = cert.Issuer.String()
+	c.NotValidBefore, c.NotValidAfter = &nb, &na
+	c.SignatureAlgorithmRef = sigID
+	c.SubjectPublicKeyRef = pubID
+	c.SHA256 = hex.EncodeToString(fp[:])
+	c.Serial = cert.SerialNumber.Text(16)
+}
 
+// validity records the validity period against the CA/Browser Forum
+// maximum, and whether the certificate has expired (when now is set).
+func (ce *certEntry) validity(c *model.Asset, cert *x509.Certificate, now time.Time) {
+	nb, na := cert.NotBefore.UTC(), cert.NotAfter.UTC()
 	days := validityDays(cert)
 	c.Properties["cbom-netscan:cert:is-ca"] = strconv.FormatBool(cert.IsCA)
 	c.Properties["cbom-netscan:cert:validity-days"] = strconv.Itoa(days)
@@ -760,20 +815,18 @@ func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, 
 	}
 	if now.IsZero() {
 		c.Properties["cbom-netscan:cert:expired"] = "not evaluated"
-	} else {
-		expired := now.After(na)
-		c.Properties["cbom-netscan:cert:expired"] = strconv.FormatBool(expired)
-		c.Properties["cbom-netscan:cert:expiry-checked-at"] = now.UTC().Format(time.RFC3339)
-		if expired {
-			inv.AddWarning(model.Warning{
-				Code:    "cert-expired",
-				Message: fmt.Sprintf("%s expired on %s", name, na.Format("2006-01-02")),
-				Ev:      model.Evidence{Location: location, Line: pemAttr.Line, Symbol: sym, Context: ctx},
-			})
-		}
+		return
 	}
-	inv.Add(c)
-	addPrivateKey(inv, location, ctx, tb, e, name, &key, keyID)
+	expired := now.After(na)
+	c.Properties["cbom-netscan:cert:expired"] = strconv.FormatBool(expired)
+	c.Properties["cbom-netscan:cert:expiry-checked-at"] = now.UTC().Format(time.RFC3339)
+	if expired {
+		ce.inv.AddWarning(model.Warning{
+			Code:    "cert-expired",
+			Message: fmt.Sprintf("%s expired on %s", ce.name, na.Format("2006-01-02")),
+			Ev:      model.Evidence{Location: ce.location, Line: ce.pemAttr.Line, Symbol: ce.sym, Context: ce.ctx},
+		})
+	}
 }
 
 // addPrivateKey records a private key's presence and form. The key is never

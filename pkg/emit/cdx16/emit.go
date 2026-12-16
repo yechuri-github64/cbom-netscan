@@ -121,114 +121,21 @@ func unknownESN(components []cdx.Component, assets []*model.Asset) map[string]bo
 // order, and every other byte is kept. No tree is built, so large BOMs cost
 // one linear pass.
 func omitESN(b []byte, unknown map[string]bool) ([]byte, error) {
-	// Keys are kept as slices of b, not strings, so the scan does not
-	// allocate per key; comparing string(x) with a constant does not allocate.
-	type frame struct {
-		object    bool
-		key       []byte // key this container sits under in its parent
-		expectKey bool   // object frames: next string is a key
-		member    []byte // object frames: key of the member being read
-	}
-	// unquote returns a JSON string's content: a slice of b when it has no
-	// escapes (always, for cyclonedx-go's keys), a decoded copy otherwise.
-	unquote := func(raw []byte) ([]byte, error) {
-		if bytes.IndexByte(raw, '\\') < 0 {
-			return raw[1 : len(raw)-1], nil
-		}
-		var s string
-		err := json.Unmarshal(raw, &s)
-		return []byte(s), err
-	}
-	type span struct{ from, to int }
-	var (
-		stack    []frame
-		dels     []span
-		compRef  []byte
-		compESN  span
-		hasESN   bool
-		compSeen bool
-		cleaned  = map[string]bool{}
-	)
-	// path reports whether the stack is root{} → "components"[] → {} → the given keys.
-	path := func(keys ...string) bool {
-		if len(stack) != 3+len(keys) || !stack[0].object || stack[1].object || string(stack[1].key) != "components" || !stack[2].object {
-			return false
-		}
-		for i, k := range keys {
-			if !stack[3+i].object || string(stack[3+i].key) != k {
-				return false
-			}
-		}
-		return true
-	}
+	s := esnScan{b: b, unknown: unknown, cleaned: map[string]bool{}}
 	for i := 0; i < len(b); i++ {
+		var err error
 		switch c := b[i]; c {
 		case '"':
-			j := i + 1
-			for ; j < len(b) && b[j] != '"'; j++ {
-				if b[j] == '\\' {
-					j++
-				}
-			}
-			if j >= len(b) {
-				return nil, fmt.Errorf("cdx16: unterminated string in BOM JSON")
-			}
-			raw := b[i : j+1]
-			if top := len(stack) - 1; top >= 0 && stack[top].object && stack[top].expectKey {
-				key, err := unquote(raw)
-				if err != nil {
-					return nil, err
-				}
-				stack[top].member = key
-				stack[top].expectKey = false
-				if string(key) == "esn" && path("cryptoProperties", "protocolProperties", "ikev2TransformTypes") {
-					// The member is "esn":<literal>; find where the literal ends.
-					end := j + 2
-					for end < len(b) && b[end] != ',' && b[end] != '}' {
-						end++
-					}
-					sp := span{i, end}
-					switch {
-					case b[i-1] == ',':
-						sp.from--
-					case end < len(b) && b[end] == ',':
-						sp.to++
-					}
-					compESN, hasESN = sp, true
-				}
-			} else if top >= 0 && stack[top].object && string(stack[top].member) == "bom-ref" && path() {
-				ref, err := unquote(raw)
-				if err != nil {
-					return nil, err
-				}
-				compRef = ref
-			}
-			i = j
+			i, err = s.str(i)
 		case '{', '[':
-			var key []byte
-			if top := len(stack) - 1; top >= 0 && stack[top].object {
-				key = stack[top].member
-			}
-			stack = append(stack, frame{object: c == '{', key: key, expectKey: c == '{'})
-			if path() {
-				compRef, hasESN, compSeen = nil, false, true
-			}
+			s.open(c == '{')
 		case '}', ']':
-			if path() && compSeen {
-				if hasESN && unknown[string(compRef)] {
-					dels = append(dels, compESN)
-					cleaned[string(compRef)] = true
-				}
-				compSeen = false
-			}
-			if len(stack) == 0 {
-				return nil, fmt.Errorf("cdx16: unbalanced BOM JSON")
-			}
-			stack = stack[:len(stack)-1]
+			err = s.close()
 		case ',':
-			if top := len(stack) - 1; top >= 0 && stack[top].object {
-				stack[top].expectKey = true
-			}
+			s.comma()
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
 	// Every listed component has ikev2TransformTypes and cyclonedx-go always
@@ -236,7 +143,7 @@ func omitESN(b []byte, unknown map[string]bool) ([]byte, error) {
 	// rather than leave a misleading "esn": false.
 	var missed []string
 	for ref := range unknown {
-		if !cleaned[ref] {
+		if !s.cleaned[ref] {
 			missed = append(missed, ref)
 		}
 	}
@@ -244,8 +151,158 @@ func omitESN(b []byte, unknown map[string]bool) ([]byte, error) {
 		slices.Sort(missed)
 		return nil, fmt.Errorf("cdx16: no ikev2TransformTypes.esn found to remove for %s", strings.Join(missed, ", "))
 	}
+	return cut(b, s.dels), nil
+}
+
+// esnFrame is one open object or array in omitESN's scan. Keys are kept as
+// slices of the BOM, not strings, so the scan does not allocate per key;
+// comparing string(x) with a constant does not allocate.
+type esnFrame struct {
+	object    bool
+	key       []byte // key this container sits under in its parent
+	expectKey bool   // object frames: next string is a key
+	member    []byte // object frames: key of the member being read
+}
+
+// span is a byte range [from, to) of the BOM.
+type span struct{ from, to int }
+
+// esnScan is omitESN's state: the open containers, and for the component
+// being read, its bom-ref and where its esn member is.
+type esnScan struct {
+	b       []byte
+	unknown map[string]bool
+	stack   []esnFrame
+	dels    []span          // esn members to remove, in order
+	cleaned map[string]bool // bom-refs whose esn was removed
+
+	compRef  []byte
+	compESN  span
+	hasESN   bool
+	compSeen bool
+}
+
+// path reports whether the stack is root{} → "components"[] → {} → the given keys.
+func (s *esnScan) path(keys ...string) bool {
+	st := s.stack
+	if len(st) != 3+len(keys) || !st[0].object || st[1].object || string(st[1].key) != "components" || !st[2].object {
+		return false
+	}
+	for i, k := range keys {
+		if !st[3+i].object || string(st[3+i].key) != k {
+			return false
+		}
+	}
+	return true
+}
+
+// str reads the string that starts at b[i], a key or a value, and returns
+// the index of its closing quote.
+func (s *esnScan) str(i int) (int, error) {
+	b := s.b
+	j := i + 1
+	for ; j < len(b) && b[j] != '"'; j++ {
+		if b[j] == '\\' {
+			j++
+		}
+	}
+	if j >= len(b) {
+		return 0, fmt.Errorf("cdx16: unterminated string in BOM JSON")
+	}
+	raw := b[i : j+1]
+	top := len(s.stack) - 1
+	switch {
+	case top >= 0 && s.stack[top].object && s.stack[top].expectKey:
+		key, err := unquote(raw)
+		if err != nil {
+			return 0, err
+		}
+		s.stack[top].member = key
+		s.stack[top].expectKey = false
+		if string(key) == "esn" && s.path("cryptoProperties", "protocolProperties", "ikev2TransformTypes") {
+			s.compESN, s.hasESN = memberSpan(b, i, j), true
+		}
+	case top >= 0 && s.stack[top].object && string(s.stack[top].member) == "bom-ref" && s.path():
+		ref, err := unquote(raw)
+		if err != nil {
+			return 0, err
+		}
+		s.compRef = ref
+	}
+	return j, nil
+}
+
+// memberSpan is the bytes to remove for the member whose key runs from b[i]
+// to b[j], the quotes included, and whose value is a literal: the member and
+// one comma next to it.
+func memberSpan(b []byte, i, j int) span {
+	end := j + 2 // past the colon
+	for end < len(b) && b[end] != ',' && b[end] != '}' {
+		end++
+	}
+	sp := span{i, end}
+	switch {
+	case b[i-1] == ',':
+		sp.from--
+	case end < len(b) && b[end] == ',':
+		sp.to++
+	}
+	return sp
+}
+
+// open starts an object or array; a new component resets what is known
+// about the current component.
+func (s *esnScan) open(object bool) {
+	var key []byte
+	if top := len(s.stack) - 1; top >= 0 && s.stack[top].object {
+		key = s.stack[top].member
+	}
+	s.stack = append(s.stack, esnFrame{object: object, key: key, expectKey: object})
+	if s.path() {
+		s.compRef, s.hasESN, s.compSeen = nil, false, true
+	}
+}
+
+// close ends an object or array. At the end of a component, its esn member
+// is marked for removal if its bom-ref is listed.
+func (s *esnScan) close() error {
+	if s.path() && s.compSeen {
+		if s.hasESN && s.unknown[string(s.compRef)] {
+			s.dels = append(s.dels, s.compESN)
+			s.cleaned[string(s.compRef)] = true
+		}
+		s.compSeen = false
+	}
+	if len(s.stack) == 0 {
+		return fmt.Errorf("cdx16: unbalanced BOM JSON")
+	}
+	s.stack = s.stack[:len(s.stack)-1]
+	return nil
+}
+
+// comma means the next string in an object is a key.
+func (s *esnScan) comma() {
+	if top := len(s.stack) - 1; top >= 0 && s.stack[top].object {
+		s.stack[top].expectKey = true
+	}
+}
+
+// unquote returns a JSON string's content: a slice of raw when it has no
+// escapes (always, for cyclonedx-go's keys), a decoded copy otherwise.
+func unquote(raw []byte) ([]byte, error) {
+	if bytes.IndexByte(raw, '\\') < 0 {
+		return raw[1 : len(raw)-1], nil
+	}
+	var s string
+	err := json.Unmarshal(raw, &s)
+	return []byte(s), err
+}
+
+// cut returns b without the spans in dels, which are in order and do not
+// overlap; b itself when there are none.
+func cut(b []byte, dels []span) []byte {
 	if len(dels) == 0 {
-		return b, nil
+		return b
 	}
 	out := make([]byte, 0, len(b))
 	prev := 0
@@ -253,7 +310,7 @@ func omitESN(b []byte, unknown map[string]bool) ([]byte, error) {
 		out = append(out, b[prev:d.from]...)
 		prev = d.to
 	}
-	return append(out, b[prev:]...), nil
+	return append(out, b[prev:]...)
 }
 
 // ── metadata ────────────────────────────────────────────────────────────────

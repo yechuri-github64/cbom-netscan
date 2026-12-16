@@ -156,44 +156,73 @@ func (d *PQCData) Note(id string) (Note, bool) {
 }
 
 func (d *PQCData) validate(rs *RuleSet) error {
-	for _, list := range []struct {
-		what string
-		algs []PQAlgorithm
-	}{{"kems", d.KEMs}, {"signatures", d.Signatures}} {
-		if len(list.algs) == 0 {
-			return fmt.Errorf("pqc.%s is empty", list.what)
+	if err := validAlgorithms("kems", d.KEMs, rs); err != nil {
+		return err
+	}
+	if err := validAlgorithms("signatures", d.Signatures, rs); err != nil {
+		return err
+	}
+	if err := d.Classical.validate(d.Signatures); err != nil {
+		return err
+	}
+	if err := d.validVerdicts(); err != nil {
+		return err
+	}
+	if err := validNotes(d.Notes, rs); err != nil {
+		return err
+	}
+	return validBasis(d.Basis, rs)
+}
+
+// validAlgorithms checks a list of post-quantum algorithms: not empty, and
+// each with a unique name, a dotted OID, a category of 1 to 5, a standard
+// and sources.
+func validAlgorithms(what string, algs []PQAlgorithm, rs *RuleSet) error {
+	if len(algs) == 0 {
+		return fmt.Errorf("pqc.%s is empty", what)
+	}
+	names := map[string]bool{}
+	for _, a := range algs {
+		switch {
+		case a.Name == "" || names[a.Name]:
+			return fmt.Errorf("pqc.%s: missing or repeated name %q", what, a.Name)
+		case !oidRE.MatchString(a.OID):
+			return fmt.Errorf("pqc.%s %s: %q is not a dotted OID", what, a.Name, a.OID)
+		case a.Category < 1 || a.Category > 5:
+			return fmt.Errorf("pqc.%s %s: category must be 1 to 5", what, a.Name)
+		case a.Standard == "":
+			return fmt.Errorf("pqc.%s %s: standard is required", what, a.Name)
 		}
-		names := map[string]bool{}
-		for _, a := range list.algs {
-			switch {
-			case a.Name == "" || names[a.Name]:
-				return fmt.Errorf("pqc.%s: missing or repeated name %q", list.what, a.Name)
-			case !oidRE.MatchString(a.OID):
-				return fmt.Errorf("pqc.%s %s: %q is not a dotted OID", list.what, a.Name, a.OID)
-			case a.Category < 1 || a.Category > 5:
-				return fmt.Errorf("pqc.%s %s: category must be 1 to 5", list.what, a.Name)
-			case a.Standard == "":
-				return fmt.Errorf("pqc.%s %s: standard is required", list.what, a.Name)
-			}
-			names[a.Name] = true
-			if err := validSources(a.Sources, rs); err != nil {
-				return fmt.Errorf("pqc.%s %s: %w", list.what, a.Name, err)
-			}
+		names[a.Name] = true
+		if err := validSources(a.Sources, rs); err != nil {
+			return fmt.Errorf("pqc.%s %s: %w", what, a.Name, err)
 		}
 	}
-	if len(d.Classical.OIDs) == 0 || len(d.Classical.Names)+len(d.Classical.NamePrefixes) == 0 {
+	return nil
+}
+
+// validate checks the classical keys: OIDs and names given, each OID
+// dotted, and none of them a post-quantum signature's.
+func (c ClassicalKeys) validate(signatures []PQAlgorithm) error {
+	if len(c.OIDs) == 0 || len(c.Names)+len(c.NamePrefixes) == 0 {
 		return errors.New("pqc.classicalPublicKey needs oids and names")
 	}
-	for _, o := range d.Classical.OIDs {
+	for _, o := range c.OIDs {
 		if !oidRE.MatchString(o) {
 			return fmt.Errorf("pqc.classicalPublicKey: %q is not a dotted OID", o)
 		}
-		for _, a := range d.Signatures {
+		for _, a := range signatures {
 			if a.OID == o {
 				return fmt.Errorf("pqc.classicalPublicKey lists %s, a post-quantum signature", o)
 			}
 		}
 	}
+	return nil
+}
+
+// validVerdicts checks that the verdicts are exactly the IDs the pqc logic
+// gives, each with a label and a meaning.
+func (d *PQCData) validVerdicts() error {
 	if err := sameIDs("keyExchangeVerdicts", verdictIDs(d.KeyExchange), KeyExchangeVerdicts); err != nil {
 		return err
 	}
@@ -205,9 +234,15 @@ func (d *PQCData) validate(rs *RuleSet) error {
 			return fmt.Errorf("verdict %s needs a label and a meaning", v.ID)
 		}
 	}
-	var noteIDs []string
-	for _, n := range d.Notes {
-		noteIDs = append(noteIDs, n.ID)
+	return nil
+}
+
+// validNotes checks that every note has a text and sources, and that the
+// notes are exactly the IDs the pqc logic gives.
+func validNotes(notes []Note, rs *RuleSet) error {
+	var ids []string
+	for _, n := range notes {
+		ids = append(ids, n.ID)
 		if n.Text == "" {
 			return fmt.Errorf("note %s has no text", n.ID)
 		}
@@ -215,13 +250,16 @@ func (d *PQCData) validate(rs *RuleSet) error {
 			return fmt.Errorf("note %s: %w", n.ID, err)
 		}
 	}
-	if err := sameIDs("notes", noteIDs, PQCNotes); err != nil {
-		return err
-	}
-	if len(d.Basis) == 0 {
+	return sameIDs("notes", ids, PQCNotes)
+}
+
+// validBasis checks that there is a basis, and that each point has an ID,
+// an about and sources.
+func validBasis(basis []Basis, rs *RuleSet) error {
+	if len(basis) == 0 {
 		return errors.New("pqc.basis is empty")
 	}
-	for _, b := range d.Basis {
+	for _, b := range basis {
 		if !idRE.MatchString(b.ID) || b.About == "" {
 			return fmt.Errorf("basis %q needs an id and an about", b.ID)
 		}

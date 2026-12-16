@@ -197,3 +197,52 @@ func TestMarkdownEscapesPQCRows(t *testing.T) {
 		t.Errorf("%d protocol rows, want 1", rows)
 	}
 }
+
+// Rule sets can share a limit, such as what a peer negotiates; the report
+// lists every limit of every rule set, each once.
+func TestNotJudgedListedOnce(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{}
+	shared := false
+	for _, rs := range sets {
+		for _, s := range rs.NotJudged {
+			if want[plain(s)] {
+				shared = true
+			}
+			want[plain(s)] = true
+		}
+	}
+	if !shared {
+		t.Fatal("no limit is shared between the built-in rule sets; this test needs one")
+	}
+	data, err := os.ReadFile("../../testdata/golden/fortios-global-7.6.cdx.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := assess.Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(Markdown(assess.Run(c, sets, assess.Meta{File: "x.cdx.json", ToolVersion: "test"}), sets))
+	start, end := strings.Index(out, "## What the report does not judge"), strings.Index(out, "## Could not assess")
+	if start < 0 || end < start {
+		t.Fatal("sections not found")
+	}
+	got := map[string]int{}
+	for _, line := range strings.Split(out[start:end], "\n") {
+		if s, ok := strings.CutPrefix(line, "- "); ok {
+			got[s]++
+		}
+	}
+	for s, n := range got {
+		if n != 1 {
+			t.Errorf("listed %d times: %s", n, s)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("%d limits listed, want %d", len(got), len(want))
+	}
+}

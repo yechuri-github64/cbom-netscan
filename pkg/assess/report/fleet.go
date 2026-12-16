@@ -99,7 +99,7 @@ func fleetRows(devs []FleetDevice) []fleetRow {
 // pq or hybrid verdict promises; offeredCategory is the lowest category of
 // the options that have a NIST KEM, which a peer gets only if it picks one.
 func guaranteedCategory(k assess.KexResult) int {
-	if k.Verdict == "pq" || k.Verdict == "hybrid" {
+	if k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictHybrid {
 		return k.NISTCategory
 	}
 	return 0
@@ -276,7 +276,7 @@ func FleetMarkdown(devs []FleetDevice, rs *rules.RuleSet, m FleetMeta) []byte {
 		default:
 			weak := 0
 			for _, p := range dev.Report.Protocols {
-				if p.KeyExchange.Verdict == "classical" || p.KeyExchange.Verdict == "unknown" {
+				if p.KeyExchange.Verdict == rules.VerdictClassical || p.KeyExchange.Verdict == rules.VerdictUnknown {
 					weak++
 				}
 			}
@@ -338,7 +338,7 @@ func FleetMarkdown(devs []FleetDevice, rs *rules.RuleSet, m FleetMeta) []byte {
 			if p.FromPhase1 != "" {
 				verdict += ", from phase 1 " + text(p.FromPhase1)
 			}
-			if p.KeyExchange.Verdict == "unknown" && p.KeyExchange.Reason != "" {
+			if p.KeyExchange.Verdict == rules.VerdictUnknown && p.KeyExchange.Reason != "" {
 				verdict += " (" + text(p.KeyExchange.Reason) + ")"
 			}
 			cat := "—"

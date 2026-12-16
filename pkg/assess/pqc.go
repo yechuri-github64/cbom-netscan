@@ -63,9 +63,18 @@ type KexResult struct {
 // KexOption is one combination a peer can negotiate.
 type KexOption struct {
 	Algorithms   []string `json:"algorithms"`
-	Class        string   `json:"class"` // pq, hybrid, classical, other-kem, or unrecognised
+	Class        string   `json:"class"` // one of the Class constants
 	NISTCategory int      `json:"nistCategory,omitempty"`
 }
+
+// The classes of a KexOption, by the KEMs and groups it combines.
+const (
+	ClassPQ           = "pq"           // a NIST-standard post-quantum KEM, no classical key exchange
+	ClassHybrid       = "hybrid"       // a NIST-standard post-quantum KEM and a classical key exchange
+	ClassOtherKEM     = "other-kem"    // a post-quantum KEM, but none that is a NIST standard
+	ClassClassical    = "classical"    // classical key exchange only
+	ClassUnrecognised = "unrecognised" // something not recognised
+)
 
 // AuthResult is the authentication verdict of a protocol.
 type AuthResult struct {
@@ -162,15 +171,15 @@ func (p piece) add(q piece) piece {
 func (p piece) class() string {
 	switch {
 	case p.unrec:
-		return "unrecognised"
+		return ClassUnrecognised
 	case p.std && p.classical:
-		return "hybrid"
+		return ClassHybrid
 	case p.std:
-		return "pq"
+		return ClassPQ
 	case p.other:
-		return "other-kem"
+		return ClassOtherKEM
 	}
-	return "classical"
+	return ClassClassical
 }
 
 type pqcRun struct {
@@ -351,15 +360,15 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 
 	// contradiction ends with unknown: the CBOM says something impossible.
 	contradiction := func(reason string) KexResult {
-		k.Verdict, k.Reason, k.NISTCategory, k.Notes = "unknown", reason, 0, []string{}
+		k.Verdict, k.Reason, k.NISTCategory, k.Notes = rules.VerdictUnknown, reason, 0, []string{}
 		return k
 	}
 	// unknown ends with unknown too, unless a required RFC 8784 PPK protects
 	// whatever is negotiated.
 	unknown := func(reason string) KexResult {
 		if k.PPK == "required" {
-			k.Verdict, k.Reason = "ppk", ""
-			k.Notes = append(k.Notes, "ppk")
+			k.Verdict, k.Reason = rules.VerdictPPK, ""
+			k.Notes = append(k.Notes, rules.NotePPK)
 			return k
 		}
 		return contradiction(reason)
@@ -370,7 +379,7 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 	if legacy {
 		// Whatever TLS 1.2 or below negotiates is classical: it has no KEM
 		// key exchange, even if a group list shared with TLS 1.3 names one.
-		k.Verdict = "classical"
+		k.Verdict = rules.VerdictClassical
 		if v, ok := p.Properties[model.PropKexOptions]; ok {
 			k.Offered = strings.Fields(v)
 		}
@@ -414,7 +423,7 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 		}
 		if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
 			k.noOwn = true
-			k.Verdict, k.Reason = "unknown", "the protocol records no key exchange of its own"
+			k.Verdict, k.Reason = rules.VerdictUnknown, "the protocol records no key exchange of its own"
 			return k
 		}
 		for _, name := range k.Offered {
@@ -519,55 +528,55 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 	case ike && ver == "1" && (anyStd || anyOther):
 		return contradiction("a KEM is recorded on an IKEv1 tunnel; post-quantum key exchange in IKE needs IKEv2 (RFC 9370)")
 	case allStd && anyAlone:
-		k.Verdict = "pq"
+		k.Verdict = rules.VerdictPQ
 	case allStd:
-		k.Verdict = "hybrid"
+		k.Verdict = rules.VerdictHybrid
 	case allPQ:
 		// Every option has a post-quantum KEM, but some only one that is not a
 		// NIST standard: protected only as far as that KEM holds.
-		k.Verdict = "other-pq"
+		k.Verdict = rules.VerdictOtherPQ
 	case k.PPK == "required":
-		k.Verdict = "ppk"
+		k.Verdict = rules.VerdictPPK
 	case k.PPK == model.KexUnknown && ver == "":
 		return contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)")
 	case k.PPK == model.KexUnknown:
 		return contradiction("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional")
 	case anyStd || k.PPK == "optional":
-		k.Verdict = "pq-optional"
+		k.Verdict = rules.VerdictPQOptional
 	default:
-		k.Verdict = "classical"
+		k.Verdict = rules.VerdictClassical
 	}
 
 	// A TLS protocol whose version is not recorded may be TLS 1.2 or below,
 	// where no KEM applies, so nothing better than classical can be claimed.
-	if p.ProtoType == "tls" && !tls13(p.ProtoVer) && k.Verdict != "classical" {
+	if p.ProtoType == "tls" && !tls13(p.ProtoVer) && k.Verdict != rules.VerdictClassical {
 		return contradiction("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
 	}
 	k.NISTCategory = cat
-	if k.Verdict == "other-pq" {
+	if k.Verdict == rules.VerdictOtherPQ {
 		// Some option has no NIST category, and the peer may pick it.
 		k.NISTCategory = 0
 	}
 	if anyAlone {
-		k.Notes = append(k.Notes, "mlkem-alone")
+		k.Notes = append(k.Notes, rules.NoteMLKEMAlone)
 	}
 	if cat == 1 {
-		k.Notes = append(k.Notes, "lowest-category")
+		k.Notes = append(k.Notes, rules.NoteLowestCategory)
 	}
 	if anyOther {
-		k.Notes = append(k.Notes, "other-kem")
+		k.Notes = append(k.Notes, rules.NoteOtherKEM)
 	}
 	if k.PPK == "required" || k.PPK == "optional" {
-		k.Notes = append(k.Notes, "ppk")
+		k.Notes = append(k.Notes, rules.NotePPK)
 	}
 	// In IKEv1 a strong pre-shared key would keep the keys from a quantum
 	// computer (RFC 8784 §1); the CBOM cannot show its strength, and such
 	// keys are often passwords, so it is noted, not counted.
-	if ike && ver == "1" && k.Verdict == "classical" && r.authFor(p).Verdict == "psk" {
-		k.Notes = append(k.Notes, "ikev1-psk")
+	if ike && ver == "1" && k.Verdict == rules.VerdictClassical && r.authFor(p).Verdict == rules.VerdictPSK {
+		k.Notes = append(k.Notes, rules.NoteIKEv1PSK)
 	}
-	if (k.Verdict == "hybrid" || k.Verdict == "pq" || k.Verdict == "other-pq") && mandatoryRound {
-		k.Notes = append(k.Notes, "addke-responder")
+	if (k.Verdict == rules.VerdictHybrid || k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictOtherPQ) && mandatoryRound {
+		k.Notes = append(k.Notes, rules.NoteAddKEResponder)
 	}
 	return k
 }
@@ -581,11 +590,11 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 // IKEv1 phase 2 is a contradiction. Several phase 1s must agree.
 func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 	unknownAuth := func(reason string) AuthResult {
-		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}
 	own := r.kexFor(p)
 	fail := func(reason string, auth AuthResult) (KexResult, AuthResult, *Component) {
-		own.Verdict, own.Reason, own.NISTCategory, own.Notes = "unknown", reason, 0, []string{}
+		own.Verdict, own.Reason, own.NISTCategory, own.Notes = rules.VerdictUnknown, reason, 0, []string{}
 		return own, auth, nil
 	}
 	if r.touchesDuplicate(p) {
@@ -612,7 +621,7 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 		}
 	}
 	if ikeVersion(parent.ProtoVer) == "1" {
-		hasKEM := slices.ContainsFunc(own.Options, func(o KexOption) bool { return o.Class != "classical" && o.Class != "unrecognised" })
+		hasKEM := slices.ContainsFunc(own.Options, func(o KexOption) bool { return o.Class != ClassClassical && o.Class != ClassUnrecognised })
 		if len(own.Rounds) > 0 || hasKEM {
 			return fail("an IKEv1 phase 2 records an RFC 9370 round or a KEM, which IKEv1 does not have", auth)
 		}
@@ -633,7 +642,7 @@ func (r *pqcRun) authFor(p *Component) AuthResult {
 
 func (r *pqcRun) computeAuth(p *Component) AuthResult {
 	unknown := func(reason string) AuthResult {
-		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}
 	none := unknown("no authentication is recorded, for example a certificate that is not in the backup")
 	if r.touchesDuplicate(p) {
@@ -664,7 +673,7 @@ func (r *pqcRun) computeAuth(p *Component) AuthResult {
 // algorithms, else its pre-shared key.
 func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 	unknown := func(reason string) AuthResult {
-		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}
 	refs := p.IKEAuth
 	if len(refs) == 0 && len(p.IKEKE) == 0 {
@@ -688,19 +697,19 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 		a = r.certAuth(certs, algs)
 	case len(algs) > 0:
 		a = r.algAuth(algs, nil)
-		if a.Verdict == "pq" {
+		if a.Verdict == rules.VerdictPQ {
 			a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
 		}
 	case psk:
-		return AuthResult{Verdict: "psk", Algorithms: []string{}}
+		return AuthResult{Verdict: rules.VerdictPSK, Algorithms: []string{}}
 	default:
 		return unknown("no authentication is recorded, for example a certificate that is not in the backup")
 	}
 	// A pre-shared key next to a public-key method: either is enough to
 	// impersonate, so the weaker verdict holds; a post-quantum chain plus
 	// a PSK is psk.
-	if psk && a.Verdict == "pq" {
-		a.Verdict, a.NISTCategory = "psk", 0
+	if psk && a.Verdict == rules.VerdictPQ {
+		a.Verdict, a.NISTCategory = rules.VerdictPSK, 0
 	}
 	return a
 }
@@ -719,7 +728,7 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 		method = model.AuthUnknown // a value this version does not know
 	}
 	unknown := func(reason string) AuthResult {
-		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason, Method: method}
+		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason, Method: method}
 	}
 	var refs []*Component
 	for _, ref := range strings.Fields(p.Properties[model.PropAuthRemoteRefs]) {
@@ -733,7 +742,7 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	case model.AuthPSK:
 		for _, c := range refs {
 			if c.MaterialType == "secret-key" {
-				return AuthResult{Verdict: "psk", Algorithms: []string{}, Method: method}
+				return AuthResult{Verdict: rules.VerdictPSK, Algorithms: []string{}, Method: method}
 			}
 		}
 		return unknown("the peer's pre-shared key is not recorded")
@@ -752,8 +761,8 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 			if key == nil {
 				continue
 			}
-			if class, _ := r.algClass(key); class == "classical" {
-				return AuthResult{Verdict: "classical", Algorithms: []string{clip(key.Name, 80)}, Certificates: []string{clip(c.Name, 80)}, Method: method,
+			if class, _ := r.algClass(key); class == rules.VerdictClassical {
+				return AuthResult{Verdict: rules.VerdictClassical, Algorithms: []string{clip(key.Name, 80)}, Certificates: []string{clip(c.Name, 80)}, Method: method,
 					Reason: fmt.Sprintf("the peer's certificate must chain to %s, whose key is classical", clip(c.Name, 80))}
 			}
 		}
@@ -769,7 +778,7 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 // impersonating either side is enough, the weaker holds: classical, then
 // unknown, then psk, then pq. The peer's side is never pq.
 func combineSides(local, remote AuthResult) AuthResult {
-	rank := map[string]int{"classical": 0, "unknown": 1, "psk": 2, "pq": 3}
+	rank := map[string]int{rules.VerdictClassical: 0, rules.VerdictUnknown: 1, rules.VerdictPSK: 2, rules.VerdictPQ: 3}
 	out := local
 	if rank[remote.Verdict] < rank[local.Verdict] {
 		out = remote
@@ -793,7 +802,7 @@ func sameSides(a, b AuthResult) bool {
 // sshAuth judges SSH by its host-key signature algorithms.
 func (r *pqcRun) sshAuth(p *Component) AuthResult {
 	unknown := func(reason string) AuthResult {
-		return AuthResult{Verdict: "unknown", Algorithms: []string{}, Reason: reason}
+		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}
 	none := unknown("no authentication is recorded, for example a certificate that is not in the backup")
 	var keys []*Component
@@ -812,7 +821,7 @@ func (r *pqcRun) sshAuth(p *Component) AuthResult {
 		return none
 	}
 	a := r.algAuth(keys, nil)
-	if a.Verdict == "pq" && unrecognised {
+	if a.Verdict == rules.VerdictPQ && unrecognised {
 		a = unknown("an algorithm the CBOM does not recognise may be a host-key algorithm")
 	}
 	return a
@@ -826,14 +835,14 @@ func (r *pqcRun) sshAuth(p *Component) AuthResult {
 func (r *pqcRun) algClass(c *Component) (string, int) {
 	if s, ok := r.d.Signature(c.OID, c.Name); ok {
 		if c.Primitive != "signature" {
-			return "unknown", 0
+			return rules.VerdictUnknown, 0
 		}
-		return "pq", s.Category
+		return rules.VerdictPQ, s.Category
 	}
 	if r.d.IsClassical(c.OID, c.Name) {
-		return "classical", 0
+		return rules.VerdictClassical, 0
 	}
-	return "unknown", 0
+	return rules.VerdictUnknown, 0
 }
 
 // algAuth judges a list of authentication algorithms: any classical one
@@ -849,9 +858,9 @@ func (r *pqcRun) algAuth(algs []*Component, incomplete error) AuthResult {
 			a.Algorithms = append(a.Algorithms, n)
 		}
 		switch class, cat := r.algClass(c); class {
-		case "classical":
+		case rules.VerdictClassical:
 			classical = true
-		case "pq":
+		case rules.VerdictPQ:
 			if a.NISTCategory == 0 || cat < a.NISTCategory {
 				a.NISTCategory = cat
 			}
@@ -864,15 +873,15 @@ func (r *pqcRun) algAuth(algs []*Component, incomplete error) AuthResult {
 	}
 	switch {
 	case classical:
-		a.Verdict, a.NISTCategory = "classical", 0
+		a.Verdict, a.NISTCategory = rules.VerdictClassical, 0
 	case unknownAlg:
-		a.Verdict, a.NISTCategory, a.Reason = "unknown", 0, fmt.Sprintf("%s is not a recognised authentication algorithm", clip(unknownName, 80))
+		a.Verdict, a.NISTCategory, a.Reason = rules.VerdictUnknown, 0, fmt.Sprintf("%s is not a recognised authentication algorithm", clip(unknownName, 80))
 	case incomplete != nil:
-		a.Verdict, a.NISTCategory, a.Reason = "unknown", 0, incomplete.Error()
+		a.Verdict, a.NISTCategory, a.Reason = rules.VerdictUnknown, 0, incomplete.Error()
 	case len(algs) == 0:
-		a.Verdict, a.Reason = "unknown", "no authentication algorithm is recorded"
+		a.Verdict, a.Reason = rules.VerdictUnknown, "no authentication algorithm is recorded"
 	default:
-		a.Verdict = "pq"
+		a.Verdict = rules.VerdictPQ
 	}
 	return a
 }

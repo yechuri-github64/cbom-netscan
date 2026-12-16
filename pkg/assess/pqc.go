@@ -985,60 +985,97 @@ func (r *pqcRun) algAuth(algs []*Component, incomplete error) AuthResult {
 // in the CBOM. Missing pieces mark the chain incomplete; they do not hide a
 // classical algorithm found elsewhere.
 func (r *pqcRun) certAuth(certs, extra []*Component) AuthResult {
-	if r.bySubject == nil {
-		r.bySubject = map[string][]*Component{}
-		for _, c := range r.c.Components {
-			if c.AssetType == "certificate" && c.CertSubject != "" {
-				r.bySubject[c.CertSubject] = append(r.bySubject[c.CertSubject], c)
-			}
-		}
-	}
-	algs := slices.Clone(extra)
-	var incomplete error
-	note := func(format string, args ...any) {
-		if incomplete == nil {
-			incomplete = fmt.Errorf(format, args...)
-		}
-	}
+	r.indexSubjects()
+	w := chainWalk{algs: slices.Clone(extra)}
 	var names []string
 	for _, leaf := range certs {
 		names = append(names, clip(leaf.Name, 80))
-		seen := map[*Component]bool{}
-		cur := leaf
-		for depth := 0; ; depth++ {
-			seen[cur] = true
-			var key *Component
-			if m := r.c.Get(cur.CertKey); m != nil {
-				key = r.c.Get(m.MaterialAlg)
-			}
-			if key != nil {
-				algs = append(algs, key)
-			} else {
-				note("the key of %s is not recorded", clip(cur.Name, 80))
-			}
-			if cur.CertSubject != "" && cur.CertSubject == cur.CertIssuer {
-				break // self-signed: the trust anchor
-			}
-			if sig := r.c.Get(cur.CertSigAlg); sig != nil {
-				algs = append(algs, sig)
-			} else {
-				note("the signature algorithm of %s is not recorded", clip(cur.Name, 80))
-			}
-			issuers := r.bySubject[cur.CertIssuer]
-			if cur.CertIssuer == "" || len(issuers) == 0 {
-				note("the certificate chain above %s is not recorded", clip(cur.Name, 80))
-				break
-			}
-			if len(issuers) > 1 || seen[issuers[0]] || depth+1 >= maxChain {
-				note("the certificate chain above %s cannot be followed", clip(cur.Name, 80))
-				break
-			}
-			cur = issuers[0]
-		}
+		r.walkChain(leaf, &w)
 	}
-	a := r.algAuth(algs, incomplete)
+	a := r.algAuth(w.algs, w.incomplete)
 	a.Certificates = names
 	return a
+}
+
+// chainWalk collects the algorithms of the certificate chains walked, and
+// the first reason a chain is incomplete.
+type chainWalk struct {
+	algs       []*Component
+	incomplete error
+}
+
+// note records why a chain is incomplete, unless a reason is already known.
+func (w *chainWalk) note(format string, args ...any) {
+	if w.incomplete == nil {
+		w.incomplete = fmt.Errorf(format, args...)
+	}
+}
+
+// indexSubjects indexes the certificates by subject name, once.
+func (r *pqcRun) indexSubjects() {
+	if r.bySubject != nil {
+		return
+	}
+	r.bySubject = map[string][]*Component{}
+	for _, c := range r.c.Components {
+		if c.AssetType == "certificate" && c.CertSubject != "" {
+			r.bySubject[c.CertSubject] = append(r.bySubject[c.CertSubject], c)
+		}
+	}
+}
+
+// walkChain adds the key of every certificate from leaf up to a
+// self-signed one, and every signature on the way.
+func (r *pqcRun) walkChain(leaf *Component, w *chainWalk) {
+	seen := map[*Component]bool{}
+	cur := leaf
+	for depth := 0; ; depth++ {
+		seen[cur] = true
+		r.addCertKey(cur, w)
+		if cur.CertSubject != "" && cur.CertSubject == cur.CertIssuer {
+			return // self-signed: the trust anchor
+		}
+		if sig := r.c.Get(cur.CertSigAlg); sig != nil {
+			w.algs = append(w.algs, sig)
+		} else {
+			w.note("the signature algorithm of %s is not recorded", clip(cur.Name, 80))
+		}
+		next, ok := r.issuer(cur, seen, depth, w)
+		if !ok {
+			return
+		}
+		cur = next
+	}
+}
+
+// addCertKey adds the algorithm of a certificate's key.
+func (r *pqcRun) addCertKey(cert *Component, w *chainWalk) {
+	var key *Component
+	if m := r.c.Get(cert.CertKey); m != nil {
+		key = r.c.Get(m.MaterialAlg)
+	}
+	if key != nil {
+		w.algs = append(w.algs, key)
+	} else {
+		w.note("the key of %s is not recorded", clip(cert.Name, 80))
+	}
+}
+
+// issuer is the one certificate that issued cert, at depth in the chain.
+// ok is false when the chain above it is not recorded, or cannot be
+// followed: several certificates have the issuer's name, the chain loops,
+// or it is longer than maxChain.
+func (r *pqcRun) issuer(cert *Component, seen map[*Component]bool, depth int, w *chainWalk) (next *Component, ok bool) {
+	issuers := r.bySubject[cert.CertIssuer]
+	if cert.CertIssuer == "" || len(issuers) == 0 {
+		w.note("the certificate chain above %s is not recorded", clip(cert.Name, 80))
+		return nil, false
+	}
+	if len(issuers) > 1 || seen[issuers[0]] || depth+1 >= maxChain {
+		w.note("the certificate chain above %s cannot be followed", clip(cert.Name, 80))
+		return nil, false
+	}
+	return issuers[0], true
 }
 
 // lines returns a protocol's configuration lines, or, when none is

@@ -27,9 +27,9 @@ For each protocol, whether a future quantum computer could break its key exchang
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
-| FortiOS IPsec phase1-interface to-dc (vdom branch) | MODP-2048 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 36–38 |
-| FortiOS IPsec phase1-interface to-dc (vdom root) | ECP-384 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 20–21 |
-| FortiOS IPsec phase2-interface to-dc-p2 (vdom root) | ECP-384 | Classical only, from phase 1 FortiOS IPsec phase1-interface to-dc (vdom root) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 28 |
+| FortiOS IPsec phase1-interface to-dc (vdom branch) | MODP-2048 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 36–38; defaults (7.6) |
+| FortiOS IPsec phase1-interface to-dc (vdom root) | ECP-384 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 20–21; defaults (7.6) |
+| FortiOS IPsec phase2-interface to-dc-p2 (vdom root) | ECP-384 | Classical only, from phase 1 FortiOS IPsec phase1-interface to-dc (vdom root) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 28; defaults (7.6) |
 
 Key exchange verdicts:
 

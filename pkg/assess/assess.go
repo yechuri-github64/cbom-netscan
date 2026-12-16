@@ -63,7 +63,10 @@ type Finding struct {
 	Summary     string       `json:"summary"`
 	Component   ComponentRef `json:"component"`
 	Occurrences []Occurrence `json:"occurrences"`
-	Sources     []string     `json:"sources"` // the rule's citations
+	// Defaults names the firmware defaults table some of the component's
+	// values come from, such as "7.4", next to any configuration lines.
+	Defaults string   `json:"defaults,omitempty"`
+	Sources  []string `json:"sources"` // the rule's citations
 }
 
 // ComponentRef identifies a CBOM component in a finding.
@@ -130,6 +133,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 					Summary:     rule.Summary,
 					Component:   ComponentRef{BOMRef: comp.Ref, Name: comp.Name, Type: comp.AssetType},
 					Occurrences: append([]Occurrence{}, comp.Occurrences...),
+					Defaults:    defaultsTable(comp),
 					Sources:     cites,
 				})
 			}

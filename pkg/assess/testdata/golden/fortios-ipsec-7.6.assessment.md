@@ -27,12 +27,12 @@ For each protocol, whether a future quantum computer could break its key exchang
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
-| FortiOS IPsec phase1-interface pqc-ikev2 | ECP-521, then ML-KEM-768, then KYBER-768 or HQC-192 | Hybrid (note 1, 2) | 3 | Classical. This device: Classical: RSA-2048, ECDSA-SHA384 (FortiOS certificate local lab-vpn-cert). Peer: Unknown: the peer's certificate is not in the configuration | 48–54 |
-| FortiOS IPsec phase2-interface pqc-p2 | ECP-384, then ML-KEM-768 | Hybrid, from phase 1 FortiOS IPsec phase1-interface pqc-ikev2 (note 1, 2) | 3 | Classical, from phase 1. This device: Classical: RSA-2048, ECDSA-SHA384 (FortiOS certificate local lab-vpn-cert). Peer: Unknown: the peer's certificate is not in the configuration | 71–72 |
-| FortiOS IPsec phase1-interface branch-ikev1 | ECP-384 | Classical only (note 3) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 42 |
-| FortiOS IPsec phase1-interface hq-ikev2 | ECP-384, ECP-521 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 33–36 |
-| FortiOS IPsec phase2-interface branch-p2 | No key exchange of its own (no PFS) | Classical only, from phase 1 FortiOS IPsec phase1-interface branch-ikev1 (note 3) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 66–67 |
-| FortiOS IPsec phase2-interface hq-p2 | ECP-384 | Classical only, from phase 1 FortiOS IPsec phase1-interface hq-ikev2 | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 61–62 |
+| FortiOS IPsec phase1-interface pqc-ikev2 | ECP-521, then ML-KEM-768, then KYBER-768 or HQC-192 | Hybrid (note 1, 2) | 3 | Classical. This device: Classical: RSA-2048, ECDSA-SHA384 (FortiOS certificate local lab-vpn-cert). Peer: Unknown: the peer's certificate is not in the configuration | 48–54; defaults (7.6) |
+| FortiOS IPsec phase2-interface pqc-p2 | ECP-384, then ML-KEM-768 | Hybrid, from phase 1 FortiOS IPsec phase1-interface pqc-ikev2 (note 1, 2) | 3 | Classical, from phase 1. This device: Classical: RSA-2048, ECDSA-SHA384 (FortiOS certificate local lab-vpn-cert). Peer: Unknown: the peer's certificate is not in the configuration | 71–72; defaults (7.6) |
+| FortiOS IPsec phase1-interface branch-ikev1 | ECP-384 | Classical only (note 3) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 42; defaults (7.6) |
+| FortiOS IPsec phase1-interface hq-ikev2 | ECP-384, ECP-521 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 33–36; defaults (7.6) |
+| FortiOS IPsec phase2-interface branch-p2 | No key exchange of its own (no PFS) | Classical only, from phase 1 FortiOS IPsec phase1-interface branch-ikev1 (note 3) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 66–67; defaults (7.6) |
+| FortiOS IPsec phase2-interface hq-p2 | ECP-384 | Classical only, from phase 1 FortiOS IPsec phase1-interface hq-ikev2 | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 61–62; defaults (7.6) |
 
 Notes:
 

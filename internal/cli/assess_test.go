@@ -196,3 +196,37 @@ func TestAssess_WarningsEscaped(t *testing.T) {
 		t.Errorf("report does not list the warning safely:\n%s", stdout)
 	}
 }
+
+// TestAssess_DefaultsBesideLines: an SSL VPN on 7.4 that sets only its
+// certificate gets DTLS 1.0 from the firmware defaults. The report must say
+// so, not point only at the servercert line, which configures no DTLS.
+func TestAssess_DefaultsBesideLines(t *testing.T) {
+	dir := t.TempDir()
+	in, cbom := filepath.Join(dir, "lab-7.4.conf"), filepath.Join(dir, "lab.cdx.json")
+	writeFile(t, in, "#config-version=FGVMH6-7.4.10-FW-build2829-260601:opmode=0:vdom=0:user=admin\n"+
+		"config vpn ssl settings\n    set servercert \"Fortinet_Factory\"\nend\n")
+	if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	md, stderr, err := run(t, "assess", "--reproducible", cbom)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	for _, want := range []string{
+		"| FortiOS SSL VPN DTLS 1.0 | Not recorded | Classical only | — |",
+		"| 3; defaults (7.4) |",
+		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | vpn ssl settings/servercert | 3 |",
+		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | firmware defaults (7.4) | — |",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	js, _, err := run(t, "assess", "--reproducible", "-f", "json", cbom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(js, `"defaults": "7.4"`) {
+		t.Error(`JSON report lacks "defaults": "7.4"`)
+	}
+}

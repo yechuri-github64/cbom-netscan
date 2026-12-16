@@ -20,6 +20,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Fixed
 
+- `assess` and `fleet` reports name the firmware defaults a protocol's
+  values come from next to its configuration lines, as in "142–146;
+  defaults (7.6)", instead of the lines alone. A finding lists them as a
+  "firmware defaults" row: an SSL VPN on FortiOS 7.4 that sets only its
+  certificate gets DTLS 1.0 from the defaults, and its `dtls-1.0` finding
+  pointed only at the `servercert` line, which configures no DTLS. The JSON
+  report gives `defaults` for findings too, and for protocols that also
+  have lines.
 - docs/PLAN.md says at the top that it is a plan: the commands it proposes
   but that were never built, such as `collect`, `validate` and `scrub`, do
   not exist, and README.md documents the ones that do.

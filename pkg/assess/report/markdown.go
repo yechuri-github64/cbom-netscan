@@ -151,12 +151,17 @@ func findingsTable(b *strings.Builder, found []assess.Finding) {
 		if len(f.Sources) > 0 {
 			source = plain(f.Sources[0])
 		}
-		if len(f.Occurrences) == 0 {
+		if len(f.Occurrences) == 0 && f.Defaults == "" {
 			fmt.Fprintf(b, "| `%s` | %s | %s | no location in the CBOM | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), source)
 			continue
 		}
 		for _, o := range f.Occurrences {
 			fmt.Fprintf(b, "| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, text(f.Component.Name), occurrenceWhere(o), occurrenceLine(o), source)
+		}
+		// Values left at their default have no line; without this row a
+		// finding would point only at the lines that are configured.
+		if f.Defaults != "" {
+			fmt.Fprintf(b, "| `%s` | %s | %s | firmware defaults (%s) | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), text(f.Defaults), source)
 		}
 	}
 }

@@ -17,6 +17,7 @@ import (
 // AssetType values equal the CycloneDX cryptoProperties.assetType enum.
 type AssetType string
 
+// The asset types.
 const (
 	AssetTypeAlgorithm       AssetType = "algorithm"
 	AssetTypeCertificate     AssetType = "certificate"

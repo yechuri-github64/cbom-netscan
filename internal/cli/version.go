@@ -37,7 +37,7 @@ func newVersionCmd(version, commit, date string) *cobra.Command {
 		Short: "Print version, commit hash, and build date",
 		// RunE returns an error instead of calling os.Exit, so callers
 		// (including tests) can inspect the result.
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			info := versionInfo{
 				Version: version,
 				Commit:  commit,

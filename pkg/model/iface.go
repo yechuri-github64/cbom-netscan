@@ -18,7 +18,7 @@ type Source struct {
 	Reader io.Reader // consumed exactly once by the Parser
 }
 
-// Parser[T] turns a Source into a vendor-specific intermediate tree T.
+// Parser turns a Source into a vendor-specific intermediate tree T.
 // It must never return secret values — they must be replaced with
 // the string "[REDACTED]" at parse time so later stages cannot leak them.
 type Parser[T any] interface {

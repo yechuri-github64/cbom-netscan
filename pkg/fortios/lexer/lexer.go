@@ -46,6 +46,7 @@ import (
 // TokenKind identifies the type of a lexed token.
 type TokenKind int
 
+// The token kinds.
 const (
 	TokEOF     TokenKind = iota // end of input
 	TokComment                  // # … at line start; Value = text after the #
@@ -102,6 +103,7 @@ type ConfigHeader struct {
 // VDOMMode is the VDOM layout declared by the vdom= header field.
 type VDOMMode int
 
+// The VDOM modes, from the header's vdom= field.
 const (
 	// VDOMUnknown means vdom= was absent or not 0/1. The tree builder must
 	// detect multi-VDOM itself from a top-level "config vdom" block.

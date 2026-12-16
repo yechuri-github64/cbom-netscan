@@ -26,6 +26,7 @@ import (
 // ScopeKind says what a scope is.
 type ScopeKind int
 
+// The scope kinds.
 const (
 	KindSingle ScopeKind = iota // the whole file of a single-VDOM backup
 	KindGlobal                  // "config global" in a multi-VDOM backup
@@ -40,7 +41,9 @@ type Scope struct {
 }
 
 var (
+	// ScopeSingle is the scope of a single-VDOM backup.
 	ScopeSingle = Scope{Kind: KindSingle}
+	// ScopeGlobal is the global scope of a multi-VDOM backup.
 	ScopeGlobal = Scope{Kind: KindGlobal}
 )
 

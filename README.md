@@ -1,5 +1,11 @@
 # cbom-netscan
 
+[![Release](https://img.shields.io/github/v/release/yechuri-github64/cbom-netscan)](https://github.com/yechuri-github64/cbom-netscan/releases)
+[![CI](https://github.com/yechuri-github64/cbom-netscan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yechuri-github64/cbom-netscan/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/yechuri-github64/cbom-netscan/badge)](https://scorecard.dev/viewer/?uri=github.com/yechuri-github64/cbom-netscan)
+[![Go Reference](https://pkg.go.dev/badge/github.com/yechuri-github64/cbom-netscan.svg)](https://pkg.go.dev/github.com/yechuri-github64/cbom-netscan)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **Which of your FortiGate's VPN tunnels and services could a future quantum
 computer break, using traffic recorded today?** cbom-netscan answers that
 from the configuration backup, on your own machine.
@@ -19,6 +25,24 @@ CBOM minimum elements (Table 9).
 > never scans or connects to anything, and keeps no secrets in its output.
 > It reports what the configuration allows, not what a peer negotiates.
 > See [what it does not do](#limitations).
+
+## Quick start
+
+With Go 1.26 or later (or a [release binary](#install)), on a synthetic
+backup that ships with the repository:
+
+```sh
+go install github.com/yechuri-github64/cbom-netscan/cmd/cbom-netscan@latest
+git clone --depth 1 https://github.com/yechuri-github64/cbom-netscan.git && cd cbom-netscan
+cbom-netscan fortios pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf -o demo.cdx.json
+cbom-netscan assess demo.cdx.json -o report.md
+```
+
+`demo.cdx.json` is the CBOM and `report.md` the assessment; an excerpt
+follows below. The three warnings on stderr are expected: the sample has an
+expired certificate, a broken one, and a tunnel naming a built-in
+certificate on purpose. For your own FortiGate, run the last two commands
+on its configuration backup.
 
 ## What you get
 

@@ -353,136 +353,190 @@ func (r *pqcRun) kexFor(p *Component) KexResult {
 }
 
 func (r *pqcRun) computeKex(p *Component) KexResult {
-	k := KexResult{Options: []KexOption{}, Notes: []string{}}
-	ike, ipsec := p.ProtoType == "ike", p.ProtoType == "ipsec"
-	ver := ikeVersion(p.ProtoVer)
-	legacy := p.ProtoType == "tls" && legacyTLS(p.ProtoVer)
-
-	// contradiction ends with unknown: the CBOM says something impossible.
-	contradiction := func(reason string) KexResult {
-		k.Verdict, k.Reason, k.NISTCategory, k.Notes = rules.VerdictUnknown, reason, 0, []string{}
-		return k
-	}
-	// unknown ends with unknown too, unless a required RFC 8784 PPK protects
-	// whatever is negotiated.
-	unknown := func(reason string) KexResult {
-		if k.PPK == "required" {
-			k.Verdict, k.Reason = rules.VerdictPPK, ""
-			k.Notes = append(k.Notes, rules.NotePPK)
-			return k
-		}
-		return contradiction(reason)
-	}
+	c := &kexCalc{r: r, p: p, k: KexResult{Options: []KexOption{}, Notes: []string{}},
+		ike: p.ProtoType == "ike", ipsec: p.ProtoType == "ipsec", ver: ikeVersion(p.ProtoVer)}
 	if r.touchesDuplicate(p) {
-		return contradiction("the protocol references a bom-ref that more than one component uses")
+		return c.contradiction("the protocol references a bom-ref that more than one component uses")
 	}
-	if legacy {
+	if p.ProtoType == "tls" && legacyTLS(p.ProtoVer) {
 		// Whatever TLS 1.2 or below negotiates is classical: it has no KEM
 		// key exchange, even if a group list shared with TLS 1.3 names one.
-		k.Verdict = rules.VerdictClassical
+		c.k.Verdict = rules.VerdictClassical
 		if v, ok := p.Properties[model.PropKexOptions]; ok {
-			k.Offered = strings.Fields(v)
+			c.k.Offered = strings.Fields(v)
 		}
-		return k
+		return c.k
 	}
+	roundProps, res, done := c.ikeExtensions()
+	if done {
+		return res
+	}
+	initial, rounds, res, done := c.pieces(roundProps)
+	if done {
+		return res
+	}
+	options, res, done := c.combine(initial, rounds)
+	if done {
+		return res
+	}
+	return c.judge(options)
+}
 
-	// RFC 8784 PPKs belong to an IKEv2 SA, RFC 9370 rounds to IKEv2 and its
-	// child SAs; anywhere else the properties contradict the protocol.
-	ppk, hasPPK := p.Properties[model.PropKexPPK]
-	var roundProps []string
+// kexCalc is one computeKex call: the protocol and the result so far. An
+// early verdict returns the result as it stands, so what was read before it
+// (offered options, rounds, PPK) stays in the report.
+type kexCalc struct {
+	r          *pqcRun
+	p          *Component
+	k          KexResult
+	ike, ipsec bool
+	ver        string // the IKE version, "1", "2" or "" (unknown)
+}
+
+// contradiction ends with unknown: the CBOM says something impossible.
+func (c *kexCalc) contradiction(reason string) KexResult {
+	c.k.Verdict, c.k.Reason, c.k.NISTCategory, c.k.Notes = rules.VerdictUnknown, reason, 0, []string{}
+	return c.k
+}
+
+// unknown ends with unknown too, unless a required RFC 8784 PPK protects
+// whatever is negotiated.
+func (c *kexCalc) unknown(reason string) KexResult {
+	if c.k.PPK == "required" {
+		c.k.Verdict, c.k.Reason = rules.VerdictPPK, ""
+		c.k.Notes = append(c.k.Notes, rules.NotePPK)
+		return c.k
+	}
+	return c.contradiction(reason)
+}
+
+// ikeExtensions reads the RFC 8784 PPK and the RFC 9370 additional rounds.
+// PPKs belong to an IKEv2 SA, rounds to IKEv2 and its child SAs; anywhere
+// else the properties contradict the protocol, and the result is returned
+// with done set.
+func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool) {
+	ppk, hasPPK := c.p.Properties[model.PropKexPPK]
 	for n := 1; n <= 7; n++ {
-		if v, ok := p.Properties[model.PropKexAdditional(n)]; ok {
+		if v, ok := c.p.Properties[model.PropKexAdditional(n)]; ok {
 			roundProps = append(roundProps, v)
 		}
 	}
 	switch {
-	case hasPPK && !ike && !ipsec:
-		return contradiction("an RFC 8784 post-quantum preshared key is recorded on a protocol that is not IKE")
-	case hasPPK && ike && ver == "1":
-		return contradiction("an RFC 8784 post-quantum preshared key is recorded on an IKEv1 tunnel; RFC 8784 is IKEv2-only")
-	case hasPPK && ike && !slices.Contains([]string{"required", "optional", model.KexUnknown}, ppk):
-		return contradiction("the recorded RFC 8784 post-quantum preshared key setting is not recognised")
-	case hasPPK && ike && ver == "":
-		k.PPK = model.KexUnknown // RFC 8784 applies only if this is IKEv2
-	case hasPPK && ike:
-		k.PPK = ppk // a phase 2's own PPK property is ignored: the PPK belongs to its IKE SA
+	case hasPPK && !c.ike && !c.ipsec:
+		return nil, c.contradiction("an RFC 8784 post-quantum preshared key is recorded on a protocol that is not IKE"), true
+	case hasPPK && c.ike && c.ver == "1":
+		return nil, c.contradiction("an RFC 8784 post-quantum preshared key is recorded on an IKEv1 tunnel; RFC 8784 is IKEv2-only"), true
+	case hasPPK && c.ike && !slices.Contains([]string{"required", "optional", model.KexUnknown}, ppk):
+		return nil, c.contradiction("the recorded RFC 8784 post-quantum preshared key setting is not recognised"), true
+	case hasPPK && c.ike && c.ver == "":
+		c.k.PPK = model.KexUnknown // RFC 8784 applies only if this is IKEv2
+	case hasPPK && c.ike:
+		c.k.PPK = ppk // a phase 2's own PPK property is ignored: the PPK belongs to its IKE SA
 	}
-	if len(roundProps) > 0 && !ike && !ipsec {
-		return contradiction("RFC 9370 additional key exchanges are recorded on a protocol that is not IKE or IPsec")
+	if len(roundProps) > 0 && !c.ike && !c.ipsec {
+		return nil, c.contradiction("RFC 9370 additional key exchanges are recorded on a protocol that is not IKE or IPsec"), true
 	}
-	if len(roundProps) > 0 && ike && ver == "1" {
-		return contradiction("RFC 9370 additional key exchanges are recorded on an IKEv1 tunnel; RFC 9370 is IKEv2-only")
+	if len(roundProps) > 0 && c.ike && c.ver == "1" {
+		return nil, c.contradiction("RFC 9370 additional key exchanges are recorded on an IKEv1 tunnel; RFC 9370 is IKEv2-only"), true
 	}
+	return roundProps, KexResult{}, false
+}
 
+// pieces reads what each option contributes, and each option of each
+// additional round: from kex:options where the CBOM records them, otherwise
+// from the protocol's references.
+func (c *kexCalc) pieces(roundProps []string) (initial []piece, rounds [][]piece, res KexResult, done bool) {
+	v, ok := c.p.Properties[model.PropKexOptions]
+	if !ok {
+		initial, res, done = c.referencedPieces()
+		return initial, nil, res, done
+	}
+	c.k.Offered = strings.Fields(v)
+	if len(c.k.Offered) > maxNames {
+		return nil, nil, c.unknown(fmt.Sprintf("more than %d key exchange options are recorded", maxNames)), true
+	}
+	if len(c.k.Offered) == 1 && c.k.Offered[0] == model.KexNone {
+		c.k.noOwn = true
+		c.k.Verdict, c.k.Reason = rules.VerdictUnknown, "the protocol records no key exchange of its own"
+		return nil, nil, c.k, true
+	}
+	for _, name := range c.k.Offered {
+		initial = append(initial, c.r.resolve(c.p, name))
+	}
+	for n, v := range roundProps {
+		round, res, done := c.roundPieces(n, v)
+		if done {
+			return nil, nil, res, true
+		}
+		rounds = append(rounds, round)
+	}
+	return initial, rounds, KexResult{}, false
+}
+
+// roundPieces reads additional round n+1 (RFC 9370). Its option "none"
+// adds nothing, which makes the round optional.
+func (c *kexCalc) roundPieces(n int, v string) ([]piece, KexResult, bool) {
+	names := strings.Fields(v)
+	if len(names) > maxNames {
+		return nil, c.unknown(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames)), true
+	}
+	c.k.Rounds = append(c.k.Rounds, names)
+	var round []piece
+	for _, name := range names {
+		if name == model.KexNone {
+			round = append(round, piece{names: []string{}})
+			continue
+		}
+		round = append(round, c.r.resolve(c.p, name))
+	}
+	if len(round) == 0 {
+		round = []piece{{unrec: true, why: fmt.Sprintf("additional round %d lists no option", n+1)}}
+	}
+	return round, KexResult{}, false
+}
+
+// referencedPieces reads the options of a protocol without kex:options from
+// its references. Only another tool's CBOM whose key exchange references
+// are all classical gets options this way, one per reference; anything else
+// is unknown.
+func (c *kexCalc) referencedPieces() ([]piece, KexResult, bool) {
+	comps := c.r.directAlgorithms(c.p)
+	hasPQ := slices.ContainsFunc(comps, func(x *Component) bool { return x.Primitive == "kem" || x.Primitive == "combiner" })
+	unclear := slices.ContainsFunc(comps, func(x *Component) bool {
+		return x.Primitive == "" || x.Primitive == "other" || x.Primitive == "unknown"
+	})
+	switch {
+	case c.r.own:
+		// cbom-netscan records kex:options wherever it knows them. (A CBOM
+		// with any cbom-netscan property counts as its own, so additional
+		// rounds without options always end here.)
+		return nil, c.unknown("the CBOM does not record the key exchange options"), true
+	case hasPQ:
+		return nil, c.unknown("the CBOM lists post-quantum or hybrid key exchange but not which options a peer can choose (no cbom-netscan:kex:options)"), true
+	case unclear:
+		return nil, c.unknown("the CBOM references an algorithm whose role cannot be told, which may be a key exchange"), true
+	}
 	var initial []piece
-	var rounds [][]piece
-	if v, ok := p.Properties[model.PropKexOptions]; ok {
-		k.Offered = strings.Fields(v)
-		if len(k.Offered) > maxNames {
-			return unknown(fmt.Sprintf("more than %d key exchange options are recorded", maxNames))
-		}
-		if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
-			k.noOwn = true
-			k.Verdict, k.Reason = rules.VerdictUnknown, "the protocol records no key exchange of its own"
-			return k
-		}
-		for _, name := range k.Offered {
-			initial = append(initial, r.resolve(p, name))
-		}
-		for n, v := range roundProps {
-			names := strings.Fields(v)
-			if len(names) > maxNames {
-				return unknown(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames))
-			}
-			k.Rounds = append(k.Rounds, names)
-			var round []piece
-			for _, name := range names {
-				if name == model.KexNone {
-					round = append(round, piece{names: []string{}})
-					continue
-				}
-				round = append(round, r.resolve(p, name))
-			}
-			if len(round) == 0 {
-				round = []piece{{unrec: true, why: fmt.Sprintf("additional round %d lists no option", n+1)}}
-			}
-			rounds = append(rounds, round)
-		}
-	} else {
-		comps := r.directAlgorithms(p)
-		hasPQ := slices.ContainsFunc(comps, func(c *Component) bool { return c.Primitive == "kem" || c.Primitive == "combiner" })
-		unclear := slices.ContainsFunc(comps, func(c *Component) bool {
-			return c.Primitive == "" || c.Primitive == "other" || c.Primitive == "unknown"
-		})
-		switch {
-		case r.own:
-			// cbom-netscan records kex:options wherever it knows them. (A CBOM
-			// with any cbom-netscan property counts as its own, so additional
-			// rounds without options always end here.)
-			return unknown("the CBOM does not record the key exchange options")
-		case hasPQ:
-			return unknown("the CBOM lists post-quantum or hybrid key exchange but not which options a peer can choose (no cbom-netscan:kex:options)")
-		case unclear:
-			return unknown("the CBOM references an algorithm whose role cannot be told, which may be a key exchange")
-		}
-		// Another tool's CBOM whose key exchange references are all
-		// classical: each is an option.
-		for _, c := range comps {
-			if c.Primitive == "key-agree" {
-				k.Offered = append(k.Offered, c.Name)
-				initial = append(initial, r.classify(c, 0))
-			}
-		}
-		if len(initial) == 0 {
-			return unknown("the CBOM does not record the key exchange")
+	for _, comp := range comps {
+		if comp.Primitive == "key-agree" {
+			c.k.Offered = append(c.k.Offered, comp.Name)
+			initial = append(initial, c.r.classify(comp, 0))
 		}
 	}
+	if len(initial) == 0 {
+		return nil, c.unknown("the CBOM does not record the key exchange"), true
+	}
+	return initial, KexResult{}, false
+}
 
+// combine gives every combination a peer can negotiate: each initial option
+// with one option of each additional round.
+func (c *kexCalc) combine(initial []piece, rounds [][]piece) ([]piece, KexResult, bool) {
 	options := make([]piece, len(initial))
 	copy(options, initial)
 	for _, round := range rounds {
 		if len(options)*len(round) > maxOptions {
-			return unknown(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions))
+			return nil, c.unknown(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions)), true
 		}
 		next := make([]piece, 0, len(options)*len(round))
 		for _, o := range options {
@@ -492,78 +546,116 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 		}
 		options = next
 	}
+	return options, KexResult{}, false
+}
 
-	allStd, allPQ, anyStd, anyAlone, anyUnrec, anyOther, mandatoryRound := len(options) > 0, len(options) > 0, false, false, false, false, false
-	cat, why := 0, ""
+// kexSummary is what the combinations add up to.
+type kexSummary struct {
+	allStd   bool   // every option has a NIST KEM
+	allPQ    bool   // every option has a post-quantum KEM, NIST or not
+	anyStd   bool   // some option has a NIST KEM
+	anyAlone bool   // some option has a NIST KEM and no classical exchange
+	anyUnrec bool   // some option is not recognised
+	anyOther bool   // some option has a post-quantum KEM that is not a NIST standard
+	cat      int    // the lowest category of the options with a NIST KEM
+	why      string // why the first unrecognised option is not recognised
+}
+
+// summarise lists the combinations in the result and adds them up.
+func (c *kexCalc) summarise(options []piece) kexSummary {
+	s := kexSummary{allStd: len(options) > 0, allPQ: len(options) > 0}
 	for _, o := range options {
-		k.Options = append(k.Options, KexOption{Algorithms: o.names, Class: o.class(), NISTCategory: o.cat})
-		anyOther = anyOther || o.other
-		allPQ = allPQ && (o.std || o.other)
+		c.k.Options = append(c.k.Options, KexOption{Algorithms: o.names, Class: o.class(), NISTCategory: o.cat})
+		s.anyOther = s.anyOther || o.other
+		s.allPQ = s.allPQ && (o.std || o.other)
 		switch {
 		case o.unrec:
-			anyUnrec = true
-			if why == "" {
-				why = o.why
+			s.anyUnrec = true
+			if s.why == "" {
+				s.why = o.why
 			}
 		case o.std:
-			anyStd = true
-			anyAlone = anyAlone || !o.classical
-			if cat == 0 || o.cat < cat {
-				cat = o.cat
+			s.anyStd = true
+			s.anyAlone = s.anyAlone || !o.classical
+			if s.cat == 0 || o.cat < s.cat {
+				s.cat = o.cat
 			}
 		default:
-			allStd = false
+			s.allStd = false
 		}
 	}
-	for _, round := range k.Rounds {
+	return s
+}
+
+// judge gives the verdict, the NIST category and the notes from the
+// combinations.
+func (c *kexCalc) judge(options []piece) KexResult {
+	s := c.summarise(options)
+	mandatoryRound := false
+	for _, round := range c.k.Rounds {
 		mandatoryRound = mandatoryRound || !slices.Contains(round, model.KexNone)
 	}
+	if res, done := c.verdict(s, len(options)); done {
+		return res
+	}
+	// A TLS protocol whose version is not recorded may be TLS 1.2 or below,
+	// where no KEM applies, so nothing better than classical can be claimed.
+	if c.p.ProtoType == "tls" && !tls13(c.p.ProtoVer) && c.k.Verdict != rules.VerdictClassical {
+		return c.contradiction("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
+	}
+	c.k.NISTCategory = s.cat
+	if c.k.Verdict == rules.VerdictOtherPQ {
+		// Some option has no NIST category, and the peer may pick it.
+		c.k.NISTCategory = 0
+	}
+	c.addNotes(s, mandatoryRound)
+	return c.k
+}
 
+// verdict sets the key exchange verdict from the summary of n combinations,
+// or returns an unknown result with done set.
+func (c *kexCalc) verdict(s kexSummary, n int) (res KexResult, done bool) {
 	switch {
-	case anyUnrec || len(options) == 0:
+	case s.anyUnrec || n == 0:
+		why := s.why
 		if why == "" {
 			why = "the CBOM does not record the key exchange"
 		}
-		return unknown(why)
-	case ike && ver == "1" && (anyStd || anyOther):
-		return contradiction("a KEM is recorded on an IKEv1 tunnel; post-quantum key exchange in IKE needs IKEv2 (RFC 9370)")
-	case allStd && anyAlone:
-		k.Verdict = rules.VerdictPQ
-	case allStd:
-		k.Verdict = rules.VerdictHybrid
-	case allPQ:
+		return c.unknown(why), true
+	case c.ike && c.ver == "1" && (s.anyStd || s.anyOther):
+		return c.contradiction("a KEM is recorded on an IKEv1 tunnel; post-quantum key exchange in IKE needs IKEv2 (RFC 9370)"), true
+	case s.allStd && s.anyAlone:
+		c.k.Verdict = rules.VerdictPQ
+	case s.allStd:
+		c.k.Verdict = rules.VerdictHybrid
+	case s.allPQ:
 		// Every option has a post-quantum KEM, but some only one that is not a
 		// NIST standard: protected only as far as that KEM holds.
-		k.Verdict = rules.VerdictOtherPQ
-	case k.PPK == "required":
-		k.Verdict = rules.VerdictPPK
-	case k.PPK == model.KexUnknown && ver == "":
-		return contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)")
-	case k.PPK == model.KexUnknown:
-		return contradiction("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional")
-	case anyStd || k.PPK == "optional":
-		k.Verdict = rules.VerdictPQOptional
+		c.k.Verdict = rules.VerdictOtherPQ
+	case c.k.PPK == "required":
+		c.k.Verdict = rules.VerdictPPK
+	case c.k.PPK == model.KexUnknown && c.ver == "":
+		return c.contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)"), true
+	case c.k.PPK == model.KexUnknown:
+		return c.contradiction("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional"), true
+	case s.anyStd || c.k.PPK == "optional":
+		c.k.Verdict = rules.VerdictPQOptional
 	default:
-		k.Verdict = rules.VerdictClassical
+		c.k.Verdict = rules.VerdictClassical
 	}
+	return KexResult{}, false
+}
 
-	// A TLS protocol whose version is not recorded may be TLS 1.2 or below,
-	// where no KEM applies, so nothing better than classical can be claimed.
-	if p.ProtoType == "tls" && !tls13(p.ProtoVer) && k.Verdict != rules.VerdictClassical {
-		return contradiction("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
-	}
-	k.NISTCategory = cat
-	if k.Verdict == rules.VerdictOtherPQ {
-		// Some option has no NIST category, and the peer may pick it.
-		k.NISTCategory = 0
-	}
-	if anyAlone {
+// addNotes adds the notes a verdict carries.
+func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
+	k := &c.k
+	if s.anyAlone {
 		k.Notes = append(k.Notes, rules.NoteMLKEMAlone)
 	}
-	if cat == 1 {
+	if s.cat == 1 {
 		k.Notes = append(k.Notes, rules.NoteLowestCategory)
 	}
-	if anyOther {
+	if s.anyOther {
 		k.Notes = append(k.Notes, rules.NoteOtherKEM)
 	}
 	if k.PPK == "required" || k.PPK == "optional" {
@@ -572,13 +664,12 @@ func (r *pqcRun) computeKex(p *Component) KexResult {
 	// In IKEv1 a strong pre-shared key would keep the keys from a quantum
 	// computer (RFC 8784 §1); the CBOM cannot show its strength, and such
 	// keys are often passwords, so it is noted, not counted.
-	if ike && ver == "1" && k.Verdict == rules.VerdictClassical && r.authFor(p).Verdict == rules.VerdictPSK {
+	if c.ike && c.ver == "1" && k.Verdict == rules.VerdictClassical && c.r.authFor(c.p).Verdict == rules.VerdictPSK {
 		k.Notes = append(k.Notes, rules.NoteIKEv1PSK)
 	}
 	if (k.Verdict == rules.VerdictHybrid || k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictOtherPQ) && mandatoryRound {
 		k.Notes = append(k.Notes, rules.NoteAddKEResponder)
 	}
-	return k
 }
 
 // phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1

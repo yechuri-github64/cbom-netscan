@@ -5,7 +5,16 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-16
+
+Easier to start with, and more precise reports. `cbom-netscan --version`
+prints the version line, README.md opens with a quick start, and a
+hand-made CERT-In Table 9 sample shows how a CBOM fills that table.
+`assess` and `fleet` reports now show the firmware defaults behind a
+protocol next to its configuration lines, and list each of their limits
+once. The CBOM that `fortios` writes is unchanged: for every test backup it
+is the same as 0.5.1's. The code behind it was split into smaller
+functions, with more tests.
 
 ### Added
 
@@ -599,6 +608,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.6.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.6.0
 [0.5.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.1
 [0.5.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.0
 [0.4.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.4.1

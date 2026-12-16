@@ -39,21 +39,21 @@
 
 | Device | Protocol | Scope | Key exchange | NIST category | Notes | Authentication | Config lines |
 |---|---|---|---|---|---|---|---|
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown | 7 |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface partner-sig | — | Classical only | — | — | Unknown | 142–146 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown | 7; defaults (7.6) |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface partner-sig | — | Classical only | — | — | Unknown | 142–146; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.2 | — | Classical only | — | — | Classical | 151–157 |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 7 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 7; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.3 | — | Post-quantum optional | 3 if chosen | `mlkem-alone` | Classical | 151–157 |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface dc-sig | — | Hybrid | 3 | `addke-responder` | Classical | 132–137 |
-| cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom branch) | vdom branch | Classical only | — | — | Pre-shared key | 36–38 |
-| cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 20–21 |
-| cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase2-interface to-dc-p2 (vdom root) | vdom root | Classical only, from phase 1 FortiOS IPsec phase1-interface to-dc (vdom root) | — | — | Pre-shared key, from phase 1 | 28 |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface test-vpn1 (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 100–104 |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) | vdom testvdom | Classical only | — | `ikev1-psk` | Pre-shared key | 136–137 |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) | vdom root | Classical only, from phase 1 FortiOS IPsec phase1-interface test-vpn1 (vdom root) | — | — | Pre-shared key, from phase 1 | 112–113 |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.1 | — | Classical only | — | — | Unknown | 13 |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 13 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface dc-sig | — | Hybrid | 3 | `addke-responder` | Classical | 132–137; defaults (7.6) |
+| cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom branch) | vdom branch | Classical only | — | — | Pre-shared key | 36–38; defaults (7.6) |
+| cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 20–21; defaults (7.6) |
+| cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase2-interface to-dc-p2 (vdom root) | vdom root | Classical only, from phase 1 FortiOS IPsec phase1-interface to-dc (vdom root) | — | — | Pre-shared key, from phase 1 | 28; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface test-vpn1 (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 100–104; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) | vdom testvdom | Classical only | — | `ikev1-psk` | Pre-shared key | 136–137; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) | vdom root | Classical only, from phase 1 FortiOS IPsec phase1-interface test-vpn1 (vdom root) | — | — | Pre-shared key, from phase 1 | 112–113; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.1 | — | Classical only | — | — | Unknown | 13; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 13; defaults (7.6) |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
 
 ## What the verdicts mean

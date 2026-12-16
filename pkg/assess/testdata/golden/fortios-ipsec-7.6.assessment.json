@@ -70,7 +70,8 @@
       "lines": {
         "first": 42,
         "last": 42
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/40325baddbcce50c",
@@ -119,7 +120,8 @@
       "lines": {
         "first": 33,
         "last": 36
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/8f4a44d6629e855b",
@@ -199,7 +201,8 @@
       "lines": {
         "first": 48,
         "last": 54
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/2c9c890dc992d73b",
@@ -237,7 +240,8 @@
       "lines": {
         "first": 66,
         "last": 67
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/3dce6ba458d9054a",
@@ -280,7 +284,8 @@
       "lines": {
         "first": 61,
         "last": 62
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/fa4be5a080705105",
@@ -347,7 +352,8 @@
       "lines": {
         "first": 71,
         "last": 72
-      }
+      },
+      "defaults": "7.6"
     }
   ],
   "findings": [

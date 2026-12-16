@@ -27,11 +27,11 @@ For each protocol, whether a future quantum computer could break its key exchang
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
-| FortiOS IPsec phase1-interface test-vpn1 (vdom root) | MODP-2048, ECP-256 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 100–104 |
-| FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) | MODP-1024 | Classical only (note 1) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 136–137 |
-| FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) | MODP-2048 | Classical only, from phase 1 FortiOS IPsec phase1-interface test-vpn1 (vdom root) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 112–113 |
-| FortiOS admin HTTPS TLS 1.1 | Not recorded | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 13 |
-| FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 13 |
+| FortiOS IPsec phase1-interface test-vpn1 (vdom root) | MODP-2048, ECP-256 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 100–104; defaults (7.6) |
+| FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) | MODP-1024 | Classical only (note 1) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 136–137; defaults (7.6) |
+| FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) | MODP-2048 | Classical only, from phase 1 FortiOS IPsec phase1-interface test-vpn1 (vdom root) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 112–113; defaults (7.6) |
+| FortiOS admin HTTPS TLS 1.1 | Not recorded | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 13; defaults (7.6) |
+| FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: no authentication is recorded, for example a certificate that is not in the backup | 13; defaults (7.6) |
 | FortiOS admin SSH | diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521 | Classical only | — | Classical: ecdsa-sha2-nistp521, ecdsa-sha2-nistp384, ecdsa-sha2-nistp256, rsa-sha2-256, rsa-sha2-512, ssh-ed25519 | defaults (7.6) |
 
 Notes:
@@ -79,6 +79,7 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 | Rule | Status | Found | Where | Line | Source |
 |---|---|---|---|---|---|
 | `tls-1.1` | disallowed | FortiOS admin HTTPS TLS 1.1 | system global/admin-https-ssl-versions | 13 | RFC 8996, §5 |
+| `tls-1.1` | disallowed | FortiOS admin HTTPS TLS 1.1 | firmware defaults (7.6) | — | RFC 8996, §5 |
 | `tdea` | disallowed | 3DES-CBC | vpn ipsec phase1-interface/test-vpn2/proposal (vdom testvdom) | 136 | NIST SP 800-131A Rev. 2, §2, Table 1 |
 | `ffc-below-2048` | disallowed | MODP-1024 | vpn ipsec phase1-interface/test-vpn2/dhgrp (vdom testvdom) | 137 | NIST SP 800-131A Rev. 2, §5, Table 4 |
 | `rsa-below-2048` | disallowed | RSA-1024 | vpn certificate local/Fortinet_SSL_RSA2048/certificate (global) | 63 | NIST SP 800-131A Rev. 2, §3, Table 2 |

@@ -75,7 +75,8 @@
       "lines": {
         "first": 100,
         "last": 104
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/88508e7594c6a284",
@@ -119,7 +120,8 @@
       "lines": {
         "first": 136,
         "last": 137
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/476a0aa2859fb8c2",
@@ -162,7 +164,8 @@
       "lines": {
         "first": 112,
         "last": 113
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/d256e11204e8942c",
@@ -184,7 +187,8 @@
       "lines": {
         "first": 13,
         "last": 13
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/0f34a94eec2c894c",
@@ -206,7 +210,8 @@
       "lines": {
         "first": 13,
         "last": 13
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/25da7361c512f1e5",
@@ -310,6 +315,7 @@
           "symbol": "system global/admin-https-ssl-versions"
         }
       ],
+      "defaults": "7.6",
       "sources": [
         "RFC 8996, §5"
       ]

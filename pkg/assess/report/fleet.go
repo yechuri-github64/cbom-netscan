@@ -157,8 +157,12 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 				lines = strconv.Itoa(p.Lines.First)
 			case p.Lines != nil:
 				lines = fmt.Sprintf("%d to %d", p.Lines.First, p.Lines.Last)
-			case p.Defaults != "":
-				lines = "defaults " + p.Defaults
+			}
+			if p.Defaults != "" {
+				if lines != "" {
+					lines += "; "
+				}
+				lines += "defaults " + p.Defaults
 			}
 			write([]string{
 				d.Name, p.Name, d.Scopes[p.BOMRef], p.Type, p.Version,

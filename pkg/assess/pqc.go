@@ -1078,8 +1078,9 @@ func (r *pqcRun) issuer(cert *Component, seen map[*Component]bool, depth int, w 
 	return issuers[0], true
 }
 
-// lines returns a protocol's configuration lines, or, when none is
-// configured, the defaults table its values come from.
+// lines returns a protocol's configuration lines and the defaults table its
+// other values come from. A protocol can have both: an SSL VPN DTLS version
+// that comes from the firmware defaults still records the servercert line.
 func lines(p *Component) (*LineRange, string) {
 	var lr *LineRange
 	for _, o := range p.Occurrences {
@@ -1091,8 +1092,11 @@ func lines(p *Component) (*LineRange, string) {
 		}
 		lr.First, lr.Last = min(lr.First, o.Line), max(lr.Last, o.Line)
 	}
-	if lr != nil {
-		return lr, ""
-	}
-	return nil, p.Properties["cbom-netscan:fortios:defaults-table"]
+	return lr, defaultsTable(p)
+}
+
+// defaultsTable is the firmware defaults table some of a component's values
+// come from, or "" when every value is configured or unknown.
+func defaultsTable(p *Component) string {
+	return p.Properties["cbom-netscan:fortios:defaults-table"]
 }

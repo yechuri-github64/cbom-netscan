@@ -208,16 +208,23 @@ func authDetail(a assess.AuthResult) string {
 	return s
 }
 
+// linesText is a protocol's configuration lines, then the defaults table its
+// other values come from, such as "151–157; defaults (7.4)", or a dash.
 func linesText(p assess.ProtocolResult) string {
+	var parts []string
 	switch {
 	case p.Lines != nil && p.Lines.First == p.Lines.Last:
-		return strconv.Itoa(p.Lines.First)
+		parts = append(parts, strconv.Itoa(p.Lines.First))
 	case p.Lines != nil:
-		return fmt.Sprintf("%d–%d", p.Lines.First, p.Lines.Last)
-	case p.Defaults != "":
-		return "defaults (" + text(p.Defaults) + ")"
+		parts = append(parts, fmt.Sprintf("%d–%d", p.Lines.First, p.Lines.Last))
 	}
-	return "—"
+	if p.Defaults != "" {
+		parts = append(parts, "defaults ("+text(p.Defaults)+")")
+	}
+	if len(parts) == 0 {
+		return "—"
+	}
+	return strings.Join(parts, "; ")
 }
 
 func joinText(ss []string, sep string) string {

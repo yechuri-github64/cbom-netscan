@@ -68,7 +68,8 @@
       "lines": {
         "first": 36,
         "last": 38
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/0af6cdc2bad0fd65",
@@ -110,7 +111,8 @@
       "lines": {
         "first": 20,
         "last": 21
-      }
+      },
+      "defaults": "7.6"
     },
     {
       "bomRef": "crypto/950dee9d3319bfd4",
@@ -153,7 +155,8 @@
       "lines": {
         "first": 28,
         "last": 28
-      }
+      },
+      "defaults": "7.6"
     }
   ],
   "findings": [],

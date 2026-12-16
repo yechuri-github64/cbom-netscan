@@ -75,14 +75,7 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		findingsSection(&b, rs, found)
 	}
 
-	w("\n## What the report does not judge\n\n")
-	for _, info := range r.RuleSets {
-		if rs := byID[info.ID]; rs != nil {
-			for _, s := range rs.NotJudged {
-				w("- %s\n", plain(s))
-			}
-		}
-	}
+	notJudgedSection(&b, r, byID)
 
 	w("\n## Could not assess\n\n")
 	if len(r.Warnings) == 0 {
@@ -92,6 +85,28 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		w("- %s (`%s`)\n", text(wr.Message), idOnly(wr.Code))
 	}
 	return []byte(b.String())
+}
+
+// notJudgedSection writes what the rule sets deliberately leave out, in rule
+// set order. Rule sets can share a limit, such as what a peer negotiates; it
+// is listed once, where it first appears.
+func notJudgedSection(b *strings.Builder, r *assess.Report, byID map[string]*rules.RuleSet) {
+	b.WriteString("\n## What the report does not judge\n\n")
+	seen := map[string]bool{}
+	for _, info := range r.RuleSets {
+		rs := byID[info.ID]
+		if rs == nil {
+			continue
+		}
+		for _, s := range rs.NotJudged {
+			line := plain(s)
+			if seen[line] {
+				continue
+			}
+			seen[line] = true
+			fmt.Fprintf(b, "- %s\n", line)
+		}
+	}
 }
 
 // findingsSection writes a rule set's findings: a summary, one table row per

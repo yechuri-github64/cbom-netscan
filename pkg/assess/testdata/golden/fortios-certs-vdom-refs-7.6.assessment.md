@@ -106,7 +106,6 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 - Quantum risk: that is the pqc rule set.
 - Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.
 - Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.
-- What a peer actually negotiates: the CBOM records the configuration.
 - IKEv1, DES and MD5, which are weak too but not in this version of the rules.
 
 ## Could not assess

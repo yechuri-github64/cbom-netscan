@@ -23,6 +23,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - docs/PLAN.md says at the top that it is a plan: the commands it proposes
   but that were never built, such as `collect`, `validate` and `scrub`, do
   not exist, and README.md documents the ones that do.
+- `assess` reports listed "What a peer actually negotiates" twice under
+  "What the report does not judge", once for each rule set. Each limit is
+  now listed once, where it first appears.
 
 ## [0.5.1] - 2026-12-09
 

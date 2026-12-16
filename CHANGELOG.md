@@ -17,6 +17,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   CBOM, one table per asset type and one column per Table 9 element, with
   questions for the practitioner sessions. No command writes this table
   yet; the sessions decide whether one should (#38).
+- README.md opens with badges (release, CI, OpenSSF Scorecard, Go
+  reference, licence) and a quick start that runs both commands on a
+  synthetic backup from the repository.
 
 ### Fixed
 

@@ -99,17 +99,8 @@ type entry struct {
 
 func newEntry(scope tree.Scope, section string, e *tree.Entry) entry {
 	table := strings.TrimPrefix(section, "vpn ipsec ")
-	en := entry{section: section, e: e, label: fmt.Sprintf("FortiOS IPsec %s %s", table, e.Name)}
-	switch scope.Kind {
-	case tree.KindVDOM:
-		en.ctx = "vdom " + scope.Name
-	case tree.KindGlobal:
-		en.ctx = "global"
-	}
-	if en.ctx != "" {
-		en.label += " (" + en.ctx + ")"
-	}
-	return en
+	return entry{section: section, e: e, ctx: scope.Context(),
+		label: fmt.Sprintf("FortiOS IPsec %s %s", table, e.Name) + scope.Suffix()}
 }
 
 func (x *extractor) resolve(en entry, name string, sp field.Spec) field.Value {

@@ -118,7 +118,7 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory, now time.Time)
 				if !globalRef(scope, tb, e) {
 					continue
 				}
-				ev := model.Evidence{Location: location, Line: e.Attr("range").Line, Symbol: tb.path + "/" + e.Name + "/range", Context: scopeContext(scope)}
+				ev := model.Evidence{Location: location, Line: e.Attr("range").Line, Symbol: tb.path + "/" + e.Name + "/range", Context: scope.Context()}
 				if findGlobal(t, tb.kind, e.Name) == nil {
 					inv.AddWarning(model.Warning{
 						Code:    "cert-reference-missing",
@@ -278,24 +278,7 @@ func certValue(e *tree.Entry, tb table) string {
 
 // certName is the component name: table kind, entry name, and scope.
 func certName(scope tree.Scope, tb table, e *tree.Entry) string {
-	n := "FortiOS certificate " + tb.kind + " " + e.Name
-	switch scope.Kind {
-	case tree.KindVDOM:
-		n += " (vdom " + scope.Name + ")"
-	case tree.KindGlobal:
-		n += " (global)"
-	}
-	return n
-}
-
-func scopeContext(scope tree.Scope) string {
-	switch scope.Kind {
-	case tree.KindVDOM:
-		return "vdom " + scope.Name
-	case tree.KindGlobal:
-		return "global"
-	}
-	return ""
+	return "FortiOS certificate " + tb.kind + " " + e.Name + scope.Suffix()
 }
 
 // parsed is a certificate plus the algorithm OIDs read from its ASN.1, so
@@ -639,7 +622,7 @@ func validityDays(c *x509.Certificate) int {
 // occurrences of VDOM entries that refer to this (global) certificate.
 func addCert(inv *model.Inventory, location string, scope tree.Scope, tb table, e *tree.Entry, now time.Time, from []model.Evidence) {
 	name := certName(scope, tb, e)
-	ctx := scopeContext(scope)
+	ctx := scope.Context()
 	pemAttr := e.Attr(tb.pemField)
 	sym := tb.path + "/" + e.Name + "/" + tb.pemField
 

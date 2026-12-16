@@ -575,6 +575,26 @@ end
 	}
 }
 
+func TestScopeContext(t *testing.T) {
+	cases := []struct {
+		s               tree.Scope
+		context, suffix string
+	}{
+		{tree.ScopeSingle, "", ""},
+		{tree.ScopeGlobal, "global", " (global)"},
+		{tree.VDOM("root"), "vdom root", " (vdom root)"},
+		{tree.VDOM("global"), "vdom global", " (vdom global)"},
+	}
+	for _, c := range cases {
+		if got := c.s.Context(); got != c.context {
+			t.Errorf("%v.Context() = %q, want %q", c.s, got, c.context)
+		}
+		if got := c.s.Suffix(); got != c.suffix {
+			t.Errorf("%v.Suffix() = %q, want %q", c.s, got, c.suffix)
+		}
+	}
+}
+
 func TestDuplicateEditName(t *testing.T) {
 	tr := parse(t, hdrSingle+`config vpn ipsec phase1-interface
     edit "vpn"

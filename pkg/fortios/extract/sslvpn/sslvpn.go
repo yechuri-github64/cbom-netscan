@@ -129,16 +129,7 @@ type extractor struct {
 }
 
 func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
-	ctx, suffix := "", ""
-	switch scope.Kind {
-	case tree.KindVDOM:
-		ctx = "vdom " + scope.Name
-	case tree.KindGlobal:
-		ctx = "global"
-	}
-	if ctx != "" {
-		suffix = " (" + ctx + ")"
-	}
+	ctx, suffix := scope.Context(), scope.Suffix()
 	resolve := func(name string, sp field.Spec) field.Value {
 		var attr *tree.Attr
 		for _, b := range blocks {

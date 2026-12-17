@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
-This page holds the whole logic of the `pqc` rule set, `pqc` version 2
-(2026-12-08), on one page, so that people who know IKE, TLS and SSH can
+This page holds the whole logic of the `pqc` rule set, `pqc` version 3
+(2026-12-17), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -84,6 +84,7 @@ one's. Its authentication is its phase 1's.
 | `ppk` | An RFC 8784 PPK is required or optional: it holds only if the PPK is strong, and it does not protect the initial IKE SA's own keys |
 | `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
 | `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
+| `cert-not-in-backup` | An authentication note: the configuration names a certificate the backup does not hold (§3), for example a default certificate the device generated on first boot. The note says where the device shows its key |
 
 ## 3. Authentication
 
@@ -102,11 +103,20 @@ signature. Then:
 
 | # | Condition | Verdict |
 |---|---|---|
-| 1 | Nothing is recorded, for example a factory certificate that is not in the backup | `unknown` |
+| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property), the reason names it and where it is set, with note `cert-not-in-backup` | `unknown` |
 | 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
 | 3 | Any algorithm is not recognised, including composite signatures, or ML-DSA or SLH-DSA recorded with a primitive other than `signature` | `unknown` |
 | 4 | The chain is incomplete: a certificate's key or signature algorithm is not recorded, an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
 | 5 | Every key and signature is ML-DSA (FIPS 204) or SLH-DSA (FIPS 205, pure or pre-hash) | `pq`, with the lowest category |
+
+**Some named certificates missing.** When a protocol names several
+certificates and only some are in the backup, the verdict comes from those
+found, and the missing ones are named with note `cert-not-in-backup`. A
+missing certificate could have any key, so a `pq` verdict becomes `unknown`;
+`classical` or `unknown` stays, since a missing certificate cannot make it
+better. A FortiOS certificate component is matched to a configured name by
+its component name ("FortiOS certificate local NAME" and a scope suffix); a
+name that cannot be matched counts as missing, which errs towards `unknown`.
 
 A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
 algorithm, but its strength depends on the key, which the CBOM does not

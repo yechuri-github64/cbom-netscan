@@ -6,7 +6,7 @@
 | SHA-256 | — | — |
 | Made | 2026-10-11T00:00:00Z by cbom-netscan test | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Components | 58 | 58 |
-| Rule set | `pqc` version 2 (2026-12-08) | the same |
+| Rule set | `pqc` version 3 (2026-12-17) | the same |
 | Tool | cbom-netscan test | |
 
 **Before:** 2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.
@@ -17,7 +17,7 @@
 
 | Protocol | Key exchange | Notes | Authentication |
 |---|---|---|---|
-| FortiOS IPsec phase1-interface partner-sig | Classical only → not in this CBOM | none → not in this CBOM | Unknown (no authentication is recorded, for example a certificate that is not in the backup) → not in this CBOM |
+| FortiOS IPsec phase1-interface partner-sig | Classical only → not in this CBOM | none → not in this CBOM | Unknown (the certificate "Fortinet_Factory" it names (line 146) is not in the backup) → not in this CBOM |
 | FortiOS SSL VPN TLS 1.3 | Post-quantum optional, category 3 → Hybrid, category 3 | `mlkem-alone` → none | Classical |
 
 ## Added (1)

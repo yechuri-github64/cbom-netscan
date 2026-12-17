@@ -26,10 +26,10 @@
   },
   "ruleSet": {
     "id": "pqc",
-    "version": 2,
-    "date": "2026-12-08",
+    "version": 3,
+    "date": "2026-12-17",
     "title": "Post-quantum key exchange and authentication",
-    "sha256": "af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440"
+    "sha256": "b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd"
   },
   "common": 57,
   "verdictChanges": [
@@ -42,7 +42,7 @@
         "notes": [],
         "authentication": "unknown",
         "authenticationLabel": "Unknown",
-        "authenticationReason": "no authentication is recorded, for example a certificate that is not in the backup"
+        "authenticationReason": "the certificate \"Fortinet_Factory\" it names (line 146) is not in the backup"
       },
       "new": null
     },

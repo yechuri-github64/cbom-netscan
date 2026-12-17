@@ -1,7 +1,7 @@
 {
   "id": "pqc",
-  "version": 2,
-  "date": "2026-12-08",
+  "version": 3,
+  "date": "2026-12-17",
   "title": "Post-quantum key exchange and authentication",
   "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.",
   "notJudged": [
@@ -695,6 +695,30 @@
             "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1",
             "quote": "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type.",
             "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "cert-not-in-backup",
+        "text": "The configuration names a certificate that is not in the backup, so its key, and with it the authentication verdict, is not known. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.",
+        "sources": [
+          {
+            "cite": "Fortinet, FortiOS 7.6.3 Administration Guide, Regenerate default certificates",
+            "url": "https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/663527/regenerate-default-certificates",
+            "quote": "The FortiGate includes default certificates that are generated the first time that the FortiGate is booted up.",
+            "checked": "2026-12-17"
+          },
+          {
+            "cite": "Fortinet, FortiOS 7.6.3 Administration Guide, Using the default certificate for HTTPS administrative access",
+            "url": "https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/499047/using-the-default-certificate-for-https-administrative-access",
+            "quote": "In FortiOS, go to System > Certificates and double-click Fortinet_GUI_Server to view the Certificate Details.",
+            "checked": "2026-12-17"
+          },
+          {
+            "cite": "Fortinet, FortiOS 7.6.3 Administration Guide, Certificates",
+            "url": "https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/430005/certificates",
+            "quote": "The certificates feature is hidden by default in FortiOS. In the GUI, go to System > Feature Visibility and enable Certificates.",
+            "checked": "2026-12-17"
           }
         ]
       }

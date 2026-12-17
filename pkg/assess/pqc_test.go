@@ -23,6 +23,9 @@ type want struct {
 	// local and remote, when set, are an IKE tunnel's two directions;
 	// remoteHas is part of the peer side's reason.
 	local, remote, remoteHas string
+	// authNotes are the authentication notes; authHas is part of its reason.
+	authNotes []string
+	authHas   string
 }
 
 // The expected verdicts for testdata/pqc/verdicts.cdx.json, one per
@@ -148,6 +151,17 @@ var wantPQC = map[string]want{
 	"tls unknown version classical":              {kex: "classical", auth: "classical"},
 	"dtls 1.3 hybrid":                            {kex: "hybrid", cat: 3, auth: "classical"},
 	"ikev2 ppk unknown":                          {kex: "unknown", auth: "classical"},
+	// Round 5: certificates the configuration names but the backup does
+	// not hold. A missing one is named; it can make a verdict unknown, never
+	// better; a found one with a space in its name is still matched.
+	"tls cert not in backup": {kex: "pq-optional", cat: 3, auth: "unknown", authNotes: []string{"cert-not-in-backup"},
+		authHas: `the certificate "Fortinet_Factory" it names (line 12) is not in the backup`},
+	"tls default cert not in backup": {kex: "pq-optional", cat: 3, auth: "unknown", authNotes: []string{"cert-not-in-backup"},
+		authHas: `the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup`},
+	"tls cert partly in backup": {kex: "pq-optional", cat: 3, auth: "unknown", authNotes: []string{"cert-not-in-backup"},
+		authHas: `"missing-leaf" it names (line 30) is not in the backup, so the post-quantum keys of the others do not settle it`},
+	"tls cert name with a space": {kex: "pq-optional", cat: 3, auth: "classical"},
+	"ike cert partly in backup":  {kex: "classical", auth: "classical", local: "classical", remote: "unknown", authNotes: []string{"cert-not-in-backup"}},
 }
 
 func pqcRuleSet(t *testing.T) *rules.RuleSet {
@@ -182,6 +196,9 @@ func TestPQCVerdicts(t *testing.T) {
 		}
 		if a.Verdict != w.auth || a.NISTCategory != w.authCat {
 			t.Errorf("%s: authentication %s, category %d; want %s, %d (reason %q)", p.Name, a.Verdict, a.NISTCategory, w.auth, w.authCat, a.Reason)
+		}
+		if !slices.Equal(a.Notes, w.authNotes) || !strings.Contains(a.Reason, w.authHas) {
+			t.Errorf("%s: authentication notes %q, reason %q; want %q and a reason with %q", p.Name, a.Notes, a.Reason, w.authNotes, w.authHas)
 		}
 		if w.local != "" && (a.Local == nil || a.Remote == nil || a.Local.Verdict != w.local || a.Remote.Verdict != w.remote) {
 			t.Errorf("%s: sides %+v / %+v; want this device %s, peer %s", p.Name, a.Local, a.Remote, w.local, w.remote)
@@ -219,7 +236,7 @@ func TestPQCCoverage(t *testing.T) {
 	kex, auth, notes := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for name, w := range wantPQC {
 		kex[w.kex], auth[w.auth] = true, true
-		for _, n := range w.notes {
+		for _, n := range append(slices.Clone(w.notes), w.authNotes...) {
 			notes[n] = true
 		}
 		if !slices.Contains(rules.KeyExchangeVerdicts, w.kex) || !slices.Contains(rules.AuthenticationVerdicts, w.auth) {

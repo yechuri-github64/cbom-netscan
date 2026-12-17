@@ -36,13 +36,21 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	})
 
 	var noteOrder []string
-	for _, p := range rows {
+	mark := func(ids []string) []string {
 		var marks []string
-		for _, n := range p.KeyExchange.Notes {
+		for _, n := range ids {
 			if !slices.Contains(noteOrder, n) {
 				noteOrder = append(noteOrder, n)
 			}
 			marks = append(marks, strconv.Itoa(slices.Index(noteOrder, n)+1))
+		}
+		return marks
+	}
+	for _, p := range rows {
+		marks := mark(p.KeyExchange.Notes)
+		auth := authText(p)
+		if am := mark(p.Authentication.Notes); len(am) > 0 {
+			auth += " (note " + strings.Join(am, ", ") + ")"
 		}
 		verdict := plain(p.KeyExchange.Label)
 		if p.FromPhase1 != "" {
@@ -55,7 +63,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		if p.KeyExchange.NISTCategory > 0 {
 			cat = strconv.Itoa(p.KeyExchange.NISTCategory)
 		}
-		w("| %s | %s | %s | %s | %s | %s |\n", text(p.Name), kexText(p), verdict, cat, authText(p), linesText(p))
+		w("| %s | %s | %s | %s | %s | %s |\n", text(p.Name), kexText(p), verdict, cat, auth, linesText(p))
 	}
 
 	if len(noteOrder) > 0 {

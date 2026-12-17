@@ -34,10 +34,10 @@
   "ruleSets": [
     {
       "id": "pqc",
-      "version": 2,
-      "date": "2026-12-08",
+      "version": 3,
+      "date": "2026-12-17",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440"
+      "sha256": "b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd"
     },
     {
       "id": "classical",
@@ -90,6 +90,9 @@
           ],
           "certificates": [
             "FortiOS certificate local shared-gw (global)"
+          ],
+          "notes": [
+            "cert-not-in-backup"
           ]
         },
         "remote": {
@@ -98,7 +101,10 @@
           "algorithms": [],
           "reason": "the peer's certificate is not in the configuration",
           "method": "signature"
-        }
+        },
+        "notes": [
+          "cert-not-in-backup"
+        ]
       },
       "lines": {
         "first": 95,
@@ -381,7 +387,10 @@
         "verdict": "unknown",
         "label": "Unknown",
         "algorithms": [],
-        "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+        "reason": "the certificate \"Fortinet_GUI_Server\", a firmware default, is not in the backup",
+        "notes": [
+          "cert-not-in-backup"
+        ]
       },
       "defaults": "7.6"
     },
@@ -401,7 +410,10 @@
         "verdict": "unknown",
         "label": "Unknown",
         "algorithms": [],
-        "reason": "no authentication is recorded, for example a certificate that is not in the backup"
+        "reason": "the certificate \"Fortinet_GUI_Server\", a firmware default, is not in the backup",
+        "notes": [
+          "cert-not-in-backup"
+        ]
       },
       "defaults": "7.6"
     },

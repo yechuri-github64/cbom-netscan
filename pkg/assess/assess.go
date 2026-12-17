@@ -30,6 +30,9 @@ type Report struct {
 	// Coverage says what the CBOM, and so the report, covers.
 	Coverage *Coverage     `json:"coverage,omitempty"`
 	RuleSets []RuleSetInfo `json:"ruleSets"`
+	// FactTable names the firmware fact table the pqc rule set consulted,
+	// so a verdict that rests on a fact can be repeated; absent without pqc.
+	FactTable *RuleSetInfo `json:"factTable,omitempty"`
 	// Protocols are the pqc verdicts, one per protocol; absent when the pqc
 	// rule set was not applied.
 	Protocols []ProtocolResult `json:"protocols,omitempty"`
@@ -148,7 +151,16 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 	for _, rs := range sets {
 		r.RuleSets = append(r.RuleSets, RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, SHA256: rs.SHA256})
 		if rs.PQC != nil {
-			r.Protocols = runPQC(c, rs)
+			facts, err := rules.FortiOSFacts()
+			if err != nil {
+				// Embedded and tested, so this does not happen; without the
+				// table, verdicts are what the CBOM alone supports.
+				r.Warnings = append(r.Warnings, Warning{Code: "fact-table", Message: "the firmware fact table could not be loaded: " + err.Error()})
+				facts = nil
+			} else {
+				r.FactTable = &RuleSetInfo{ID: facts.ID, Version: facts.Version, Date: facts.Date, Title: facts.Title, SHA256: facts.SHA256}
+			}
+			r.Protocols = runPQC(c, rs, facts)
 			continue
 		}
 		for i := range rs.Rules {

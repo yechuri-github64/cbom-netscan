@@ -54,7 +54,7 @@ cbom-netscan assess backup.cdx.json -o report.md      # the assessment
 An excerpt of the report for one of the synthetic test backups
 (`pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf`):
 
-> **2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.**
+> **3 of 7 protocols can use post-quantum key exchange; 1 requires it.**
 >
 > | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 > |---|---|---|---|---|---|

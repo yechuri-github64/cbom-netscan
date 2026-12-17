@@ -13,13 +13,13 @@
 - **A NIST category with "if chosen"** is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.
 - **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.
 
-**2 of 16 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.**
+**3 of 16 protocols can use post-quantum key exchange; 1 requires it.**
 
 ## Devices
 
 | Device | Protocols | Classical only or unknown | Status |
 |---|---|---|---|
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | 7 | 5 | Read |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | 7 | 4 | Read |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | 3 | 3 | Read |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | 6 | 6 | Read |
 | cboms/broken.cdx.json | — | — | Not read: unexpected end of JSON input |
@@ -31,20 +31,20 @@
 |---|---|---|---|---|---|---|---|---|
 | IPsec phase 1 (IKE) | 6 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
 | IPsec phase 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| TLS | 6 | 0 | 0 | 0 | 0 | 1 | 4 | 1 |
+| TLS | 6 | 0 | 0 | 0 | 0 | 2 | 4 | 0 |
 | SSH | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| **All** | **16** | **0** | **1** | **0** | **0** | **1** | **13** | **1** |
+| **All** | **16** | **0** | **1** | **0** | **0** | **2** | **13** | **0** |
 
 ## Protocols, worst first
 
 | Device | Protocol | Scope | Key exchange | NIST category | Notes | Authentication | Config lines |
 |---|---|---|---|---|---|---|---|
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown (`cert-not-in-backup`) | 7; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface partner-sig | — | Classical only | — | — | Unknown (`cert-not-in-backup`) | 142–146; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.2 | — | Classical only | — | — | Classical | 151–157 |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown (`cert-not-in-backup`) | 7; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.3 | — | Post-quantum optional | 3 if chosen | `mlkem-alone` | Classical | 151–157 |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Post-quantum optional | 3 if chosen | — | Unknown (`cert-not-in-backup`) | 7; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface dc-sig | — | Hybrid | 3 | `addke-responder` | Classical | 132–137; defaults (7.6) |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom branch) | vdom branch | Classical only | — | — | Pre-shared key | 36–38; defaults (7.6) |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface to-dc (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 20–21; defaults (7.6) |

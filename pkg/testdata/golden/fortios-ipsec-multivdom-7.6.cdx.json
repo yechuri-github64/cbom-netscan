@@ -26,6 +26,18 @@
         "value": "3704"
       },
       {
+        "name": "cbom-netscan:fortios:fips-cc:default-source",
+        "value": "CLI HTML 7.6.0–7.6.8 102385268/config-system-fips-cc, verified 2026-12-17: status default disable (enable: FIPS-CC mode; fips-ciphers from 7.6.1; 7.6.4 adds: this parameter may not exist in some models)"
+      },
+      {
+        "name": "cbom-netscan:fortios:fips-cc:source",
+        "value": "default"
+      },
+      {
+        "name": "cbom-netscan:fortios:fips-cc:value",
+        "value": "disable"
+      },
+      {
         "name": "cbom-netscan:fortios:firmware",
         "value": "7.6.7"
       },

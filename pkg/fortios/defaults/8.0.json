@@ -368,6 +368,14 @@
         ],
         "source": "CLI HTML 8.0.0 114404382/config-vpn-ssl-settings, verified 2026-10-14; CLI-8.0.1 via research notes §3.7; the same in 8.0.0 (CLI HTML, verified 2026-12-07)"
       }
+    },
+    "system fips-cc": {
+      "status": {
+        "value": [
+          "disable"
+        ],
+        "source": "CLI HTML 8.0.0 and 8.0.1 102385268/config-system-fips-cc (the 8.0.1 page is labelled 8.0.0), verified 2026-12-17: status default disable (enable: FIPS-CC mode; also fips-ciphers)"
+      }
     }
   }
 }

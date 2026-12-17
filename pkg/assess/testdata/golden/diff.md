@@ -9,9 +9,9 @@
 | Rule set | `pqc` version 3 (2026-12-17) | the same |
 | Tool | cbom-netscan test | |
 
-**Before:** 2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.
+**Before:** 3 of 7 protocols can use post-quantum key exchange; 1 requires it.
 
-**After:** 2 of 6 protocols can use post-quantum key exchange; 2 require it. 1 is unknown.
+**After:** 3 of 6 protocols can use post-quantum key exchange; 2 require it.
 
 ## Verdict changes (`pqc`)
 

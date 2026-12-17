@@ -3,12 +3,13 @@
 | | |
 |---|---|
 | CBOM | fortios-certs-sslvpn-7.6.cdx.json |
-| CBOM SHA-256 | `2f70e331270e2a77e7040fe80237ef220cb0ae64e9ce9fc991dc463528917029` |
+| CBOM SHA-256 | `1ed3d0b8258e6b152ba23de19df2589778cca104c504b8b43f84eaaa4c82b8e4` |
 | CBOM serial number | urn:uuid:ff7dfb9c-6297-5c9d-bf5d-53e8b0d30b7f |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, single-VDOM |
 | Rule set `pqc` | version 3 (2026-12-17), SHA-256 `b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
+| Fact table `fortios-facts` | version 1 (2026-12-17), SHA-256 `f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa` |
 | Tool | cbom-netscan test |
 
 ## How to read it
@@ -24,23 +25,24 @@
 
 For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.
 
-**2 of 7 protocols can use post-quantum key exchange; 1 requires it. 1 is unknown.**
+**3 of 7 protocols can use post-quantum key exchange; 1 requires it.**
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
 | FortiOS IPsec phase1-interface dc-sig | ECP-384, then ML-KEM-768 | Hybrid (note 1) | 3 | Classical. This device: Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local vpn-rsa). Peer: Unknown: the peer's certificate is not in the configuration | 132–137; defaults (7.6) |
 | FortiOS SSL VPN TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ML-KEM-768, X25519, ECP-384, FFDHE-4096 | Post-quantum optional (note 2) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local gw-ecdsa) | 151–157 |
-| FortiOS IPsec phase1-interface partner-sig | ECP-521 | Classical only | — | Unknown. This device: Unknown: the certificate "Fortinet_Factory" it names (line 146) is not in the backup. Peer: Unknown: the peer's certificate is not in the configuration (note 3) | 142–146; defaults (7.6) |
+| FortiOS admin HTTPS TLS 1.3 | At least X25519MLKEM768, and classical groups (no setting chooses them) | Post-quantum optional (note 3) | 3 | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 4) | 7; defaults (7.6) |
+| FortiOS IPsec phase1-interface partner-sig | ECP-521 | Classical only | — | Unknown. This device: Unknown: the certificate "Fortinet_Factory" it names (line 146) is not in the backup. Peer: Unknown: the peer's certificate is not in the configuration (note 4) | 142–146; defaults (7.6) |
 | FortiOS SSL VPN TLS 1.2 | X25519, ECP-384, FFDHE-4096 | Classical only | — | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local gw-ecdsa) | 151–157 |
-| FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | 7; defaults (7.6) |
+| FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 4) | 7; defaults (7.6) |
 | FortiOS admin SSH | diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521 | Classical only | — | Classical: ecdsa-sha2-nistp521, ecdsa-sha2-nistp384, ecdsa-sha2-nistp256, rsa-sha2-256, rsa-sha2-512, ssh-ed25519 | defaults (7.6) |
-| FortiOS admin HTTPS TLS 1.3 | Not recorded: the CBOM does not record the key exchange options | Unknown | — | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | 7; defaults (7.6) |
 
 Notes:
 
 1. The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. The source covers only that direction. Whether the device also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.
 2. An option uses ML-KEM without a classical exchange. This is not a weakness of ML-KEM: the Cryptography Incident Review Group found the reported attack far short of the current NIST standards. It encourages hybrids and agile systems.
-3. The configuration names a certificate that is not in the backup, so its key, and with it the authentication verdict, is not known. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
+3. Firmware fact `admin-https-tls-pq-optional`: Admin HTTPS negotiates the hybrid group X25519MLKEM768 automatically with clients that support it, and still accepts clients that do not; no setting chooses the groups.
+4. The configuration names a certificate that is not in the backup, so its key, and with it the authentication verdict, is not known. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
 
 Key exchange verdicts:
 
@@ -74,6 +76,7 @@ Authentication verdicts:
 - Note `ikev1-psk`: RFC 8784, §1: "IKEv1 [RFC2409], when used with strong preshared keys, is not vulnerable to quantum attacks because those keys are one of the inputs to the key derivation function." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-1>. RFC 8784, §6: "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-6>.
 - Note `addke-responder`: RFC 9370, §2.2.1: "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1>.
 - Note `cert-not-in-backup`: Fortinet, FortiOS 7.6.3 Administration Guide, Regenerate default certificates: "The FortiGate includes default certificates that are generated the first time that the FortiGate is booted up." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/663527/regenerate-default-certificates>. Fortinet, FortiOS 7.6.3 Administration Guide, Using the default certificate for HTTPS administrative access: "In FortiOS, go to System > Certificates and double-click Fortinet_GUI_Server to view the Certificate Details." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/499047/using-the-default-certificate-for-https-administrative-access>. Fortinet, FortiOS 7.6.3 Administration Guide, Certificates: "The certificates feature is hidden by default in FortiOS. In the GUI, go to System > Feature Visibility and enable Certificates." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/430005/certificates>.
+- Firmware fact `admin-https-tls-pq-optional` (`fortios-facts` version 1): Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5: "There is no option in CLI to specify TLS group(s) for admin GUI connection, but PQC groups should automatically be used as long as the client supports it." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5>. Fortinet, FortiOS 7.6.5 Release Notes, New features or enhancements: "FortiGate expands HTTPS management interface capabilities by supporting quantum-resistant TLS algorithms, including hybrid key exchange and PQC certificates." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.5/fortios-release-notes/743723/new-features-or-enhancements>. Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5: "This ensures secure administrative access while maintaining compatibility with non-PQC-capable clients, and strengthens long-term cryptographic resilience while preserving existing administrative workflows." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5>. Fortinet, FortiOS 7.6.8 Administration Guide, HTTPS management and post-quantum TLS algorithms: "It supports key exchanges like X25519MLKEM768 and ML-DSA-65-based server authentication, provided the client also supports these mechanisms." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.8/administration-guide/980825>. Fortinet, FortiOS 8.0.1 Administration Guide, HTTPS management and post-quantum TLS algorithms: "Backward compatibility with classical algorithms ensures seamless interoperability, and no manual configuration is required." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/8.0.1/administration-guide/980825/https-management-and-post-quantum-tls-algorithms>.
 
 ## Classical weaknesses (`classical` version 1)
 

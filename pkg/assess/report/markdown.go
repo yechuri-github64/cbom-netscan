@@ -47,6 +47,9 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 	for _, rs := range r.RuleSets {
 		w("| Rule set `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
 	}
+	if ft := r.FactTable; ft != nil {
+		w("| Fact table `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(ft.ID), ft.Version, text(ft.Date), hexOnly(ft.SHA256))
+	}
 	w("| Tool | cbom-netscan %s |\n", text(r.Tool.Version))
 	if r.AssessedAt != "" {
 		w("| Assessed | %s |\n", text(r.AssessedAt))

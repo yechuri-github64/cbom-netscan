@@ -27,6 +27,9 @@ var requiredFields = map[string][]string{
 	"vpn ipsec phase2-interface": {"proposal", "pfs", "dhgrp"},
 	"vpn ipsec phase2":           {"proposal", "pfs", "dhgrp"},
 	"vpn ssl settings":           {"algorithm", "banned-cipher", "ciphersuite", "ssl-min-proto-ver", "ssl-max-proto-ver", "tls-groups", "servercert"},
+	// FIPS-CC mode decides whether post-quantum TLS groups are available
+	// (fortios-facts.json), so every line must say its default.
+	"system fips-cc": {"status"},
 }
 
 // sshSections says where each release line keeps its SSH algorithm settings:

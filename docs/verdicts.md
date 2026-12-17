@@ -53,6 +53,30 @@ applies.
 | 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
 | 12 | Otherwise | `classical` |
 
+**Firmware facts (FortiOS TLS).** What a FortiGate can offer at all is not
+in its backup: admin HTTPS has no setting for its groups, and before
+FortiOS 7.6.5 neither has the SSL VPN. `pkg/assess/rules/fortios-facts.json`
+holds what Fortinet documents about it, each fact quoted with its source and
+limited to a service, firmware ranges within one release branch, and a
+FIPS-CC condition. After the rows below give a TLS protocol's verdict, a
+fact applies when the CBOM records the exact firmware
+(`cbom-netscan:fortios:firmware`), the service can be told (admin HTTPS from
+its `admin-server-cert` or `admin-https-*` settings, the SSL VPN from
+`servercert`, `tls-groups` or `ssl-*-proto-ver`), and, for a fact limited
+to one FIPS-CC mode, the mode is known (`cbom-netscan:fortios:fips-cc`:
+`enable` is on, `disable` is off, anything else is unknown):
+
+| Fact holds | TLS 1.2 or below | Other TLS |
+|---|---|---|
+| `classical` (no post-quantum group exists) | unchanged (row 2) | `classical`; but `unknown` if the CBOM records post-quantum options, a contradiction, except under the FIPS-CC fact, whose source says the groups are unavailable whatever the configuration lists |
+| `pq-optional` (offered automatically, classical clients still accepted) | unchanged | TLS 1.3 whose options the CBOM does not record: `pq-optional`, with the category of the groups the fact names |
+| none | unchanged | unchanged; an `unknown` verdict without recorded options says that no fact covers the firmware, or that the facts depend on a FIPS-CC mode the CBOM does not record |
+
+The report names the fact table's version and hash, each verdict that rests
+on a fact, and the fact's sources. Facts that hold together never disagree:
+the table's loader refuses two that could hold for the same service,
+firmware and FIPS-CC mode but say different things.
+
 **TLS of unknown version:** when a TLS version is neither 1.3 nor 1.2 or
 below (not recorded, or not readable), a verdict from rows 6 to 11 becomes
 `unknown`, since it may be TLS 1.2, where no KEM applies; `classical`

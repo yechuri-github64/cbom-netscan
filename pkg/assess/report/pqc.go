@@ -19,6 +19,9 @@ import (
 // key exchange first (it decides whether traffic recorded today stays
 // confidential), the notes, what the verdicts mean, and the sources.
 func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.ProtocolResult) {
+	// The same embedded table assess.Run consulted; nil only if it cannot
+	// load, and then a fact is shown by its ID alone.
+	facts, _ := rules.FortiOSFacts()
 	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
 	d := rs.PQC
 	w("\n## %s (`%s` version %d)\n\n%s\n\n", plain(rs.Title), rs.ID, rs.Version, plain(rs.About))
@@ -35,7 +38,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		return order(a.KeyExchange.Verdict) - order(b.KeyExchange.Verdict)
 	})
 
-	var noteOrder []string
+	var noteOrder []string // rule-set note IDs, and "fact:" plus a fact ID
 	mark := func(ids []string) []string {
 		var marks []string
 		for _, n := range ids {
@@ -48,6 +51,11 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	}
 	for _, p := range rows {
 		marks := mark(p.KeyExchange.Notes)
+		var factIDs []string
+		for _, id := range p.KeyExchange.Facts {
+			factIDs = append(factIDs, "fact:"+id)
+		}
+		marks = append(marks, mark(factIDs)...)
 		auth := authText(p)
 		if am := mark(p.Authentication.Notes); len(am) > 0 {
 			auth += " (note " + strings.Join(am, ", ") + ")"
@@ -69,6 +77,10 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	if len(noteOrder) > 0 {
 		w("\nNotes:\n\n")
 		for i, id := range noteOrder {
+			if fid, ok := strings.CutPrefix(id, "fact:"); ok {
+				w("%d. %s\n", i+1, factText(facts, fid))
+				continue
+			}
 			n, _ := d.Note(id)
 			w("%d. %s\n", i+1, plain(n.Text))
 		}
@@ -97,6 +109,18 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	}
 	for _, n := range d.Notes {
 		w("- Note `%s`:%s\n", n.ID, sourcesText(n.Sources))
+	}
+	// The firmware facts the verdicts above rest on, with their sources.
+	for _, id := range noteOrder {
+		fid, ok := strings.CutPrefix(id, "fact:")
+		if !ok || facts == nil {
+			continue
+		}
+		for _, f := range facts.Facts {
+			if f.ID == fid {
+				w("- Firmware fact `%s` (`%s` version %d):%s\n", idOnly(f.ID), idOnly(facts.ID), facts.Version, sourcesText(f.Sources))
+			}
+		}
 	}
 }
 
@@ -139,6 +163,9 @@ func summary(ps []assess.ProtocolResult) string {
 // kexText describes the key exchange options as recorded.
 func kexText(p assess.ProtocolResult) string {
 	k := p.KeyExchange
+	if k.OfferedSource == "firmware-fact" {
+		return "At least " + joinText(k.Offered, ", ") + ", and classical groups (no setting chooses them)"
+	}
 	if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
 		return "No key exchange of its own (no PFS)"
 	}
@@ -265,6 +292,19 @@ func bySource(algs []rules.PQAlgorithm) [][]rules.PQAlgorithm {
 		}
 	}
 	return out
+}
+
+// factText is a firmware fact's summary for the notes, or its ID when the
+// table is not loaded.
+func factText(facts *rules.FactSet, id string) string {
+	if facts != nil {
+		for _, f := range facts.Facts {
+			if f.ID == id {
+				return "Firmware fact `" + idOnly(f.ID) + "`: " + plain(f.Summary)
+			}
+		}
+	}
+	return "Firmware fact `" + idOnly(id) + "`."
 }
 
 func sourcesText(ss []rules.Source) string {

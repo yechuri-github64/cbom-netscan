@@ -6,6 +6,7 @@ package assess
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -58,7 +59,13 @@ type KexResult struct {
 	Options []KexOption `json:"options"`
 	Notes   []string    `json:"notes"`
 	Reason  string      `json:"reason,omitempty"`
-	noOwn   bool        // a phase 2 without PFS: no key exchange of its own
+	// Facts are the IDs of the firmware facts (fortios-facts.json) the
+	// verdict rests on, for what a backup does not show.
+	Facts []string `json:"facts,omitempty"`
+	// OfferedSource is "firmware-fact" when Offered comes from a fact (the
+	// options the firmware offers at least) rather than the configuration.
+	OfferedSource string `json:"offeredSource,omitempty"`
+	noOwn         bool   // a phase 2 without PFS: no key exchange of its own
 }
 
 // KexOption is one combination a peer can negotiate.
@@ -197,6 +204,12 @@ type pqcRun struct {
 	auth      map[*Component]AuthResult
 	names     map[*Component]map[string][]*Component
 	bySubject map[string][]*Component
+	// facts, firmware and fipsCC decide what the firmware can offer at all:
+	// the fact table, the CBOM's firmware version, and its FIPS-CC mode
+	// ("on", "off", or "" when not known).
+	facts    *rules.FactSet
+	firmware string
+	fipsCC   string
 }
 
 // ownCBOM reports whether c was written by cbom-netscan: its metadata names
@@ -218,12 +231,19 @@ func ownCBOM(c *CBOM) bool {
 
 // runPQC gives every protocol component its verdicts, ordered by name and
 // bom-ref.
-func runPQC(c *CBOM, rs *rules.RuleSet) []ProtocolResult {
+func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 	r := &pqcRun{
 		c: c, d: rs.PQC, own: ownCBOM(c),
 		kex:   map[*Component]KexResult{},
 		auth:  map[*Component]AuthResult{},
 		names: map[*Component]map[string][]*Component{},
+		facts: facts, firmware: c.Properties["cbom-netscan:fortios:firmware"],
+	}
+	switch c.Properties["cbom-netscan:fortios:fips-cc:value"] {
+	case "enable":
+		r.fipsCC = "on"
+	case "disable":
+		r.fipsCC = "off"
 	}
 	out := []ProtocolResult{}
 	for _, comp := range c.Components {
@@ -352,8 +372,133 @@ func (r *pqcRun) kexFor(p *Component) KexResult {
 		return k
 	}
 	k := r.computeKex(p)
+	if p.ProtoType == "tls" {
+		k = r.withFacts(p, k)
+	}
 	r.kex[p] = k
 	return k
+}
+
+// tlsService names the FortiOS service a TLS protocol belongs to, from the
+// settings a FortiOS CBOM records on it: "admin-https-tls" (admin-server-cert,
+// admin-https-*), "ssl-vpn-tls" (servercert, tls-groups, ssl-*-proto-ver), or
+// "" when it cannot tell.
+func tlsService(p *Component) string {
+	const prefix = "cbom-netscan:fortios:"
+	var admin, sslvpn bool
+	for k := range p.Properties {
+		rest, ok := strings.CutPrefix(k, prefix)
+		if !ok {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(rest, "admin-server-cert:"), strings.HasPrefix(rest, "admin-https-"):
+			admin = true
+		case strings.HasPrefix(rest, "servercert:"), strings.HasPrefix(rest, "tls-groups:"),
+			strings.HasPrefix(rest, "ssl-min-proto-ver:"), strings.HasPrefix(rest, "ssl-max-proto-ver:"):
+			sslvpn = true
+		}
+	}
+	switch {
+	case admin && !sslvpn:
+		return "admin-https-tls"
+	case sslvpn && !admin:
+		return "ssl-vpn-tls"
+	}
+	return ""
+}
+
+// withFacts applies the firmware facts to a TLS protocol's key exchange:
+// what its firmware can offer at all, which a backup does not show. A fact
+// holds only for its service, the exact firmware version, and its FIPS-CC
+// mode (rules.Fact.Holds).
+//
+//   - A classical fact (no post-quantum group exists) makes the verdict
+//     classical. If the CBOM records post-quantum options anyway, that is a
+//     contradiction and the verdict is unknown; except in FIPS-CC mode, which
+//     Fortinet documents as making the groups unavailable whatever the
+//     configuration lists.
+//   - A pq-optional fact (post-quantum offered automatically, classical
+//     still accepted) applies to TLS 1.3 whose options the CBOM does not
+//     record, as admin HTTPS has no setting for them.
+//   - Without a fact, an unknown verdict says why none applies.
+func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
+	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" {
+		return k
+	}
+	service := tlsService(p)
+	if service == "" {
+		return k
+	}
+	var held []*rules.Fact
+	covered := false // some fact covers this version in either FIPS-CC mode
+	for i := range r.facts.Facts {
+		f := &r.facts.Facts[i]
+		if f.Holds(service, r.firmware, r.fipsCC) {
+			held = append(held, f)
+		}
+		if f.Holds(service, r.firmware, "on") || f.Holds(service, r.firmware, "off") {
+			covered = true
+		}
+	}
+	if len(held) == 0 {
+		if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
+			if covered && r.fipsCC == "" {
+				k.Reason += "; the firmware facts for FortiOS " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, which the CBOM does not record"
+			} else {
+				k.Reason += "; no firmware fact covers FortiOS " + clip(r.firmware, 20) + " for this service"
+			}
+		}
+		return k
+	}
+	// Facts that hold together agree: the fact table refuses contradictions.
+	f := held[0]
+	var ids []string
+	for _, h := range held {
+		ids = append(ids, h.ID)
+	}
+	switch f.KeyExchange {
+	case "classical":
+		pqOffered := slices.Contains([]string{rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictOtherPQ, rules.VerdictPQOptional}, k.Verdict)
+		if pqOffered && f.FIPSCC != "on" {
+			k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
+			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " FortiOS " + clip(r.firmware, 20) + " offers none for this service"
+			k.Facts = ids
+			return k
+		}
+		k.Verdict, k.NISTCategory, k.Reason, k.Notes = rules.VerdictClassical, 0, "", []string{}
+		k.Facts = ids
+	case "pq-optional":
+		if p.ProtoVer != "1.3" || k.Verdict != rules.VerdictUnknown || len(k.Offered) > 0 {
+			return k
+		}
+		cat := 0
+		for _, name := range f.OffersAtLeast {
+			if c := r.groupCategory(name); c > 0 && (cat == 0 || c < cat) {
+				cat = c
+			}
+		}
+		k.Verdict, k.NISTCategory, k.Reason, k.Notes = rules.VerdictPQOptional, cat, "", []string{}
+		k.Offered, k.OfferedSource, k.Facts = slices.Clone(f.OffersAtLeast), "firmware-fact", ids
+	}
+	return k
+}
+
+// mlkemInName finds the ML-KEM parameter set at the end of a TLS group name
+// such as X25519MLKEM768 or SecP384r1MLKEM1024 (RFC 10024).
+var mlkemInName = regexp.MustCompile(`MLKEM(512|768|1024)$`)
+
+// groupCategory is the NIST category of a TLS group with ML-KEM, from the
+// rule set's KEM table, or 0.
+func (r *pqcRun) groupCategory(name string) int {
+	m := mlkemInName.FindStringSubmatch(name)
+	if m == nil {
+		return 0
+	}
+	if a, ok := r.d.KEM("", "ML-KEM-"+m[1]); ok {
+		return a.Category
+	}
+	return 0
 }
 
 func (r *pqcRun) computeKex(p *Component) KexResult {

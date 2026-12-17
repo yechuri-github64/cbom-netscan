@@ -259,6 +259,14 @@
         ],
         "source": "CLI HTML 7.2.8–7.2.14 114404382/config-vpn-ssl-settings, verified 2026-12-07"
       }
+    },
+    "system fips-cc": {
+      "status": {
+        "value": [
+          "disable"
+        ],
+        "source": "CLI HTML 7.2.8–7.2.14 102385268/config-system-fips-cc, verified 2026-12-17: status default disable (enable: FIPS-CC mode; 7.2.14 adds fips-ciphers)"
+      }
     }
   }
 }

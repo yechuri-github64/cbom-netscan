@@ -9,8 +9,10 @@ package coverage
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/defaults"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/lexer"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
@@ -20,6 +22,7 @@ import (
 // with pkg/fortios/extract/*.
 var Inventoried = []string{
 	"system global",
+	"system fips-cc", // read for the metadata only: FIPS-CC mode
 	"system ssh-config",
 	"vpn ipsec phase1",
 	"vpn ipsec phase1-interface",
@@ -144,6 +147,50 @@ func (r Report) Metadata(t *tree.Tree) map[string]string {
 	m := r.Properties()
 	for k, v := range DeviceProperties(t.Header) {
 		m[k] = v
+	}
+	for k, v := range FIPSCCProperties(t) {
+		m[k] = v
+	}
+	return m
+}
+
+// FIPSCCProperties records whether the device runs in FIPS-CC mode: the
+// status of config system fips-cc as the backup sets it (the last set line
+// wins), or the documented default for its firmware when it does not. The
+// post-quantum TLS groups are unavailable in FIPS-CC mode
+// (pkg/assess/rules/fortios-facts.json), so an assessment needs it. With
+// neither a set line nor a defaults table for the firmware, nothing is
+// recorded, and the mode stays unknown.
+func FIPSCCProperties(t *tree.Tree) map[string]string {
+	const key = "cbom-netscan:fortios:fips-cc"
+	m := map[string]string{}
+	scope := tree.ScopeSingle
+	if t.VDOMMode == lexer.VDOMMulti {
+		scope = tree.ScopeGlobal
+	}
+	var attr *tree.Attr
+	for _, b := range t.Blocks(scope, "system fips-cc") {
+		if a := b.Attr("status"); a != nil {
+			attr = a
+		}
+	}
+	if attr != nil && !attr.Unset && len(attr.Values) > 0 {
+		m[key+":value"] = strings.Join(attr.Values, " ")
+		m[key+":source"] = "configured"
+		m[key+":line"] = strconv.Itoa(attr.Line)
+		return m
+	}
+	// No set line, or "unset status", which restores the default.
+	version := ""
+	if t.Header != nil {
+		version = t.Header.Version
+	}
+	if d := defaults.ForVersion(version); d != nil {
+		if f, ok := d.Field("system fips-cc", "status"); ok && !f.Undocumented && len(f.Value) > 0 {
+			m[key+":value"] = strings.Join(f.Value, " ")
+			m[key+":source"] = "default"
+			m[key+":default-source"] = f.Source
+		}
 	}
 	return m
 }

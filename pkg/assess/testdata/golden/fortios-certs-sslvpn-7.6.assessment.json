@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-sslvpn-7.6.cdx.json",
-    "sha256": "2f70e331270e2a77e7040fe80237ef220cb0ae64e9ce9fc991dc463528917029",
+    "sha256": "1ed3d0b8258e6b152ba23de19df2589778cca104c504b8b43f84eaaa4c82b8e4",
     "serialNumber": "urn:uuid:ff7dfb9c-6297-5c9d-bf5d-53e8b0d30b7f",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -48,6 +48,13 @@
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
     }
   ],
+  "factTable": {
+    "id": "fortios-facts",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS firmware facts",
+    "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
+  },
   "protocols": [
     {
       "bomRef": "crypto/0f030373dbc271de",
@@ -313,11 +320,18 @@
       "type": "tls",
       "version": "1.3",
       "keyExchange": {
-        "verdict": "unknown",
-        "label": "Unknown",
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "X25519MLKEM768"
+        ],
         "options": [],
         "notes": [],
-        "reason": "the CBOM does not record the key exchange options"
+        "facts": [
+          "admin-https-tls-pq-optional"
+        ],
+        "offeredSource": "firmware-fact"
       },
       "authentication": {
         "verdict": "unknown",

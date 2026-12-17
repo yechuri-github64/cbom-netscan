@@ -297,8 +297,11 @@ func TestPQCOptions(t *testing.T) {
 
 // The FortiOS golden CBOMs give the verdicts the hand-written sample report
 // shows for Example A (docs/samples/assessment-sample.md), except that the
-// mandatory ML-KEM round of dc-sig now counts as required, and admin HTTPS
-// TLS 1.2 is classical: TLS 1.2 has no KEM key exchange.
+// mandatory ML-KEM round of dc-sig now counts as required, admin HTTPS TLS
+// 1.2 is classical (TLS 1.2 has no KEM key exchange), and admin HTTPS TLS
+// 1.3 is post-quantum optional: the backup is FortiOS 7.6.7, FIPS-CC is off
+// by default, and from 7.6.5 the firmware offers X25519MLKEM768 to clients
+// that support it (firmware fact admin-https-tls-pq-optional).
 func TestPQCExampleA(t *testing.T) {
 	r := Run(readFile(t, "../testdata/golden/fortios-certs-sslvpn-7.6.cdx.json"), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
 	want := map[string]string{
@@ -308,7 +311,7 @@ func TestPQCExampleA(t *testing.T) {
 		"FortiOS SSL VPN TLS 1.2":                    "classical",
 		"FortiOS admin SSH":                          "classical",
 		"FortiOS admin HTTPS TLS 1.2":                "classical",
-		"FortiOS admin HTTPS TLS 1.3":                "unknown",
+		"FortiOS admin HTTPS TLS 1.3":                "pq-optional",
 	}
 	for _, p := range r.Protocols {
 		if w, ok := want[p.Name]; !ok || p.KeyExchange.Verdict != w {
@@ -317,6 +320,17 @@ func TestPQCExampleA(t *testing.T) {
 	}
 	if len(r.Protocols) != len(want) {
 		t.Errorf("%d protocols, want %d", len(r.Protocols), len(want))
+	}
+	for _, p := range r.Protocols {
+		if p.Name == "FortiOS admin HTTPS TLS 1.3" {
+			k := p.KeyExchange
+			if k.NISTCategory != 3 || !slices.Equal(k.Facts, []string{"admin-https-tls-pq-optional"}) || k.OfferedSource != "firmware-fact" || !slices.Equal(k.Offered, []string{"X25519MLKEM768"}) {
+				t.Errorf("admin HTTPS TLS 1.3: %+v, want category 3 from fact admin-https-tls-pq-optional", k)
+			}
+		}
+	}
+	if r.FactTable == nil || r.FactTable.ID != "fortios-facts" || r.FactTable.Version < 1 {
+		t.Errorf("FactTable = %+v, want the fortios-facts table named", r.FactTable)
 	}
 }
 

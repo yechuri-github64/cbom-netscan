@@ -9,6 +9,26 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `assess` uses the firmware facts for TLS. With the firmware version and
+  FIPS-CC mode the CBOM records:
+  - SSL VPN and admin HTTPS on FortiOS 7.6.0–7.6.4 are classical only.
+  - Admin HTTPS from 7.6.5 is post-quantum optional (X25519MLKEM768,
+    category 3); its groups have no setting, so it was unknown before.
+  - In FIPS-CC mode both are classical only, even if the configuration
+    lists post-quantum groups.
+  - Post-quantum groups recorded where the firmware has none are a
+    contradiction, so unknown.
+  - Where no fact covers the firmware, for example 7.4, the verdict stays
+    unknown and says so.
+
+  The report names the fact table's version and hash, marks each verdict
+  that rests on a fact, and quotes the fact's sources. On the 7.6.7 test
+  backups, admin HTTPS TLS 1.3 changes from unknown to post-quantum
+  optional; nothing else does.
+- `fortios` records FIPS-CC mode in the CBOM metadata
+  (`cbom-netscan:fortios:fips-cc:*`), from `config system fips-cc` or the
+  documented default, which is now in every defaults table (`disable`,
+  checked against the CLI reference of all 35 covered versions).
 - `assess` names a certificate the configuration uses but the backup does
   not hold, instead of "no authentication is recorded". For example:
   - `the certificate "Fortinet_Factory" it names (line 146) is not in the
@@ -51,7 +71,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   - In FIPS-CC mode the post-quantum TLS groups are unavailable.
 
   The loader refuses ranges that cross release branches and facts that
-  contradict each other. Reports do not use the table yet.
+  contradict each other.
 
 ### Fixed
 

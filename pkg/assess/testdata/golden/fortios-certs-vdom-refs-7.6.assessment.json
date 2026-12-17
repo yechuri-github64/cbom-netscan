@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-certs-vdom-refs-7.6.cdx.json",
-    "sha256": "105aac99a53c5c59eacdf9dd62aa899d580416c75bc4b5ddc60bc5980461eba6",
+    "sha256": "cdeaf5eb08a294ec7205f9181be4464fd77ac9b22760646307c74132857f788f",
     "serialNumber": "urn:uuid:648cf863-6a76-5708-b021-fc8f6bfefb77",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -48,6 +48,13 @@
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
     }
   ],
+  "factTable": {
+    "id": "fortios-facts",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS firmware facts",
+    "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
+  },
   "protocols": [
     {
       "bomRef": "crypto/a4d5f9229422f7e9",
@@ -404,11 +411,18 @@
       "type": "tls",
       "version": "1.3",
       "keyExchange": {
-        "verdict": "unknown",
-        "label": "Unknown",
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "X25519MLKEM768"
+        ],
         "options": [],
         "notes": [],
-        "reason": "the CBOM does not record the key exchange options"
+        "facts": [
+          "admin-https-tls-pq-optional"
+        ],
+        "offeredSource": "firmware-fact"
       },
       "authentication": {
         "verdict": "unknown",

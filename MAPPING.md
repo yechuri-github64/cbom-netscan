@@ -153,7 +153,21 @@ header, each value only when the header gives it:
 | `cbom-netscan:fortios:build` | `3704` | the build number |
 | `cbom-netscan:fortios:vdom-mode` | `single`, `multi` | `vdom=0` or `vdom=1`; left out otherwise |
 
-A backup read with `--no-header` records none of them. The defaults table a
+A backup read with `--no-header` records none of them.
+
+FIPS-CC mode is recorded too, because the post-quantum TLS groups are
+unavailable in it (`pkg/assess/rules/fortios-facts.json`): from
+`config system fips-cc` / `status` in the global scope, or the documented
+default (`disable`) for the firmware when the backup does not set it:
+
+| Metadata property | Example |
+|---|---|
+| `cbom-netscan:fortios:fips-cc:value` | `disable`, `enable`, `fips-ciphers` (as the backup or the default gives it) |
+| `cbom-netscan:fortios:fips-cc:source` | `configured` or `default` |
+| `cbom-netscan:fortios:fips-cc:line` | the `set status` line, when configured |
+| `cbom-netscan:fortios:fips-cc:default-source` | the defaults table's source, when a default |
+
+Without a set line and a defaults table for the firmware, none is recorded. The defaults table a
 component's values come from (`cbom-netscan:fortios:defaults-table`) names
 only the release branch, such as `7.6`; firmware facts that changed within
 a branch, such as post-quantum TLS from 7.6.5, need the exact version.

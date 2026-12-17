@@ -133,3 +133,41 @@ func TestDeviceProperties(t *testing.T) {
 		}
 	}
 }
+
+// FIPS-CC mode comes from config system fips-cc's status, in the global
+// scope; without a set line, from the defaults table for the firmware.
+func TestFIPSCCProperties(t *testing.T) {
+	const k = "cbom-netscan:fortios:fips-cc:"
+	hdr75 := "#config-version=FGVMH6-7.5.1-FW-build1000-260601:opmode=0:vdom=0:user=admin\n"
+	cases := []struct {
+		name, cfg string
+		want      map[string]string // the properties, without default-source
+	}{
+		{"set", hdr + "config system global\nend\nconfig system fips-cc\n    set status enable\nend\n",
+			map[string]string{k + "value": "enable", k + "source": "configured", k + "line": "5"}},
+		{"another value is recorded as it is", hdr + "config system fips-cc\n    set status fips-ciphers\nend\n",
+			map[string]string{k + "value": "fips-ciphers", k + "source": "configured", k + "line": "3"}},
+		{"default", hdr + "config system global\nend\n",
+			map[string]string{k + "value": "disable", k + "source": "default"}},
+		{"unset restores the default", hdr + "config system fips-cc\n    unset status\nend\n",
+			map[string]string{k + "value": "disable", k + "source": "default"}},
+		{"multi-VDOM: under config global", hdrM + "config global\nconfig system fips-cc\n    set status enable\nend\nend\nconfig vdom\nedit root\nend\n",
+			map[string]string{k + "value": "enable", k + "source": "configured", k + "line": "4"}},
+		{"no table for the firmware", hdr75 + "config system global\nend\n", map[string]string{}},
+	}
+	for _, c := range cases {
+		tr, err := tree.Parse(strings.NewReader(c.cfg))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		got := coverage.FIPSCCProperties(tr)
+		src := got[k+"default-source"]
+		delete(got, k+"default-source")
+		if !maps.Equal(got, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+		if (c.want[k+"source"] == "default") != (src != "") {
+			t.Errorf("%s: default-source %q", c.name, src)
+		}
+	}
+}

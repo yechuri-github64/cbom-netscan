@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-ipsec-multivdom-7.6.cdx.json",
-    "sha256": "5565d42e03e6b399f66a0358979a031caff75cb84eb6ca94d3d41e5d2f47bc8f",
+    "sha256": "c34f1b751426e7b6c581e6a460896e0aeace84d30d10757351c6403247273fe6",
     "serialNumber": "urn:uuid:3a1136f6-393b-58bb-b9a8-8a3fb7dca246",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -45,6 +45,13 @@
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
     }
   ],
+  "factTable": {
+    "id": "fortios-facts",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS firmware facts",
+    "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
+  },
   "protocols": [
     {
       "bomRef": "crypto/800b4bede6559a81",

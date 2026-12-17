@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-fgvm-multivdom-7.6.cdx.json",
-    "sha256": "4039267c4ce350c3538ac48946690e5f3b777bf7b344d02c340542823affb12d",
+    "sha256": "13ab91e6eb5722fd11c918fc891af5b1ff7f10b3af93b7835578a642f6dea9e3",
     "serialNumber": "urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -46,6 +46,13 @@
       "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
     }
   ],
+  "factTable": {
+    "id": "fortios-facts",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS firmware facts",
+    "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
+  },
   "protocols": [
     {
       "bomRef": "crypto/dc11e33b11927ac3",

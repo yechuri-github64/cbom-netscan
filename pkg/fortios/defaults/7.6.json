@@ -618,6 +618,14 @@
           }
         }
       }
+    },
+    "system fips-cc": {
+      "status": {
+        "value": [
+          "disable"
+        ],
+        "source": "CLI HTML 7.6.0–7.6.8 102385268/config-system-fips-cc, verified 2026-12-17: status default disable (enable: FIPS-CC mode; fips-ciphers from 7.6.1; 7.6.4 adds: this parameter may not exist in some models)"
+      }
     }
   }
 }

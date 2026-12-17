@@ -110,7 +110,7 @@ func TestPQCValidateRefuses(t *testing.T) {
 		{"basis without about", func(d object) { pqcItem(d, "basis", 1)["about"] = "" },
 			`basis "phase2" needs an id and an about`},
 		{"basis source checked after the rule set's date", func(d object) { firstSource(pqcItem(d, "basis", 2))["checked"] = "2099-01-01" },
-			"basis auth-directions: source 1 was checked after the rule set's date"},
+			"basis auth-directions: source 1 was checked after the file's date"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

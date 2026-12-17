@@ -194,7 +194,7 @@ func validAlgorithms(what string, algs []PQAlgorithm, rs *RuleSet) error {
 			return fmt.Errorf("pqc.%s %s: standard is required", what, a.Name)
 		}
 		names[a.Name] = true
-		if err := validSources(a.Sources, rs); err != nil {
+		if err := validSources(a.Sources, rs.Date); err != nil {
 			return fmt.Errorf("pqc.%s %s: %w", what, a.Name, err)
 		}
 	}
@@ -246,7 +246,7 @@ func validNotes(notes []Note, rs *RuleSet) error {
 		if n.Text == "" {
 			return fmt.Errorf("note %s has no text", n.ID)
 		}
-		if err := validSources(n.Sources, rs); err != nil {
+		if err := validSources(n.Sources, rs.Date); err != nil {
 			return fmt.Errorf("note %s: %w", n.ID, err)
 		}
 	}
@@ -263,7 +263,7 @@ func validBasis(basis []Basis, rs *RuleSet) error {
 		if !idRE.MatchString(b.ID) || b.About == "" {
 			return fmt.Errorf("basis %q needs an id and an about", b.ID)
 		}
-		if err := validSources(b.Sources, rs); err != nil {
+		if err := validSources(b.Sources, rs.Date); err != nil {
 			return fmt.Errorf("basis %s: %w", b.ID, err)
 		}
 	}

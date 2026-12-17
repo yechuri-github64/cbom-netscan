@@ -5,6 +5,38 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Added
+
+- `pkg/assess/rules/fortios-facts.json`: a versioned table of documented
+  FortiOS capabilities that a configuration backup does not show, each
+  with verbatim sources and the date they were checked, and limited to the
+  firmware ranges and FIPS-CC mode the sources cover:
+  - SSL VPN and admin HTTPS offer no post-quantum TLS key exchange before
+    7.6.5.
+  - From 7.6.5, admin HTTPS negotiates X25519MLKEM768 with clients that
+    support it and still accepts those that do not.
+  - In FIPS-CC mode the post-quantum TLS groups are unavailable.
+
+  The loader refuses ranges that cross release branches and facts that
+  contradict each other. Reports do not use the table yet.
+
+### Fixed
+
+- docs/verdicts.md said a child SA's keys come from "SK_d alone". RFC 7296
+  §2.17 derives them from SK_d and the public nonces, and with PFS a fresh,
+  classical Diffie-Hellman secret. The conclusion is unchanged: against a
+  quantum attacker a phase 2 is as strong as its phase 1.
+- docs/fortios-parser-research.md §4, checked against the current Fortinet
+  documents:
+  - the PPK fields exist from 7.0.14, not only 7.4.12;
+  - the `addke` token form is numeric up to 7.6.6 and names from 7.6.7, so
+    the guide's numeric example is not a protocol conflict;
+  - SSL VPN and admin HTTPS post-quantum TLS are new capabilities in 7.6.5,
+    are unavailable in FIPS-CC mode, and admin HTTPS still accepts
+    classical clients.
+
 ## [0.6.0] - 2026-12-16
 
 Easier to start with, and more precise reports. `cbom-netscan --version`

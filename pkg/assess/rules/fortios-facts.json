@@ -1,0 +1,122 @@
+{
+  "id": "fortios-facts",
+  "version": 1,
+  "date": "2026-12-17",
+  "title": "FortiOS firmware facts",
+  "about": "Documented capabilities of FortiOS releases that a configuration backup does not show. A fact holds only for the firmware ranges it lists, each within one release branch, and only under its FIPS-CC condition; outside them the answer stays unknown. A fact comes from a source that states the capability, not only the date a setting appeared.",
+  "facts": [
+    {
+      "id": "ssl-vpn-tls-classical-before-765",
+      "services": ["ssl-vpn-tls"],
+      "keyExchange": "classical",
+      "firmware": [{"from": "7.6.0", "to": "7.6.4"}],
+      "summary": "SSL VPN (Agentless VPN) offers no post-quantum TLS key exchange before FortiOS 7.6.5, where post-quantum support for it and the OpenSSL 3.5 library that provides it first appear.",
+      "sources": [
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Post-Quantum Cryptography for Agentless VPN 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/43632/post-quantum-cryptography-for-agentless-vpn-7-6-5",
+          "quote": "FortiOS now supports Post-Quantum Cryptography (PQC) for Agentless VPN, introducing new CLI options that allow selection of pure and hybrid PQC algorithms to prepare for future quantum computing threats.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Post-Quantum Cryptography for Agentless VPN 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/43632/post-quantum-cryptography-for-agentless-vpn-7-6-5",
+          "quote": "As part of this enhancement, the OpenSSL library has been upgraded to version 3.5, enabling initial PQC algorithm support and establishing a foundation for broader quantum-resistant capabilities across FortiGate platforms.",
+          "checked": "2026-12-17"
+        }
+      ]
+    },
+    {
+      "id": "admin-https-tls-classical-before-765",
+      "services": ["admin-https-tls"],
+      "keyExchange": "classical",
+      "firmware": [{"from": "7.6.0", "to": "7.6.4"}],
+      "summary": "Admin HTTPS offers no post-quantum TLS key exchange before FortiOS 7.6.5, whose OpenSSL 3.5 upgrade first enables it.",
+      "sources": [
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5",
+          "quote": "Building on the OpenSSL 3.5 upgrade, this feature enables automatic negotiation of hybrid post-quantum cryptographic (PQC) algorithms for HTTPS management sessions.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Post-Quantum Cryptography for Agentless VPN 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/43632/post-quantum-cryptography-for-agentless-vpn-7-6-5",
+          "quote": "As part of this enhancement, the OpenSSL library has been upgraded to version 3.5, enabling initial PQC algorithm support and establishing a foundation for broader quantum-resistant capabilities across FortiGate platforms.",
+          "checked": "2026-12-17"
+        }
+      ]
+    },
+    {
+      "id": "admin-https-tls-pq-optional",
+      "services": ["admin-https-tls"],
+      "keyExchange": "pq-optional",
+      "offersAtLeast": ["X25519MLKEM768"],
+      "fipsCC": "off",
+      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "summary": "Admin HTTPS negotiates the hybrid group X25519MLKEM768 automatically with clients that support it, and still accepts clients that do not; no setting chooses the groups.",
+      "note": "Documented for 7.6.5 by the New Features guide and the release notes, and for 7.6.7, 7.6.8, 8.0.0 and 8.0.1 by the Administration Guide; the 7.6.5 and 7.6.6 Administration Guides have no such page.",
+      "sources": [
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5",
+          "quote": "There is no option in CLI to specify TLS group(s) for admin GUI connection, but PQC groups should automatically be used as long as the client supports it.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 7.6.5 Release Notes, New features or enhancements",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.5/fortios-release-notes/743723/new-features-or-enhancements",
+          "quote": "FortiGate expands HTTPS management interface capabilities by supporting quantum-resistant TLS algorithms, including hybrid key exchange and PQC certificates.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5",
+          "quote": "This ensures secure administrative access while maintaining compatibility with non-PQC-capable clients, and strengthens long-term cryptographic resilience while preserving existing administrative workflows.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 7.6.8 Administration Guide, HTTPS management and post-quantum TLS algorithms",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.8/administration-guide/980825",
+          "quote": "It supports key exchanges like X25519MLKEM768 and ML-DSA-65-based server authentication, provided the client also supports these mechanisms.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 8.0.1 Administration Guide, HTTPS management and post-quantum TLS algorithms",
+          "url": "https://docs.fortinet.com/document/fortigate/8.0.1/administration-guide/980825/https-management-and-post-quantum-tls-algorithms",
+          "quote": "Backward compatibility with classical algorithms ensures seamless interoperability, and no manual configuration is required.",
+          "checked": "2026-12-17"
+        }
+      ]
+    },
+    {
+      "id": "tls-pq-unavailable-in-fips-cc",
+      "services": ["ssl-vpn-tls", "admin-https-tls"],
+      "keyExchange": "classical",
+      "fipsCC": "on",
+      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "summary": "In FIPS-CC mode the post-quantum TLS groups are unavailable to SSL VPN (Agentless VPN) and admin HTTPS, whatever the configuration lists.",
+      "note": "Fortinet says the groups are unavailable pending FIPS 140-3 approval, so this fact is to be checked again on every update of this table.",
+      "sources": [
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Post-Quantum Cryptography for Agentless VPN 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/43632/post-quantum-cryptography-for-agentless-vpn-7-6-5",
+          "quote": "PQC groups are currently unavailable in FIPS-CC mode pending FIPS 140-3 approval.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Cryptography for Agentless VPN",
+          "url": "https://docs.fortinet.com/document/fortigate/8.0.1/administration-guide/43632",
+          "quote": "PQC groups are currently unavailable in FIPS-CC mode pending FIPS 140-3 approval.",
+          "checked": "2026-12-17"
+        },
+        {
+          "cite": "Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5",
+          "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5",
+          "quote": "Note that PQC groups are currently unavailable in FIPS-CC mode due to pending FIPS 140-3 approval.",
+          "checked": "2026-12-17"
+        }
+      ]
+    }
+  ]
+}

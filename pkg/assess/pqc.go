@@ -7,6 +7,7 @@ package assess
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
@@ -92,6 +93,9 @@ type AuthResult struct {
 	// either side is enough, so the verdict is the weaker of the two.
 	Local  *AuthResult `json:"local,omitempty"`
 	Remote *AuthResult `json:"remote,omitempty"`
+	// Notes are the IDs of the rule set's notes that apply, such as
+	// cert-not-in-backup; for an IKE tunnel, those of both directions.
+	Notes []string `json:"notes,omitempty"`
 }
 
 const (
@@ -749,10 +753,14 @@ func (r *pqcRun) computeAuth(p *Component) AuthResult {
 	case "ike":
 		return combineSides(r.ikeLocal(p, certs), r.ikeRemote(p))
 	case "tls":
+		missing, where := missingCertificates(p, certs)
 		if len(certs) == 0 {
+			if len(missing) > 0 {
+				return certsNotInBackup(missing, where)
+			}
 			return none
 		}
-		return r.certAuth(certs, nil)
+		return withMissing(r.certAuth(certs, nil), missing, where)
 	case "ssh":
 		return r.sshAuth(p)
 	}
@@ -782,17 +790,21 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 			algs = append(algs, c)
 		}
 	}
+	missing, where := missingCertificates(p, certs)
 	var a AuthResult
 	switch {
 	case len(certs) > 0:
-		a = r.certAuth(certs, algs)
+		a = withMissing(r.certAuth(certs, algs), missing, where)
 	case len(algs) > 0:
 		a = r.algAuth(algs, nil)
 		if a.Verdict == rules.VerdictPQ {
 			a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
 		}
+		a = withMissing(a, missing, where)
 	case psk:
 		return AuthResult{Verdict: rules.VerdictPSK, Algorithms: []string{}}
+	case len(missing) > 0:
+		return certsNotInBackup(missing, where)
 	default:
 		return unknown("no authentication is recorded, for example a certificate that is not in the backup")
 	}
@@ -864,6 +876,124 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	return unknown("how the peer authenticates is not known")
 }
 
+// certificateProps are the properties in which a FortiOS CBOM records the
+// local certificates a protocol names: an IKE tunnel's certificate, the SSL
+// VPN's servercert, and admin HTTPS's admin-server-cert.
+var certificateProps = []string{"certificate", "servercert", "admin-server-cert"}
+
+// missingCertificates returns the certificate names the configuration gives
+// p that no certificate it depends on has, and where the names are set, such
+// as "line 146" or "a firmware default". A certificate component of a FortiOS
+// CBOM is named "FortiOS certificate local NAME", with a scope suffix such as
+// " (global)"; the names it covers are removed from the configured list, word
+// by word, so a name with spaces is matched too. A name that cannot be
+// matched counts as missing, which makes the verdict unknown, never better.
+func missingCertificates(p *Component, certs []*Component) (missing []string, where string) {
+	const prefix = "cbom-netscan:fortios:"
+	var key string
+	for _, k := range certificateProps {
+		if strings.TrimSpace(p.Properties[prefix+k+":value"]) != "" {
+			key = k
+			break
+		}
+	}
+	if key == "" {
+		return nil, ""
+	}
+	words := strings.Fields(p.Properties[prefix+key+":value"])
+	for _, c := range certs {
+		name, ok := strings.CutPrefix(c.Name, "FortiOS certificate local ")
+		if !ok {
+			continue
+		}
+		name = strings.TrimSuffix(name, scopeSuffix(name))
+		for _, w := range strings.Fields(name) {
+			if i := slices.Index(words, w); i >= 0 {
+				words = slices.Delete(words, i, i+1)
+			}
+		}
+	}
+	switch {
+	case p.Properties[prefix+key+":source"] == "default":
+		where = "a firmware default"
+	case p.Properties[prefix+key+":line"] != "":
+		where = "line " + p.Properties[prefix+key+":line"]
+	}
+	if s := p.Properties[prefix+"scope"]; s != "" {
+		if where != "" {
+			where += ", "
+		}
+		where += s
+	}
+	return words, where
+}
+
+// scopeSuffix returns the trailing " (...)" groups of a certificate
+// component's name that cbom-netscan adds: a scope such as " (global)" or
+// " (vdom branch)", and " (line N)" for a split duplicate.
+func scopeSuffix(name string) string {
+	out := ""
+	for {
+		i := strings.LastIndex(name, " (")
+		if i < 0 || !strings.HasSuffix(name, ")") {
+			return out
+		}
+		inner := name[i+2 : len(name)-1]
+		if inner != "global" && !strings.HasPrefix(inner, "vdom ") && !strings.HasPrefix(inner, "line ") {
+			return out
+		}
+		out = name[i:] + out
+		name = name[:i]
+	}
+}
+
+// certsNotInBackup is the authentication of a protocol whose configured
+// certificates are all missing from the backup: unknown, naming them.
+func certsNotInBackup(missing []string, where string) AuthResult {
+	return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: missingText(missing, where, ""),
+		Notes: []string{rules.NoteCertNotInBackup}}
+}
+
+// withMissing takes the verdict from the certificates found and adds the
+// missing ones. A missing certificate could have any key, so a verdict better
+// than unknown (post-quantum) becomes unknown; classical or unknown stays,
+// since a missing certificate cannot make it better.
+func withMissing(a AuthResult, missing []string, where string) AuthResult {
+	if len(missing) == 0 {
+		return a
+	}
+	if a.Verdict == rules.VerdictPQ || a.Verdict == rules.VerdictPSK {
+		a = AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{},
+			Reason: missingText(missing, where, ", so the post-quantum keys of the others do not settle it")}
+	}
+	if !slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
+		a.Notes = append(a.Notes, rules.NoteCertNotInBackup)
+	}
+	return a
+}
+
+// missingText says which configured certificates are not in the backup, such
+// as `the certificate "Fortinet_Factory" it names (line 146) is not in the
+// backup`.
+func missingText(missing []string, where, tail string) string {
+	q := make([]string, len(missing))
+	for i, m := range missing {
+		q[i] = strconv.Quote(clip(m, 80))
+	}
+	what := "the certificate " + q[0] + " it names"
+	verb := "is"
+	if len(q) > 1 {
+		what = "the certificates " + strings.Join(q[:len(q)-1], ", ") + " and " + q[len(q)-1] + " it names"
+		verb = "are"
+	}
+	if where == "a firmware default" {
+		what = strings.Replace(what, " it names", ", a firmware default,", 1)
+	} else if where != "" {
+		what += " (" + where + ")"
+	}
+	return what + " " + verb + " not in the backup" + tail
+}
+
 // combineSides gives an IKE tunnel's verdict from its two directions. RFC
 // 7296 §2.15 lets each side authenticate with its own method and keys; since
 // impersonating either side is enough, the weaker holds: classical, then
@@ -876,6 +1006,12 @@ func combineSides(local, remote AuthResult) AuthResult {
 		out.Method = ""
 	}
 	out.Local, out.Remote = &local, &remote
+	out.Notes = nil
+	for _, n := range append(slices.Clone(local.Notes), remote.Notes...) {
+		if !slices.Contains(out.Notes, n) {
+			out.Notes = append(out.Notes, n)
+		}
+	}
 	return out
 }
 

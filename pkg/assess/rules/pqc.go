@@ -30,13 +30,16 @@ const (
 	NotePPK            = "ppk"
 	NoteIKEv1PSK       = "ikev1-psk"
 	NoteAddKEResponder = "addke-responder"
+	// NoteCertNotInBackup is an authentication note: the configuration
+	// names a certificate the backup does not hold.
+	NoteCertNotInBackup = "cert-not-in-backup"
 )
 
 // The IDs a key exchange verdict, an authentication verdict and a note take.
 var (
 	KeyExchangeVerdicts    = []string{VerdictPQ, VerdictHybrid, VerdictOtherPQ, VerdictPPK, VerdictPQOptional, VerdictClassical, VerdictUnknown}
 	AuthenticationVerdicts = []string{VerdictPQ, VerdictClassical, VerdictPSK, VerdictUnknown}
-	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NoteIKEv1PSK, NoteAddKEResponder}
+	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NoteIKEv1PSK, NoteAddKEResponder, NoteCertNotInBackup}
 )
 
 // PQCData is the data of the pqc rule set. The verdict logic is code (package

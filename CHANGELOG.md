@@ -9,6 +9,18 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `assess` names a certificate the configuration uses but the backup does
+  not hold, instead of "no authentication is recorded". For example:
+  - `the certificate "Fortinet_Factory" it names (line 146) is not in the
+    backup`;
+  - `the certificate "Fortinet_GUI_Server", a firmware default, is not in
+    the backup`.
+
+  A new note, `cert-not-in-backup` (`pqc` rule set version 3), says that
+  FortiGates generate their default certificates on first boot, and where
+  the device shows a certificate's key (System > Certificates), with
+  Fortinet's documents as sources. The JSON report gives authentication
+  notes in `authentication.notes`; the fleet report marks them too.
 - `assess` reports say what they cover:
   - **Header:** a Device row (for example "FortiOS 7.6.7 build 3704 on
     FGVMH6, multi-VDOM").
@@ -43,6 +55,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Fixed
 
+- When a protocol named several certificates and only some were in the
+  backup, its authentication was judged on the ones found alone, so an IKE
+  tunnel could show "Post-quantum" with a classical certificate missing. A
+  missing certificate now turns a post-quantum verdict into unknown, and
+  leaves a classical or unknown one as it is. No sample backup changes
+  verdict.
 - docs/verdicts.md said a child SA's keys come from "SK_d alone". RFC 7296
   §2.17 derives them from SK_d and the public nonces, and with PFS a fresh,
   classical Diffie-Hellman secret. The conclusion is unchanged: against a

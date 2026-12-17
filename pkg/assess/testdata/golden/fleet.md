@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOMs | 4 read, 1 not read |
-| Rule set | `pqc` version 2 (2026-12-08), SHA-256 `af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440` |
+| Rule set | `pqc` version 3 (2026-12-17), SHA-256 `b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd` |
 | Tool | cbom-netscan test |
 
 ## How to read it
@@ -39,10 +39,10 @@
 
 | Device | Protocol | Scope | Key exchange | NIST category | Notes | Authentication | Config lines |
 |---|---|---|---|---|---|---|---|
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown | 7; defaults (7.6) |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface partner-sig | — | Classical only | — | — | Unknown | 142–146; defaults (7.6) |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.3 | — | Unknown (the CBOM does not record the key exchange options) | — | — | Unknown (`cert-not-in-backup`) | 7; defaults (7.6) |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface partner-sig | — | Classical only | — | — | Unknown (`cert-not-in-backup`) | 142–146; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.2 | — | Classical only | — | — | Classical | 151–157 |
-| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 7; defaults (7.6) |
+| cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown (`cert-not-in-backup`) | 7; defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS SSL VPN TLS 1.3 | — | Post-quantum optional | 3 if chosen | `mlkem-alone` | Classical | 151–157 |
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | FortiOS IPsec phase1-interface dc-sig | — | Hybrid | 3 | `addke-responder` | Classical | 132–137; defaults (7.6) |
@@ -52,8 +52,8 @@
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface test-vpn1 (vdom root) | vdom root | Classical only | — | — | Pre-shared key | 100–104; defaults (7.6) |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) | vdom testvdom | Classical only | — | `ikev1-psk` | Pre-shared key | 136–137; defaults (7.6) |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) | vdom root | Classical only, from phase 1 FortiOS IPsec phase1-interface test-vpn1 (vdom root) | — | — | Pre-shared key, from phase 1 | 112–113; defaults (7.6) |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.1 | — | Classical only | — | — | Unknown | 13; defaults (7.6) |
-| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown | 13; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.1 | — | Classical only | — | — | Unknown (`cert-not-in-backup`) | 13; defaults (7.6) |
+| cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin HTTPS TLS 1.2 | — | Classical only | — | — | Unknown (`cert-not-in-backup`) | 13; defaults (7.6) |
 | cboms/fortios-fgvm-multivdom-7.6.cdx.json | FortiOS admin SSH | — | Classical only | — | — | Classical | defaults (7.6) |
 
 ## What the verdicts mean
@@ -71,6 +71,7 @@ Notes:
 - `mlkem-alone`: An option uses ML-KEM without a classical exchange. This is not a weakness of ML-KEM: the Cryptography Incident Review Group found the reported attack far short of the current NIST standards. It encourages hybrids and agile systems.
 - `ikev1-psk`: In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a strong key would keep the keys from a quantum computer. The CBOM cannot show the key's strength, and pre-shared keys are often passwords, so this is noted, not counted.
 - `addke-responder`: The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. The source covers only that direction. Whether the device also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.
+- `cert-not-in-backup`: The configuration names a certificate that is not in the backup, so its key, and with it the authentication verdict, is not known. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
 
 Authentication:
 

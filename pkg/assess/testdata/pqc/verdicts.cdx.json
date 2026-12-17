@@ -4577,6 +4577,255 @@
           "value": "c:peer-rsaca"
         }
       ]
+    },
+    {
+      "bom-ref": "c:fortios-pq",
+      "type": "cryptographic-asset",
+      "name": "FortiOS certificate local pq-leaf (global)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectPublicKeyRef": "m:pub-mldsa",
+          "subjectName": "CN=pq leaf 2",
+          "issuerName": "CN=PQ CA",
+          "signatureAlgorithmRef": "a:ML-DSA-87"
+        }
+      }
+    },
+    {
+      "bom-ref": "c:fortios-rsa",
+      "type": "cryptographic-asset",
+      "name": "FortiOS certificate local rsa leaf",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectPublicKeyRef": "m:pub-rsa",
+          "subjectName": "CN=rsa leaf 2",
+          "issuerName": "CN=RSA CA",
+          "signatureAlgorithmRef": "a:SHA256-RSA"
+        }
+      }
+    },
+    {
+      "bom-ref": "p:tls-cert-not-in-backup",
+      "type": "cryptographic-asset",
+      "name": "tls cert not in backup",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 910,
+            "symbol": "fixture/tls cert not in backup"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768 X25519"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:line",
+          "value": "12"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:value",
+          "value": "Fortinet_Factory"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-default-cert-not-in-backup",
+      "type": "cryptographic-asset",
+      "name": "tls default cert not in backup",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 920,
+            "symbol": "fixture/tls default cert not in backup"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768 X25519"
+        },
+        {
+          "name": "cbom-netscan:fortios:admin-server-cert:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:admin-server-cert:value",
+          "value": "Fortinet_GUI_Server"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-cert-partly-in-backup",
+      "type": "cryptographic-asset",
+      "name": "tls cert partly in backup",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 930,
+            "symbol": "fixture/tls cert partly in backup"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768 X25519"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:line",
+          "value": "30"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:value",
+          "value": "pq-leaf missing-leaf"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:tls-cert-name-with-space",
+      "type": "cryptographic-asset",
+      "name": "tls cert name with a space",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "a:X25519MLKEM768",
+            "a:ML-KEM-768",
+            "a:X25519"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 940,
+            "symbol": "fixture/tls cert name with a space"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "X25519MLKEM768 X25519"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:line",
+          "value": "40"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:fortios:servercert:value",
+          "value": "rsa leaf"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:ike-cert-partly-in-backup",
+      "type": "cryptographic-asset",
+      "name": "ike cert partly in backup",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1",
+          "cryptoRefArray": [
+            "a:MODP-2048",
+            "a:RSA-2048"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 950,
+            "symbol": "fixture/ike cert partly in backup"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-2048"
+        },
+        {
+          "name": "cbom-netscan:fortios:certificate:line",
+          "value": "460"
+        },
+        {
+          "name": "cbom-netscan:fortios:certificate:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:fortios:certificate:value",
+          "value": "rsa leaf Fortinet_Factory"
+        },
+        {
+          "name": "cbom-netscan:fortios:scope",
+          "value": "vdom branch"
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -4932,6 +5181,24 @@
       "dependsOn": [
         "p:dir-psk-sig",
         "p:dir-pq-sig"
+      ]
+    },
+    {
+      "ref": "p:tls-cert-partly-in-backup",
+      "dependsOn": [
+        "c:fortios-pq"
+      ]
+    },
+    {
+      "ref": "p:tls-cert-name-with-space",
+      "dependsOn": [
+        "c:fortios-rsa"
+      ]
+    },
+    {
+      "ref": "p:ike-cert-partly-in-backup",
+      "dependsOn": [
+        "c:fortios-rsa"
       ]
     }
   ]

@@ -60,7 +60,7 @@ An excerpt of the report for one of the synthetic test backups
 > |---|---|---|---|---|---|
 > | FortiOS IPsec phase1-interface dc-sig | ECP-384, then ML-KEM-768 | Hybrid (note 1) | 3 | Classical. This device: Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local vpn-rsa). Peer: Unknown: the peer's certificate is not in the configuration | 132–137; defaults (7.6) |
 > | FortiOS SSL VPN TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ML-KEM-768, X25519, ECP-384, FFDHE-4096 | Post-quantum optional (note 2) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local gw-ecdsa) | 151–157 |
-> | FortiOS IPsec phase1-interface partner-sig | ECP-521 | Classical only | — | Unknown. This device: Unknown: no authentication is recorded, for example a certificate that is not in the backup. Peer: Unknown: the peer's certificate is not in the configuration | 142–146; defaults (7.6) |
+> | FortiOS IPsec phase1-interface partner-sig | ECP-521 | Classical only | — | Unknown. This device: Unknown: the certificate "Fortinet_Factory" it names (line 146) is not in the backup. Peer: Unknown: the peer's certificate is not in the configuration (note 3) | 142–146; defaults (7.6) |
 
 The full report has all 7 protocols, the notes, the result of the
 `classical` rules (TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field

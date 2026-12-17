@@ -363,6 +363,9 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 		if p.FromPhase1 != "" {
 			auth += ", from phase 1"
 		}
+		if len(p.Authentication.Notes) > 0 {
+			auth += " (" + fleetNotes(p.Authentication.Notes) + ")"
+		}
 		fmt.Fprintf(b, "| %s | %s | %s | %s | %s | %s | %s | %s |\n", text(r.dev.Name), text(p.Name), scope,
 			fleetVerdict(p), fleetCategory(p.KeyExchange), fleetNotes(p.KeyExchange.Notes), auth, linesText(p))
 	}
@@ -415,7 +418,7 @@ func fleetMeanings(b *bytes.Buffer, all []assess.ProtocolResult, d *rules.PQCDat
 	}
 	var used []string
 	for _, p := range all {
-		for _, n := range p.KeyExchange.Notes {
+		for _, n := range append(slices.Clone(p.KeyExchange.Notes), p.Authentication.Notes...) {
 			if !slices.Contains(used, n) {
 				used = append(used, n)
 			}

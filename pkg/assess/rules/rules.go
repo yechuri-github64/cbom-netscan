@@ -351,13 +351,13 @@ func (r *Rule) validate(rs *RuleSet) error {
 			return fmt.Errorf("matcher %d: %w", i+1, err)
 		}
 	}
-	return validSources(r.Sources, rs)
+	return validSources(r.Sources, rs.Date)
 }
 
 // validSources checks the sources of a rule, note, algorithm or basis: at
 // least one, each with a cite, a verbatim quote, an https URL, and a checked
-// date no later than the rule set's.
-func validSources(ss []Source, rs *RuleSet) error {
+// date no later than the date of the file that holds them.
+func validSources(ss []Source, date string) error {
 	if len(ss) == 0 {
 		return errors.New("no sources: every rule cites one")
 	}
@@ -369,8 +369,8 @@ func validSources(ss []Source, rs *RuleSet) error {
 			return fmt.Errorf("source %d needs an https URL", i+1)
 		case !validDate(s.Checked):
 			return fmt.Errorf("source %d: checked %q is not YYYY-MM-DD", i+1, s.Checked)
-		case s.Checked > rs.Date:
-			return fmt.Errorf("source %d was checked after the rule set's date", i+1)
+		case s.Checked > date:
+			return fmt.Errorf("source %d was checked after the file's date", i+1)
 		}
 	}
 	return nil

@@ -62,8 +62,10 @@ stays. DTLS 1.3 counts as TLS 1.3 (RFC 9147).
 since the peer may pick that one. It is empty for `other-pq`, since some
 option has no NIST category.
 
-**IPsec phase 2** takes its phase 1's verdict (RFC 7296 §2.17: the first
-child SA's keys come from SK_d alone; in IKEv1 the Quick Mode PFS
+**IPsec phase 2** takes its phase 1's verdict (RFC 7296 §2.17: a child
+SA's keys are derived from SK_d and the nonces, which are public, plus
+with PFS a fresh Diffie-Hellman secret, which is classical, so against a
+quantum attacker they are as strong as SK_d; in IKEv1 the Quick Mode PFS
 exchange is classical). Its own PFS groups are shown but do not change
 the verdict. It is `unknown` when its phase 1 is not in the CBOM, when it
 references a duplicated bom-ref, when several phase 1s differ in IKE

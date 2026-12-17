@@ -66,7 +66,12 @@ The full report has all 7 protocols, the notes, the result of the
 `classical` rules (TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
 Diffie-Hellman groups and RSA or DSA keys below 2048 bits, SHA-1; none of
 them match in this backup, and a match comes with its config line), the
-quoted source of every rule, and a coverage section: the device and
+quoted source of every rule, a "What to change" section, and a coverage
+section. "What to change" gives, for what the report finds, the FortiOS
+setting to change with the commands for the device's firmware, what else
+must support the change, and its sources, classical weaknesses first; what
+no sourced change covers is listed with the reason. The coverage section
+names the device and
 firmware the backup comes from, the configuration sections that were read,
 and any that hold cryptography this version does not read yet, which the
 report also names near the top. Everything runs on your

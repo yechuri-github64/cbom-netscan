@@ -1,0 +1,174 @@
+{
+  "id": "fortios-changes",
+  "version": 1,
+  "date": "2026-12-17",
+  "title": "FortiOS changes",
+  "about": "Changes that remove what a report finds on a FortiGate, each limited to the firmware its settings exist on, with the setting to change, what else must support it, and its sources. They are suggestions to review, not commands to paste: a change that a peer or client does not support cuts the connection it protects.",
+  "changes": [
+    {
+      "id": "sslvpn-dtls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only DTLS 1.2 on the SSL VPN",
+      "when": {"findings": ["dtls-1.0"], "service": "ssl-vpn-tls"},
+      "firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}, {"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.2"}],
+      "change": "Raise the SSL VPN's minimum DTLS version from 1.0 to 1.2.",
+      "commands": [{"lines": ["config vpn ssl settings", "    set dtls-min-proto-ver dtls1-2", "end"]}],
+      "needs": "Clients that use DTLS support DTLS 1.2; others fall back to TLS or cannot connect over DTLS.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.6.2 CLI Reference, config vpn ssl settings, dtls-min-proto-ver (options dtls1-0 and dtls1-2, default dtls1-0)", "url": "https://docs.fortinet.com/document/fortigate/7.6.2/cli-reference/114404382/config-vpn-ssl-settings", "quote": "DTLS minimum protocol version.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "sslvpn-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 or later on the SSL VPN",
+      "when": {"findings": ["tls-1.0", "tls-1.1"], "service": "ssl-vpn-tls"},
+      "change": "Raise the SSL VPN's minimum TLS version to 1.2.",
+      "commands": [{"lines": ["config vpn ssl settings", "    set ssl-min-proto-ver tls1-2", "end"]}],
+      "needs": "Every SSL VPN client supports TLS 1.2 or later.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ssl settings, ssl-min-proto-ver (options tls1-0 to tls1-3)", "url": "https://docs.fortinet.com/document/fortigate/7.4.12/cli-reference/114404382/config-vpn-ssl-settings", "quote": "SSL minimum protocol version.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "admin-https-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 and 1.3 for admin HTTPS",
+      "when": {"findings": ["tls-1.0", "tls-1.1"], "service": "admin-https-tls"},
+      "change": "Remove TLS 1.0 and 1.1 from the versions allowed for web administration.",
+      "commands": [{"lines": ["config system global", "    set admin-https-ssl-versions tlsv1-2 tlsv1-3", "end"]}],
+      "needs": "The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.4.12 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)", "url": "https://docs.fortinet.com/document/fortigate/7.4.12/cli-reference/339914554/config-system-global", "quote": "Allowed TLS versions for web administration.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "ipsec-ikev2",
+      "group": "post-quantum",
+      "title": "Move the tunnel to IKEv2",
+      "when": {"protocol": "ike", "ikeVersion": "1", "keyExchange": ["classical", "pq-optional", "unknown"]},
+      "change": "Move the tunnel to IKEv2. FortiOS adds post-quantum key exchanges to IKEv2 only (RFC 9370), so an IKEv1 tunnel stays classical.",
+      "commands": [{"lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set ike-version 2", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}],
+      "needs": "The peer supports IKEv2, and both ends change together; the tunnel is down while they differ.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/229631/enhancing-security-with-post-quantum-cryptography-for-ipsec-key-exchange-7-6-1", "quote": "PQC in IPsec applies Hybrid Key Exchange per RFC 9370, which extends IKEv2 to perform multiple key exchanges in a single IKE SA establishment.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1)", "url": "https://docs.fortinet.com/document/fortigate/7.4.12/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "IKE protocol version.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "ipsec-mlkem-addke",
+      "group": "post-quantum",
+      "title": "Require an ML-KEM-768 additional key exchange",
+      "when": {"protocol": "ike", "ikeVersion": "2", "keyExchange": ["classical", "pq-optional", "ppk"]},
+      "firmware": [{"from": "7.6.1", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
+      "commands": [
+        {"firmware": [{"from": "7.6.1", "to": "7.6.6"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set addke1 36", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]},
+        {"firmware": [{"from": "7.6.7", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set addke1 ml-kem-768", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}
+      ],
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/229631/enhancing-security-with-post-quantum-cryptography-for-ipsec-key-exchange-7-6-1", "quote": "IPsec key exchange now supports Post-Quantum Cryptography (PQC) to enhance security with algorithms that protect against quantum computer attacks.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)", "url": "https://docs.fortinet.com/document/fortigate/7.6.1/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)", "url": "https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "ipsec-ppk",
+      "group": "post-quantum",
+      "title": "Require a post-quantum preshared key until the firmware has ML-KEM",
+      "when": {"protocol": "ike", "ikeVersion": "2", "keyExchange": ["classical"]},
+      "firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}, {"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.0"}],
+      "change": "This firmware has no ML-KEM key exchange for IPsec; FortiOS 7.6.1 adds it. Until then, require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum.",
+      "commands": [{"lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set ppk require", "        set ppk-secret SECRET", "    next", "end", "# SECRET: at least 256 bits of entropy, the same on both peers", "# for a policy-based tunnel: config vpn ipsec phase1"]}],
+      "needs": "The peer supports RFC 8784 and has the same key. With ppk require, a peer without it cannot connect.",
+      "sources": [
+        {"cite": "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 6", "url": "https://www.rfc-editor.org/rfc/rfc8784.html", "quote": "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks.", "checked": "2026-12-17"},
+        {"cite": "RFC 8784, section 6", "url": "https://www.rfc-editor.org/rfc/rfc8784.html", "quote": "An attacker with a quantum computer that can decrypt the initial IKE SA has access to all the information exchanged over it, such as identities of the peers, configuration parameters, and all negotiated IPsec SA information (including traffic selectors), with the exception of the cryptographic keys used by the IPsec SAs, which are protected by the PPK.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ppk (options disable, allow and require, default disable)", "url": "https://docs.fortinet.com/document/fortigate/7.4.12/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "Enable/disable IKEv2 Postquantum Preshared Key (PPK).", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/229631/enhancing-security-with-post-quantum-cryptography-for-ipsec-key-exchange-7-6-1", "quote": "IPsec key exchange now supports Post-Quantum Cryptography (PQC) to enhance security with algorithms that protect against quantum computer attacks.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "sslvpn-upgrade-7.6.5",
+      "group": "post-quantum",
+      "title": "Upgrade to FortiOS 7.6.5 or later for post-quantum SSL VPN",
+      "when": {"protocol": "tls", "service": "ssl-vpn-tls", "tlsVersions": ["1.3"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "7.6.0", "to": "7.6.4"}],
+      "change": "FortiOS 7.6.5 adds post-quantum TLS groups for the SSL VPN (Agentless VPN), chosen with set tls-groups. If this SSL VPN still uses tunnel mode, migrate it to IPsec VPN before upgrading: FortiOS 7.6.3 replaced tunnel mode and does not carry its settings over.",
+      "needs": "An upgrade path for the model. Agentless VPN is not available on FortiGate 40F, 60F and 90G series models.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.6 New Features, Post-Quantum Cryptography for Agentless VPN 7.6.5", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/43632/post-quantum-cryptography-for-agentless-vpn-7-6-5", "quote": "FortiOS now supports Post-Quantum Cryptography (PQC) for Agentless VPN, introducing new CLI options that allow selection of pure and hybrid PQC algorithms to prepare for future quantum computing threats.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6.3 Release Notes, SSL VPN tunnel mode replaced with IPsec VPN", "url": "https://docs.fortinet.com/document/fortigate/7.6.3/fortios-release-notes/173430/ssl-vpn-tunnel-mode-no-longer-supported", "quote": "Starting in FortiOS 7.6.3, the SSL VPN tunnel mode feature is replaced with IPsec VPN, which can be configured to use TCP port 443. SSL VPN tunnel mode is no longer available in the GUI and CLI. Settings will not be upgraded from previous versions. This applies to all FortiGate models.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6.3 Release Notes, topic list", "url": "https://docs.fortinet.com/document/fortigate/7.6.3/fortios-release-notes/173430/ssl-vpn-tunnel-mode-no-longer-supported", "quote": "Agentless VPN (formerly SSL VPN web mode) not supported on FortiGate 40F, 60F, and 90G series models", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "admin-https-upgrade-7.6.5",
+      "group": "post-quantum",
+      "title": "Upgrade to FortiOS 7.6.5 or later for post-quantum admin HTTPS",
+      "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["1.3"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "7.6.0", "to": "7.6.4"}],
+      "change": "From FortiOS 7.6.5, admin HTTPS negotiates the hybrid group X25519MLKEM768 automatically with browsers that support it. No setting is needed.",
+      "needs": "An upgrade path for the model. Browsers without X25519MLKEM768 still connect, with a classical exchange.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.6 New Features, Enhanced HTTPS management security with post-quantum TLS algorithms 7.6.5", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/980825/enhanced-https-management-security-with-post-quantum-tls-algorithms-7-6-5", "quote": "Building on the OpenSSL 3.5 upgrade, this feature enables automatic negotiation of hybrid post-quantum cryptographic (PQC) algorithms for HTTPS management sessions.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "sslvpn-hybrid-groups-only",
+      "group": "post-quantum",
+      "title": "Offer only hybrid groups on the SSL VPN",
+      "when": {"protocol": "tls", "service": "ssl-vpn-tls", "tlsVersions": ["1.3"], "keyExchange": ["pq-optional"], "fipsCC": "off"},
+      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "change": "Once every client supports them, offer only the hybrid groups, so that no client falls back to a classical exchange that an attacker could record and break later.",
+      "commands": [{"lines": ["config vpn ssl settings", "    set tls-groups X25519-MLKEM768 P-256-MLKEM768 P-384-MLKEM1024", "end"]}],
+      "needs": "Every SSL VPN client supports one of these groups; clients that do not can no longer connect.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ssl settings, tls-groups (the default list includes P-384-MLKEM1024, P-256-MLKEM768 and X25519-MLKEM768)", "url": "https://docs.fortinet.com/document/fortigate/7.6.5/cli-reference/114404382/config-vpn-ssl-settings", "quote": "Configure the supported groups for TLS negotiation.", "checked": "2026-12-17"},
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "sslvpn-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 on the SSL VPN",
+      "when": {"protocol": "tls", "service": "ssl-vpn-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"], "fipsCC": "off"},
+      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once every client supports TLS 1.3, allow only it.",
+      "commands": [{"lines": ["config vpn ssl settings", "    set ssl-min-proto-ver tls1-3", "end"]}],
+      "needs": "Every SSL VPN client supports TLS 1.3; clients that do not can no longer connect.",
+      "sources": [
+        {"cite": "RFC 10024, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ssl settings, ssl-min-proto-ver (options tls1-0 to tls1-3)", "url": "https://docs.fortinet.com/document/fortigate/7.6.5/cli-reference/114404382/config-vpn-ssl-settings", "quote": "SSL minimum protocol version.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "admin-https-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 for admin HTTPS",
+      "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"], "fipsCC": "off"},
+      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.",
+      "commands": [{"lines": ["config system global", "    set admin-https-ssl-versions tlsv1-3", "end"]}],
+      "needs": "The browsers and tools used for administration support TLS 1.3. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "RFC 10024, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)", "url": "https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/339914554/config-system-global", "quote": "Allowed TLS versions for web administration.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "admin-ssh-mlkem",
+      "group": "post-quantum",
+      "title": "Offer the hybrid SSH key exchange",
+      "when": {"protocol": "ssh", "keyExchange": ["classical"]},
+      "firmware": [{"from": "8.0.0", "to": "8.0.1"}],
+      "change": "FortiOS 8.0 offers the hybrid SSH key exchange mlkem768x25519-sha256 in its default ssh-kex-algo list; a configured list without it removes it. Return to the default list, or add mlkem768x25519-sha256 to yours.",
+      "commands": [{"lines": ["config system ssh-config", "    unset ssh-kex-algo", "end"]}],
+      "needs": "SSH clients that support mlkem768x25519-sha256 use it; others keep a classical exchange.",
+      "sources": [
+        {"cite": "Fortinet, FortiOS 8.0.1 CLI Reference, config system ssh-config, ssh-kex-algo (the default list ends with mlkem768x25519-sha256)", "url": "https://docs.fortinet.com/document/fortigate/8.0.1/cli-reference/207795941/config-system-ssh-config", "quote": "Select one or more SSH kex algorithms.", "checked": "2026-12-17"}
+      ]
+    }
+  ]
+}

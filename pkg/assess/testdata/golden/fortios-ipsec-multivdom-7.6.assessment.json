@@ -52,6 +52,65 @@
     "title": "FortiOS firmware facts",
     "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
   },
+  "changes": [
+    {
+      "id": "ipsec-mlkem-addke",
+      "group": "post-quantum",
+      "title": "Require an ML-KEM-768 additional key exchange",
+      "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase1-interface",
+            "    edit TUNNEL",
+            "        set addke1 ml-kem-768",
+            "    next",
+            "end",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        }
+      ],
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase1-interface to-dc (vdom branch)",
+          "bomRef": "crypto/800b4bede6559a81",
+          "lines": {
+            "first": 36,
+            "last": 38
+          },
+          "defaults": "7.6"
+        },
+        {
+          "name": "FortiOS IPsec phase1-interface to-dc (vdom root)",
+          "bomRef": "crypto/0af6cdc2bad0fd65",
+          "lines": {
+            "first": 20,
+            "last": 21
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)"
+      ]
+    }
+  ],
+  "noChange": [
+    {
+      "name": "Authentication",
+      "reason": "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"
+    }
+  ],
+  "changeTable": {
+    "id": "fortios-changes",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS changes",
+    "sha256": "f20fa336dc48c971f1359f253757430f4ce721379811040b4160c061f0e63b39"
+  },
   "protocols": [
     {
       "bomRef": "crypto/800b4bede6559a81",

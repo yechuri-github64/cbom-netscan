@@ -53,6 +53,179 @@
     "title": "FortiOS firmware facts",
     "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
   },
+  "changes": [
+    {
+      "id": "admin-https-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 and 1.3 for admin HTTPS",
+      "change": "Remove TLS 1.0 and 1.1 from the versions allowed for web administration.",
+      "commands": [
+        {
+          "lines": [
+            "config system global",
+            "    set admin-https-ssl-versions tlsv1-2 tlsv1-3",
+            "end"
+          ]
+        }
+      ],
+      "needs": "The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "FortiOS admin HTTPS TLS 1.1",
+          "bomRef": "crypto/d256e11204e8942c",
+          "lines": {
+            "first": 13,
+            "last": 13
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "Fortinet, FortiOS 7.4.12 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)"
+      ]
+    },
+    {
+      "id": "ipsec-ikev2",
+      "group": "post-quantum",
+      "title": "Move the tunnel to IKEv2",
+      "change": "Move the tunnel to IKEv2. FortiOS adds post-quantum key exchanges to IKEv2 only (RFC 9370), so an IKEv1 tunnel stays classical.",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase1-interface",
+            "    edit TUNNEL",
+            "        set ike-version 2",
+            "    next",
+            "end",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        }
+      ],
+      "needs": "The peer supports IKEv2, and both ends change together; the tunnel is down while they differ.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom)",
+          "bomRef": "crypto/88508e7594c6a284",
+          "lines": {
+            "first": 136,
+            "last": 137
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
+        "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1)"
+      ]
+    },
+    {
+      "id": "ipsec-mlkem-addke",
+      "group": "post-quantum",
+      "title": "Require an ML-KEM-768 additional key exchange",
+      "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase1-interface",
+            "    edit TUNNEL",
+            "        set addke1 ml-kem-768",
+            "    next",
+            "end",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        }
+      ],
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase1-interface test-vpn1 (vdom root)",
+          "bomRef": "crypto/dc11e33b11927ac3",
+          "lines": {
+            "first": 100,
+            "last": 104
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)"
+      ]
+    },
+    {
+      "id": "admin-https-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 for admin HTTPS",
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.",
+      "commands": [
+        {
+          "lines": [
+            "config system global",
+            "    set admin-https-ssl-versions tlsv1-3",
+            "end"
+          ]
+        }
+      ],
+      "needs": "The browsers and tools used for administration support TLS 1.3. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "FortiOS admin HTTPS TLS 1.2",
+          "bomRef": "crypto/0f34a94eec2c894c",
+          "lines": {
+            "first": 13,
+            "last": 13
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "RFC 10024, abstract",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)"
+      ]
+    }
+  ],
+  "noChange": [
+    {
+      "name": "FortiOS admin HTTPS TLS 1.1",
+      "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
+    },
+    {
+      "name": "FortiOS admin SSH",
+      "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
+    },
+    {
+      "name": "3DES-CBC",
+      "reason": "finding tdea: no sourced change in this version"
+    },
+    {
+      "name": "MODP-1024",
+      "reason": "finding ffc-below-2048: no sourced change in this version"
+    },
+    {
+      "name": "RSA-1024",
+      "reason": "finding rsa-below-2048: no sourced change in this version"
+    },
+    {
+      "name": "HMAC-SHA1",
+      "reason": "finding sha1-mac: no sourced change in this version"
+    },
+    {
+      "name": "PRF-HMAC-SHA1",
+      "reason": "finding sha1-mac: no sourced change in this version"
+    },
+    {
+      "name": "Authentication",
+      "reason": "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"
+    }
+  ],
+  "changeTable": {
+    "id": "fortios-changes",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS changes",
+    "sha256": "f20fa336dc48c971f1359f253757430f4ce721379811040b4160c061f0e63b39"
+  },
   "protocols": [
     {
       "bomRef": "crypto/dc11e33b11927ac3",
@@ -197,6 +370,7 @@
       "bomRef": "crypto/d256e11204e8942c",
       "name": "FortiOS admin HTTPS TLS 1.1",
       "type": "tls",
+      "service": "admin-https-tls",
       "version": "1.1",
       "keyExchange": {
         "verdict": "classical",
@@ -223,6 +397,7 @@
       "bomRef": "crypto/0f34a94eec2c894c",
       "name": "FortiOS admin HTTPS TLS 1.2",
       "type": "tls",
+      "service": "admin-https-tls",
       "version": "1.2",
       "keyExchange": {
         "verdict": "classical",

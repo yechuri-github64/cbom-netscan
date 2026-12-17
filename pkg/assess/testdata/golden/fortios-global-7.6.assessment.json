@@ -53,11 +53,66 @@
     "title": "FortiOS firmware facts",
     "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
   },
+  "changes": [
+    {
+      "id": "admin-https-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 for admin HTTPS",
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.",
+      "commands": [
+        {
+          "lines": [
+            "config system global",
+            "    set admin-https-ssl-versions tlsv1-3",
+            "end"
+          ]
+        }
+      ],
+      "needs": "The browsers and tools used for administration support TLS 1.3. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "FortiOS admin HTTPS TLS 1.2",
+          "bomRef": "crypto/0f34a94eec2c894c",
+          "lines": {
+            "first": 6,
+            "last": 9
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "RFC 10024, abstract",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)"
+      ]
+    }
+  ],
+  "noChange": [
+    {
+      "name": "FortiOS admin HTTPS TLS 1.3",
+      "reason": "the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required"
+    },
+    {
+      "name": "FortiOS admin SSH",
+      "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
+    },
+    {
+      "name": "Authentication",
+      "reason": "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"
+    }
+  ],
+  "changeTable": {
+    "id": "fortios-changes",
+    "version": 1,
+    "date": "2026-12-17",
+    "title": "FortiOS changes",
+    "sha256": "f20fa336dc48c971f1359f253757430f4ce721379811040b4160c061f0e63b39"
+  },
   "protocols": [
     {
       "bomRef": "crypto/0f34a94eec2c894c",
       "name": "FortiOS admin HTTPS TLS 1.2",
       "type": "tls",
+      "service": "admin-https-tls",
       "version": "1.2",
       "keyExchange": {
         "verdict": "classical",
@@ -84,6 +139,7 @@
       "bomRef": "crypto/65a6cd6b8e04073c",
       "name": "FortiOS admin HTTPS TLS 1.3",
       "type": "tls",
+      "service": "admin-https-tls",
       "version": "1.3",
       "keyExchange": {
         "verdict": "pq-optional",

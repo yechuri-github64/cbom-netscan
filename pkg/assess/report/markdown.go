@@ -47,6 +47,9 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 	for _, rs := range r.RuleSets {
 		w("| Rule set `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
 	}
+	if ct := r.ChangeTable; ct != nil {
+		w("| Change table `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(ct.ID), ct.Version, text(ct.Date), hexOnly(ct.SHA256))
+	}
 	if ft := r.FactTable; ft != nil {
 		w("| Fact table `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(ft.ID), ft.Version, text(ft.Date), hexOnly(ft.SHA256))
 	}
@@ -86,6 +89,7 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		findingsSection(&b, rs, found)
 	}
 
+	changeSection(&b, r)
 	coverageSection(&b, r)
 	notJudgedSection(&b, r, byID)
 
@@ -97,6 +101,90 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		w("- %s (`%s`)\n", text(wr.Message), idOnly(wr.Code))
 	}
 	return []byte(b.String())
+}
+
+// changeGroupTitles are the headings of the change groups.
+var changeGroupTitles = map[string]string{
+	"exposed-now":  "Exposed now",
+	"post-quantum": "Post-quantum key exchange",
+}
+
+// changeSection writes the changes that apply, exposed-now first, each with
+// what it applies to, what it needs, its commands and its sources, and then
+// what no change covers.
+func changeSection(b *strings.Builder, r *assess.Report) {
+	if r.ChangeTable == nil {
+		return
+	}
+	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
+	w("\n## What to change\n\n")
+	if len(r.Changes) == 0 && len(r.NoChange) == 0 {
+		w("Nothing: no protocol or finding calls for a change.\n")
+		return
+	}
+	w("Changes that remove what this report finds, from the change table `%s` version %d.\n", idOnly(r.ChangeTable.ID), r.ChangeTable.Version)
+	w("Each is a suggestion to review, not a script to paste: a change that a peer\n")
+	w("or client does not support cuts the connection it protects. Make changes in a\n")
+	w("maintenance window, with console or out-of-band access. In the commands,\n")
+	w("TUNNEL stands for the tunnel's name and SECRET for a secret you choose.\n")
+	n := 0
+	for _, group := range rules.ChangeGroups {
+		first := true
+		for _, c := range r.Changes {
+			if c.Group != group {
+				continue
+			}
+			if first {
+				w("\n### %s\n", changeGroupTitles[group])
+				first = false
+			}
+			n++
+			w("\n#### %d. %s (`%s`)\n\n%s\n\n", n, plain(c.Title), idOnly(c.ID), plain(c.Change))
+			var targets []string
+			for _, a := range c.Affected {
+				targets = append(targets, affectedText(a))
+			}
+			w("- **Applies to:** %s\n", strings.Join(targets, "; "))
+			w("- **Needs:** %s\n", plain(c.Needs))
+			for _, cmd := range c.Commands {
+				if cmd.Firmware != "" {
+					w("- **On FortiOS %s:**\n", text(cmd.Firmware))
+				}
+				w("\n```\n%s\n```\n\n", strings.Join(cmd.Lines, "\n"))
+			}
+			var cites []string
+			for _, s := range c.Sources {
+				cites = append(cites, plain(s))
+			}
+			w("- **Sources:** %s.\n", strings.Join(cites, "; "))
+		}
+	}
+	if len(r.NoChange) > 0 {
+		w("\n### No change suggested\n\n")
+		for _, nc := range r.NoChange {
+			w("- %s: %s.\n", text(nc.Name), text(strings.TrimSuffix(nc.Reason, ".")))
+		}
+	}
+}
+
+// affectedText names a protocol or component a change applies to, with its
+// configuration lines, such as "FortiOS SSL VPN DTLS 1.0 (line 8999;
+// defaults 7.4)".
+func affectedText(a assess.Affected) string {
+	var parts []string
+	switch {
+	case a.Lines != nil && a.Lines.First == a.Lines.Last:
+		parts = append(parts, fmt.Sprintf("line %d", a.Lines.First))
+	case a.Lines != nil:
+		parts = append(parts, fmt.Sprintf("lines %d–%d", a.Lines.First, a.Lines.Last))
+	}
+	if a.Defaults != "" {
+		parts = append(parts, "defaults "+text(a.Defaults))
+	}
+	if len(parts) == 0 {
+		return text(a.Name)
+	}
+	return text(a.Name) + " (" + strings.Join(parts, "; ") + ")"
 }
 
 // deviceText describes the device the CBOM records, such as "FortiOS 7.6.7

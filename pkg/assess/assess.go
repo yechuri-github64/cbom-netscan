@@ -33,6 +33,12 @@ type Report struct {
 	// FactTable names the firmware fact table the pqc rule set consulted,
 	// so a verdict that rests on a fact can be repeated; absent without pqc.
 	FactTable *RuleSetInfo `json:"factTable,omitempty"`
+	// Changes are the changes from the change table that apply, exposed-now
+	// first; NoChange is what the report finds that none covers, and why.
+	// ChangeTable names the table.
+	Changes     []ChangeResult `json:"changes"`
+	NoChange    []NoChange     `json:"noChange"`
+	ChangeTable *RuleSetInfo   `json:"changeTable,omitempty"`
 	// Protocols are the pqc verdicts, one per protocol; absent when the pqc
 	// rule set was not applied.
 	Protocols []ProtocolResult `json:"protocols,omitempty"`
@@ -138,6 +144,8 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 		Device:   deviceOf(c),
 		Coverage: coverageOf(c),
 		RuleSets: []RuleSetInfo{},
+		Changes:  []ChangeResult{},
+		NoChange: []NoChange{},
 		Findings: []Finding{},
 		Warnings: append([]Warning{}, c.Warnings...),
 	}
@@ -185,6 +193,12 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 				})
 			}
 		}
+	}
+	if cs, err := rules.FortiOSChanges(); err != nil {
+		r.Warnings = append(r.Warnings, Warning{Code: "change-table", Message: "the change table could not be loaded: " + err.Error()})
+	} else {
+		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, SHA256: cs.SHA256}
+		r.Changes, r.NoChange = changesFor(c, r, cs)
 	}
 	return r
 }

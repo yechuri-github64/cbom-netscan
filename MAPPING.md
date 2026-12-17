@@ -143,6 +143,23 @@ metadata property `cbom-netscan:fortios:sections-not-inventoried` and give a
 `cbom-netscan:fortios:settings-not-inventoried`, without a warning. Sections
 that were read are listed in `cbom-netscan:fortios:sections-inventoried`.
 
+The device the backup comes from is recorded from its `#config-version=`
+header, each value only when the header gives it:
+
+| Metadata property | Example | From the header |
+|---|---|---|
+| `cbom-netscan:fortios:model` | `FGVMH6` | the model identifier before the version |
+| `cbom-netscan:fortios:firmware` | `7.6.7` | the firmware version |
+| `cbom-netscan:fortios:build` | `3704` | the build number |
+| `cbom-netscan:fortios:vdom-mode` | `single`, `multi` | `vdom=0` or `vdom=1`; left out otherwise |
+
+A backup read with `--no-header` records none of them. The defaults table a
+component's values come from (`cbom-netscan:fortios:defaults-table`) names
+only the release branch, such as `7.6`; firmware facts that changed within
+a branch, such as post-quantum TLS from 7.6.5, need the exact version.
+`assess` shows these properties in its report's header and coverage
+section; nothing else in the CBOM changes with them.
+
 ## 4. Output properties
 
 All property names start with `cbom-netscan:`. `fortios:` properties describe

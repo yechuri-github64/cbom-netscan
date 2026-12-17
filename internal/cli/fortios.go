@@ -230,7 +230,7 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	if err := inv.Exceeded(); err != nil {
 		return limitErr(display, err)
 	}
-	meta.Properties = cov.Properties()
+	meta.Properties = cov.Metadata(tr)
 
 	// Extractors share some warnings (e.g. no defaults table); print each once.
 	printed := map[model.Warning]bool{}

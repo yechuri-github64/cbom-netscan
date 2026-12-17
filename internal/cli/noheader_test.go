@@ -84,4 +84,40 @@ func TestFortiOS_NoHeader(t *testing.T) {
 	if got := protocolNames(t, out); !slices.Equal(got, w) {
 		t.Errorf("protocols = %q, want %q", got, w)
 	}
+	// The header names the device; without it nothing is recorded rather
+	// than guessed.
+	device := []string{"model", "firmware", "build", "vdom-mode"}
+	withHeader, without := metadataProps(t, want), metadataProps(t, out)
+	for _, k := range device {
+		if v := without["cbom-netscan:fortios:"+k]; v != "" {
+			t.Errorf("--no-header CBOM records %s = %q, want nothing", k, v)
+		}
+	}
+	for k, v := range map[string]string{"model": "FGVMH6", "firmware": "7.6.7", "build": "3704", "vdom-mode": "single"} {
+		if got := withHeader["cbom-netscan:fortios:"+k]; got != v {
+			t.Errorf("CBOM with header records %s = %q, want %q", k, got, v)
+		}
+	}
+}
+
+// metadataProps returns the metadata properties of the CBOM at path.
+func metadataProps(t *testing.T, path string) map[string]string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Metadata struct {
+			Properties []struct{ Name, Value string } `json:"properties"`
+		} `json:"metadata"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	m := map[string]string{}
+	for _, p := range doc.Metadata.Properties {
+		m[p.Name] = p.Value
+	}
+	return m
 }

@@ -8,11 +8,13 @@ package coverage_test
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/coverage"
+	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/lexer"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
 )
 
@@ -104,4 +106,30 @@ func slicesCompactSorted(s []string) []string {
 	c := slices.Clone(s)
 	slices.Sort(c)
 	return slices.Compact(c)
+}
+
+// The header gives the device; an unknown or empty field is left out, and
+// input read without a header (Line 0) records nothing.
+func TestDeviceProperties(t *testing.T) {
+	p := "cbom-netscan:fortios:"
+	cases := []struct {
+		name string
+		h    *lexer.ConfigHeader
+		want map[string]string
+	}{
+		{"full", &lexer.ConfigHeader{Line: 1, Model: "FGT60F", Version: "7.4.10", Build: "2829", VDOMMode: lexer.VDOMMulti},
+			map[string]string{p + "model": "FGT60F", p + "firmware": "7.4.10", p + "build": "2829", p + "vdom-mode": "multi"}},
+		{"single VDOM", &lexer.ConfigHeader{Line: 1, Version: "7.6.7", VDOMMode: lexer.VDOMSingle},
+			map[string]string{p + "firmware": "7.6.7", p + "vdom-mode": "single"}},
+		{"unknown VDOM mode and empty fields", &lexer.ConfigHeader{Line: 3, Version: "8.0.1", VDOMMode: lexer.VDOMUnknown},
+			map[string]string{p + "firmware": "8.0.1"}},
+		{"read without a header", &lexer.ConfigHeader{Line: 0, Version: "7.6.7", Model: "X"}, map[string]string{}},
+		{"nil", nil, map[string]string{}},
+	}
+	for _, c := range cases {
+		got := coverage.DeviceProperties(c.h)
+		if !maps.Equal(got, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
 }

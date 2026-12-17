@@ -24,9 +24,12 @@ import (
 type CBOM struct {
 	SerialNumber string
 	Timestamp    string
-	Generator    string       // name and version of the first tool in metadata
-	Components   []*Component // cryptographic assets, nested ones included, in document order
-	Warnings     []Warning    // what could not be read
+	Generator    string // name and version of the first tool in metadata
+	// Properties are the metadata properties, the first value of each name,
+	// such as the device and coverage a cbom-netscan CBOM records.
+	Properties map[string]string
+	Components []*Component // cryptographic assets, nested ones included, in document order
+	Warnings   []Warning    // what could not be read
 
 	byRef map[string]*Component // the first component with each bom-ref
 	dup   map[string]bool       // bom-refs used by more than one component
@@ -116,8 +119,9 @@ type (
 		} `json:"dependencies"`
 	}
 	rawMetadata struct {
-		Timestamp string          `json:"timestamp"`
-		Tools     json.RawMessage `json:"tools"`
+		Timestamp  string          `json:"timestamp"`
+		Tools      json.RawMessage `json:"tools"`
+		Properties []rawProperty   `json:"properties"`
 	}
 	rawTool struct {
 		Name    string `json:"name"`
@@ -200,10 +204,15 @@ func Read(data []byte) (*CBOM, error) {
 	if doc.SpecVersion != "1.6" {
 		return nil, fmt.Errorf("CycloneDX %q is not supported: assess reads CycloneDX 1.6", clip(doc.SpecVersion, 16))
 	}
-	c := &CBOM{SerialNumber: doc.SerialNumber}
+	c := &CBOM{SerialNumber: doc.SerialNumber, Properties: map[string]string{}}
 	if m := doc.Metadata; m != nil {
 		c.Timestamp = m.Timestamp
 		c.Generator = generator(m.Tools)
+		for _, p := range m.Properties {
+			if _, dup := c.Properties[p.Name]; !dup {
+				c.Properties[p.Name] = p.Value
+			}
+		}
 	}
 	seen := map[string]bool{}
 	c.walk(doc.Components, seen)

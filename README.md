@@ -65,8 +65,11 @@ An excerpt of the report for one of the synthetic test backups
 The full report has all 7 protocols, the notes, the result of the
 `classical` rules (TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
 Diffie-Hellman groups and RSA or DSA keys below 2048 bits, SHA-1; none of
-them match in this backup, and a match comes with its config line), and the
-quoted source of every rule. Everything runs on your
+them match in this backup, and a match comes with its config line), the
+quoted source of every rule, and a coverage section: the device and
+firmware the backup comes from, the configuration sections that were read,
+and any that hold cryptography this version does not read yet, which the
+report also names near the top. Everything runs on your
 machine, [with no network](#run-it-with-no-network). How each verdict is
 decided is on one page: [docs/verdicts.md](docs/verdicts.md).
 

@@ -3,9 +3,10 @@
 | | |
 |---|---|
 | CBOM | fortios-certs-sslvpn-multivdom-7.6.cdx.json |
-| CBOM SHA-256 | `420e799a39de8ff9767747f2b8586d96350840bdab3b830da7e760cc0958cd67` |
+| CBOM SHA-256 | `3151cdeffa47991cea25a881d1092b30418af0d9fd7ecfeda8003361e92f81f6` |
 | CBOM serial number | urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
+| Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 2 (2026-12-08), SHA-256 `af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
 | Tool | cbom-netscan test |
@@ -91,6 +92,14 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 - `dsa-below-2048` (disallowed): DSA key below 2048 bits. NIST SP 800-131A Rev. 2, §3, Table 2: "DSA: The DSA domain parameter lengths shall be (2048, 224) or (2048, 256), which provide a security strength of 112 bits; or (3072, 256), which provides a security strength of 128 bits." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>.
 - `sha1-signature` (disallowed): SHA-1 in signatures. NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation): "Disallowed, except where specifically allowed by NIST protocol-specific guidance." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>. RFC 4253, §6.6 (ssh-rsa): "Signing and verifying using this key format is performed according to the RSASSA-PKCS1-v1_5 scheme in [RFC3447] using the SHA-1 hash." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc4253#section-6.6>. RFC 8247, §3.2 (hash functions for IKEv2 digital signatures): "\| 1      \| SHA1        \| MUST NOT \|         \|" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-3.2>.
 - `sha1-mac` (deprecated): SHA-1 in HMAC, PRF or key exchange. NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15): "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030." Checked 2026-12-06, <https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps>. NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13: "HMAC generation using SHA-1 or the 224-bit hash functions (i.e., SHA-224, SHA-512/224, or SHA3-224) and keys providing ≥ 112 bits of security strength is deprecated through December 31, 2030, and disallowed thereafter." Checked 2026-12-06, <https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd>. RFC 8247, §2.3: "AUTH_HMAC_SHA1_96 has been downgraded from MUST in RFC 4307 to MUST- as cryptographic attacks against SHA1 are increasing, resulting in an industry-wide trend to deprecate its usage." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-2.3>. RFC 9142, §3.4: "The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9142#section-3.4>.
+
+## Coverage
+
+- **Device:** FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM.
+- **In the CBOM:** 8 protocols and 3 certificates.
+- **Read:** `system global`, `vpn certificate ca`, `vpn certificate local`, `vpn ipsec phase1-interface` and `vpn ssl settings`.
+- **Not read:** no section this version knows to hold cryptography was
+  skipped.
 
 ## What the report does not judge
 

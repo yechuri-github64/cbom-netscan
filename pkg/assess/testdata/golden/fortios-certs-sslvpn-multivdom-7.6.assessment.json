@@ -6,10 +6,30 @@
   },
   "cbom": {
     "file": "fortios-certs-sslvpn-multivdom-7.6.cdx.json",
-    "sha256": "420e799a39de8ff9767747f2b8586d96350840bdab3b830da7e760cc0958cd67",
+    "sha256": "3151cdeffa47991cea25a881d1092b30418af0d9fd7ecfeda8003361e92f81f6",
     "serialNumber": "urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
+  },
+  "device": {
+    "model": "FGVMH6",
+    "firmware": "7.6.7",
+    "build": "3704",
+    "vdomMode": "multi"
+  },
+  "coverage": {
+    "sectionsRecorded": true,
+    "sectionsRead": [
+      "system global",
+      "vpn certificate ca",
+      "vpn certificate local",
+      "vpn ipsec phase1-interface",
+      "vpn ssl settings"
+    ],
+    "sectionsNotRead": [],
+    "settingsNotAssessed": [],
+    "protocols": 8,
+    "certificates": 3
   },
   "ruleSets": [
     {

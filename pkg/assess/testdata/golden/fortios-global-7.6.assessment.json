@@ -6,10 +6,29 @@
   },
   "cbom": {
     "file": "fortios-global-7.6.cdx.json",
-    "sha256": "de36fdfcf130d80394bf73ec920ae83f6df19e0cf284373b78b1a4110f1c19f4",
+    "sha256": "bc4dd1a496a6ee7a57c5a3ab7350c73c8202372c35eb36243d1fca5fc52ab43c",
     "serialNumber": "urn:uuid:2197768f-0b32-5f9e-88d4-5f198f16126b",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
+  },
+  "device": {
+    "model": "FGVMH6",
+    "firmware": "7.6.7",
+    "build": "3704",
+    "vdomMode": "single"
+  },
+  "coverage": {
+    "sectionsRecorded": true,
+    "sectionsRead": [
+      "system global",
+      "system ssh-config"
+    ],
+    "sectionsNotRead": [],
+    "settingsNotAssessed": [
+      "system admin"
+    ],
+    "protocols": 3,
+    "certificates": 0
   },
   "ruleSets": [
     {

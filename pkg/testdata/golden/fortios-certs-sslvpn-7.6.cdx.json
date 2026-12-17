@@ -22,8 +22,24 @@
     },
     "properties": [
       {
+        "name": "cbom-netscan:fortios:build",
+        "value": "3704"
+      },
+      {
+        "name": "cbom-netscan:fortios:firmware",
+        "value": "7.6.7"
+      },
+      {
+        "name": "cbom-netscan:fortios:model",
+        "value": "FGVMH6"
+      },
+      {
         "name": "cbom-netscan:fortios:sections-inventoried",
         "value": "system global, vpn certificate ca, vpn certificate local, vpn certificate remote, vpn ipsec phase1-interface, vpn ssl settings"
+      },
+      {
+        "name": "cbom-netscan:fortios:vdom-mode",
+        "value": "single"
       }
     ]
   },

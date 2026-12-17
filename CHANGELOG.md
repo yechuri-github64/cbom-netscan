@@ -9,6 +9,25 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `assess` reports say what they cover:
+  - **Header:** a Device row (for example "FortiOS 7.6.7 build 3704 on
+    FGVMH6, multi-VDOM").
+  - **Near the top:** a "Not covered" warning when the configuration has
+    sections that hold cryptography this version does not read yet, such
+    as SSL inspection profiles.
+  - **Coverage section:** the device; the number of protocols and
+    certificates in the CBOM; the sections read; those not read; and the
+    settings recorded by name only.
+  - **JSON report:** optional `device` and `coverage` objects, in the same
+    `cbom-netscan/assessment/v1` format.
+  - **Older CBOMs:** a CBOM that records none of this, such as one from
+    another tool or an older version, is reported as such rather than as
+    fully covered.
+- `fortios` records the device in the CBOM's metadata, from the backup's
+  `#config-version=` header: `cbom-netscan:fortios:model`, `:firmware`,
+  `:build` and `:vdom-mode`. Nothing else in the CBOM changes; for every
+  test backup the components and dependencies are the same as 0.6.0's. A
+  backup read with `--no-header` records none of them.
 - `pkg/assess/rules/fortios-facts.json`: a versioned table of documented
   FortiOS capabilities that a configuration backup does not show, each
   with verbatim sources and the date they were checked, and limited to the

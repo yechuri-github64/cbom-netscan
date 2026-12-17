@@ -71,7 +71,7 @@ func TestGolden(t *testing.T) {
 				Created:      created,
 				SerialNumber: cdx16.ReproducibleSerial(sha256.Sum256(data), "test"),
 				// The same coverage properties the CLI records.
-				Properties: coverage.Check(tr).Properties(),
+				Properties: coverage.Check(tr).Metadata(tr),
 			}
 			if err := (cdx16.Emitter{}).Emit(context.Background(), &buf, inv, meta); err != nil {
 				t.Fatalf("Emit: %v", err)

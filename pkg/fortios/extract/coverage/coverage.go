@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package coverage reports which crypto-relevant config sections of a backup
-// the CBOM covers, so a reader can tell when it is incomplete.
+// the CBOM covers, and which device it comes from, so a reader can tell what
+// the CBOM describes and when it is incomplete.
 package coverage
 
 import (
 	"slices"
 	"strings"
 
+	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/lexer"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
@@ -131,6 +133,45 @@ func (r Report) Properties() map[string]string {
 	}
 	if len(r.NotInventoriedSettings) > 0 {
 		m["cbom-netscan:fortios:settings-not-inventoried"] = strings.Join(r.NotInventoriedSettings, ", ")
+	}
+	return m
+}
+
+// Metadata returns every metadata property of a CBOM made from t: the
+// coverage r records and the device t's header names. The fortios command
+// and the golden-file tests both use it, so they cannot drift apart.
+func (r Report) Metadata(t *tree.Tree) map[string]string {
+	m := r.Properties()
+	for k, v := range DeviceProperties(t.Header) {
+		m[k] = v
+	}
+	return m
+}
+
+// DeviceProperties records the device a backup comes from, as its
+// #config-version= header names it: the model, the firmware version and
+// build, and whether it uses VDOMs. A report needs them to say what it
+// describes, and firmware facts depend on the exact version, not only on the
+// defaults table's branch. A backup read without a header records none, and
+// an empty or unknown field is left out rather than guessed.
+func DeviceProperties(h *lexer.ConfigHeader) map[string]string {
+	m := map[string]string{}
+	if h == nil || h.Line == 0 {
+		return m
+	}
+	set := func(key, value string) {
+		if value != "" {
+			m["cbom-netscan:fortios:"+key] = value
+		}
+	}
+	set("model", h.Model)
+	set("firmware", h.Version)
+	set("build", h.Build)
+	switch h.VDOMMode {
+	case lexer.VDOMSingle:
+		set("vdom-mode", "single")
+	case lexer.VDOMMulti:
+		set("vdom-mode", "multi")
 	}
 	return m
 }

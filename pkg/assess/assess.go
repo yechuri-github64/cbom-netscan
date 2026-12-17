@@ -21,9 +21,15 @@ type Report struct {
 	Tool         Tool   `json:"tool"`
 	// AssessedAt is the assessment time (RFC 3339), omitted when the report
 	// is reproducible and no SOURCE_DATE_EPOCH is set.
-	AssessedAt string        `json:"assessedAt,omitempty"`
-	CBOM       CBOMInfo      `json:"cbom"`
-	RuleSets   []RuleSetInfo `json:"ruleSets"`
+	AssessedAt string   `json:"assessedAt,omitempty"`
+	CBOM       CBOMInfo `json:"cbom"`
+	// Device is the device the CBOM describes, as its metadata records it;
+	// absent when it records none, as in a CBOM from another tool or from a
+	// cbom-netscan version before 0.7.0.
+	Device *Device `json:"device,omitempty"`
+	// Coverage says what the CBOM, and so the report, covers.
+	Coverage *Coverage     `json:"coverage,omitempty"`
+	RuleSets []RuleSetInfo `json:"ruleSets"`
 	// Protocols are the pqc verdicts, one per protocol; absent when the pqc
 	// rule set was not applied.
 	Protocols []ProtocolResult `json:"protocols,omitempty"`
@@ -47,6 +53,33 @@ type CBOMInfo struct {
 }
 
 // RuleSetInfo names an applied rule set exactly.
+// Device is the device a CBOM describes: for a FortiOS backup, what its
+// #config-version= header says.
+type Device struct {
+	Model    string `json:"model,omitempty"`
+	Firmware string `json:"firmware,omitempty"`
+	Build    string `json:"build,omitempty"`
+	VDOMMode string `json:"vdomMode,omitempty"` // "single" or "multi"
+}
+
+// Coverage says which parts of the configuration the CBOM covers, so a
+// reader can tell what a clean report leaves out.
+type Coverage struct {
+	// SectionsRecorded is false when the CBOM does not say which
+	// configuration sections were read; the three lists are then empty and
+	// what the CBOM leaves out is unknown.
+	SectionsRecorded bool     `json:"sectionsRecorded"`
+	SectionsRead     []string `json:"sectionsRead"`
+	// SectionsNotRead hold cryptography that this version does not read
+	// yet: nothing in them is in the CBOM or the report.
+	SectionsNotRead []string `json:"sectionsNotRead"`
+	// SettingsNotAssessed hold cryptographic settings, such as the TLS
+	// options of log forwarding, that the CBOM records by section name only.
+	SettingsNotAssessed []string `json:"settingsNotAssessed"`
+	Protocols           int      `json:"protocols"`    // protocol components in the CBOM
+	Certificates        int      `json:"certificates"` // certificate components in the CBOM
+}
+
 type RuleSetInfo struct {
 	ID      string `json:"id"`
 	Version int    `json:"version"`
@@ -99,6 +132,8 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			Timestamp:    c.Timestamp,
 			Generator:    c.Generator,
 		},
+		Device:   deviceOf(c),
+		Coverage: coverageOf(c),
 		RuleSets: []RuleSetInfo{},
 		Findings: []Finding{},
 		Warnings: append([]Warning{}, c.Warnings...),
@@ -140,4 +175,45 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 		}
 	}
 	return r
+}
+
+// deviceOf reads the device from the CBOM's metadata properties, or returns
+// nil when it records none.
+func deviceOf(c *CBOM) *Device {
+	p := func(key string) string { return c.Properties["cbom-netscan:fortios:"+key] }
+	d := &Device{Model: p("model"), Firmware: p("firmware"), Build: p("build"), VDOMMode: p("vdom-mode")}
+	if *d == (Device{}) {
+		return nil
+	}
+	return d
+}
+
+// coverageOf reads which sections the CBOM covers from its metadata
+// properties, and counts its protocols and certificates.
+func coverageOf(c *CBOM) *Coverage {
+	list := func(key string) ([]string, bool) {
+		v, ok := c.Properties["cbom-netscan:fortios:"+key]
+		out := []string{}
+		for _, s := range strings.Split(v, ",") {
+			if s = strings.TrimSpace(s); s != "" {
+				out = append(out, s)
+			}
+		}
+		return out, ok
+	}
+	cov := &Coverage{}
+	var ok1, ok2, ok3 bool
+	cov.SectionsRead, ok1 = list("sections-inventoried")
+	cov.SectionsNotRead, ok2 = list("sections-not-inventoried")
+	cov.SettingsNotAssessed, ok3 = list("settings-not-inventoried")
+	cov.SectionsRecorded = ok1 || ok2 || ok3
+	for _, comp := range c.Components {
+		switch comp.AssetType {
+		case "protocol":
+			cov.Protocols++
+		case "certificate":
+			cov.Certificates++
+		}
+	}
+	return cov
 }

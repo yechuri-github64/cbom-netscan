@@ -41,6 +41,9 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		}
 		w("| CBOM made | %s |\n", made)
 	}
+	if d := deviceText(r.Device); d != "" {
+		w("| Device | %s |\n", d)
+	}
 	for _, rs := range r.RuleSets {
 		w("| Rule set `%s` | version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
 	}
@@ -56,6 +59,11 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 	w("  citing its source, and nothing more. A component that no rule matches is\n")
 	w("  not thereby strong.\n")
 	w("- **Treat it as confidential**, like the CBOM: it lists weak spots.\n")
+	if c := r.Coverage; c != nil && len(c.SectionsNotRead) > 0 {
+		w("- **Not covered:** the configuration also has %s, which %s cryptography\n", sectionList(c.SectionsNotRead), plural(len(c.SectionsNotRead), "holds", "hold"))
+		w("  this version does not read yet. Nothing in %s is assessed here; see\n", plural(len(c.SectionsNotRead), "it", "them"))
+		w("  Coverage.\n")
+	}
 
 	for _, info := range r.RuleSets {
 		rs := byID[info.ID]
@@ -75,6 +83,7 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		findingsSection(&b, rs, found)
 	}
 
+	coverageSection(&b, r)
 	notJudgedSection(&b, r, byID)
 
 	w("\n## Could not assess\n\n")
@@ -85,6 +94,99 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		w("- %s (`%s`)\n", text(wr.Message), idOnly(wr.Code))
 	}
 	return []byte(b.String())
+}
+
+// deviceText describes the device the CBOM records, such as "FortiOS 7.6.7
+// build 3704 on FGVMH6, multi-VDOM", or "" when it records none.
+func deviceText(d *assess.Device) string {
+	if d == nil {
+		return ""
+	}
+	var s string
+	if d.Firmware != "" {
+		s = "FortiOS " + text(d.Firmware)
+		if d.Build != "" {
+			s += " build " + text(d.Build)
+		}
+	}
+	if d.Model != "" {
+		if s != "" {
+			s += " on "
+		}
+		s += text(d.Model)
+	}
+	switch d.VDOMMode {
+	case "single", "multi":
+		if s != "" {
+			s += ", "
+		}
+		s += d.VDOMMode + "-VDOM"
+	}
+	return s
+}
+
+// sectionList names configuration sections in code spans, as "a, b and c".
+// A name a code span cannot hold safely is written as escaped text instead.
+func sectionList(names []string) string {
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = section(n)
+	}
+	if len(out) == 1 {
+		return out[0]
+	}
+	return strings.Join(out[:len(out)-1], ", ") + " and " + out[len(out)-1]
+}
+
+// section puts a section name such as "firewall ssl-ssh-profile" in a code
+// span when it is made only of lower-case letters, digits, "-", "." and
+// spaces, as FortiOS section names are; anything else is escaped text.
+func section(name string) string {
+	for _, r := range name {
+		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz0123456789-. ", r) {
+			return text(name)
+		}
+	}
+	return "`" + name + "`"
+}
+
+// coverageSection writes what the CBOM covers: the device, the sections that
+// were read, those that hold cryptography but were not, and the settings
+// recorded by name only.
+func coverageSection(b *strings.Builder, r *assess.Report) {
+	c := r.Coverage
+	if c == nil {
+		return
+	}
+	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
+	w("\n## Coverage\n\n")
+	if d := deviceText(r.Device); d != "" {
+		w("- **Device:** %s.\n", d)
+	} else {
+		w("- **Device:** not recorded in the CBOM.\n")
+	}
+	w("- **In the CBOM:** %d %s and %d %s.\n", c.Protocols, plural(c.Protocols, "protocol", "protocols"), c.Certificates, plural(c.Certificates, "certificate", "certificates"))
+	if !c.SectionsRecorded {
+		w("- **Sections:** the CBOM does not record which configuration sections were\n")
+		w("  read, so what it leaves out is unknown.\n")
+		return
+	}
+	if len(c.SectionsRead) > 0 {
+		w("- **Read:** %s.\n", sectionList(c.SectionsRead))
+	} else {
+		w("- **Read:** none of the sections this version reads.\n")
+	}
+	if len(c.SectionsNotRead) > 0 {
+		w("- **Not read:** %s. %s cryptography that this version does not read yet,\n", sectionList(c.SectionsNotRead), plural(len(c.SectionsNotRead), "It holds", "They hold"))
+		w("  so the CBOM and this report leave it out.\n")
+	} else {
+		w("- **Not read:** no section this version knows to hold cryptography was\n")
+		w("  skipped.\n")
+	}
+	if len(c.SettingsNotAssessed) > 0 {
+		w("- **Settings not assessed:** %s. %s cryptographic settings, such as\n", sectionList(c.SettingsNotAssessed), plural(len(c.SettingsNotAssessed), "It has", "They have"))
+		w("  TLS options or credentials, that the CBOM records by section name only.\n")
+	}
 }
 
 // notJudgedSection writes what the rule sets deliberately leave out, in rule

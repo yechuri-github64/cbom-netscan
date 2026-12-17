@@ -61,7 +61,7 @@ func TestGolden_Global76(t *testing.T) {
 		SerialNumber: cdx16.ReproducibleSerial(sha256.Sum256(data), "test"),
 		// The same coverage properties the CLI records, so the golden file
 		// matches CLI output.
-		Properties: coverage.Check(tr).Properties(),
+		Properties: coverage.Check(tr).Metadata(tr),
 	}
 	if err := (cdx16.Emitter{}).Emit(context.Background(), &buf, inv, meta); err != nil {
 		t.Fatalf("Emit: %v", err)

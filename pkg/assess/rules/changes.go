@@ -1,0 +1,281 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package rules
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"unicode"
+)
+
+// ChangeSet is a table of changes that remove what a report finds: for each,
+// when it applies, what to change, the settings to change per firmware, what
+// else must support it, and its sources. Like a rule set it has an integer
+// version and a date, and any change to it bumps the version.
+type ChangeSet struct {
+	ID      string   `json:"id"`
+	Version int      `json:"version"`
+	Date    string   `json:"date"` // YYYY-MM-DD
+	Title   string   `json:"title"`
+	About   string   `json:"about"`
+	Changes []Change `json:"changes"`
+
+	// SHA256 is the hex SHA-256 of the file.
+	SHA256 string `json:"-"`
+}
+
+// Change is one change. It applies to the protocols or findings When
+// selects, on the firmware ranges listed (any firmware, including an unknown
+// one, when there are none).
+type Change struct {
+	ID string `json:"id"`
+	// Group orders the report: exposed-now (classical weaknesses, open to
+	// attack today) before post-quantum (traffic recorded today).
+	Group    string          `json:"group"`
+	Title    string          `json:"title"`
+	When     ChangeWhen      `json:"when"`
+	Firmware []FirmwareRange `json:"firmware,omitempty"`
+	Change   string          `json:"change"`
+	// Commands are the settings to change; a command with firmware ranges
+	// holds only on them, as when a setting's values differ by version.
+	Commands []ChangeCommands `json:"commands,omitempty"`
+	Needs    string           `json:"needs"`
+	Sources  []Source         `json:"sources"`
+}
+
+// ChangeWhen selects what a change applies to: protocols by their pqc
+// verdict (KeyExchange), or the findings of classical rules (Findings).
+type ChangeWhen struct {
+	// Protocol is the protocol type, ike, tls or ssh; required with
+	// KeyExchange.
+	Protocol string `json:"protocol,omitempty"`
+	// Service is the FortiOS TLS service, ssl-vpn-tls or admin-https-tls.
+	Service     string   `json:"service,omitempty"`
+	IKEVersion  string   `json:"ikeVersion,omitempty"`
+	TLSVersions []string `json:"tlsVersions,omitempty"`
+	KeyExchange []string `json:"keyExchange,omitempty"`
+	Findings    []string `json:"findings,omitempty"`
+	// FIPSCC is "on" or "off" when the change applies only in or only
+	// outside FIPS-CC mode.
+	FIPSCC string `json:"fipsCC,omitempty"`
+}
+
+// ChangeCommands are CLI lines, for the firmware ranges given or, without
+// them, for all of the change's.
+type ChangeCommands struct {
+	Firmware []FirmwareRange `json:"firmware,omitempty"`
+	Lines    []string        `json:"lines"`
+}
+
+// ChangeGroups are the groups, in report order.
+var ChangeGroups = []string{"exposed-now", "post-quantum"}
+
+// FortiOSChanges loads and validates the built-in FortiOS change table. The
+// finding IDs it names are checked against the built-in classical rule set.
+func FortiOSChanges() (*ChangeSet, error) {
+	data, err := files.ReadFile("fortios-changes.json")
+	if err != nil {
+		return nil, err
+	}
+	cl, err := Get("classical")
+	if err != nil {
+		return nil, err
+	}
+	var findings []string
+	for _, r := range cl.Rules {
+		findings = append(findings, r.ID)
+	}
+	cs, err := ParseChanges(data, findings)
+	if err != nil {
+		return nil, fmt.Errorf("change table fortios-changes: %w", err)
+	}
+	if cs.ID != "fortios-changes" {
+		return nil, fmt.Errorf("change table file fortios-changes.json has id %q", cs.ID)
+	}
+	return cs, nil
+}
+
+// ParseChanges decodes and validates one change table; findings are the rule
+// IDs its changes may name. Unknown fields are refused, so a misspelt
+// condition cannot silently widen a change.
+func ParseChanges(data []byte, findings []string) (*ChangeSet, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	var cs ChangeSet
+	if err := dec.Decode(&cs); err != nil {
+		return nil, err
+	}
+	if dec.More() {
+		return nil, errors.New("data after the change table")
+	}
+	switch {
+	case !idRE.MatchString(cs.ID):
+		return nil, fmt.Errorf("id %q is not a lower-case identifier", cs.ID)
+	case cs.Version < 1:
+		return nil, errors.New("version must be 1 or more")
+	case !validDate(cs.Date):
+		return nil, fmt.Errorf("date %q is not YYYY-MM-DD", cs.Date)
+	case cs.Title == "" || cs.About == "":
+		return nil, errors.New("title and about are required")
+	case len(cs.Changes) == 0:
+		return nil, errors.New("no changes")
+	}
+	for _, t := range []string{cs.Title, cs.About} {
+		if err := plainText(t); err != nil {
+			return nil, fmt.Errorf("text %q: %w", t, err)
+		}
+	}
+	seen := map[string]bool{}
+	for i := range cs.Changes {
+		c := &cs.Changes[i]
+		if err := c.validate(cs.Date, findings); err != nil {
+			return nil, fmt.Errorf("change %d (%s): %w", i+1, c.ID, err)
+		}
+		if seen[c.ID] {
+			return nil, fmt.Errorf("change id %q is used twice", c.ID)
+		}
+		seen[c.ID] = true
+	}
+	sum := sha256.Sum256(data)
+	cs.SHA256 = hex.EncodeToString(sum[:])
+	return &cs, nil
+}
+
+func (c *Change) validate(date string, findings []string) error {
+	w := c.When
+	switch {
+	case !idRE.MatchString(c.ID):
+		return errors.New("id is not a lower-case identifier")
+	case !slices.Contains(ChangeGroups, c.Group):
+		return fmt.Errorf("group %q is not one of %s", c.Group, strings.Join(ChangeGroups, ", "))
+	case c.Title == "" || c.Change == "" || c.Needs == "":
+		return errors.New("title, change and needs are required")
+	case (len(w.KeyExchange) == 0) == (len(w.Findings) == 0):
+		return errors.New("when selects by keyExchange or by findings, exactly one")
+	case len(w.KeyExchange) > 0 && !slices.Contains([]string{"ike", "tls", "ssh"}, w.Protocol):
+		return fmt.Errorf("protocol %q is not ike, tls or ssh", w.Protocol)
+	case w.Service != "" && !slices.Contains(FactServices, w.Service):
+		return fmt.Errorf("service %q is not one of %s", w.Service, strings.Join(FactServices, ", "))
+	case w.IKEVersion != "" && w.IKEVersion != "1" && w.IKEVersion != "2":
+		return fmt.Errorf("ikeVersion %q is not 1 or 2", w.IKEVersion)
+	case w.FIPSCC != "" && w.FIPSCC != "on" && w.FIPSCC != "off":
+		return fmt.Errorf("fipsCC %q is not on, off or empty", w.FIPSCC)
+	}
+	for _, v := range w.KeyExchange {
+		if !slices.Contains(KeyExchangeVerdicts, v) {
+			return fmt.Errorf("keyExchange %q is not a pqc verdict", v)
+		}
+	}
+	for _, f := range w.Findings {
+		if !slices.Contains(findings, f) {
+			return fmt.Errorf("finding %q is not a classical rule", f)
+		}
+	}
+	if err := validRanges(c.Firmware); err != nil {
+		return err
+	}
+	for i, cmd := range c.Commands {
+		if len(cmd.Lines) == 0 {
+			return fmt.Errorf("commands %d have no lines", i+1)
+		}
+		if err := validRanges(cmd.Firmware); err != nil {
+			return fmt.Errorf("commands %d: %w", i+1, err)
+		}
+		for _, r := range cmd.Firmware {
+			if !slices.ContainsFunc(c.Firmware, func(q FirmwareRange) bool { return q.covers(r) }) {
+				return fmt.Errorf("commands %d: firmware %s is outside the change's firmware", i+1, r)
+			}
+		}
+		for _, l := range cmd.Lines {
+			if err := commandLine(l); err != nil {
+				return fmt.Errorf("commands %d: line %q: %w", i+1, l, err)
+			}
+		}
+	}
+	texts := []string{c.Title, c.Change, c.Needs}
+	for _, s := range c.Sources {
+		texts = append(texts, s.Cite, s.Quote)
+	}
+	for _, t := range texts {
+		if err := plainText(t); err != nil {
+			return fmt.Errorf("text %q: %w", t, err)
+		}
+	}
+	return validSources(c.Sources, date)
+}
+
+// validRanges checks firmware ranges: each within one branch, none
+// overlapping.
+func validRanges(rs []FirmwareRange) error {
+	for i, r := range rs {
+		if err := r.validate(); err != nil {
+			return fmt.Errorf("firmware range %d: %w", i+1, err)
+		}
+		for _, q := range rs[:i] {
+			if r.overlaps(q) {
+				return fmt.Errorf("firmware ranges %s and %s overlap", q, r)
+			}
+		}
+	}
+	return nil
+}
+
+// covers reports whether r contains all of q.
+func (r FirmwareRange) covers(q FirmwareRange) bool {
+	qf, err1 := parseFirmware(q.From)
+	qt, err2 := parseFirmware(q.To)
+	return err1 == nil && err2 == nil && r.contains(qf) && r.contains(qt)
+}
+
+// commandLine checks a CLI line, which reports show in a code block: ASCII
+// printable characters only, and no backtick, which could end the block.
+func commandLine(l string) error {
+	for _, r := range l {
+		if r > unicode.MaxASCII || !unicode.IsPrint(r) {
+			return errors.New("has a character that is not printable ASCII")
+		}
+	}
+	if strings.Contains(l, "`") {
+		return errors.New("has a backtick")
+	}
+	return nil
+}
+
+// Applies reports whether the change holds on firmware version (such as
+// "7.6.4"): always when it lists no ranges, never on an unknown version when
+// it does.
+func (c *Change) Applies(version string) bool {
+	if len(c.Firmware) == 0 {
+		return true
+	}
+	v, err := parseFirmware(version)
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(c.Firmware, func(r FirmwareRange) bool { return r.contains(v) })
+}
+
+// CommandsFor returns the commands that hold on firmware version: those
+// without ranges, and those whose ranges contain it. On an unknown version
+// it returns them all, so a reader sees each variant with its ranges.
+func (c *Change) CommandsFor(version string) []ChangeCommands {
+	v, err := parseFirmware(version)
+	if err != nil {
+		return c.Commands
+	}
+	var out []ChangeCommands
+	for _, cmd := range c.Commands {
+		if len(cmd.Firmware) == 0 || slices.ContainsFunc(cmd.Firmware, func(r FirmwareRange) bool { return r.contains(v) }) {
+			out = append(out, cmd)
+		}
+	}
+	return out
+}

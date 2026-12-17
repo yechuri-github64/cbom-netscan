@@ -9,6 +9,33 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `assess` reports end with "What to change". It draws on a new versioned
+  table of sourced FortiOS changes (`pkg/assess/rules/fortios-changes.json`,
+  12 changes), named with its hash in every report. Each change gives:
+  - what it applies to, with configuration lines;
+  - the setting to change, with the CLI commands for the device's firmware
+    (for example `set addke1 36` up to 7.6.6, `set addke1 ml-kem-768`
+    from 7.6.7);
+  - what else must support it;
+  - its verbatim sources.
+
+  The changes are grouped by root cause, classical weaknesses that are
+  exposed now first, then post-quantum key exchange:
+  - minimum TLS and DTLS versions;
+  - IKEv1 to IKEv2;
+  - an ML-KEM-768 additional key exchange from 7.6.1;
+  - an RFC 8784 post-quantum preshared key before 7.6.1, with what it does
+    and does not protect;
+  - upgrading to 7.6.5 for SSL VPN and admin HTTPS, with the 7.6.3
+    tunnel-mode warning;
+  - hybrid-only TLS groups;
+  - TLS 1.3 only;
+  - the hybrid SSH key exchange on 8.0.
+
+  Unknown verdicts get no change. Everything no change covers, including
+  authentication, is listed under "No change suggested" with the reason.
+  The JSON report gives `changes`, `noChange` and `changeTable`, and each
+  protocol's `service`.
 - `assess` uses the firmware facts for TLS. With the firmware version and
   FIPS-CC mode the CBOM records:
   - SSL VPN and admin HTTPS on FortiOS 7.6.0–7.6.4 are classical only.

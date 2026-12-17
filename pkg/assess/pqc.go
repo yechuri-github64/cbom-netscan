@@ -24,9 +24,12 @@ import (
 
 // ProtocolResult is the pqc verdict for one protocol component.
 type ProtocolResult struct {
-	BOMRef         string     `json:"bomRef"`
-	Name           string     `json:"name"`
-	Type           string     `json:"type"`
+	BOMRef string `json:"bomRef"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	// Service is the FortiOS TLS service, ssl-vpn-tls or admin-https-tls,
+	// when the protocol's settings tell it.
+	Service        string     `json:"service,omitempty"`
 	Version        string     `json:"version,omitempty"`
 	KeyExchange    KexResult  `json:"keyExchange"`
 	Authentication AuthResult `json:"authentication"`
@@ -259,6 +262,9 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 			}
 		} else {
 			res.KeyExchange, res.Authentication = r.kexFor(comp), r.authFor(comp)
+		}
+		if comp.ProtoType == "tls" {
+			res.Service = tlsService(comp)
 		}
 		res.KeyExchange.Label = rules.Label(r.d.KeyExchange, res.KeyExchange.Verdict)
 		res.Authentication.Label = rules.Label(r.d.Authentication, res.Authentication.Verdict)

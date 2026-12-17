@@ -9,6 +9,7 @@
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 3 (2026-12-17), SHA-256 `b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
+| Change table `fortios-changes` | version 1 (2026-12-17), SHA-256 `f20fa336dc48c971f1359f253757430f4ce721379811040b4160c061f0e63b39` |
 | Fact table `fortios-facts` | version 1 (2026-12-17), SHA-256 `f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa` |
 | Tool | cbom-netscan test |
 
@@ -101,6 +102,87 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 - `dsa-below-2048` (disallowed): DSA key below 2048 bits. NIST SP 800-131A Rev. 2, §3, Table 2: "DSA: The DSA domain parameter lengths shall be (2048, 224) or (2048, 256), which provide a security strength of 112 bits; or (3072, 256), which provides a security strength of 128 bits." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>.
 - `sha1-signature` (disallowed): SHA-1 in signatures. NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation): "Disallowed, except where specifically allowed by NIST protocol-specific guidance." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>. RFC 4253, §6.6 (ssh-rsa): "Signing and verifying using this key format is performed according to the RSASSA-PKCS1-v1_5 scheme in [RFC3447] using the SHA-1 hash." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc4253#section-6.6>. RFC 8247, §3.2 (hash functions for IKEv2 digital signatures): "\| 1      \| SHA1        \| MUST NOT \|         \|" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-3.2>.
 - `sha1-mac` (deprecated): SHA-1 in HMAC, PRF or key exchange. NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15): "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030." Checked 2026-12-06, <https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps>. NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13: "HMAC generation using SHA-1 or the 224-bit hash functions (i.e., SHA-224, SHA-512/224, or SHA3-224) and keys providing ≥ 112 bits of security strength is deprecated through December 31, 2030, and disallowed thereafter." Checked 2026-12-06, <https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd>. RFC 8247, §2.3: "AUTH_HMAC_SHA1_96 has been downgraded from MUST in RFC 4307 to MUST- as cryptographic attacks against SHA1 are increasing, resulting in an industry-wide trend to deprecate its usage." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-2.3>. RFC 9142, §3.4: "The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9142#section-3.4>.
+
+## What to change
+
+Changes that remove what this report finds, from the change table `fortios-changes` version 1.
+Each is a suggestion to review, not a script to paste: a change that a peer
+or client does not support cuts the connection it protects. Make changes in a
+maintenance window, with console or out-of-band access. In the commands,
+TUNNEL stands for the tunnel's name and SECRET for a secret you choose.
+
+### Post-quantum key exchange
+
+#### 1. Require an ML-KEM-768 additional key exchange (`ipsec-mlkem-addke`)
+
+Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.
+
+- **Applies to:** FortiOS IPsec phase1-interface root-sig (vdom root) (lines 226–230; defaults 7.6)
+- **Needs:** The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.
+
+```
+config vpn ipsec phase1-interface
+    edit TUNNEL
+        set addke1 ml-kem-768
+    next
+end
+# for a policy-based tunnel: config vpn ipsec phase1
+```
+
+- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7).
+
+#### 2. Offer only hybrid groups on the SSL VPN (`sslvpn-hybrid-groups-only`)
+
+Once every client supports them, offer only the hybrid groups, so that no client falls back to a classical exchange that an attacker could record and break later.
+
+- **Applies to:** FortiOS SSL VPN TLS 1.3 (vdom branch) (lines 285–286; defaults 7.6); FortiOS SSL VPN TLS 1.3 (vdom root) (line 235; defaults 7.6)
+- **Needs:** Every SSL VPN client supports one of these groups; clients that do not can no longer connect.
+
+```
+config vpn ssl settings
+    set tls-groups X25519-MLKEM768 P-256-MLKEM768 P-384-MLKEM1024
+end
+```
+
+- **Sources:** Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ssl settings, tls-groups (the default list includes P-384-MLKEM1024, P-256-MLKEM768 and X25519-MLKEM768); RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract.
+
+#### 3. Allow only TLS 1.3 on the SSL VPN (`sslvpn-tls-1.3-only`)
+
+TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once every client supports TLS 1.3, allow only it.
+
+- **Applies to:** FortiOS SSL VPN TLS 1.2 (vdom root) (line 235; defaults 7.6)
+- **Needs:** Every SSL VPN client supports TLS 1.3; clients that do not can no longer connect.
+
+```
+config vpn ssl settings
+    set ssl-min-proto-ver tls1-3
+end
+```
+
+- **Sources:** RFC 10024, abstract; Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ssl settings, ssl-min-proto-ver (options tls1-0 to tls1-3).
+
+#### 4. Allow only TLS 1.3 for admin HTTPS (`admin-https-tls-1.3-only`)
+
+TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.
+
+- **Applies to:** FortiOS admin HTTPS TLS 1.2 (defaults 7.6)
+- **Needs:** The browsers and tools used for administration support TLS 1.3. Keep another way in, such as the console, while you change it.
+
+```
+config system global
+    set admin-https-ssl-versions tlsv1-3
+end
+```
+
+- **Sources:** RFC 10024, abstract; Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3).
+
+### No change suggested
+
+- FortiOS admin HTTPS TLS 1.3: the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required.
+- FortiOS admin SSH: no sourced change for this protocol on FortiOS 7.6.7 in this version.
+- DSA-1024: finding dsa-below-2048: no sourced change in this version.
+- DSA-SHA1: finding sha1-signature: no sourced change in this version.
+- Authentication: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage
 

@@ -230,3 +230,43 @@ func TestAssess_DefaultsBesideLines(t *testing.T) {
 		t.Error(`JSON report lacks "defaults": "7.4"`)
 	}
 }
+
+// The same 7.4 backup, end to end: its DTLS 1.0 finding gets the sourced
+// change, with the command that exists on 7.4, under "Exposed now"; the
+// verdicts nothing can change yet are listed with their reasons.
+func TestAssess_WhatToChange(t *testing.T) {
+	dir := t.TempDir()
+	in, cbom := filepath.Join(dir, "lab-7.4.conf"), filepath.Join(dir, "lab.cdx.json")
+	writeFile(t, in, "#config-version=FGVMH6-7.4.10-FW-build2829-260601:opmode=0:vdom=0:user=admin\n"+
+		"config vpn ssl settings\n    set servercert \"Fortinet_Factory\"\nend\n")
+	if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	md, stderr, err := run(t, "assess", "--reproducible", cbom)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, stderr)
+	}
+	for _, want := range []string{
+		"## What to change",
+		"### Exposed now",
+		"#### 1. Allow only DTLS 1.2 on the SSL VPN (`sslvpn-dtls-min-1.2`)",
+		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (line 3; defaults 7.4)",
+		"    set dtls-min-proto-ver dtls1-2",
+		"### No change suggested",
+		"| Change table `fortios-changes` | version 1",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+	if strings.Index(md, "## What to change") > strings.Index(md, "## Coverage") {
+		t.Error("What to change comes after Coverage")
+	}
+	js, _, err := run(t, "assess", "--reproducible", "-f", "json", cbom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(js, `"id": "sslvpn-dtls-min-1.2"`) || !strings.Contains(js, `"noChange": [`) {
+		t.Error("JSON report lacks the change or the noChange list")
+	}
+}

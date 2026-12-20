@@ -110,12 +110,18 @@ func TestFirmwareFacts(t *testing.T) {
 			admin:  {verdict: "classical", facts: []string{"tls-pq-unavailable-in-fips-cc"}},
 			sslvpn: {verdict: "classical", facts: []string{"tls-pq-unavailable-in-fips-cc"}},
 		}},
+		// An unknown FIPS-CC mode fails closed: in FIPS-CC mode the recorded
+		// post-quantum groups would be unavailable.
 		{"7.6.5, a FIPS mode the facts do not cover", "7.6.5", "fips-ciphers", map[string]want{
-			admin:  {verdict: "unknown", reason: "depend on the FIPS-CC mode"},
-			sslvpn: {verdict: "pq-optional", cat: 3},
+			admin:  {verdict: "unknown", reason: `depend on the FIPS-CC mode, and the CBOM records it as "fips-ciphers", which the facts do not cover`},
+			sslvpn: {verdict: "unknown", facts: []string{"tls-pq-unavailable-in-fips-cc"}, reason: `offers none for this service in FIPS-CC mode, and the CBOM records that mode as "fips-ciphers"`},
 		}},
 		{"7.6.5, FIPS-CC not recorded", "7.6.5", "", map[string]want{
-			admin: {verdict: "unknown", reason: "depend on the FIPS-CC mode"},
+			admin:  {verdict: "unknown", reason: "depend on the FIPS-CC mode, and the CBOM does not record it"},
+			sslvpn: {verdict: "unknown", facts: []string{"tls-pq-unavailable-in-fips-cc"}, reason: "in FIPS-CC mode, and the CBOM does not record that mode"},
+		}},
+		{"8.0.1, FIPS-CC not recorded", "8.0.1", "", map[string]want{
+			sslvpn: {verdict: "unknown", facts: []string{"tls-pq-unavailable-in-fips-cc"}},
 		}},
 		{"7.4.12: no documented fact", "7.4.12", "disable", map[string]want{
 			admin:  {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.4.12 for this service"},

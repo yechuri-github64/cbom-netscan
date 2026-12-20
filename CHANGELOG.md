@@ -45,6 +45,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
     lists post-quantum groups.
   - Post-quantum groups recorded where the firmware has none are a
     contradiction, so unknown.
+  - From 7.6.5, when the CBOM does not record the FIPS-CC mode, or records
+    a value the facts do not cover (such as `fips-ciphers`), post-quantum
+    groups the configuration lists give unknown, not post-quantum: in
+    FIPS-CC mode they would be unavailable.
   - Where no fact covers the firmware, for example 7.4, the verdict stays
     unknown and says so.
 

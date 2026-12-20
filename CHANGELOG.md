@@ -55,7 +55,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - `fortios` records FIPS-CC mode in the CBOM metadata
   (`cbom-netscan:fortios:fips-cc:*`), from `config system fips-cc` or the
   documented default, which is now in every defaults table (`disable`,
-  checked against the CLI reference of all 35 covered versions).
+  checked against the CLI reference of all 35 covered versions). The
+  default is used only when the backup has its `#config-version=` header
+  and its global scope was read; for one VDOM's export or input read
+  without a header, the mode stays unknown.
 - `assess` names a certificate the configuration uses but the backup does
   not hold, instead of "no authentication is recorded". For example:
   - `the certificate "Fortinet_Factory" it names (line 146) is not in the

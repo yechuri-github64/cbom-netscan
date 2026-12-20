@@ -137,6 +137,23 @@ func TestDeviceProperties(t *testing.T) {
 // FIPS-CC mode comes from config system fips-cc's status, in the global
 // scope; without a set line, from the defaults table for the firmware.
 func TestFIPSCCProperties(t *testing.T) {
+	// Read without a header (show full-configuration output): a set line is
+	// still evidence, but no default is claimed for an unknown firmware.
+	for cfg, want := range map[string]map[string]string{
+		"config system fips-cc\n    set status enable\nend\n": {"cbom-netscan:fortios:fips-cc:value": "enable", "cbom-netscan:fortios:fips-cc:source": "configured", "cbom-netscan:fortios:fips-cc:line": "2"},
+		"config system global\nend\n":                         {},
+	} {
+		tr, err := tree.ParseWithOptions(strings.NewReader(cfg), lexer.Options{NoHeader: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// A firmware version without a header line (Line 0), as in
+		// TestDeviceProperties, does not select a defaults table either.
+		tr.Header = &lexer.ConfigHeader{Version: "7.6.7"}
+		if got := coverage.FIPSCCProperties(tr); !maps.Equal(got, want) {
+			t.Errorf("headerless %q: %v, want %v", cfg, got, want)
+		}
+	}
 	const k = "cbom-netscan:fortios:fips-cc:"
 	hdr75 := "#config-version=FGVMH6-7.5.1-FW-build1000-260601:opmode=0:vdom=0:user=admin\n"
 	cases := []struct {
@@ -154,6 +171,14 @@ func TestFIPSCCProperties(t *testing.T) {
 		{"multi-VDOM: under config global", hdrM + "config global\nconfig system fips-cc\n    set status enable\nend\nend\nconfig vdom\nedit root\nend\n",
 			map[string]string{k + "value": "enable", k + "source": "configured", k + "line": "4"}},
 		{"no table for the firmware", hdr75 + "config system global\nend\n", map[string]string{}},
+		// One VDOM's export: the global scope, where FIPS-CC is set, was
+		// not in the backup, so no default is claimed.
+		{"multi-VDOM without config global", hdrM + "config vdom\nedit root\nconfig system interface\nend\nnext\nend\n", map[string]string{}},
+		{"multi-VDOM without config global, set in a VDOM is not read", hdrM + "config vdom\nedit root\nconfig system fips-cc\n    set status enable\nend\nnext\nend\n", map[string]string{}},
+		// A config global read as an ordinary block was not searched, so
+		// no default is claimed for it either.
+		{"single-VDOM header with a top-level config global", hdr + "config global\nconfig system fips-cc\n    set status enable\nend\nend\n", map[string]string{}},
+		{"no vdom= and config global without config vdom", "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:user=admin\nconfig global\nconfig system fips-cc\n    set status enable\nend\nend\n", map[string]string{}},
 	}
 	for _, c := range cases {
 		tr, err := tree.Parse(strings.NewReader(c.cfg))

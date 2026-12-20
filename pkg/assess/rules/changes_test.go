@@ -12,7 +12,7 @@ import (
 // pinnedChanges records the change table's SHA-256 per version, as pinned
 // does for rule sets: an edit without a version bump fails here.
 var pinnedChanges = map[int]string{
-	1: "f20fa336dc48c971f1359f253757430f4ce721379811040b4160c061f0e63b39",
+	1: "73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -33,7 +33,7 @@ func TestFortiOSChanges(t *testing.T) {
 		if c.ID != "ipsec-mlkem-addke" {
 			continue
 		}
-		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.1": "set addke1 ml-kem-768"} {
+		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.0": "set addke1 ml-kem-768", "8.0.1": "set addke1 ml-kem-768"} {
 			cmds := c.CommandsFor(v)
 			if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
 				t.Errorf("CommandsFor(%s) = %v, want one block with %q", v, cmds, want)

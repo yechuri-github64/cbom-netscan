@@ -96,7 +96,8 @@
       "sources": [
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
         "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
-        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)"
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)",
+        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)"
       ]
     },
     {
@@ -215,9 +216,9 @@
   "changeTable": {
     "id": "fortios-changes",
     "version": 1,
-    "date": "2026-12-17",
+    "date": "2026-12-20",
     "title": "FortiOS changes",
-    "sha256": "f20fa336dc48c971f1359f253757430f4ce721379811040b4160c061f0e63b39"
+    "sha256": "73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4"
   },
   "protocols": [
     {

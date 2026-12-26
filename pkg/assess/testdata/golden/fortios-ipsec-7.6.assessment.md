@@ -153,10 +153,10 @@ end
 
 ### No change suggested
 
-- 3DES-CBC: finding tdea: no sourced change in this version.
-- HMAC-SHA1: finding sha1-mac: no sourced change in this version.
-- PRF-HMAC-SHA1: finding sha1-mac: no sourced change in this version.
-- Authentication: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
+- **3DES-CBC**: finding tdea: no sourced change in this version.
+- **HMAC-SHA1**: finding sha1-mac: no sourced change in this version.
+- **PRF-HMAC-SHA1**: finding sha1-mac: no sourced change in this version.
+- **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage
 

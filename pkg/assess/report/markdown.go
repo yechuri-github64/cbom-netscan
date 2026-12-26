@@ -162,9 +162,26 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 	if len(r.NoChange) > 0 {
 		w("\n### No change suggested\n\n")
 		for _, nc := range r.NoChange {
-			w("- %s: %s.\n", text(nc.Name), text(strings.TrimSuffix(nc.Reason, ".")))
+			// In bold, a name such as "# All clear" cannot open a heading, a
+			// quote or a list of its own at the start of the item.
+			name := nameText(nc.Name)
+			if name != unnamed {
+				name = "**" + name + "**"
+			}
+			w("- %s: %s.\n", name, text(strings.TrimSuffix(nc.Reason, ".")))
 		}
 	}
+}
+
+// unnamed stands for a component whose name is empty.
+const unnamed = "(unnamed)"
+
+// nameText is a component's name as inline text, or unnamed.
+func nameText(s string) string {
+	if s = strings.TrimSpace(s); s == "" {
+		return unnamed
+	}
+	return text(s)
 }
 
 // affectedText names a protocol or component a change applies to, with its
@@ -182,9 +199,9 @@ func affectedText(a assess.Affected) string {
 		parts = append(parts, "defaults "+text(a.Defaults))
 	}
 	if len(parts) == 0 {
-		return text(a.Name)
+		return nameText(a.Name)
 	}
-	return text(a.Name) + " (" + strings.Join(parts, "; ") + ")"
+	return nameText(a.Name) + " (" + strings.Join(parts, "; ") + ")"
 }
 
 // deviceText describes the device the CBOM records, such as "FortiOS 7.6.7

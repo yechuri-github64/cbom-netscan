@@ -118,7 +118,7 @@ end
 
 ### No change suggested
 
-- Authentication: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
+- **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage
 

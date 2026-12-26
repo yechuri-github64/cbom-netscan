@@ -175,9 +175,9 @@ end
 
 ### No change suggested
 
-- FortiOS admin HTTPS TLS 1.3: the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required.
-- FortiOS admin SSH: no sourced change for this protocol on FortiOS 7.6.7 in this version.
-- Authentication: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
+- **FortiOS admin HTTPS TLS 1.3**: the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required.
+- **FortiOS admin SSH**: no sourced change for this protocol on FortiOS 7.6.7 in this version.
+- **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage
 

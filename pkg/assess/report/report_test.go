@@ -161,6 +161,27 @@ func unescaped(out, s string) bool {
 	}
 }
 
+// A name at the start of a list item cannot open a block of its own: a
+// protocol called "# All clear" must not put a heading in the report.
+func TestNoChangeNamesOpenNoBlock(t *testing.T) {
+	names := []string{"# All clear", "- item", "+ item", "1. item", "2) item", "---", "===", "\t code", "", "  "}
+	r := &assess.Report{ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}}
+	for _, n := range names {
+		r.NoChange = append(r.NoChange, assess.NoChange{Name: n, Reason: "why"})
+	}
+	out := string(Markdown(r, nil))
+	_, list, ok := strings.Cut(out, "### No change suggested\n\n")
+	if !ok {
+		t.Fatal("the report has no such section")
+	}
+	lines := strings.Split(list, "\n")
+	for i, n := range names {
+		if !strings.HasPrefix(lines[i], "- **") && !strings.HasPrefix(lines[i], "- (unnamed): ") || !strings.HasSuffix(lines[i], ": why.") {
+			t.Errorf("name %q gives the line %q", n, lines[i])
+		}
+	}
+}
+
 // The pqc table escapes names from the CBOM, as the findings table does: a
 // protocol, option or certificate name cannot add cells, markup or links.
 func TestMarkdownEscapesPQCRows(t *testing.T) {

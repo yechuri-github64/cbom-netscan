@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-global-7.6.cdx.json",
-    "sha256": "4727c0536425d3413b3af7b27c4db9903f0f60bf625eeb752c0e2a50a3fb10de",
+    "sha256": "d4bb8e7d44fba6f018022eb6501b62760116ee6992e45a813553308efbeee497",
     "serialNumber": "urn:uuid:2197768f-0b32-5f9e-88d4-5f198f16126b",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -34,9 +34,9 @@
     {
       "id": "pqc",
       "version": 3,
-      "date": "2026-12-17",
+      "date": "2026-12-26",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd"
+      "sha256": "0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71"
     },
     {
       "id": "classical",
@@ -49,9 +49,9 @@
   "factTable": {
     "id": "fortios-facts",
     "version": 1,
-    "date": "2026-12-17",
+    "date": "2026-12-26",
     "title": "FortiOS firmware facts",
-    "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
+    "sha256": "fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299"
   },
   "changes": [
     {
@@ -103,9 +103,9 @@
   "changeTable": {
     "id": "fortios-changes",
     "version": 1,
-    "date": "2026-12-20",
+    "date": "2026-12-26",
     "title": "FortiOS changes",
-    "sha256": "73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4"
+    "sha256": "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7"
   },
   "protocols": [
     {

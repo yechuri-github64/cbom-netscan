@@ -14,7 +14,7 @@ import (
 // the table, bump its version and date, add the new hash, keep the old ones,
 // and note the change in the CHANGELOG.
 var pinnedFacts = map[int]string{
-	1: "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa",
+	1: "fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299",
 }
 
 func TestFortiOSFacts(t *testing.T) {
@@ -69,8 +69,11 @@ func TestFortiOSFactsHold(t *testing.T) {
 		// ranges are not guessed.
 		{"ssl-vpn-tls", "7.4.12", "off", ""},
 		{"admin-https-tls", "7.4.12", "off", ""},
-		{"admin-https-tls", "7.6.9", "off", ""},
-		{"admin-https-tls", "8.0.2", "off", ""},
+		{"admin-https-tls", "7.6.9", "off", "pq-optional"},
+		{"admin-https-tls", "8.0.3", "off", "pq-optional"},
+		{"admin-https-tls", "8.0.3", "on", "classical"},
+		{"admin-https-tls", "7.6.10", "off", ""},
+		{"admin-https-tls", "8.0.4", "off", ""},
 		{"admin-https-tls", "not a version", "off", ""},
 		{"admin-ssh", "7.6.4", "off", ""},
 	}

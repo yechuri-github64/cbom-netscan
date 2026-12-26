@@ -127,8 +127,11 @@ func TestFirmwareFacts(t *testing.T) {
 			admin:  {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.4.12 for this service"},
 			sslvpn: {verdict: "pq-optional", cat: 3},
 		}},
-		{"7.6.9: past the documented range", "7.6.9", "disable", map[string]want{
-			admin: {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.6.9"},
+		{"8.0.3, the latest covered", "8.0.3", "disable", map[string]want{
+			admin: {verdict: "pq-optional", cat: 3, facts: []string{"admin-https-tls-pq-optional"}},
+		}},
+		{"7.6.10: past the documented range", "7.6.10", "disable", map[string]want{
+			admin: {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.6.10"},
 		}},
 		{"TLS 1.2 and an unclear service are left alone", "7.6.5", "enable", map[string]want{
 			tls12: {verdict: "classical"},
@@ -154,6 +157,78 @@ func TestFirmwareFacts(t *testing.T) {
 			}
 			if k.Verdict == "unknown" && k.Reason == "" {
 				t.Errorf("%s: %s: unknown without a reason", c.name, name)
+			}
+		}
+	}
+}
+
+// A CBOM that contradicts itself is unknown, and no firmware fact may turn
+// that into a verdict: neither the classical fact of 7.6.4 nor the
+// post-quantum optional one of 7.6.5. The same holds for post-quantum options
+// recorded next to one that is not recognised.
+func TestFirmwareFactsKeepContradictions(t *testing.T) {
+	many := strings.TrimSpace(strings.Repeat("X25519 ", maxNames+1))
+	cases := []struct {
+		name, options string
+		props         map[string]string
+		duplicate     bool
+		// reason is part of the reason on 7.6.4 and 7.6.5; mixed says that
+		// on 7.6.4 the fact itself gives the reason.
+		reason string
+		mixed  bool
+	}{
+		{name: "a duplicated bom-ref", options: "X25519", duplicate: true, reason: "a bom-ref that more than one component uses"},
+		{name: "a PPK on TLS", options: "X25519", props: map[string]string{"cbom-netscan:kex:ppk": "required"}, reason: "on a protocol that is not IKE"},
+		{name: "an RFC 9370 round on TLS", options: "X25519", props: map[string]string{"cbom-netscan:kex:additional-1": "none"}, reason: "on a protocol that is not IKE or IPsec"},
+		{name: "too many options", options: many, reason: "key exchange options are recorded"},
+		{name: "a post-quantum option and one not recognised", options: "X25519MLKEM768 mystery", reason: "option mystery matches 0", mixed: true},
+		{name: "a post-quantum option that is not described", options: "X25519 SecP256r1MLKEM768", reason: "option SecP256r1MLKEM768 matches 0", mixed: true},
+	}
+	for _, c := range cases {
+		for _, firmware := range []string{"7.6.4", "7.6.5"} {
+			props := []any{
+				map[string]any{"name": "cbom-netscan:fortios:admin-server-cert:value", "value": "x"},
+				map[string]any{"name": "cbom-netscan:kex:options", "value": c.options},
+			}
+			for k, v := range c.props {
+				props = append(props, map[string]any{"name": k, "value": v})
+			}
+			algorithm := func(ref, name, primitive string) map[string]any {
+				return map[string]any{"bom-ref": ref, "type": "cryptographic-asset", "name": name,
+					"cryptoProperties": map[string]any{"assetType": "algorithm", "algorithmProperties": map[string]any{"primitive": primitive}}}
+			}
+			comps := []any{
+				map[string]any{"bom-ref": "p", "type": "cryptographic-asset", "name": "admin", "properties": props,
+					"cryptoProperties": map[string]any{"assetType": "protocol", "protocolProperties": map[string]any{
+						"type": "tls", "version": "1.3", "cryptoRefArray": []string{"x", "h"}}}},
+				algorithm("x", "X25519", "key-agree"),
+				algorithm("h", "X25519MLKEM768", "combiner"),
+				algorithm("k", "ML-KEM-768", "kem"),
+			}
+			if c.duplicate {
+				comps = append(comps, algorithm("x", "X448", "key-agree"))
+			}
+			data, err := json.Marshal(map[string]any{"bomFormat": "CycloneDX", "specVersion": "1.6",
+				"metadata": map[string]any{"properties": []any{
+					map[string]any{"name": "cbom-netscan:fortios:firmware", "value": firmware},
+					map[string]any{"name": "cbom-netscan:fortios:fips-cc:value", "value": "disable"},
+				}},
+				"components":   comps,
+				"dependencies": []any{map[string]any{"ref": "h", "dependsOn": []string{"x", "k"}}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			cbom, err := Read(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := Run(cbom, []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
+			want := c.reason
+			if c.mixed && firmware == "7.6.4" {
+				want = "by firmware fact admin-https-tls-classical-before-765"
+			}
+			if k := r.Protocols[0].KeyExchange; k.Verdict != "unknown" || k.NISTCategory != 0 || !strings.Contains(k.Reason, want) {
+				t.Errorf("%s on %s: verdict %s, category %d, reason %q; want unknown, 0, a reason with %q", c.name, firmware, k.Verdict, k.NISTCategory, k.Reason, want)
 			}
 		}
 	}

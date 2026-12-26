@@ -161,7 +161,8 @@ var wantPQC = map[string]want{
 	"tls cert partly in backup": {kex: "pq-optional", cat: 3, auth: "unknown", authNotes: []string{"cert-not-in-backup"},
 		authHas: `"missing-leaf" it names (line 30) is not in the backup, so the post-quantum keys of the others do not settle it`},
 	"tls cert name with a space": {kex: "pq-optional", cat: 3, auth: "classical"},
-	"ike cert partly in backup":  {kex: "classical", auth: "classical", local: "classical", remote: "unknown", authNotes: []string{"cert-not-in-backup"}},
+	"ike cert partly in backup": {kex: "classical", auth: "classical", local: "classical", remote: "unknown", authNotes: []string{"cert-not-in-backup"},
+		authHas: `the certificate "Fortinet_Factory" it names (line 460, vdom branch) is not in the backup`},
 }
 
 func pqcRuleSet(t *testing.T) *rules.RuleSet {
@@ -233,7 +234,9 @@ func TestPQCVerdicts(t *testing.T) {
 // (docs/PLAN.md: every verdict gets a fixture with its expected result before
 // it ships), and the expectations use no ID the rule set does not define.
 func TestPQCCoverage(t *testing.T) {
-	kex, auth, notes := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	// The fixture records no firmware version, so the note that depends on one
+	// has its cases in TestPPKWithEAP.
+	kex, auth, notes := map[string]bool{}, map[string]bool{}, map[string]bool{rules.NotePPKEAP: true}
 	for name, w := range wantPQC {
 		kex[w.kex], auth[w.auth] = true, true
 		for _, n := range append(slices.Clone(w.notes), w.authNotes...) {

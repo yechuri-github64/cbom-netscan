@@ -18,7 +18,7 @@ var pinned = map[string]map[int]string{
 	"pqc": {
 		1: "52dcc950ce52400494a2527bd92d6a2a7852998c3e95dccc8c39d6c18f9cbf4f",
 		2: "af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440",
-		3: "b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd",
+		3: "0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71",
 	},
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",

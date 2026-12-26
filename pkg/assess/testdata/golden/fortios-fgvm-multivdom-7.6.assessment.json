@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "fortios-fgvm-multivdom-7.6.cdx.json",
-    "sha256": "13ab91e6eb5722fd11c918fc891af5b1ff7f10b3af93b7835578a642f6dea9e3",
+    "sha256": "b0787c5674939b9a743a0da008a54c7d9d316255af1fd44ed6df42dc44678103",
     "serialNumber": "urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -34,9 +34,9 @@
     {
       "id": "pqc",
       "version": 3,
-      "date": "2026-12-17",
+      "date": "2026-12-26",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd"
+      "sha256": "0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71"
     },
     {
       "id": "classical",
@@ -49,9 +49,9 @@
   "factTable": {
     "id": "fortios-facts",
     "version": 1,
-    "date": "2026-12-17",
+    "date": "2026-12-26",
     "title": "FortiOS firmware facts",
-    "sha256": "f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa"
+    "sha256": "fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299"
   },
   "changes": [
     {
@@ -88,20 +88,21 @@
       "id": "ipsec-ikev2",
       "group": "post-quantum",
       "title": "Move the tunnel to IKEv2",
-      "change": "Move the tunnel to IKEv2. FortiOS adds post-quantum key exchanges to IKEv2 only (RFC 9370), so an IKEv1 tunnel stays classical.",
+      "change": "Move the tunnel to IKEv2 and, in the same change, add ML-KEM-768 or, on firmware without it, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.",
       "commands": [
         {
           "lines": [
             "config vpn ipsec phase1-interface",
             "    edit TUNNEL",
             "        set ike-version 2",
+            "        set addke1 ml-kem-768",
             "    next",
             "end",
             "# for a policy-based tunnel: config vpn ipsec phase1"
           ]
         }
       ],
-      "needs": "The peer supports IKEv2, and both ends change together; the tunnel is down while they differ.",
+      "needs": "The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.",
       "affected": [
         {
           "name": "FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom)",
@@ -115,7 +116,11 @@
       ],
       "sources": [
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
-        "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1)"
+        "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1)",
+        "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1",
+        "RFC 8784, section 2",
+        "Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2",
+        "Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support"
       ]
     },
     {
@@ -151,7 +156,8 @@
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
         "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
         "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)",
-        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)"
+        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
+        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
       ]
     },
     {
@@ -223,9 +229,9 @@
   "changeTable": {
     "id": "fortios-changes",
     "version": 1,
-    "date": "2026-12-20",
+    "date": "2026-12-26",
     "title": "FortiOS changes",
-    "sha256": "73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4"
+    "sha256": "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7"
   },
   "protocols": [
     {

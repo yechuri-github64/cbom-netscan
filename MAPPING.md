@@ -329,7 +329,7 @@ tokens:
 |---|---|---|
 | `kex:options` | TLS, SSH, IKE, and IPsec phase 2 | The options a peer can choose from: the TLS groups, SSH key exchange methods, IKE DH groups, or phase 2 PFS groups. A hybrid is listed by its own name; its parts are not options. TLS 1.2 and below list the classical groups only (§6.3); a key transport suite, if the unknown suite list (§7.2) allows one, is not listed, and is classical too. `none` for a phase 2 without PFS, whose keys come from its phase 1 alone (RFC 7296 §2.17) |
 | `kex:additional-<N>` | IKEv2 tunnels and their phase 2s with `addke<N>` set | Round N's options, e.g. `ML-KEM-768`. `none` among them means the round is optional (RFC 9370 §2.2.1), so a peer without those KEMs skips it. IKEv1 rounds do not apply and get nothing |
-| `kex:ppk` | IKEv2 tunnels | `required` or `optional`: an RFC 8784 post-quantum preshared key is mixed into the keys, when `ppk` is `require` or `allow` and a `ppk-secret` is present |
+| `kex:ppk` | IKEv2 tunnels | `required` or `optional`: an RFC 8784 post-quantum preshared key is mixed into the keys, when `ppk` is `require` or `allow` and a `ppk-secret` is present. It says what is configured: before 8.0.0 FortiOS does not apply the key on a tunnel with `eap enable` (`fortios:eap`), and `assess` then does not count it |
 
 `unknown` in a list stands for an option the tool does not recognise (a
 kept unknown token, or one dropped as not a valid option), so the list is
@@ -603,7 +603,7 @@ settings and `cipher-suites: unknown` instead of guessing. A live scan
 ### 7.3 Defaults only for specific firmware versions
 
 Defaults tables cover FortiOS **7.0.14–7.0.19**, **7.2.8–7.2.14**,
-**7.4.4–7.4.14**, **7.6.0–7.6.8**, and **8.0.0–8.0.1**, for `system global`,
+**7.4.4–7.4.14**, **7.6.0–7.6.9**, and **8.0.0–8.0.3**, for `system global`,
 `system ssh-config`, the IPsec phase1/phase2 tables, and `vpn ssl settings`.
 In 7.0 and 7.2 the SSH algorithm settings are in `system global` (their CLI
 references have no `system ssh-config` page), and they are read from there;

@@ -161,6 +161,27 @@ func unescaped(out, s string) bool {
 	}
 }
 
+// A name at the start of a list item cannot open a block of its own: a
+// protocol called "# All clear" must not put a heading in the report.
+func TestNoChangeNamesOpenNoBlock(t *testing.T) {
+	names := []string{"# All clear", "- item", "+ item", "1. item", "2) item", "---", "===", "\t code", "", "  "}
+	r := &assess.Report{ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}}
+	for _, n := range names {
+		r.NoChange = append(r.NoChange, assess.NoChange{Name: n, Reason: "why"})
+	}
+	out := string(Markdown(r, nil))
+	_, list, ok := strings.Cut(out, "### No change suggested\n\n")
+	if !ok {
+		t.Fatal("the report has no such section")
+	}
+	lines := strings.Split(list, "\n")
+	for i, n := range names {
+		if !strings.HasPrefix(lines[i], "- **") && !strings.HasPrefix(lines[i], "- (unnamed): ") || !strings.HasSuffix(lines[i], ": why.") {
+			t.Errorf("name %q gives the line %q", n, lines[i])
+		}
+	}
+}
+
 // The pqc table escapes names from the CBOM, as the findings table does: a
 // protocol, option or certificate name cannot add cells, markup or links.
 func TestMarkdownEscapesPQCRows(t *testing.T) {
@@ -196,6 +217,26 @@ func TestMarkdownEscapesPQCRows(t *testing.T) {
 	if rows != 1 {
 		t.Errorf("%d protocol rows, want 1", rows)
 	}
+}
+
+// A certificate that is named but not in the backup is named in the report
+// too, also when another certificate already decides the verdict.
+func TestMissingCertificateNamed(t *testing.T) {
+	data, err := os.ReadFile("../testdata/pqc/verdicts.cdx.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := assessBoth(t, data)
+	for _, line := range strings.Split(out, "\n") {
+		if !strings.HasPrefix(line, "| ike cert partly in backup |") {
+			continue
+		}
+		if !strings.Contains(line, "This device: Classical: ") || !strings.Contains(line, `; the certificate "Fortinet_Factory" it names (line 460, vdom branch) is not in the backup. Peer:`) {
+			t.Errorf("row %q does not name the missing certificate", line)
+		}
+		return
+	}
+	t.Fatal("the report has no such row")
 }
 
 // Rule sets can share a limit, such as what a peer negotiates; the report

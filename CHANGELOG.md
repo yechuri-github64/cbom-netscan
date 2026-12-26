@@ -9,6 +9,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- FortiOS 7.6.9, 8.0.2 and 8.0.3: the defaults tables, the firmware facts
+  and the change table cover them. Their CLI references give the same
+  defaults as 7.6.8 and 8.0.1 for every setting the tables use, and their
+  Administration Guides say the same about post-quantum TLS. Before, a
+  setting left at its default was `unknown` on these versions.
 - `assess` reports end with "What to change". It draws on a new versioned
   table of sourced FortiOS changes (`pkg/assess/rules/fortios-changes.json`,
   12 changes), named with its hash in every report. Each change gives:
@@ -22,17 +27,21 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   The changes are grouped by root cause, classical weaknesses that are
   exposed now first, then post-quantum key exchange:
   - minimum TLS and DTLS versions;
-  - IKEv1 to IKEv2;
+  - IKEv1 to IKEv2, together with ML-KEM-768 or a post-quantum preshared
+    key, since IKEv2 alone loses the protection a strong preshared key gives
+    in IKEv1;
   - an ML-KEM-768 additional key exchange from 7.6.1;
   - an RFC 8784 post-quantum preshared key before 7.6.1, with what it does
-    and does not protect;
+    and does not protect; not for a tunnel with EAP, where that firmware does
+    not apply it;
   - upgrading to 7.6.5 for SSL VPN and admin HTTPS, with the 7.6.3
     tunnel-mode warning;
   - hybrid-only TLS groups;
   - TLS 1.3 only;
   - the hybrid SSH key exchange on 8.0.
 
-  Unknown verdicts get no change. Everything no change covers, including
+  Unknown verdicts get no change, and neither do protocols that do not come
+  from a FortiOS device. Everything no change covers, including
   authentication, is listed under "No change suggested" with the reason.
   The JSON report gives `changes`, `noChange` and `changeTable`, and each
   protocol's `service`.
@@ -53,13 +62,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
     unknown and says so.
 
   The report names the fact table's version and hash, marks each verdict
-  that rests on a fact, and quotes the fact's sources. On the 7.6.7 test
+  that rests on a fact, and quotes the fact's sources. The `fleet` summary
+  names the table and the facts too; its CSV has three new columns at the
+  end, `firmware_facts`, `authentication_notes` and `fact_table`. On the 7.6.7 test
   backups, admin HTTPS TLS 1.3 changes from unknown to post-quantum
   optional; nothing else does.
 - `fortios` records FIPS-CC mode in the CBOM metadata
   (`cbom-netscan:fortios:fips-cc:*`), from `config system fips-cc` or the
   documented default, which is now in every defaults table (`disable`,
-  checked against the CLI reference of all 35 covered versions). The
+  checked against the CLI reference of all 38 covered versions). The
   default is used only when the backup has its `#config-version=` header
   and its global scope was read; for one VDOM's export or input read
   without a header, the mode stays unknown.
@@ -109,12 +120,19 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Fixed
 
+- `assess` no longer counts a post-quantum preshared key (RFC 8784) on a
+  FortiOS tunnel that uses EAP before 8.0.0. That firmware leaves the key out
+  of such a tunnel without a warning, even with `ppk require`, so the "Classical
+  + post-quantum preshared key" and "Post-quantum optional" verdicts were too
+  strong. The verdict is now what the tunnel has without the key, with the new
+  note `ppk-eap`; when the CBOM does not record the firmware version, it is
+  unknown. Releases up to 0.6.0 are affected.
 - When a protocol named several certificates and only some were in the
   backup, its authentication was judged on the ones found alone, so an IKE
   tunnel could show "Post-quantum" with a classical certificate missing. A
   missing certificate now turns a post-quantum verdict into unknown, and
-  leaves a classical or unknown one as it is. No sample backup changes
-  verdict.
+  leaves a classical or unknown one as it is. The report names the missing
+  certificate in each case. No sample backup changes verdict.
 - docs/verdicts.md said a child SA's keys come from "SK_d alone". RFC 7296
   §2.17 derives them from SK_d and the public nonces, and with PFS a fresh,
   classical Diffie-Hellman secret. The conclusion is unchanged: against a

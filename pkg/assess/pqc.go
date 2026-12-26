@@ -41,6 +41,8 @@ type ProtocolResult struct {
 	// Defaults names the firmware defaults table the protocol's settings
 	// come from, when the CBOM records one and no line is configured.
 	Defaults string `json:"defaults,omitempty"`
+
+	comp *Component // the protocol's component in the CBOM
 }
 
 // LineRange is the first and last configuration line of a protocol.
@@ -56,8 +58,11 @@ type KexResult struct {
 	NISTCategory int    `json:"nistCategory,omitempty"`
 	// Offered are the options as recorded (kex:options), Rounds the RFC 9370
 	// additional rounds; Options are the combinations a peer can negotiate.
-	Offered []string    `json:"offered,omitempty"`
-	Rounds  [][]string  `json:"additionalRounds,omitempty"`
+	Offered []string   `json:"offered,omitempty"`
+	Rounds  [][]string `json:"additionalRounds,omitempty"`
+	// PPK is the RFC 8784 post-quantum preshared key of an IKEv2 tunnel:
+	// "required", "optional", "not-applied" (configured, but the firmware
+	// leaves it out), or "unknown".
 	PPK     string      `json:"ppk,omitempty"`
 	Options []KexOption `json:"options"`
 	Notes   []string    `json:"notes"`
@@ -69,6 +74,9 @@ type KexResult struct {
 	// options the firmware offers at least) rather than the configuration.
 	OfferedSource string `json:"offeredSource,omitempty"`
 	noOwn         bool   // a phase 2 without PFS: no key exchange of its own
+	// final marks an unknown verdict that no firmware fact may settle: the
+	// CBOM contradicts itself, or its options were too many to read.
+	final bool
 }
 
 // KexOption is one combination a peer can negotiate.
@@ -107,6 +115,10 @@ type AuthResult struct {
 	// cert-not-in-backup; for an IKE tunnel, those of both directions.
 	Notes []string `json:"notes,omitempty"`
 }
+
+// ppkNotApplied is the KexResult.PPK of a key that is configured but that the
+// firmware does not apply, so it protects nothing.
+const ppkNotApplied = "not-applied"
 
 const (
 	// maxOptions bounds the combinations of an IKEv2 tunnel's groups and
@@ -256,7 +268,7 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 		if comp.AssetType != "protocol" {
 			continue
 		}
-		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer}
+		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer, comp: comp}
 		if comp.ProtoType == "ipsec" {
 			var parent *Component
 			res.KeyExchange, res.Authentication, parent = r.phase2(comp)
@@ -438,8 +450,7 @@ func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
 			ids = append(ids, f.ID)
 		}
 	}
-	pqOffered := slices.Contains([]string{rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictOtherPQ, rules.VerdictPQOptional}, k.Verdict)
-	if pqOffered && len(ids) > 0 {
+	if recordsPQ(k) && len(ids) > 0 {
 		k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
 		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " FortiOS " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
 		k.Facts = ids
@@ -465,8 +476,9 @@ func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
 //     still accepted) applies to TLS 1.3 whose options the CBOM does not
 //     record, as admin HTTPS has no setting for them.
 //   - Without a fact, an unknown verdict says why none applies.
+//   - A CBOM that contradicts itself stays unknown, whatever a fact says.
 func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
-	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" {
+	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" || k.final {
 		return k
 	}
 	service := tlsService(p)
@@ -501,8 +513,7 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 	}
 	switch f.KeyExchange {
 	case "classical":
-		pqOffered := slices.Contains([]string{rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictOtherPQ, rules.VerdictPQOptional}, k.Verdict)
-		if pqOffered && f.FIPSCC != "on" {
+		if recordsPQ(k) && f.FIPSCC != "on" {
 			k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
 			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " FortiOS " + clip(r.firmware, 20) + " offers none for this service"
 			k.Facts = ids
@@ -524,6 +535,16 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 		k.Offered, k.OfferedSource, k.Facts = slices.Clone(f.OffersAtLeast), "firmware-fact", ids
 	}
 	return k
+}
+
+// recordsPQ reports whether the CBOM records a post-quantum option for a TLS
+// protocol, whatever the verdict: one option that is not recognised makes the
+// verdict unknown, and the others are still there. An option that names
+// ML-KEM counts even when the CBOM does not describe it.
+func recordsPQ(k KexResult) bool {
+	return slices.ContainsFunc(k.Options, func(o KexOption) bool {
+		return o.Class == ClassPQ || o.Class == ClassHybrid || o.Class == ClassOtherKEM
+	}) || slices.ContainsFunc(k.Offered, mlkemInName.MatchString)
 }
 
 // mlkemInName finds the ML-KEM parameter set at the end of a TLS group name
@@ -582,12 +603,29 @@ type kexCalc struct {
 	k          KexResult
 	ike, ipsec bool
 	ver        string // the IKE version, "1", "2" or "" (unknown)
+	ppkWhy     string // why it is unknown whether a PPK applies, if it is
 }
 
-// contradiction ends with unknown: the CBOM says something impossible.
-func (c *kexCalc) contradiction(reason string) KexResult {
+// undecided ends with unknown: the CBOM does not say enough. A firmware fact
+// may still settle it.
+func (c *kexCalc) undecided(reason string) KexResult {
 	c.k.Verdict, c.k.Reason, c.k.NISTCategory, c.k.Notes = rules.VerdictUnknown, reason, 0, []string{}
 	return c.k
+}
+
+// contradiction ends with unknown for good: the CBOM says something
+// impossible, so what it says is not to be trusted, and no firmware fact
+// applies to it either.
+func (c *kexCalc) contradiction(reason string) KexResult {
+	c.k.final = true
+	return c.undecided(reason)
+}
+
+// tooMany ends as unknown does, but no firmware fact applies: options that
+// were not read may contradict it.
+func (c *kexCalc) tooMany(reason string) KexResult {
+	c.k.final = true
+	return c.unknown(reason)
 }
 
 // unknown ends with unknown too, unless a required RFC 8784 PPK protects
@@ -598,7 +636,7 @@ func (c *kexCalc) unknown(reason string) KexResult {
 		c.k.Notes = append(c.k.Notes, rules.NotePPK)
 		return c.k
 	}
-	return c.contradiction(reason)
+	return c.undecided(reason)
 }
 
 // ikeExtensions reads the RFC 8784 PPK and the RFC 9370 additional rounds.
@@ -624,6 +662,7 @@ func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool
 	case hasPPK && c.ike:
 		c.k.PPK = ppk // a phase 2's own PPK property is ignored: the PPK belongs to its IKE SA
 	}
+	c.ppkWithEAP()
 	if len(roundProps) > 0 && !c.ike && !c.ipsec {
 		return nil, c.contradiction("RFC 9370 additional key exchanges are recorded on a protocol that is not IKE or IPsec"), true
 	}
@@ -631,6 +670,24 @@ func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool
 		return nil, c.contradiction("RFC 9370 additional key exchanges are recorded on an IKEv1 tunnel; RFC 9370 is IKEv2-only"), true
 	}
 	return roundProps, KexResult{}, false
+}
+
+// ppkWithEAP corrects the recorded PPK of a FortiOS tunnel that uses EAP.
+// Before FortiOS 8.0.0 the firmware silently leaves the PPK out of such a
+// tunnel, even with ppk require (the sources of note ppk-eap), so it counts
+// for nothing. When the CBOM does not record the firmware, whether the PPK
+// applies is unknown.
+func (c *kexCalc) ppkWithEAP() {
+	if c.k.PPK == "" || c.p.Properties["cbom-netscan:fortios:eap"] != "enable" {
+		return
+	}
+	switch before, known := rules.FirmwareBefore(c.r.firmware, "8.0.0"); {
+	case !known:
+		c.k.PPK = model.KexUnknown
+		c.ppkWhy = "before 8.0.0 FortiOS does not apply a post-quantum preshared key with EAP, and the CBOM does not record the firmware"
+	case before:
+		c.k.PPK = ppkNotApplied
+	}
 }
 
 // pieces reads what each option contributes, and each option of each
@@ -644,7 +701,7 @@ func (c *kexCalc) pieces(roundProps []string) (initial []piece, rounds [][]piece
 	}
 	c.k.Offered = strings.Fields(v)
 	if len(c.k.Offered) > maxNames {
-		return nil, nil, c.unknown(fmt.Sprintf("more than %d key exchange options are recorded", maxNames)), true
+		return nil, nil, c.tooMany(fmt.Sprintf("more than %d key exchange options are recorded", maxNames)), true
 	}
 	if len(c.k.Offered) == 1 && c.k.Offered[0] == model.KexNone {
 		c.k.noOwn = true
@@ -669,7 +726,7 @@ func (c *kexCalc) pieces(roundProps []string) (initial []piece, rounds [][]piece
 func (c *kexCalc) roundPieces(n int, v string) ([]piece, KexResult, bool) {
 	names := strings.Fields(v)
 	if len(names) > maxNames {
-		return nil, c.unknown(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames)), true
+		return nil, c.tooMany(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames)), true
 	}
 	c.k.Rounds = append(c.k.Rounds, names)
 	var round []piece
@@ -727,7 +784,7 @@ func (c *kexCalc) combine(initial []piece, rounds [][]piece) ([]piece, KexResult
 	copy(options, initial)
 	for _, round := range rounds {
 		if len(options)*len(round) > maxOptions {
-			return nil, c.unknown(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions)), true
+			return nil, c.tooMany(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions)), true
 		}
 		next := make([]piece, 0, len(options)*len(round))
 		for _, o := range options {
@@ -792,7 +849,7 @@ func (c *kexCalc) judge(options []piece) KexResult {
 	// A TLS protocol whose version is not recorded may be TLS 1.2 or below,
 	// where no KEM applies, so nothing better than classical can be claimed.
 	if c.p.ProtoType == "tls" && !tls13(c.p.ProtoVer) && c.k.Verdict != rules.VerdictClassical {
-		return c.contradiction("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
+		return c.undecided("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
 	}
 	c.k.NISTCategory = s.cat
 	if c.k.Verdict == rules.VerdictOtherPQ {
@@ -825,10 +882,12 @@ func (c *kexCalc) verdict(s kexSummary, n int) (res KexResult, done bool) {
 		c.k.Verdict = rules.VerdictOtherPQ
 	case c.k.PPK == "required":
 		c.k.Verdict = rules.VerdictPPK
+	case c.k.PPK == model.KexUnknown && c.ppkWhy != "":
+		return c.undecided(c.ppkWhy), true
 	case c.k.PPK == model.KexUnknown && c.ver == "":
-		return c.contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)"), true
+		return c.undecided("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)"), true
 	case c.k.PPK == model.KexUnknown:
-		return c.contradiction("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional"), true
+		return c.undecided("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional"), true
 	case s.anyStd || c.k.PPK == "optional":
 		c.k.Verdict = rules.VerdictPQOptional
 	default:
@@ -851,6 +910,9 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 	}
 	if k.PPK == "required" || k.PPK == "optional" {
 		k.Notes = append(k.Notes, rules.NotePPK)
+	}
+	if k.PPK == ppkNotApplied {
+		k.Notes = append(k.Notes, rules.NotePPKEAP)
 	}
 	// In IKEv1 a strong pre-shared key would keep the keys from a quantum
 	// computer (RFC 8784 §1); the CBOM cannot show its strength, and such
@@ -1144,14 +1206,20 @@ func certsNotInBackup(missing []string, where string) AuthResult {
 // withMissing takes the verdict from the certificates found and adds the
 // missing ones. A missing certificate could have any key, so a verdict better
 // than unknown (post-quantum) becomes unknown; classical or unknown stays,
-// since a missing certificate cannot make it better.
+// since a missing certificate cannot make it better. The reason names the
+// missing ones in either case.
 func withMissing(a AuthResult, missing []string, where string) AuthResult {
 	if len(missing) == 0 {
 		return a
 	}
-	if a.Verdict == rules.VerdictPQ || a.Verdict == rules.VerdictPSK {
+	switch {
+	case a.Verdict == rules.VerdictPQ || a.Verdict == rules.VerdictPSK:
 		a = AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{},
 			Reason: missingText(missing, where, ", so the post-quantum keys of the others do not settle it")}
+	case a.Reason != "":
+		a.Reason += "; " + missingText(missing, where, "")
+	default:
+		a.Reason = missingText(missing, where, "")
 	}
 	if !slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
 		a.Notes = append(a.Notes, rules.NoteCertNotInBackup)

@@ -66,10 +66,14 @@ type ChangeWhen struct {
 	// FIPSCC is "on" or "off" when the change applies only in or only
 	// outside FIPS-CC mode.
 	FIPSCC string `json:"fipsCC,omitempty"`
+	// EAP is "off" when the change does nothing for an IKE tunnel that uses
+	// EAP.
+	EAP string `json:"eap,omitempty"`
 }
 
 // ChangeCommands are CLI lines, for the firmware ranges given or, without
-// them, for all of the change's.
+// them, for all of the change's. When every command has ranges and the
+// firmware is in none of them, the change is shown without commands.
 type ChangeCommands struct {
 	Firmware []FirmwareRange `json:"firmware,omitempty"`
 	Lines    []string        `json:"lines"`
@@ -168,6 +172,8 @@ func (c *Change) validate(date string, findings []string) error {
 		return fmt.Errorf("ikeVersion %q is not 1 or 2", w.IKEVersion)
 	case w.FIPSCC != "" && w.FIPSCC != "on" && w.FIPSCC != "off":
 		return fmt.Errorf("fipsCC %q is not on, off or empty", w.FIPSCC)
+	case w.EAP != "" && (w.EAP != "off" || w.Protocol != "ike"):
+		return fmt.Errorf("eap %q is not off for protocol ike, or empty", w.EAP)
 	}
 	for _, v := range w.KeyExchange {
 		if !slices.Contains(KeyExchangeVerdicts, v) {
@@ -190,7 +196,7 @@ func (c *Change) validate(date string, findings []string) error {
 			return fmt.Errorf("commands %d: %w", i+1, err)
 		}
 		for _, r := range cmd.Firmware {
-			if !slices.ContainsFunc(c.Firmware, func(q FirmwareRange) bool { return q.covers(r) }) {
+			if len(c.Firmware) > 0 && !slices.ContainsFunc(c.Firmware, func(q FirmwareRange) bool { return q.covers(r) }) {
 				return fmt.Errorf("commands %d: firmware %s is outside the change's firmware", i+1, r)
 			}
 		}

@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
 This page holds the whole logic of the `pqc` rule set, `pqc` version 3
-(2026-12-17), on one page, so that people who know IKE, TLS and SSH can
+(2026-12-26), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -53,6 +53,17 @@ applies.
 | 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
 | 12 | Otherwise | `classical` |
 
+**A PPK with EAP (FortiOS).** Before version 8.0.0, FortiOS silently leaves
+the PPK out of an IKEv2 tunnel that uses EAP, even with `ppk require` (the
+source is note `ppk-eap`'s). For a tunnel with `cbom-netscan:fortios:eap` =
+`enable`, the rows above therefore read its PPK like this:
+
+| Firmware (`cbom-netscan:fortios:firmware`) | The PPK |
+|---|---|
+| before 8.0.0 | does not count, as if none were set; the report shows it as not applied, with note `ppk-eap` |
+| 8.0.0 or later | counts as recorded |
+| not recorded | is `unknown` (row 10) |
+
 **Firmware facts (FortiOS TLS).** What a FortiGate can offer at all is not
 in its backup: admin HTTPS has no setting for its groups, and before
 FortiOS 7.6.5 neither has the SSL VPN. `pkg/assess/rules/fortios-facts.json`
@@ -71,6 +82,11 @@ to one FIPS-CC mode, the mode is known (`cbom-netscan:fortios:fips-cc`:
 | `classical` (no post-quantum group exists) | unchanged (row 2) | `classical`; but `unknown` if the CBOM records post-quantum options, a contradiction, except under the FIPS-CC fact, whose source says the groups are unavailable whatever the configuration lists |
 | `pq-optional` (offered automatically, classical clients still accepted) | unchanged | TLS 1.3 whose options the CBOM does not record: `pq-optional`, with the category of the groups the fact names |
 | none | unchanged | unchanged; but when the facts for the firmware depend on a FIPS-CC mode the CBOM does not record (or records as a value they do not cover), a post-quantum verdict is `unknown` if, in FIPS-CC mode, a fact says the service offers no post-quantum group. An `unknown` verdict without recorded options says that no fact covers the firmware, or that the facts depend on a FIPS-CC mode the CBOM does not record |
+
+A contradiction (rows 1 and 3) and more options than are read stay
+`unknown`, whatever a fact says: such a CBOM cannot be trusted either way.
+Post-quantum options count as recorded even when another option, which is not
+recognised, makes the verdict `unknown`.
 
 The report names the fact table's version and hash, each verdict that rests
 on a fact, and the fact's sources. Facts that hold together never disagree:
@@ -106,6 +122,7 @@ one's. Its authentication is its phase 1's.
 | `lowest-category` | The lowest NIST category is 1 (ML-KEM-512) |
 | `other-kem` | An option uses a post-quantum KEM that is not a NIST standard |
 | `ppk` | An RFC 8784 PPK is required or optional: it holds only if the PPK is strong, and it does not protect the initial IKE SA's own keys |
+| `ppk-eap` | A PPK is set on a tunnel that uses EAP, before FortiOS 8.0.0: the firmware does not apply it, so it is not counted |
 | `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
 | `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
 | `cert-not-in-backup` | An authentication note: the configuration names a certificate the backup does not hold (§3), for example a default certificate the device generated on first boot. The note says where the device shows its key |
@@ -135,7 +152,7 @@ signature. Then:
 
 **Some named certificates missing.** When a protocol names several
 certificates and only some are in the backup, the verdict comes from those
-found, and the missing ones are named with note `cert-not-in-backup`. A
+found, and the reason names the missing ones, with note `cert-not-in-backup`. A
 missing certificate could have any key, so a `pq` verdict becomes `unknown`;
 `classical` or `unknown` stays, since a missing certificate cannot make it
 better. A FortiOS certificate component is matched to a configured name by

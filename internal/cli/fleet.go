@@ -53,7 +53,8 @@ formula (starting with =, +, - or @, after any spaces, or their full-width
 forms) gets a leading apostrophe. The nist_category column is filled only
 where every option has that category (Post-quantum, Hybrid);
 nist_category_offered is the category of the post-quantum options a peer
-may pick.
+may pick. firmware_facts names the facts a verdict rests on, from the table
+in fact_table.
 
 The exit status is non-zero if a CBOM cannot be read; the summary is still
 written for the others and lists the ones not read. The summary is as

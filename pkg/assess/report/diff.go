@@ -121,6 +121,8 @@ func verdictKex(v *assess.VerdictDetail) string {
 	switch v.PPK {
 	case "required", "optional":
 		s += ", PPK " + v.PPK
+	case "not-applied":
+		s += ", PPK not applied"
 	}
 	if v.FromPhase1 != "" {
 		s += ", from phase 1 " + text(v.FromPhase1)

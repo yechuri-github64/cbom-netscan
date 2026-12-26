@@ -236,7 +236,12 @@ func (f *Fact) Holds(service, version, fipsCC string) bool {
 	return slices.ContainsFunc(f.Firmware, func(r FirmwareRange) bool { return r.contains(v) })
 }
 
-func (r FirmwareRange) String() string { return r.From + "–" + r.To }
+func (r FirmwareRange) String() string {
+	if r.From == r.To {
+		return r.From
+	}
+	return r.From + "–" + r.To
+}
 
 func (r FirmwareRange) validate() error {
 	from, err := parseFirmware(r.From)
@@ -285,6 +290,18 @@ func parseFirmware(s string) ([3]int, error) {
 		v[i] = n
 	}
 	return v, nil
+}
+
+// FirmwareBefore reports whether FortiOS version is older than limit; known is
+// false when version is not a FortiOS version, such as one a CBOM does not
+// record.
+func FirmwareBefore(version, limit string) (before, known bool) {
+	v, err1 := parseFirmware(version)
+	l, err2 := parseFirmware(limit)
+	if err1 != nil || err2 != nil {
+		return false, false
+	}
+	return compareFirmware(v, l) < 0, true
 }
 
 func compareFirmware(a, b [3]int) int {

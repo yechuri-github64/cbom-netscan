@@ -12,7 +12,7 @@ import (
 // pinnedChanges records the change table's SHA-256 per version, as pinned
 // does for rule sets: an edit without a version bump fails here.
 var pinnedChanges = map[int]string{
-	1: "73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4",
+	1: "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -30,10 +30,35 @@ func TestFortiOSChanges(t *testing.T) {
 	// The ML-KEM change gives the numeric token up to 7.6.6 and the name from
 	// 7.6.7, as the CLI references do.
 	for _, c := range cs.Changes {
+		// Going back to a default can bring back what an administrator
+		// removed, so no command does it.
+		for _, cmd := range c.Commands {
+			if strings.Contains(strings.Join(cmd.Lines, "\n"), "unset ") {
+				t.Errorf("%s has a command that goes back to a default: %q", c.ID, cmd.Lines)
+			}
+		}
+		// IKEv2 alone would drop the protection a strong preshared key gives
+		// in IKEv1, so no command sets it without a post-quantum option.
+		if c.ID == "ipsec-ikev2" {
+			for v, want := range map[string]string{"7.0.14": "set ppk require", "7.4.12": "set ppk require", "7.6.0": "set ppk require", "7.6.1": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "7.6.9": "set addke1 ml-kem-768", "8.0.3": "set addke1 ml-kem-768"} {
+				cmds := c.CommandsFor(v)
+				if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
+					t.Errorf("ipsec-ikev2 CommandsFor(%s) = %v, want one block with %q", v, cmds, want)
+				}
+			}
+			for _, cmd := range c.CommandsFor("") {
+				if s := strings.Join(cmd.Lines, "\n"); len(cmd.Firmware) == 0 || !strings.Contains(s, "set addke1 ") && !strings.Contains(s, "set ppk require") {
+					t.Errorf("ipsec-ikev2 gives IKEv2 without a post-quantum option, or for no firmware in particular: %q", s)
+				}
+			}
+			if !c.Applies("7.0.5") || len(c.CommandsFor("7.0.5")) != 0 {
+				t.Error("on a firmware no command is documented for, ipsec-ikev2 applies without commands")
+			}
+		}
 		if c.ID != "ipsec-mlkem-addke" {
 			continue
 		}
-		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.0": "set addke1 ml-kem-768", "8.0.1": "set addke1 ml-kem-768"} {
+		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.0": "set addke1 ml-kem-768", "7.6.9": "set addke1 ml-kem-768", "8.0.3": "set addke1 ml-kem-768"} {
 			cmds := c.CommandsFor(v)
 			if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
 				t.Errorf("CommandsFor(%s) = %v, want one block with %q", v, cmds, want)
@@ -77,6 +102,7 @@ func TestParseChangesRefuses(t *testing.T) {
 		{"verdict without protocol", `"findings": ["dtls-1.0"]`, `"keyExchange": ["classical"]`, "protocol"},
 		{"unknown service", `"service": "ssl-vpn-tls"`, `"service": "web"`, "service"},
 		{"bad FIPS-CC", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "fipsCC": "yes"`, "fipsCC"},
+		{"EAP on another protocol", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "eap": "off"`, "eap"},
 		{"range across branches", `"to": "7.4.14"`, `"to": "7.6.1"`, "crosses release branches"},
 		{"commands outside the change's firmware", `"commands": [{"lines"`, `"commands": [{"firmware": [{"from": "7.6.0", "to": "7.6.1"}], "lines"`, "outside the change's firmware"},
 		{"no command lines", `"lines": ["config vpn ssl settings", "end"]`, `"lines": []`, "no lines"},

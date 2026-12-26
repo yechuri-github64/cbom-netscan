@@ -24,9 +24,9 @@ type ChangeResult struct {
 	Sources  []string        `json:"sources"` // the change's citations
 }
 
-// CommandResult is CLI lines for the CBOM's firmware; Firmware names the
-// ranges they hold on when the firmware is not known and the change has
-// variants.
+// CommandResult is CLI lines for the CBOM's firmware. When the firmware is
+// not known, every variant is given, and Firmware names the ranges it holds
+// on.
 type CommandResult struct {
 	Firmware string   `json:"firmware,omitempty"`
 	Lines    []string `json:"lines"`
@@ -47,6 +47,30 @@ type NoChange struct {
 	Reason string `json:"reason"`
 }
 
+// runsFortiOS reports whether a component comes from a FortiOS device: the
+// CBOM's metadata says so for all of them, or the component carries a setting
+// read from a FortiOS backup, as in a CBOM merged from several tools' output.
+// The commands of the change table make sense nowhere else.
+func runsFortiOS(c *CBOM, comp *Component) bool {
+	return hasFortiOSProperty(c.Properties) || comp != nil && hasFortiOSProperty(comp.Properties)
+}
+
+func hasFortiOSProperty(props map[string]string) bool {
+	for k := range props {
+		if strings.HasPrefix(k, "cbom-netscan:fortios:") {
+			return true
+		}
+	}
+	return false
+}
+
+// handled marks the protocols and findings of a report that a change covers,
+// by their index in it: names and bom-refs can be missing or shared. eap
+// marks the tunnels a change would cover if they did not use EAP.
+type handled struct {
+	protocols, findings, eap []bool
+}
+
 // changesFor matches the change table against a report's protocols and
 // findings. Changes come in the table's group order, then in table order.
 func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoChange) {
@@ -58,12 +82,8 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 	case "disable":
 		fipsCC = "off"
 	}
-	protocols := map[string]ProtocolResult{} // by bom-ref
-	for _, p := range r.Protocols {
-		protocols[p.BOMRef] = p
-	}
-	handled := map[string]bool{} // protocol bom-refs and finding keys a change covers
-	var out []ChangeResult
+	done := handled{protocols: make([]bool, len(r.Protocols)), findings: make([]bool, len(r.Findings)), eap: make([]bool, len(r.Protocols))}
+	out := []ChangeResult{}
 	for _, group := range rules.ChangeGroups {
 		for i := range set.Changes {
 			ch := &set.Changes[i]
@@ -76,39 +96,36 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			}
 			var hit []Affected
 			if len(w.KeyExchange) > 0 {
-				for _, p := range r.Protocols {
-					if matchProtocol(w, p) {
-						hit = append(hit, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
-						handled[p.BOMRef] = true
+				for i, p := range r.Protocols {
+					if !matchProtocol(w, p) || !runsFortiOS(c, p.comp) {
+						continue
 					}
+					if w.EAP == "off" && p.comp.Properties["cbom-netscan:fortios:eap"] == "enable" {
+						done.eap[i] = true
+						continue
+					}
+					hit = append(hit, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
+					done.protocols[i] = true
 				}
 			}
-			for _, f := range r.Findings {
-				if !slices.Contains(w.Findings, f.Rule) {
+			for i, f := range r.Findings {
+				if !slices.Contains(w.Findings, f.Rule) || !runsFortiOS(c, f.comp) {
 					continue
 				}
-				// A finding on a protocol carries the protocol's service.
-				p, ok := protocols[f.Component.BOMRef]
-				svc := ""
-				if ok {
-					svc = p.Service
-				} else if comp := c.Get(f.Component.BOMRef); comp != nil && comp.AssetType == "protocol" {
-					svc = tlsService(comp)
-				}
-				if w.Service != "" && svc != w.Service {
+				if w.Service != "" && tlsService(f.comp) != w.Service {
 					continue
 				}
 				hit = append(hit, Affected{Name: f.Component.Name, BOMRef: f.Component.BOMRef, Lines: occurrenceRange(f.Occurrences), Defaults: f.Defaults})
-				handled[findingKey(f)] = true
+				done.findings[i] = true
 			}
 			if len(hit) == 0 {
 				continue
 			}
 			res := ChangeResult{ID: ch.ID, Group: ch.Group, Title: ch.Title, Change: ch.Change, Needs: ch.Needs, Affected: hit, Sources: []string{}}
-			variants := ch.CommandsFor(firmware)
-			for _, cmd := range variants {
+			_, known := rules.FirmwareBefore(firmware, firmware)
+			for _, cmd := range ch.CommandsFor(firmware) {
 				cr := CommandResult{Lines: slices.Clone(cmd.Lines)}
-				if len(variants) > 1 {
+				if !known {
 					var rs []string
 					for _, fr := range cmd.Firmware {
 						rs = append(rs, fr.String())
@@ -123,7 +140,7 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			out = append(out, res)
 		}
 	}
-	return out, noChanges(r, handled, firmware, fipsCC)
+	return out, noChanges(c, r, done, firmware, fipsCC)
 }
 
 // matchProtocol reports whether a protocol's verdict and settings meet a
@@ -137,7 +154,7 @@ func matchProtocol(w rules.ChangeWhen, p ProtocolResult) bool {
 		return false
 	case w.Service != "" && p.Service != w.Service:
 		return false
-	case w.IKEVersion != "" && p.Version != w.IKEVersion:
+	case w.IKEVersion != "" && ikeVersion(p.Version) != w.IKEVersion:
 		return false
 	case len(w.TLSVersions) > 0 && !slices.Contains(w.TLSVersions, p.Version):
 		return false
@@ -147,25 +164,32 @@ func matchProtocol(w rules.ChangeWhen, p ProtocolResult) bool {
 
 // noChanges lists what the report finds that no change covers: protocols
 // whose key exchange is not post-quantum or hybrid, findings, and, once,
-// authentication.
-func noChanges(r *Report, handled map[string]bool, firmware, fipsCC string) []NoChange {
+// authentication. A phase 2 is left to its phase 1, whose verdict it takes,
+// and listed itself only when it has none.
+func noChanges(c *CBOM, r *Report, done handled, firmware, fipsCC string) []NoChange {
+	const otherDevice = "the change table covers FortiOS only, and the CBOM does not say that this comes from a FortiOS device"
+	fortiOS := hasFortiOSProperty(c.Properties) || slices.ContainsFunc(c.Components, func(x *Component) bool { return hasFortiOSProperty(x.Properties) })
 	out := []NoChange{}
 	authOpen := false
-	for _, p := range r.Protocols {
+	for i, p := range r.Protocols {
 		if p.Authentication.Verdict != rules.VerdictPQ {
 			authOpen = true
 		}
-		if p.Type == "ipsec" || handled[p.BOMRef] {
+		if p.Type == "ipsec" && p.FromPhase1Ref != "" || done.protocols[i] {
 			continue
 		}
 		k := p.KeyExchange
 		var why string
-		switch k.Verdict {
-		case rules.VerdictPQ, rules.VerdictHybrid:
+		switch {
+		case k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictHybrid:
 			continue
-		case rules.VerdictUnknown:
+		case k.Verdict == rules.VerdictUnknown:
 			why = "the key exchange is unknown, so there is nothing sourced to change yet: " + k.Reason
-		case rules.VerdictClassical:
+		case !runsFortiOS(c, p.comp):
+			why = otherDevice
+		case done.eap[i]:
+			why = "the tunnel uses EAP, with which FortiOS " + firmware + " silently does not apply a post-quantum preshared key; FortiOS 7.6.1 and later can add an ML-KEM key exchange instead"
+		case k.Verdict == rules.VerdictClassical:
 			switch {
 			case fipsCC == "on" && slices.Contains(k.Facts, "tls-pq-unavailable-in-fips-cc"):
 				why = "FIPS-CC mode makes the post-quantum TLS groups unavailable; no change applies while it is on"
@@ -186,19 +210,22 @@ func noChanges(r *Report, handled map[string]bool, firmware, fipsCC string) []No
 		}
 		out = append(out, NoChange{Name: p.Name, Reason: why})
 	}
-	for _, f := range r.Findings {
-		if handled[findingKey(f)] {
+	for i, f := range r.Findings {
+		if done.findings[i] {
 			continue
 		}
-		out = append(out, NoChange{Name: f.Component.Name, Reason: "finding " + f.Rule + ": no sourced change in this version"})
+		why := "no sourced change in this version"
+		// An algorithm or a certificate need not carry a setting itself.
+		if !fortiOS || f.Component.Type == "protocol" && !runsFortiOS(c, f.comp) {
+			why = otherDevice
+		}
+		out = append(out, NoChange{Name: f.Component.Name, Reason: "finding " + f.Rule + ": " + why})
 	}
 	if authOpen {
 		out = append(out, NoChange{Name: "Authentication", Reason: "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"})
 	}
 	return out
 }
-
-func findingKey(f Finding) string { return f.Rule + "\x00" + f.Component.BOMRef }
 
 // occurrenceRange is the first and last configuration line of occurrences,
 // or nil when none has a line.

@@ -7,7 +7,7 @@
 | CBOM serial number | urn:uuid:ff7dfb9c-6297-5c9d-bf5d-53e8b0d30b7f |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, single-VDOM |
-| Rule set `pqc` | version 3 (2026-12-26), SHA-256 `60f325b2a9f2e4eea2f2450c3f081bb2b67c4abf0b1d5511e1b641d55b09b421` |
+| Rule set `pqc` | version 3 (2026-12-26), SHA-256 `0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
 | Change table `fortios-changes` | version 1 (2026-12-20), SHA-256 `73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4` |
 | Fact table `fortios-facts` | version 1 (2026-12-17), SHA-256 `f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa` |
@@ -43,7 +43,7 @@ Notes:
 1. The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. The source covers only that direction. Whether the device also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.
 2. An option uses ML-KEM without a classical exchange. This is not a weakness of ML-KEM: the Cryptography Incident Review Group found the reported attack far short of the current NIST standards. It encourages hybrids and agile systems.
 3. Firmware fact `admin-https-tls-pq-optional`: Admin HTTPS negotiates the hybrid group X25519MLKEM768 automatically with clients that support it, and still accepts clients that do not; no setting chooses the groups.
-4. The configuration names a certificate that is not in the backup, so its key, and with it the authentication verdict, is not known. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
+4. The configuration names a certificate that is not in the backup, so its key is not known and the verdict rests on the other certificates, if there are any: Classical when one of them is classical, otherwise Unknown. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
 
 Key exchange verdicts:
 

@@ -161,7 +161,8 @@ var wantPQC = map[string]want{
 	"tls cert partly in backup": {kex: "pq-optional", cat: 3, auth: "unknown", authNotes: []string{"cert-not-in-backup"},
 		authHas: `"missing-leaf" it names (line 30) is not in the backup, so the post-quantum keys of the others do not settle it`},
 	"tls cert name with a space": {kex: "pq-optional", cat: 3, auth: "classical"},
-	"ike cert partly in backup":  {kex: "classical", auth: "classical", local: "classical", remote: "unknown", authNotes: []string{"cert-not-in-backup"}},
+	"ike cert partly in backup": {kex: "classical", auth: "classical", local: "classical", remote: "unknown", authNotes: []string{"cert-not-in-backup"},
+		authHas: `the certificate "Fortinet_Factory" it names (line 460, vdom branch) is not in the backup`},
 }
 
 func pqcRuleSet(t *testing.T) *rules.RuleSet {

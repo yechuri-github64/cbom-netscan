@@ -198,6 +198,26 @@ func TestMarkdownEscapesPQCRows(t *testing.T) {
 	}
 }
 
+// A certificate that is named but not in the backup is named in the report
+// too, also when another certificate already decides the verdict.
+func TestMissingCertificateNamed(t *testing.T) {
+	data, err := os.ReadFile("../testdata/pqc/verdicts.cdx.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := assessBoth(t, data)
+	for _, line := range strings.Split(out, "\n") {
+		if !strings.HasPrefix(line, "| ike cert partly in backup |") {
+			continue
+		}
+		if !strings.Contains(line, "This device: Classical: ") || !strings.Contains(line, `; the certificate "Fortinet_Factory" it names (line 460, vdom branch) is not in the backup. Peer:`) {
+			t.Errorf("row %q does not name the missing certificate", line)
+		}
+		return
+	}
+	t.Fatal("the report has no such row")
+}
+
 // Rule sets can share a limit, such as what a peer negotiates; the report
 // lists every limit of every rule set, each once.
 func TestNotJudgedListedOnce(t *testing.T) {

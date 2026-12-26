@@ -7,7 +7,7 @@
 | CBOM serial number | urn:uuid:b935481d-4810-5379-a67a-517ebdc35b0e |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
-| Rule set `pqc` | version 3 (2026-12-26), SHA-256 `60f325b2a9f2e4eea2f2450c3f081bb2b67c4abf0b1d5511e1b641d55b09b421` |
+| Rule set `pqc` | version 3 (2026-12-26), SHA-256 `0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
 | Change table `fortios-changes` | version 1 (2026-12-20), SHA-256 `73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4` |
 | Fact table `fortios-facts` | version 1 (2026-12-17), SHA-256 `f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa` |
@@ -33,7 +33,7 @@ For each protocol, whether a future quantum computer could break its key exchang
 | FortiOS SSL VPN TLS 1.3 (vdom branch) | X25519MLKEM768, X25519 | Post-quantum optional | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 104–106; defaults (7.6) |
 | FortiOS SSL VPN TLS 1.3 (vdom root) | ECP-521, ECP-384, ML-KEM-768, ML-KEM-1024, SecP384r1MLKEM1024, SecP256r1MLKEM768, X25519MLKEM768, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Post-quantum optional (note 1) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89; defaults (7.6) |
 | FortiOS admin HTTPS TLS 1.3 | At least X25519MLKEM768, and classical groups (no setting chooses them) | Post-quantum optional (note 2) | 3 | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | defaults (7.6) |
-| FortiOS IPsec phase1-interface branch-sig (vdom branch) | ECP-384 | Classical only | — | Classical. This device: Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)). Peer: Unknown: the peer's certificate is not in the configuration (note 3) | 95–99; defaults (7.6) |
+| FortiOS IPsec phase1-interface branch-sig (vdom branch) | ECP-384 | Classical only | — | Classical. This device: Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)); the certificate "root-rsa" it names (line 99, vdom branch) is not in the backup. Peer: Unknown: the peer's certificate is not in the configuration (note 3) | 95–99; defaults (7.6) |
 | FortiOS IPsec phase1-interface root-sig (vdom root) | ECP-521 | Classical only | — | Classical. This device: Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local root-rsa (vdom root)). Peer: Unknown: the peer's certificate is not in the configuration | 80–84; defaults (7.6) |
 | FortiOS SSL VPN TLS 1.2 (vdom root) | ECP-521, ECP-384, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Classical only | — | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89; defaults (7.6) |
 | FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | defaults (7.6) |
@@ -43,7 +43,7 @@ Notes:
 
 1. An option uses ML-KEM without a classical exchange. This is not a weakness of ML-KEM: the Cryptography Incident Review Group found the reported attack far short of the current NIST standards. It encourages hybrids and agile systems.
 2. Firmware fact `admin-https-tls-pq-optional`: Admin HTTPS negotiates the hybrid group X25519MLKEM768 automatically with clients that support it, and still accepts clients that do not; no setting chooses the groups.
-3. The configuration names a certificate that is not in the backup, so its key, and with it the authentication verdict, is not known. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
+3. The configuration names a certificate that is not in the backup, so its key is not known and the verdict rests on the other certificates, if there are any: Classical when one of them is classical, otherwise Unknown. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
 
 Key exchange verdicts:
 

@@ -1204,14 +1204,20 @@ func certsNotInBackup(missing []string, where string) AuthResult {
 // withMissing takes the verdict from the certificates found and adds the
 // missing ones. A missing certificate could have any key, so a verdict better
 // than unknown (post-quantum) becomes unknown; classical or unknown stays,
-// since a missing certificate cannot make it better.
+// since a missing certificate cannot make it better. The reason names the
+// missing ones in either case.
 func withMissing(a AuthResult, missing []string, where string) AuthResult {
 	if len(missing) == 0 {
 		return a
 	}
-	if a.Verdict == rules.VerdictPQ || a.Verdict == rules.VerdictPSK {
+	switch {
+	case a.Verdict == rules.VerdictPQ || a.Verdict == rules.VerdictPSK:
 		a = AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{},
 			Reason: missingText(missing, where, ", so the post-quantum keys of the others do not settle it")}
+	case a.Reason != "":
+		a.Reason += "; " + missingText(missing, where, "")
+	default:
+		a.Reason = missingText(missing, where, "")
 	}
 	if !slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
 		a.Notes = append(a.Notes, rules.NoteCertNotInBackup)

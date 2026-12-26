@@ -152,7 +152,7 @@ signature. Then:
 
 **Some named certificates missing.** When a protocol names several
 certificates and only some are in the backup, the verdict comes from those
-found, and the missing ones are named with note `cert-not-in-backup`. A
+found, and the reason names the missing ones, with note `cert-not-in-backup`. A
 missing certificate could have any key, so a `pq` verdict becomes `unknown`;
 `classical` or `unknown` stays, since a missing certificate cannot make it
 better. A FortiOS certificate component is matched to a configured name by

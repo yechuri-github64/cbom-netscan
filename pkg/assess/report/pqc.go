@@ -239,6 +239,11 @@ func authDetail(a assess.AuthResult) string {
 		if a.NISTCategory > 0 {
 			s += fmt.Sprintf(", category %d", a.NISTCategory)
 		}
+		// The algorithms are those of the certificates found; the reason
+		// names the ones that are not in the backup.
+		if a.Reason != "" && slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
+			s += "; " + text(a.Reason)
+		}
 	case a.Reason != "":
 		s += ": " + text(a.Reason)
 	}

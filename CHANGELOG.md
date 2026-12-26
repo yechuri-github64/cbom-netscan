@@ -120,8 +120,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   backup, its authentication was judged on the ones found alone, so an IKE
   tunnel could show "Post-quantum" with a classical certificate missing. A
   missing certificate now turns a post-quantum verdict into unknown, and
-  leaves a classical or unknown one as it is. No sample backup changes
-  verdict.
+  leaves a classical or unknown one as it is. The report names the missing
+  certificate in each case. No sample backup changes verdict.
 - docs/verdicts.md said a child SA's keys come from "SK_d alone". RFC 7296
   §2.17 derives them from SK_d and the public nonces, and with PFS a fresh,
   classical Diffie-Hellman secret. The conclusion is unchanged: against a

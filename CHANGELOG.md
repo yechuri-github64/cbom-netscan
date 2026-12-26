@@ -5,7 +5,20 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-26
+
+Reports now say what to change. `assess` ends with the FortiOS setting and
+the commands for each finding that a documented change covers. It also says
+which device and which configuration sections a report covers, and uses
+documented firmware facts where a backup shows no setting, such as
+post-quantum TLS for admin HTTPS. The defaults tables cover 38 FortiOS
+patch releases, now with 7.6.9, 8.0.2 and 8.0.3.
+
+**Check earlier reports for tunnels that use EAP and a post-quantum
+preshared key.** On FortiOS before 8.0.0 the firmware does not apply the key
+to such a tunnel, but releases 0.4.0 to 0.6.0 count it, so they show a
+classical tunnel as protected by it. To correct a report, run `fortios` and
+then `assess` again on the backup; an older CBOM is not enough (see Fixed).
 
 ### Added
 
@@ -64,9 +77,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   The report names the fact table's version and hash, marks each verdict
   that rests on a fact, and quotes the fact's sources. The `fleet` summary
   names the table and the facts too; its CSV has three new columns at the
-  end, `firmware_facts`, `authentication_notes` and `fact_table`. On the 7.6.7 test
-  backups, admin HTTPS TLS 1.3 changes from unknown to post-quantum
-  optional; nothing else does.
+  end, `firmware_facts`, `authentication_notes` and `fact_table`. On the
+  test backups, admin HTTPS TLS 1.3 changes from unknown to post-quantum
+  optional; no other verdict changes.
 - `fortios` records FIPS-CC mode in the CBOM metadata
   (`cbom-netscan:fortios:fips-cc:*`), from `config system fips-cc` or the
   documented default, which is now in every defaults table (`disable`,
@@ -102,9 +115,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
     fully covered.
 - `fortios` records the device in the CBOM's metadata, from the backup's
   `#config-version=` header: `cbom-netscan:fortios:model`, `:firmware`,
-  `:build` and `:vdom-mode`. Nothing else in the CBOM changes; for every
-  test backup the components and dependencies are the same as 0.6.0's. A
-  backup read with `--no-header` records none of them.
+  `:build` and `:vdom-mode`. A backup read with `--no-header` records none
+  of them. For every test backup the components and dependencies are the same
+  as 0.6.0's, except that the source notes of firmware defaults now also name
+  7.6.9. `diff` does not compare those notes, but against a 0.6.0 CBOM it can
+  list a setting without a documented default as changed when only its note
+  did.
 - `pkg/assess/rules/fortios-facts.json`: a versioned table of documented
   FortiOS capabilities that a configuration backup does not show, each
   with verbatim sources and the date they were checked, and limited to the
@@ -121,12 +137,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 ### Fixed
 
 - `assess` no longer counts a post-quantum preshared key (RFC 8784) on a
-  FortiOS tunnel that uses EAP before 8.0.0. That firmware leaves the key out
-  of such a tunnel without a warning, even with `ppk require`, so the "Classical
-  + post-quantum preshared key" and "Post-quantum optional" verdicts were too
-  strong. The verdict is now what the tunnel has without the key, with the new
-  note `ppk-eap`; when the CBOM does not record the firmware version, it is
-  unknown. Releases up to 0.6.0 are affected.
+  FortiOS tunnel that uses EAP before 8.0.0. That firmware leaves the key
+  out of such a tunnel without a warning, even with `ppk require`, so the
+  verdicts "Classical + post-quantum preshared key" and "Post-quantum
+  optional" were too strong. The verdict is now what the tunnel has without
+  the key, with the new note `ppk-eap`. Releases 0.4.0 to 0.6.0 are
+  affected. Their CBOMs do not record the firmware version, so `assess` gives
+  unknown for such a tunnel in an older CBOM; run `fortios` on the backup
+  again to get the verdict.
 - When a protocol named several certificates and only some were in the
   backup, its authentication was judged on the ones found alone, so an IKE
   tunnel could show "Post-quantum" with a classical certificate missing. A
@@ -749,6 +767,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.7.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.7.0
 [0.6.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.6.0
 [0.5.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.1
 [0.5.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.0

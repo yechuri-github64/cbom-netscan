@@ -111,10 +111,14 @@ func TestRealChangelog(t *testing.T) {
 		for _, link := range inlineLinkRE.FindAllString(got, -1) {
 			t.Errorf("%s: relative link left: %s", version, link)
 		}
+		// After a blank line, an indented line is a paragraph of its own in
+		// the list item. After any other line, it was not joined to it.
+		prev := ""
 		for _, line := range strings.Split(got, "\n") {
-			if strings.HasPrefix(line, "  ") && !strings.HasPrefix(strings.TrimSpace(line), "-") {
+			if prev != "" && strings.HasPrefix(line, "  ") && !strings.HasPrefix(strings.TrimSpace(line), "-") {
 				t.Errorf("%s: unjoined continuation line: %q", version, line)
 			}
+			prev = line
 		}
 	}
 	if n == 0 {

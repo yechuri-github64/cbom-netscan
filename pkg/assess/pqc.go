@@ -209,10 +209,12 @@ type pqcRun struct {
 	bySubject map[string][]*Component
 	// facts, firmware and fipsCC decide what the firmware can offer at all:
 	// the fact table, the CBOM's firmware version, and its FIPS-CC mode
-	// ("on", "off", or "" when not known).
+	// ("on", "off", or "" when not known). fipsRaw is the recorded value,
+	// "" when none.
 	facts    *rules.FactSet
 	firmware string
 	fipsCC   string
+	fipsRaw  string
 }
 
 // ownCBOM reports whether c was written by cbom-netscan: its metadata names
@@ -241,8 +243,9 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 		auth:  map[*Component]AuthResult{},
 		names: map[*Component]map[string][]*Component{},
 		facts: facts, firmware: c.Properties["cbom-netscan:fortios:firmware"],
+		fipsRaw: c.Properties["cbom-netscan:fortios:fips-cc:value"],
 	}
-	switch c.Properties["cbom-netscan:fortios:fips-cc:value"] {
+	switch r.fipsRaw {
 	case "enable":
 		r.fipsCC = "on"
 	case "disable":
@@ -414,6 +417,40 @@ func tlsService(p *Component) string {
 	return ""
 }
 
+// fipsModeUnknown handles a firmware whose facts depend on the FIPS-CC mode
+// when the mode is not known: not recorded, or recorded as a value the facts
+// do not cover (such as fips-ciphers). A post-quantum verdict from the
+// configuration becomes unknown when, in FIPS-CC mode, a fact says the
+// firmware offers no post-quantum group for the service: the mode could make
+// the recorded groups unavailable, and unknown beats a guess either way. An
+// unknown verdict without recorded options says why no fact applies.
+func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
+	mode := func(noun string) string {
+		if r.fipsRaw == "" {
+			return "the CBOM does not record " + noun
+		}
+		return "the CBOM records " + noun + " as " + strconv.Quote(clip(r.fipsRaw, 20)) + ", which the facts do not cover"
+	}
+	var ids []string
+	for i := range r.facts.Facts {
+		f := &r.facts.Facts[i]
+		if f.FIPSCC == "on" && f.KeyExchange == "classical" && f.Holds(service, r.firmware, "on") {
+			ids = append(ids, f.ID)
+		}
+	}
+	pqOffered := slices.Contains([]string{rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictOtherPQ, rules.VerdictPQOptional}, k.Verdict)
+	if pqOffered && len(ids) > 0 {
+		k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
+		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " FortiOS " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
+		k.Facts = ids
+		return k
+	}
+	if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
+		k.Reason += "; the firmware facts for FortiOS " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, and " + mode("it")
+	}
+	return k
+}
+
 // withFacts applies the firmware facts to a TLS protocol's key exchange:
 // what its firmware can offer at all, which a backup does not show. A fact
 // holds only for its service, the exact firmware version, and its FIPS-CC
@@ -448,12 +485,11 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 		}
 	}
 	if len(held) == 0 {
+		if covered && r.fipsCC == "" {
+			return r.fipsModeUnknown(service, k)
+		}
 		if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
-			if covered && r.fipsCC == "" {
-				k.Reason += "; the firmware facts for FortiOS " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, which the CBOM does not record"
-			} else {
-				k.Reason += "; no firmware fact covers FortiOS " + clip(r.firmware, 20) + " for this service"
-			}
+			k.Reason += "; no firmware fact covers FortiOS " + clip(r.firmware, 20) + " for this service"
 		}
 		return k
 	}

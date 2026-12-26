@@ -158,9 +158,14 @@ func (r Report) Metadata(t *tree.Tree) map[string]string {
 // status of config system fips-cc as the backup sets it (the last set line
 // wins), or the documented default for its firmware when it does not. The
 // post-quantum TLS groups are unavailable in FIPS-CC mode
-// (pkg/assess/rules/fortios-facts.json), so an assessment needs it. With
-// neither a set line nor a defaults table for the firmware, nothing is
-// recorded, and the mode stays unknown.
+// (pkg/assess/rules/fortios-facts.json), so an assessment needs it.
+//
+// A default is a claim about a setting the backup could have shown, so it is
+// recorded only when the backup has its #config-version= header (the same
+// gate as DeviceProperties) and its global scope was read: a multi-VDOM
+// backup without config global, such as one VDOM's export, could have
+// FIPS-CC enabled where nothing shows. Then, and when no defaults table
+// covers the firmware, nothing is recorded and the mode stays unknown.
 func FIPSCCProperties(t *tree.Tree) map[string]string {
 	const key = "cbom-netscan:fortios:fips-cc"
 	m := map[string]string{}
@@ -181,11 +186,18 @@ func FIPSCCProperties(t *tree.Tree) map[string]string {
 		return m
 	}
 	// No set line, or "unset status", which restores the default.
-	version := ""
-	if t.Header != nil {
-		version = t.Header.Version
+	if t.Header == nil || t.Header.Line == 0 || len(t.Roots(scope)) == 0 {
+		return m
 	}
-	if d := defaults.ForVersion(version); d != nil {
+	// A top-level config global read as an ordinary block (a single-VDOM
+	// header, or no config vdom to detect multi-VDOM by) was not searched
+	// for a set line, so its status is unknown.
+	for _, b := range t.Roots(scope) {
+		if b.Path == "global" {
+			return m
+		}
+	}
+	if d := defaults.ForVersion(t.Header.Version); d != nil {
 		if f, ok := d.Field("system fips-cc", "status"); ok && !f.Undocumented && len(f.Value) > 0 {
 			m[key+":value"] = strings.Join(f.Value, " ")
 			m[key+":source"] = "default"

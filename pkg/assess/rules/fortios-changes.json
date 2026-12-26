@@ -1,7 +1,7 @@
 {
   "id": "fortios-changes",
   "version": 1,
-  "date": "2026-12-17",
+  "date": "2026-12-20",
   "title": "FortiOS changes",
   "about": "Changes that remove what a report finds on a FortiGate, each limited to the firmware its settings exist on, with the setting to change, what else must support it, and its sources. They are suggestions to review, not commands to paste: a change that a peer or client does not support cuts the connection it protects.",
   "changes": [
@@ -70,7 +70,8 @@
       "sources": [
         {"cite": "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/229631/enhancing-security-with-post-quantum-cryptography-for-ipsec-key-exchange-7-6-1", "quote": "IPsec key exchange now supports Post-Quantum Cryptography (PQC) to enhance security with algorithms that protect against quantum computer attacks.", "checked": "2026-12-17"},
         {"cite": "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)", "url": "https://docs.fortinet.com/document/fortigate/7.6.1/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"},
-        {"cite": "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)", "url": "https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"}
+        {"cite": "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)", "url": "https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"},
+        {"cite": "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)", "url": "https://docs.fortinet.com/document/fortigate/8.0.0/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-20"}
       ]
     },
     {

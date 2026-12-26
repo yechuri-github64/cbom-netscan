@@ -164,7 +164,7 @@ Pages: phase1-interface CLI-7.4.12 p2239–2265, CLI-7.6.3 p2187–2219, CLI-7.6
 | ike-version | 1, 2 | **1 / 1 / 2** | protocol component type=`ike`, version=`1`/`2`. RN-8.0.0 p23 (bug 1115026): new CLI VPNs default IKEv2. "Upgrading from previous version will not change the IKE version" |
 | proposal | {des,3des,aes128,aes192,aes256,aria128,aria192,aria256,seed}-{md5,sha1,sha256,sha384,sha512}; {aes128gcm,aes256gcm,chacha20poly1305}-prf{sha1,sha256,sha384,sha512}; sm4-sm3 (8.0.1 only) | **CLI ref: empty/undocumented (unknown)**. RN-8.0.0 p24 (bug 1182788): "Remove xxx-SHA1 from default proposal" | IKEv2: ikev2TransformTypes.encr (cipher), .integ (hash→HMAC), .prf (prfshaX or hash for non-AEAD). IKEv1: cryptoRefArray |
 | dhgrp | 1 2 5 14 15 16 17 18 19 20 21 27 28 29 30 31 32 | **14 / 14 (7.6.3, 7.6.4) → `20 **` (7.6.5, 7.6.6) → 20 (7.6.7) / 20** | ikev2TransformTypes.ke (alg-refs). Group→algorithm per IANA IKEv2 registry (not in Fortinet docs): 1 MODP768, 2 MODP1024, 5 MODP1536, 14 MODP2048, 15 MODP3072, 16 MODP4096, 17 MODP6144, 18 MODP8192, 19 ECP256, 20 ECP384, 21 ECP521, 27–30 brainpoolP224r1/256r1/384r1/512r1, 31 Curve25519, 32 Curve448 |
-| addke1 … addke7 | **absent 7.4.12**. 7.6.3–7.6.6 numeric: 0, 35, 36, 37, 1080–1085, 1089–1094. 7.6.7 & 8.0.1 named: none, ml-kem-512, ml-kem-768, ml-kem-1024, kyber512/768/1024, frodo-l1/l3/l5, bike-l1/l3/l5, hqc128/192/256. Up to 3 per round, 7 rounds | empty | ikev2TransformTypes.ke has no per-round slot in 1.6 (title says "Transform Type 4 … per RFC 9370"). Emit alg components (primitive=`kem`, parameterSetIdentifier e.g. `768`, nistQuantumSecurityLevel 1/3/5 for ML-KEM-512/768/1024 per FIPS 203) referenced from ke, plus props `addkeN` |
+| addke1 … addke7 | **absent 7.4.12**. 7.6.3–7.6.6 numeric: 0, 35, 36, 37, 1080–1085, 1089–1094. 7.6.7 & 8.0.0 named (the 8.0.1 CLI reference address serves the 8.0.0 page): none, ml-kem-512, ml-kem-768, ml-kem-1024, kyber512/768/1024, frodo-l1/l3/l5, bike-l1/l3/l5, hqc128/192/256. Up to 3 per round, 7 rounds | empty | ikev2TransformTypes.ke has no per-round slot in 1.6 (title says "Transform Type 4 … per RFC 9370"). Emit alg components (primitive=`kem`, parameterSetIdentifier e.g. `768`, nistQuantumSecurityLevel 1/3/5 for ML-KEM-512/768/1024 per FIPS 203) referenced from ke, plus props `addkeN` |
 | numeric↔name map (7.6.3–7.6.6 desc) | 35 ML-KEM-512, 36 ML-KEM-768, 37 ML-KEM-1024, 1080/1081/1082 KYBER512/768/1024, 1083/1084/1085 FRODO L1/L3/L5, 1089/1090/1091 BIKE L1/L3/L5, 1092/1093/1094 HQC128/192/256 | — | CLI-7.6.3 p2187; CLI-7.6.6 p2268 |
 | childless-ike | enable/disable | disable | props (required for addke per AG) |
 | authmethod / authmethod-remote | psk, signature | psk | ikev2TransformTypes.auth → alg (PSK = related-crypto-material; signature → signature alg) |
@@ -311,7 +311,7 @@ kept, with verbatim quotes and the date each was checked, in
 | Feature | Version | CLI | Source |
 |---|---|---|---|
 | IKEv2 multiple KE (RFC 9370, IKE_INTERMEDIATE RFC 9242, IKE_FOLLOWUP_KE) | 7.6.1+ (fields in CLI-7.6.1+, checked 2026-12-17. Absent 7.4.12) | phase1-interface/phase2-interface `set addke1..7 <≤3 tokens>`; `set childless-ike enable` | NF-7.6.0 p570–574; AG-8.0.1 p3184–3190 https://docs.fortinet.com/document/fortigate/8.0.1/administration-guide/229631/post-quantum-cryptography-for-ipsec-key-exchange |
-| addke token form | numeric (7.6.1–7.6.6 CLI ref: 35, 36, 37 = ML-KEM-512, -768, -1024) → names (7.6.7, 8.0.1 CLI ref: `ml-kem-512`, `ml-kem-768`, `ml-kem-1024`). AG-8.0.1 p3188 still shows the numeric form `set addke1 35 36 37`, `set addke2 1083`, phase2 `set addke1 1090` | — | Not a conflict about the protocol: the token form depends on the version (CLI-7.6.1, 7.6.2 and 7.6.7 checked 2026-12-17); the 8.0.1 guide's example lags its CLI reference. The numbers are the IANA Transform Type 4 values 35–37 of draft-ietf-ipsecme-ikev2-mlkem (in the RFC Editor queue, 2026-12-17) |
+| addke token form | numeric (7.6.1–7.6.6 CLI ref: 35, 36, 37 = ML-KEM-512, -768, -1024) → names (7.6.7 and 8.0.0 CLI ref: `ml-kem-512`, `ml-kem-768`, `ml-kem-1024`; the 8.0.1 CLI reference address serves the 8.0.0 page, so there is no separate 8.0.1 text). AG-8.0.1 p3188 still shows the numeric form `set addke1 35 36 37`, `set addke2 1083`, phase2 `set addke1 1090` | — | Not a conflict about the protocol: the token form depends on the version (CLI-7.6.1, 7.6.2 and 7.6.7 checked 2026-12-17; CLI-7.6.6 numeric and CLI-8.0.0 named checked 2026-12-20); the 8.0.1 guide's example lags the CLI reference. The numbers are the IANA Transform Type 4 values 35–37 of draft-ietf-ipsecme-ikev2-mlkem, still a draft (IESG state "RFC Ed Queue", RFC Editor "In Progress (First Edit)", checked 2026-12-20; the IANA registry gives draft -09 as the reference for 35–37). RFC 10024 is the TLS 1.3 hybrid RFC, not this one |
 | Only ML-KEM-512/768/1024 are FIPS 203. Kyber/FRODO/BIKE/HQC also selectable | AG-8.0.1 p3184 | | |
 | QKD (ETSI GS QKD 014) | 7.4.12+ | phase1 `set qkd {disable\|allow\|require}`, `set qkd-profile <vpn qkd>`; `config vpn qkd` server/port/id/peer/certificate | AG-7.6.7 https://docs.fortinet.com/document/fortigate/7.6.7/administration-guide/775314/ipsec-key-retrieval-with-a-qkd-system |
 | QKD + PQC hybrid | 7.6.3+ | `set qkd-hybrid enable` | NF-7.6.0 p606; AG-7.6.7 https://docs.fortinet.com/document/fortigate/7.6.7/administration-guide/249519/applying-hybrid-qkd-and-pqc-in-ipsec-key-establishment |
@@ -374,7 +374,7 @@ CDX-1.6 cryptoProperties: assetType {algorithm, certificate, protocol, related-c
 
 ## 8. Parser edge cases and gotchas
 1. Omitted field = firmware default at the **config's** version (from `#config-version`), not the parser's. ike-version, dhgrp, signature-hash-alg, transport, vip cipher versions and udp-not-quic defaults all changed between 7.4.12, 7.6.x and 8.0.1. Upgrades keep old IKE version (RN-8.0.0). Standard backups omit most defaults (KB). `full` export includes them.
-2. addke tokens: accept both numeric (7.6.3–7.6.6 docs, AG-8.0.1 examples) and named (7.6.7/8.0.1 CLI ref). The existing fixture uses numeric (valid for ≤7.6.6 docs only).
+2. addke tokens: accept both numeric (7.6.3–7.6.6 docs, AG-8.0.1 examples) and named (7.6.7/8.0.0 CLI ref). The existing fixture uses numeric (valid for ≤7.6.6 docs only).
 3. dhgrp default: 14 vs 20 vs "20 and 21" (see §9). Mark `default-source` in props.
 4. Proposal default is undocumented. Don't infer; emit "unknown".
 5. Quoted strings span lines (PEM, replacemsg buffers). Handle `\"`, `\'`, `\\`, `\ `. Single quotes have no escapes (Batfish). Bare `#` only begins a comment at line start.
@@ -399,7 +399,7 @@ CDX-1.6 cryptoProperties: assetType {algorithm, certificate, protocol, related-c
 |---|---|
 | phase1/phase2 dhgrp default | CLI-7.4.12/7.6.3/7.6.4: `14`. CLI-7.6.5/7.6.6: `20 **`. CLI-7.6.7/8.0.1: `20`. AG-7.6.7 p2676: "By default, FortiGate uses DH group 20 and 21". RN-8.0.0 p24 (bug 1182788): "Replace default DH groups 5 and 14 with 20 and 21 when configured from CLI" (implies old default 5 14, new 20 21, and change in 8.0.0, not 7.6.5) |
 | proposal default | CLI ref: empty. RN-8.0.0: SHA1 removed from default (list not given) |
-| addke tokens | numeric vs named (CLI-7.6.6 vs CLI-7.6.7). AG-8.0.1 examples numeric |
+| addke tokens | numeric vs named (CLI-7.6.6 vs CLI-7.6.7 and CLI-8.0.0). AG-8.0.1 examples numeric |
 | SSH kex strong-crypto table | AG omits mlkem768x25519-sha256. CLI-8.0.1 default includes it |
 | AG SSH enc table | "Enabled" lists only aes256-gcm/aes256-ctr. All others are listed under "Disabled", which looks like a formatting issue |
 | firewall access-proxy | missing from CLI-8.0.1. Present in AG-8.0.1 |
@@ -412,6 +412,7 @@ CDX-1.6 cryptoProperties: assetType {algorithm, certificate, protocol, related-c
 - CRLF vs LF. (The multi-VDOM full-backup layout is verified on 7.6.7 build 3704, §1.3.)
 - Encrypted-backup magic `#FGBK|…` and AES-GCM details (3rd-party/KB only). The secrypt value token format. The `ENC` algorithm.
 - Whether 7.6.7+/8.0.x firmware accepts or stores numeric addke values, or converts them to names (only docs checked, no device).
+- Whether FortiOS 8.0.1 has its own CLI reference. Its phase1-interface address serves the 8.0.0 page (title and breadcrumb 8.0.0, checked 2026-12-20), so "CLI-8.0.1" text in these notes may be the 8.0.0 reference.
 - IKE/ESP default proposal lists for every version.
 - Whether `private-key` in backups is stored as encrypted PEM vs `ENC`.
 - Precise definition of `standard` vs `full` export.

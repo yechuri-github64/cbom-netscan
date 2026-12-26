@@ -72,6 +72,9 @@ type KexResult struct {
 	// options the firmware offers at least) rather than the configuration.
 	OfferedSource string `json:"offeredSource,omitempty"`
 	noOwn         bool   // a phase 2 without PFS: no key exchange of its own
+	// final marks an unknown verdict that no firmware fact may settle: the
+	// CBOM contradicts itself, or its options were too many to read.
+	final bool
 }
 
 // KexOption is one combination a peer can negotiate.
@@ -445,8 +448,7 @@ func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
 			ids = append(ids, f.ID)
 		}
 	}
-	pqOffered := slices.Contains([]string{rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictOtherPQ, rules.VerdictPQOptional}, k.Verdict)
-	if pqOffered && len(ids) > 0 {
+	if recordsPQ(k) && len(ids) > 0 {
 		k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
 		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " FortiOS " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
 		k.Facts = ids
@@ -472,8 +474,9 @@ func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
 //     still accepted) applies to TLS 1.3 whose options the CBOM does not
 //     record, as admin HTTPS has no setting for them.
 //   - Without a fact, an unknown verdict says why none applies.
+//   - A CBOM that contradicts itself stays unknown, whatever a fact says.
 func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
-	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" {
+	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" || k.final {
 		return k
 	}
 	service := tlsService(p)
@@ -508,8 +511,7 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 	}
 	switch f.KeyExchange {
 	case "classical":
-		pqOffered := slices.Contains([]string{rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictOtherPQ, rules.VerdictPQOptional}, k.Verdict)
-		if pqOffered && f.FIPSCC != "on" {
+		if recordsPQ(k) && f.FIPSCC != "on" {
 			k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
 			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " FortiOS " + clip(r.firmware, 20) + " offers none for this service"
 			k.Facts = ids
@@ -531,6 +533,16 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 		k.Offered, k.OfferedSource, k.Facts = slices.Clone(f.OffersAtLeast), "firmware-fact", ids
 	}
 	return k
+}
+
+// recordsPQ reports whether the CBOM records a post-quantum option for a TLS
+// protocol, whatever the verdict: one option that is not recognised makes the
+// verdict unknown, and the others are still there. An option that names
+// ML-KEM counts even when the CBOM does not describe it.
+func recordsPQ(k KexResult) bool {
+	return slices.ContainsFunc(k.Options, func(o KexOption) bool {
+		return o.Class == ClassPQ || o.Class == ClassHybrid || o.Class == ClassOtherKEM
+	}) || slices.ContainsFunc(k.Offered, mlkemInName.MatchString)
 }
 
 // mlkemInName finds the ML-KEM parameter set at the end of a TLS group name
@@ -592,10 +604,26 @@ type kexCalc struct {
 	ppkWhy     string // why it is unknown whether a PPK applies, if it is
 }
 
-// contradiction ends with unknown: the CBOM says something impossible.
-func (c *kexCalc) contradiction(reason string) KexResult {
+// undecided ends with unknown: the CBOM does not say enough. A firmware fact
+// may still settle it.
+func (c *kexCalc) undecided(reason string) KexResult {
 	c.k.Verdict, c.k.Reason, c.k.NISTCategory, c.k.Notes = rules.VerdictUnknown, reason, 0, []string{}
 	return c.k
+}
+
+// contradiction ends with unknown for good: the CBOM says something
+// impossible, so what it says is not to be trusted, and no firmware fact
+// applies to it either.
+func (c *kexCalc) contradiction(reason string) KexResult {
+	c.k.final = true
+	return c.undecided(reason)
+}
+
+// tooMany ends as unknown does, but no firmware fact applies: options that
+// were not read may contradict it.
+func (c *kexCalc) tooMany(reason string) KexResult {
+	c.k.final = true
+	return c.unknown(reason)
 }
 
 // unknown ends with unknown too, unless a required RFC 8784 PPK protects
@@ -606,7 +634,7 @@ func (c *kexCalc) unknown(reason string) KexResult {
 		c.k.Notes = append(c.k.Notes, rules.NotePPK)
 		return c.k
 	}
-	return c.contradiction(reason)
+	return c.undecided(reason)
 }
 
 // ikeExtensions reads the RFC 8784 PPK and the RFC 9370 additional rounds.
@@ -671,7 +699,7 @@ func (c *kexCalc) pieces(roundProps []string) (initial []piece, rounds [][]piece
 	}
 	c.k.Offered = strings.Fields(v)
 	if len(c.k.Offered) > maxNames {
-		return nil, nil, c.unknown(fmt.Sprintf("more than %d key exchange options are recorded", maxNames)), true
+		return nil, nil, c.tooMany(fmt.Sprintf("more than %d key exchange options are recorded", maxNames)), true
 	}
 	if len(c.k.Offered) == 1 && c.k.Offered[0] == model.KexNone {
 		c.k.noOwn = true
@@ -696,7 +724,7 @@ func (c *kexCalc) pieces(roundProps []string) (initial []piece, rounds [][]piece
 func (c *kexCalc) roundPieces(n int, v string) ([]piece, KexResult, bool) {
 	names := strings.Fields(v)
 	if len(names) > maxNames {
-		return nil, c.unknown(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames)), true
+		return nil, c.tooMany(fmt.Sprintf("more than %d options are recorded for an additional round", maxNames)), true
 	}
 	c.k.Rounds = append(c.k.Rounds, names)
 	var round []piece
@@ -754,7 +782,7 @@ func (c *kexCalc) combine(initial []piece, rounds [][]piece) ([]piece, KexResult
 	copy(options, initial)
 	for _, round := range rounds {
 		if len(options)*len(round) > maxOptions {
-			return nil, c.unknown(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions)), true
+			return nil, c.tooMany(fmt.Sprintf("more than %d combinations of key exchange options", maxOptions)), true
 		}
 		next := make([]piece, 0, len(options)*len(round))
 		for _, o := range options {
@@ -819,7 +847,7 @@ func (c *kexCalc) judge(options []piece) KexResult {
 	// A TLS protocol whose version is not recorded may be TLS 1.2 or below,
 	// where no KEM applies, so nothing better than classical can be claimed.
 	if c.p.ProtoType == "tls" && !tls13(c.p.ProtoVer) && c.k.Verdict != rules.VerdictClassical {
-		return c.contradiction("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
+		return c.undecided("the TLS version is not recorded; TLS 1.2 and below have no KEM key exchange, so the post-quantum options may not apply")
 	}
 	c.k.NISTCategory = s.cat
 	if c.k.Verdict == rules.VerdictOtherPQ {
@@ -853,11 +881,11 @@ func (c *kexCalc) verdict(s kexSummary, n int) (res KexResult, done bool) {
 	case c.k.PPK == "required":
 		c.k.Verdict = rules.VerdictPPK
 	case c.k.PPK == model.KexUnknown && c.ppkWhy != "":
-		return c.contradiction(c.ppkWhy), true
+		return c.undecided(c.ppkWhy), true
 	case c.k.PPK == model.KexUnknown && c.ver == "":
-		return c.contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)"), true
+		return c.undecided("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)"), true
 	case c.k.PPK == model.KexUnknown:
-		return c.contradiction("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional"), true
+		return c.undecided("the CBOM does not say whether the RFC 8784 post-quantum preshared key is required or optional"), true
 	case s.anyStd || c.k.PPK == "optional":
 		c.k.Verdict = rules.VerdictPQOptional
 	default:

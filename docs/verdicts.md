@@ -83,6 +83,11 @@ to one FIPS-CC mode, the mode is known (`cbom-netscan:fortios:fips-cc`:
 | `pq-optional` (offered automatically, classical clients still accepted) | unchanged | TLS 1.3 whose options the CBOM does not record: `pq-optional`, with the category of the groups the fact names |
 | none | unchanged | unchanged; but when the facts for the firmware depend on a FIPS-CC mode the CBOM does not record (or records as a value they do not cover), a post-quantum verdict is `unknown` if, in FIPS-CC mode, a fact says the service offers no post-quantum group. An `unknown` verdict without recorded options says that no fact covers the firmware, or that the facts depend on a FIPS-CC mode the CBOM does not record |
 
+A contradiction (rows 1 and 3) and more options than are read stay
+`unknown`, whatever a fact says: such a CBOM cannot be trusted either way.
+Post-quantum options count as recorded even when another option, which is not
+recognised, makes the verdict `unknown`.
+
 The report names the fact table's version and hash, each verdict that rests
 on a fact, and the fact's sources. Facts that hold together never disagree:
 the table's loader refuses two that could hold for the same service,

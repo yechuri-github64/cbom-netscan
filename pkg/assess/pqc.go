@@ -41,6 +41,8 @@ type ProtocolResult struct {
 	// Defaults names the firmware defaults table the protocol's settings
 	// come from, when the CBOM records one and no line is configured.
 	Defaults string `json:"defaults,omitempty"`
+
+	comp *Component // the protocol's component in the CBOM
 }
 
 // LineRange is the first and last configuration line of a protocol.
@@ -266,7 +268,7 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 		if comp.AssetType != "protocol" {
 			continue
 		}
-		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer}
+		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer, comp: comp}
 		if comp.ProtoType == "ipsec" {
 			var parent *Component
 			res.KeyExchange, res.Authentication, parent = r.phase2(comp)

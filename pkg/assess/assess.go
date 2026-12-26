@@ -61,7 +61,6 @@ type CBOMInfo struct {
 	Generator    string `json:"generator,omitempty"`
 }
 
-// RuleSetInfo names an applied rule set exactly.
 // Device is the device a CBOM describes: for a FortiOS backup, what its
 // #config-version= header says.
 type Device struct {
@@ -89,6 +88,7 @@ type Coverage struct {
 	Certificates        int      `json:"certificates"` // certificate components in the CBOM
 }
 
+// RuleSetInfo names an applied rule set exactly.
 type RuleSetInfo struct {
 	ID      string `json:"id"`
 	Version int    `json:"version"`
@@ -109,6 +109,8 @@ type Finding struct {
 	// values come from, such as "7.4", next to any configuration lines.
 	Defaults string   `json:"defaults,omitempty"`
 	Sources  []string `json:"sources"` // the rule's citations
+
+	comp *Component // the component in the CBOM
 }
 
 // ComponentRef identifies a CBOM component in a finding.
@@ -190,6 +192,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 					Occurrences: append([]Occurrence{}, comp.Occurrences...),
 					Defaults:    defaultsTable(comp),
 					Sources:     cites,
+					comp:        comp,
 				})
 			}
 		}

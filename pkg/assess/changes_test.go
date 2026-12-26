@@ -174,3 +174,117 @@ func TestChangesExposedNowFirst(t *testing.T) {
 		t.Errorf("affected = %+v, want the TLS 1.1 protocol", a)
 	}
 }
+
+// protocolsCBOM is a CBOM with the given metadata properties and one
+// protocol per entry.
+func protocolsCBOM(t *testing.T, meta map[string]string, protocols ...map[string]any) *CBOM {
+	t.Helper()
+	properties := func(m map[string]string) []any {
+		out := []any{}
+		for k, v := range m {
+			out = append(out, map[string]any{"name": k, "value": v})
+		}
+		return out
+	}
+	comps := []any{map[string]any{"bom-ref": "alg", "type": "cryptographic-asset", "name": "ECP-256",
+		"cryptoProperties": map[string]any{"assetType": "algorithm", "algorithmProperties": map[string]any{"primitive": "key-agree"}}}}
+	for _, p := range protocols {
+		c := map[string]any{"type": "cryptographic-asset", "name": p["name"], "properties": properties(p["props"].(map[string]string)),
+			"cryptoProperties": map[string]any{"assetType": "protocol", "protocolProperties": map[string]any{
+				"type": p["type"], "version": p["version"], "cryptoRefArray": []string{"alg"}}}}
+		if ref, ok := p["ref"]; ok {
+			c["bom-ref"] = ref
+		}
+		comps = append(comps, c)
+	}
+	data, err := json.Marshal(map[string]any{"bomFormat": "CycloneDX", "specVersion": "1.6",
+		"metadata": map[string]any{"properties": properties(meta)}, "components": comps})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// Every protocol that is not post-quantum or hybrid is either changed or
+// listed without a change, whatever its bom-ref: missing and shared bom-refs
+// must not hide one protocol behind another. A phase 2 is left out only when
+// its phase 1, which has the change, is there.
+func TestChangesLeaveNothingOut(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := map[string]string{"cbom-netscan:fortios:x": "y", "cbom-netscan:kex:options": "ECP-256"}
+	admin := map[string]string{"cbom-netscan:fortios:admin-server-cert:value": "x", "cbom-netscan:kex:options": "ECP-256"}
+	c := protocolsCBOM(t, map[string]string{"cbom-netscan:fortios:firmware": "7.4.12"},
+		map[string]any{"name": "no ref, IKEv1", "type": "ike", "version": "1", "props": set},
+		map[string]any{"name": "no ref, admin HTTPS", "type": "tls", "version": "1.2", "props": admin},
+		map[string]any{"name": "shared ref, IKEv1", "ref": "same", "type": "ike", "version": "1", "props": set},
+		map[string]any{"name": "shared ref, admin HTTPS", "ref": "same", "type": "tls", "version": "1.2", "props": admin},
+		map[string]any{"name": "phase 2 without phase 1", "ref": "p2", "type": "ipsec", "props": set},
+	)
+	r := Run(c, sets, Meta{})
+	listed := map[string]int{}
+	for _, ch := range r.Changes {
+		for _, a := range ch.Affected {
+			listed[a.Name]++
+		}
+	}
+	changed := len(listed)
+	for _, n := range r.NoChange {
+		listed[n.Name]++
+	}
+	if changed == 0 {
+		t.Fatal("no change applies; this test needs one")
+	}
+	for _, p := range r.Protocols {
+		if listed[p.Name] != 1 {
+			t.Errorf("%s (%s) is listed %d times under What to change, want 1; changes %+v, without a change %+v", p.Name, p.KeyExchange.Verdict, listed[p.Name], r.Changes, r.NoChange)
+		}
+	}
+}
+
+// The commands are for FortiOS, so another device's protocols get none, with
+// the reason; and the report says changes [], not null. A FortiOS tunnel in a
+// CBOM without device metadata, such as a merged one, still gets its change,
+// however the CBOM writes the IKE version.
+func TestChangesOnlyForFortiOS(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := map[string]any{"name": "other vendor", "ref": "o", "type": "ike", "version": "1", "props": map[string]string{}}
+	oldTLS := map[string]any{"name": "other vendor TLS", "ref": "t", "type": "tls", "version": "1.0", "props": map[string]string{}}
+	r := Run(protocolsCBOM(t, nil, other, oldTLS), sets, Meta{})
+	out, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), `"changes":[]`) {
+		t.Errorf("changes = %+v, want an empty list", r.Changes)
+	}
+	reasons := 0
+	for _, n := range r.NoChange {
+		if strings.HasPrefix(n.Name, "other vendor") {
+			reasons++
+			if !strings.Contains(n.Reason, "the change table covers FortiOS only") {
+				t.Errorf("%s: reason %q", n.Name, n.Reason)
+			}
+		}
+	}
+	if reasons != 3 { // two protocols and one finding
+		t.Errorf("no change for %+v, want both protocols and the TLS 1.0 finding", r.NoChange)
+	}
+
+	for _, version := range []string{"1", "1.0", "IKEv1"} {
+		tunnel := map[string]any{"name": "tunnel", "ref": "f", "type": "ike", "version": version, "props": map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}}
+		r := Run(protocolsCBOM(t, nil, other, tunnel), sets, Meta{})
+		if len(r.Changes) != 1 || r.Changes[0].ID != "ipsec-ikev2" || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Name != "tunnel" {
+			t.Errorf("IKE version %q: changes %+v, want ipsec-ikev2 for the FortiOS tunnel only", version, r.Changes)
+		}
+	}
+}

@@ -32,7 +32,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   - TLS 1.3 only;
   - the hybrid SSH key exchange on 8.0.
 
-  Unknown verdicts get no change. Everything no change covers, including
+  Unknown verdicts get no change, and neither do protocols that do not come
+  from a FortiOS device. Everything no change covers, including
   authentication, is listed under "No change suggested" with the reason.
   The JSON report gives `changes`, `noChange` and `changeTable`, and each
   protocol's `service`.

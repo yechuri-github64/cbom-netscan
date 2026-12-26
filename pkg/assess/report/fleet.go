@@ -109,13 +109,15 @@ func guaranteedCategory(k assess.KexResult) int {
 // option a peer can choose has (pq and hybrid only), so a filter on it does
 // not count a protocol whose post-quantum options are optional;
 // nist_category_offered is the lowest category among the options that have
-// a NIST KEM. A device that was not read, or that has no protocol, has one
-// row with key_exchange "not-read" or "no-protocols".
+// a NIST KEM. firmware_facts are the facts of fact_table a key exchange
+// verdict rests on. A device that was not read, or that has no protocol, has
+// one row with key_exchange "not-read" or "no-protocols". New columns go at
+// the end, so what reads the file by position keeps working.
 var fleetCSVHeader = []string{
 	"device", "protocol", "scope", "type", "version",
 	"key_exchange", "key_exchange_label", "nist_category", "nist_category_offered", "notes", "from_phase1", "key_exchange_reason",
 	"authentication", "authentication_label", "authentication_reason", "config_lines",
-	"cbom_sha256", "rule_set",
+	"cbom_sha256", "rule_set", "firmware_facts", "authentication_notes", "fact_table",
 }
 
 // FleetCSV writes a fleet summary as CSV (RFC 4180: every field quoted,
@@ -140,10 +142,10 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 		d := &devs[i]
 		switch {
 		case d.Report == nil:
-			write(deviceRecord(d.Name, "not-read", "Not read", d.Err, "", ruleSet))
+			write(deviceRecord(d, "not-read", "Not read", d.Err, ruleSet))
 			continue
 		case len(d.Report.Protocols) == 0:
-			write(deviceRecord(d.Name, "no-protocols", "No protocols", "the CBOM records no protocol", d.Report.CBOM.SHA256, ruleSet))
+			write(deviceRecord(d, "no-protocols", "No protocols", "the CBOM records no protocol", ruleSet))
 			continue
 		}
 		for _, r := range rows {
@@ -170,16 +172,36 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 				strings.Join(p.KeyExchange.Notes, " "), p.FromPhase1, p.KeyExchange.Reason,
 				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, lines,
 				d.Report.CBOM.SHA256, ruleSet,
+				strings.Join(p.KeyExchange.Facts, " "), strings.Join(p.Authentication.Notes, " "), factTable(d.Report),
 			})
 		}
 	}
 	return b.Bytes()
 }
 
-func deviceRecord(name, verdict, label, reason, sha, ruleSet string) []string {
+// deviceRecord is the one CSV row of a device without protocols.
+func deviceRecord(d *FleetDevice, verdict, label, reason, ruleSet string) []string {
 	rec := make([]string, len(fleetCSVHeader))
-	rec[0], rec[5], rec[6], rec[11], rec[16], rec[17] = name, verdict, label, reason, sha, ruleSet
+	set := func(column, value string) { rec[slices.Index(fleetCSVHeader, column)] = value }
+	set("device", d.Name)
+	set("key_exchange", verdict)
+	set("key_exchange_label", label)
+	set("key_exchange_reason", reason)
+	set("rule_set", ruleSet)
+	if d.Report != nil {
+		set("cbom_sha256", d.Report.CBOM.SHA256)
+		set("fact_table", factTable(d.Report))
+	}
 	return rec
+}
+
+// factTable names the fact table a report consulted, such as "fortios-facts
+// version 1 (2026-12-26)", or "" when it consulted none.
+func factTable(r *assess.Report) string {
+	if r.FactTable == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s version %d (%s)", r.FactTable.ID, r.FactTable.Version, r.FactTable.Date)
 }
 
 func category(c int) string {
@@ -264,6 +286,11 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 	}
 	fmt.Fprintf(b, "| CBOMs | %s |\n", cboms)
 	fmt.Fprintf(b, "| Rule set | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
+	// Every report of a run consults the same table.
+	if i := slices.IndexFunc(devs, func(d FleetDevice) bool { return d.Report != nil && d.Report.FactTable != nil }); i >= 0 {
+		ft := devs[i].Report.FactTable
+		fmt.Fprintf(b, "| Fact table | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(ft.ID), ft.Version, text(ft.Date), hexOnly(ft.SHA256))
+	}
 	tool := "cbom-netscan"
 	if m.ToolVersion != "" {
 		tool += " " + text(m.ToolVersion)
@@ -367,7 +394,7 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 			auth += " (" + fleetNotes(p.Authentication.Notes) + ")"
 		}
 		fmt.Fprintf(b, "| %s | %s | %s | %s | %s | %s | %s | %s |\n", text(r.dev.Name), text(p.Name), scope,
-			fleetVerdict(p), fleetCategory(p.KeyExchange), fleetNotes(p.KeyExchange.Notes), auth, linesText(p))
+			fleetVerdict(p), fleetCategory(p.KeyExchange), fleetNotes(append(slices.Clone(p.KeyExchange.Notes), p.KeyExchange.Facts...)), auth, linesText(p))
 	}
 	b.WriteString("\n")
 }
@@ -397,7 +424,7 @@ func fleetCategory(k assess.KexResult) string {
 	return "—"
 }
 
-// fleetNotes is note IDs as code, or a dash.
+// fleetNotes is note and firmware fact IDs as code, or a dash.
 func fleetNotes(ids []string) string {
 	if len(ids) == 0 {
 		return "—"
@@ -409,15 +436,20 @@ func fleetNotes(ids []string) string {
 	return strings.Join(notes, ", ")
 }
 
-// fleetMeanings writes what the key exchange verdicts, the notes that
-// appear, and the authentication verdicts mean.
+// fleetMeanings writes what the key exchange verdicts, the notes and
+// firmware facts that appear, and the authentication verdicts mean.
 func fleetMeanings(b *bytes.Buffer, all []assess.ProtocolResult, d *rules.PQCData) {
 	b.WriteString("## What the verdicts mean\n\n")
 	for _, v := range d.KeyExchange {
 		fmt.Fprintf(b, "- **%s**: %s\n", plain(v.Label), plain(v.Meaning))
 	}
-	var used []string
+	var used, facts []string
 	for _, p := range all {
+		for _, id := range p.KeyExchange.Facts {
+			if !slices.Contains(facts, id) {
+				facts = append(facts, id)
+			}
+		}
 		for _, n := range append(slices.Clone(p.KeyExchange.Notes), p.Authentication.Notes...) {
 			if !slices.Contains(used, n) {
 				used = append(used, n)
@@ -430,6 +462,15 @@ func fleetMeanings(b *bytes.Buffer, all []assess.ProtocolResult, d *rules.PQCDat
 			if slices.Contains(used, n.ID) {
 				fmt.Fprintf(b, "- `%s`: %s\n", idOnly(n.ID), plain(n.Text))
 			}
+		}
+	}
+	if len(facts) > 0 {
+		// The same embedded table assess.Run consulted.
+		table, _ := rules.FortiOSFacts()
+		slices.Sort(facts)
+		b.WriteString("\nFirmware facts, for what a backup does not show:\n\n")
+		for _, id := range facts {
+			fmt.Fprintf(b, "- %s\n", factText(table, id))
 		}
 	}
 	b.WriteString("\nAuthentication:\n\n")

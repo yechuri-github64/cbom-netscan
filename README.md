@@ -398,7 +398,7 @@ or when they share no component. An example is
 Nobody audits one firewall. `fleet` applies the `pqc` rule set to many
 CBOMs, usually one per device, and writes one table with a row per
 protocol: device, protocol, scope (VDOM), key exchange and authentication
-verdicts, notes and configuration lines, with totals by protocol type and
+verdicts, notes, firmware facts and configuration lines, with totals by protocol type and
 verdict ("6 IPsec phase 1s: 1 hybrid, 5 classical only").
 
 ```sh
@@ -418,7 +418,9 @@ unprintable characters are escaped, and a field a spreadsheet could run as
 a formula gets a leading apostrophe; `nist_category` is filled only where
 every option has that category (Post-quantum, Hybrid), and
 `nist_category_offered` gives the category of optional post-quantum
-options, so a filter on the first does not count optional protection. An example is
+options, so a filter on the first does not count optional protection.
+`firmware_facts` names the facts a verdict rests on, from the table in
+`fact_table`. An example is
 [pkg/assess/testdata/golden/fleet.md](pkg/assess/testdata/golden/fleet.md).
 
 ## Limitations

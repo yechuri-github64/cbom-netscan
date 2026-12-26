@@ -57,7 +57,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
     unknown and says so.
 
   The report names the fact table's version and hash, marks each verdict
-  that rests on a fact, and quotes the fact's sources. On the 7.6.7 test
+  that rests on a fact, and quotes the fact's sources. The `fleet` summary
+  names the table and the facts too; its CSV has three new columns at the
+  end, `firmware_facts`, `authentication_notes` and `fact_table`. On the 7.6.7 test
   backups, admin HTTPS TLS 1.3 changes from unknown to post-quantum
   optional; nothing else does.
 - `fortios` records FIPS-CC mode in the CBOM metadata

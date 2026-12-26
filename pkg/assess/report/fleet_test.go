@@ -99,6 +99,44 @@ func TestFleetCSV(t *testing.T) {
 	}
 }
 
+// A verdict that rests on a firmware fact says so in both formats, with the
+// table it comes from, so a reader of the summary alone can repeat it.
+func TestFleetNamesFacts(t *testing.T) {
+	const fact = "admin-https-tls-pq-optional"
+	devs, rs := fleetDevices(t)
+	recs, err := csv.NewReader(bytes.NewReader(FleetCSV(devs, rs))).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	col := map[string]int{}
+	for i, h := range recs[0] {
+		col[h] = i
+	}
+	found := false
+	for _, r := range recs[1:] {
+		if read := r[col["key_exchange"]] != "not-read"; strings.HasPrefix(r[col["fact_table"]], "fortios-facts version ") != read {
+			t.Errorf("%s: fact_table %q", r[0], r[col["fact_table"]])
+		}
+		if r[col["protocol"]] == "FortiOS admin HTTPS TLS 1.3" {
+			found = true
+			if r[col["firmware_facts"]] != fact || r[col["authentication_notes"]] != "cert-not-in-backup" {
+				t.Errorf("firmware_facts %q, authentication_notes %q", r[col["firmware_facts"]], r[col["authentication_notes"]])
+			}
+		} else if r[col["firmware_facts"]] != "" {
+			t.Errorf("%s: firmware_facts %q", r[col["protocol"]], r[col["firmware_facts"]])
+		}
+	}
+	if !found {
+		t.Fatal("no admin HTTPS TLS 1.3 row")
+	}
+	md := string(FleetMarkdown(devs, rs, FleetMeta{}))
+	for _, want := range []string{"| Fact table | `fortios-facts` version ", "| 3 if chosen | `" + fact + "` |", "- Firmware fact `" + fact + "`: "} {
+		if !strings.Contains(md, want) {
+			t.Errorf("summary lacks %q", want)
+		}
+	}
+}
+
 func TestCSVSafe(t *testing.T) {
 	for in, want := range map[string]string{
 		"=1+1": "'=1+1", "+1": "'+1", "-1": "'-1", "@SUM(A1)": "'@SUM(A1)",

@@ -12,7 +12,7 @@ import (
 // pinnedChanges records the change table's SHA-256 per version, as pinned
 // does for rule sets: an edit without a version bump fails here.
 var pinnedChanges = map[int]string{
-	1: "6fa5b8fcfa592dacb09308c067ee512b05a06a85e81542546b4aac52cddbd86c",
+	1: "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -40,7 +40,7 @@ func TestFortiOSChanges(t *testing.T) {
 		// IKEv2 alone would drop the protection a strong preshared key gives
 		// in IKEv1, so no command sets it without a post-quantum option.
 		if c.ID == "ipsec-ikev2" {
-			for v, want := range map[string]string{"7.0.14": "set ppk require", "7.4.12": "set ppk require", "7.6.0": "set ppk require", "7.6.1": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.1": "set addke1 ml-kem-768"} {
+			for v, want := range map[string]string{"7.0.14": "set ppk require", "7.4.12": "set ppk require", "7.6.0": "set ppk require", "7.6.1": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "7.6.9": "set addke1 ml-kem-768", "8.0.3": "set addke1 ml-kem-768"} {
 				cmds := c.CommandsFor(v)
 				if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
 					t.Errorf("ipsec-ikev2 CommandsFor(%s) = %v, want one block with %q", v, cmds, want)
@@ -58,7 +58,7 @@ func TestFortiOSChanges(t *testing.T) {
 		if c.ID != "ipsec-mlkem-addke" {
 			continue
 		}
-		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.0": "set addke1 ml-kem-768", "8.0.1": "set addke1 ml-kem-768"} {
+		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.0": "set addke1 ml-kem-768", "7.6.9": "set addke1 ml-kem-768", "8.0.3": "set addke1 ml-kem-768"} {
 			cmds := c.CommandsFor(v)
 			if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
 				t.Errorf("CommandsFor(%s) = %v, want one block with %q", v, cmds, want)

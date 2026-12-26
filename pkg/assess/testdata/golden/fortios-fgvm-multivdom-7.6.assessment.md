@@ -3,14 +3,14 @@
 | | |
 |---|---|
 | CBOM | fortios-fgvm-multivdom-7.6.cdx.json |
-| CBOM SHA-256 | `13ab91e6eb5722fd11c918fc891af5b1ff7f10b3af93b7835578a642f6dea9e3` |
+| CBOM SHA-256 | `b0787c5674939b9a743a0da008a54c7d9d316255af1fd44ed6df42dc44678103` |
 | CBOM serial number | urn:uuid:d1f9b0fd-a3b6-500e-8b99-bbf4c99afce5 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 3 (2026-12-26), SHA-256 `0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
-| Change table `fortios-changes` | version 1 (2026-12-26), SHA-256 `6fa5b8fcfa592dacb09308c067ee512b05a06a85e81542546b4aac52cddbd86c` |
-| Fact table `fortios-facts` | version 1 (2026-12-17), SHA-256 `f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa` |
+| Change table `fortios-changes` | version 1 (2026-12-26), SHA-256 `9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7` |
+| Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
 ## How to read it
@@ -168,7 +168,7 @@ end
 # for a policy-based tunnel: config vpn ipsec phase1
 ```
 
-- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page).
+- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).
 
 #### 4. Allow only TLS 1.3 for admin HTTPS (`admin-https-tls-1.3-only`)
 

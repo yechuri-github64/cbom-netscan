@@ -603,7 +603,7 @@ settings and `cipher-suites: unknown` instead of guessing. A live scan
 ### 7.3 Defaults only for specific firmware versions
 
 Defaults tables cover FortiOS **7.0.14–7.0.19**, **7.2.8–7.2.14**,
-**7.4.4–7.4.14**, **7.6.0–7.6.8**, and **8.0.0–8.0.1**, for `system global`,
+**7.4.4–7.4.14**, **7.6.0–7.6.9**, and **8.0.0–8.0.3**, for `system global`,
 `system ssh-config`, the IPsec phase1/phase2 tables, and `vpn ssl settings`.
 In 7.0 and 7.2 the SSH algorithm settings are in `system global` (their CLI
 references have no `system ssh-config` page), and they are read from there;

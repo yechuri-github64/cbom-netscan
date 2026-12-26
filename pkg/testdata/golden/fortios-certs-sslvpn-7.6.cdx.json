@@ -27,7 +27,7 @@
       },
       {
         "name": "cbom-netscan:fortios:fips-cc:default-source",
-        "value": "CLI HTML 7.6.0–7.6.8 102385268/config-system-fips-cc, verified 2026-12-17: status default disable (enable: FIPS-CC mode; fips-ciphers from 7.6.1; 7.6.4 adds: this parameter may not exist in some models)"
+        "value": "CLI HTML 7.6.0–7.6.8 102385268/config-system-fips-cc, verified 2026-12-17, and 7.6.9, verified 2026-12-26: status default disable (enable: FIPS-CC mode; fips-ciphers from 7.6.1; 7.6.4 adds: this parameter may not exist in some models)"
       },
       {
         "name": "cbom-netscan:fortios:fips-cc:source",
@@ -143,7 +143,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ppk:default-source",
-          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ppk:source",
@@ -167,7 +167,7 @@
         },
         {
           "name": "cbom-netscan:fortios:signature-hash-alg:default-source",
-          "value": "CLI-7.6.7 p2286–2318 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI-7.6.7 p2286–2318 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:signature-hash-alg:source",
@@ -326,7 +326,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ppk:default-source",
-          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ppk:source",
@@ -350,7 +350,7 @@
         },
         {
           "name": "cbom-netscan:fortios:signature-hash-alg:default-source",
-          "value": "CLI-7.6.7 p2286–2318 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI-7.6.7 p2286–2318 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:signature-hash-alg:source",
@@ -715,7 +715,7 @@
       "properties": [
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-banned-ciphers:default-source",
-          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1 (no default listed); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1 (no default listed); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-banned-ciphers:source",
@@ -727,7 +727,7 @@
         },
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-versions:default-source",
-          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-versions:source",
@@ -735,7 +735,7 @@
         },
         {
           "name": "cbom-netscan:fortios:admin-server-cert:default-source",
-          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:admin-server-cert:source",
@@ -755,7 +755,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ssl-static-key-ciphers:default-source",
-          "value": "CLI-7.6.7 p1549–1592 (system global), via research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI-7.6.7 p1549–1592 (system global), via research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ssl-static-key-ciphers:source",
@@ -806,7 +806,7 @@
       "properties": [
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-ciphersuites:default-source",
-          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-ciphersuites:source",
@@ -814,7 +814,7 @@
         },
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-versions:default-source",
-          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:admin-https-ssl-versions:source",
@@ -822,7 +822,7 @@
         },
         {
           "name": "cbom-netscan:fortios:admin-server-cert:default-source",
-          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 339914554/config-system-global, verified 2026-10-14; research notes §3.1; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:admin-server-cert:source",
@@ -892,7 +892,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ssh-enc-algo:default-source",
-          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ssh-enc-algo:source",
@@ -904,7 +904,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ssh-hsk-algo:default-source",
-          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ssh-hsk-algo:source",
@@ -916,7 +916,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ssh-kex-algo:default-source",
-          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ssh-kex-algo:source",
@@ -928,7 +928,7 @@
         },
         {
           "name": "cbom-netscan:fortios:ssh-mac-algo:default-source",
-          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07)"
+          "value": "CLI HTML 7.6.7 207795941/config-system-ssh-config, verified 2026-10-14; research notes §3.2; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },
         {
           "name": "cbom-netscan:fortios:ssh-mac-algo:source",

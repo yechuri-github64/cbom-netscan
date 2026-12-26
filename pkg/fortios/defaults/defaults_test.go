@@ -118,6 +118,11 @@ func TestIPsecDefaultsByVersion(t *testing.T) {
 		{"7.6.7", "vpn ipsec phase1-interface", "dhgrp", "20", "20 and 21"},
 		{"7.6.8", "vpn ipsec phase1-interface", "dhgrp", "20", "20 and 21"},
 		{"7.6.8", "vpn ipsec phase2", "dhgrp", "20", ""},
+		{"7.6.9", "vpn ipsec phase1-interface", "dhgrp", "20", "20 and 21"},
+		{"7.6.9", "vpn ipsec phase1", "dhgrp", "20", "20 and 21"},
+		{"7.6.9", "vpn ipsec phase2-interface", "dhgrp", "20", ""},
+		{"7.6.9", "vpn ssl settings", "tls-groups", "P-521 P-384 ML-KEM768 ML-KEM1024 P-384-MLKEM1024 P-256-MLKEM768 X25519-MLKEM768 X448 FFDHE4096 FFDHE6144 FFDHE8192", ""},
+		{"8.0.3", "vpn ipsec phase1-interface", "ike-version", "2", "upgrading does not change"},
 		{"7.6.1", "vpn ipsec phase1-interface", "dhgrp", "14", "20 and 21"},
 		{"7.4.4", "vpn ipsec phase1-interface", "dhgrp", "14", "20 and 21"},
 		{"8.0.0", "vpn ipsec phase2", "dhgrp", "20", ""},
@@ -164,7 +169,7 @@ func TestIPsecDefaultsByVersion(t *testing.T) {
 		}
 	}
 	// DTLS settings are documented up to 7.6.2 and not from 7.6.3.
-	for v, want := range map[string]string{"7.0.19": "enable", "7.2.14": "enable", "7.4.12": "enable", "7.6.2": "enable", "7.6.3": "", "7.6.8": "", "8.0.1": ""} {
+	for v, want := range map[string]string{"7.0.19": "enable", "7.2.14": "enable", "7.4.12": "enable", "7.6.2": "enable", "7.6.3": "", "7.6.9": "", "8.0.3": ""} {
 		f, ok := defaults.ForVersion(v).Field("vpn ssl settings", "dtls-tunnel")
 		if got := strings.Join(f.Value, " "); (want == "" && ok && !f.Undocumented) || (want != "" && got != want) {
 			t.Errorf("%s dtls-tunnel = %q (present %v, undocumented %v), want %q", v, got, ok, f.Undocumented, want)
@@ -188,12 +193,15 @@ func TestForVersion(t *testing.T) {
 		{"7.6.0", "7.6"},
 		{"7.6.2", "7.6"},
 		{"7.6.8", "7.6"},
-		{"7.6.9", ""},
+		{"7.6.9", "7.6"},
+		{"7.6.10", ""},
 		{"7.6.3", "7.6"},
 		{"7.6.7", "7.6"},
 		{"8.0.0", "8.0"},
 		{"8.0.1", "8.0"},
-		{"8.0.2", ""},
+		{"8.0.2", "8.0"},
+		{"8.0.3", "8.0"},
+		{"8.0.4", ""},
 		{"7.0.8", ""},
 		{"7.0.13", ""},
 		{"7.0.14", "7.0"},
@@ -220,7 +228,7 @@ func TestForVersion(t *testing.T) {
 // (byVersion, for example 7.2.8); TestSSHInSystemGlobalBefore74 covers those.
 func TestKexDefaults(t *testing.T) {
 	const pq = "mlkem768x25519-sha256"
-	for version, wantPQ := range map[string]bool{"7.0.19": false, "7.2.14": false, "7.4.12": false, "7.6.7": false, "8.0.1": true} {
+	for version, wantPQ := range map[string]bool{"7.0.19": false, "7.2.14": false, "7.4.12": false, "7.6.9": false, "8.0.1": true, "8.0.3": true} {
 		d := defaults.ForVersion(version)
 		f, ok := d.Field("system ssh-config", "ssh-kex-algo")
 		if !ok {

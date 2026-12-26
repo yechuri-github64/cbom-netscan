@@ -9,6 +9,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- FortiOS 7.6.9, 8.0.2 and 8.0.3: the defaults tables, the firmware facts
+  and the change table cover them. Their CLI references give the same
+  defaults as 7.6.8 and 8.0.1 for every setting the tables use, and their
+  Administration Guides say the same about post-quantum TLS. Before, a
+  setting left at its default was `unknown` on these versions.
 - `assess` reports end with "What to change". It draws on a new versioned
   table of sourced FortiOS changes (`pkg/assess/rules/fortios-changes.json`,
   12 changes), named with its hash in every report. Each change gives:
@@ -65,7 +70,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - `fortios` records FIPS-CC mode in the CBOM metadata
   (`cbom-netscan:fortios:fips-cc:*`), from `config system fips-cc` or the
   documented default, which is now in every defaults table (`disable`,
-  checked against the CLI reference of all 35 covered versions). The
+  checked against the CLI reference of all 38 covered versions). The
   default is used only when the backup has its `#config-version=` header
   and its global scope was read; for one VDOM's export or input read
   without a header, the mode stays unknown.

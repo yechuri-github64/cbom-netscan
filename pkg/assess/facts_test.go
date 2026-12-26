@@ -127,8 +127,11 @@ func TestFirmwareFacts(t *testing.T) {
 			admin:  {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.4.12 for this service"},
 			sslvpn: {verdict: "pq-optional", cat: 3},
 		}},
-		{"7.6.9: past the documented range", "7.6.9", "disable", map[string]want{
-			admin: {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.6.9"},
+		{"8.0.3, the latest covered", "8.0.3", "disable", map[string]want{
+			admin: {verdict: "pq-optional", cat: 3, facts: []string{"admin-https-tls-pq-optional"}},
+		}},
+		{"7.6.10: past the documented range", "7.6.10", "disable", map[string]want{
+			admin: {verdict: "unknown", reason: "no firmware fact covers FortiOS 7.6.10"},
 		}},
 		{"TLS 1.2 and an unclear service are left alone", "7.6.5", "enable", map[string]want{
 			tls12: {verdict: "classical"},

@@ -236,7 +236,7 @@ func TestIPsecChanges(t *testing.T) {
 		{name: "IKEv1 on a firmware without either", firmware: "7.0.5", version: "1", change: "ipsec-ikev2", commands: map[string]string{}},
 		// Every variant, each with the firmware it is for.
 		{name: "IKEv1 on an unknown firmware", version: "1", change: "ipsec-ikev2", commands: map[string]string{
-			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 36", "7.6.7–7.6.8, 8.0.0–8.0.1": "set addke1 ml-kem-768"}},
+			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 36", "7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-768"}},
 	}
 	for _, c := range cases {
 		props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}

@@ -51,7 +51,7 @@
       "commands": [
         {"firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}, {"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.0"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set ike-version 2", "        set ppk require", "        set ppk-secret SECRET", "    next", "end", "# SECRET: at least 256 bits of entropy, the same on both peers", "# for a policy-based tunnel: config vpn ipsec phase1"]},
         {"firmware": [{"from": "7.6.1", "to": "7.6.6"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set ike-version 2", "        set addke1 36", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]},
-        {"firmware": [{"from": "7.6.7", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set ike-version 2", "        set addke1 ml-kem-768", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}
+        {"firmware": [{"from": "7.6.7", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set ike-version 2", "        set addke1 ml-kem-768", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}
       ],
       "needs": "The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.",
       "sources": [
@@ -68,18 +68,19 @@
       "group": "post-quantum",
       "title": "Require an ML-KEM-768 additional key exchange",
       "when": {"protocol": "ike", "ikeVersion": "2", "keyExchange": ["classical", "pq-optional", "ppk"]},
-      "firmware": [{"from": "7.6.1", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "firmware": [{"from": "7.6.1", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}],
       "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
       "commands": [
         {"firmware": [{"from": "7.6.1", "to": "7.6.6"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set addke1 36", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]},
-        {"firmware": [{"from": "7.6.7", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set addke1 ml-kem-768", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}
+        {"firmware": [{"from": "7.6.7", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}], "lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set addke1 ml-kem-768", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}
       ],
       "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
       "sources": [
         {"cite": "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1", "url": "https://docs.fortinet.com/document/fortigate/7.6.0/new-features/229631/enhancing-security-with-post-quantum-cryptography-for-ipsec-key-exchange-7-6-1", "quote": "IPsec key exchange now supports Post-Quantum Cryptography (PQC) to enhance security with algorithms that protect against quantum computer attacks.", "checked": "2026-12-17"},
         {"cite": "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)", "url": "https://docs.fortinet.com/document/fortigate/7.6.1/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"},
         {"cite": "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)", "url": "https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-17"},
-        {"cite": "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)", "url": "https://docs.fortinet.com/document/fortigate/8.0.0/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-20"}
+        {"cite": "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)", "url": "https://docs.fortinet.com/document/fortigate/8.0.0/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ADDKE1 group.", "checked": "2026-12-20"},
+        {"cite": "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)", "url": "https://fortinetweb.s3.amazonaws.com/docs.fortinet.com/v2/attachments/618862e1-3462-11f1-b31d-02356ffb40d9/FortiOS-8.0.3-CLI_Reference.pdf", "quote": "ADDKE1 group.", "checked": "2026-12-26"}
       ]
     },
     {
@@ -137,7 +138,7 @@
       "group": "post-quantum",
       "title": "Offer only hybrid groups on the SSL VPN",
       "when": {"protocol": "tls", "service": "ssl-vpn-tls", "tlsVersions": ["1.3"], "keyExchange": ["pq-optional"], "fipsCC": "off"},
-      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "firmware": [{"from": "7.6.5", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}],
       "change": "Once every client supports them, offer only the hybrid groups, so that no client falls back to a classical exchange that an attacker could record and break later.",
       "commands": [{"lines": ["config vpn ssl settings", "    set tls-groups X25519-MLKEM768 P-256-MLKEM768 P-384-MLKEM1024", "end"]}],
       "needs": "Every SSL VPN client supports one of these groups; clients that do not can no longer connect.",
@@ -151,7 +152,7 @@
       "group": "post-quantum",
       "title": "Allow only TLS 1.3 on the SSL VPN",
       "when": {"protocol": "tls", "service": "ssl-vpn-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"], "fipsCC": "off"},
-      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "firmware": [{"from": "7.6.5", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}],
       "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once every client supports TLS 1.3, allow only it.",
       "commands": [{"lines": ["config vpn ssl settings", "    set ssl-min-proto-ver tls1-3", "end"]}],
       "needs": "Every SSL VPN client supports TLS 1.3; clients that do not can no longer connect.",
@@ -165,7 +166,7 @@
       "group": "post-quantum",
       "title": "Allow only TLS 1.3 for admin HTTPS",
       "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"], "fipsCC": "off"},
-      "firmware": [{"from": "7.6.5", "to": "7.6.8"}, {"from": "8.0.0", "to": "8.0.1"}],
+      "firmware": [{"from": "7.6.5", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}],
       "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.",
       "commands": [{"lines": ["config system global", "    set admin-https-ssl-versions tlsv1-3", "end"]}],
       "needs": "The browsers and tools used for administration support TLS 1.3. Keep another way in, such as the console, while you change it.",
@@ -179,7 +180,7 @@
       "group": "post-quantum",
       "title": "Offer the hybrid SSH key exchange",
       "when": {"protocol": "ssh", "keyExchange": ["classical"]},
-      "firmware": [{"from": "8.0.0", "to": "8.0.1"}],
+      "firmware": [{"from": "8.0.0", "to": "8.0.3"}],
       "change": "FortiOS 8.0 offers the hybrid SSH key exchange mlkem768x25519-sha256 in its default ssh-kex-algo list; a configured list without it removes it. Add it to your list. Going back to the default list would also bring back any algorithm you removed.",
       "commands": [{"lines": ["config system ssh-config", "    append ssh-kex-algo mlkem768x25519-sha256", "end"]}],
       "needs": "SSH clients that support mlkem768x25519-sha256 use it; others keep a classical exchange.",

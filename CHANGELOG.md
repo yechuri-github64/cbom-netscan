@@ -5,7 +5,7 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-26
 
 Reports now say what to change. `assess` ends with the FortiOS setting and
 the commands for each finding that a documented change covers. It also says

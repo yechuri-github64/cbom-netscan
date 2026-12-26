@@ -287,6 +287,18 @@ func parseFirmware(s string) ([3]int, error) {
 	return v, nil
 }
 
+// FirmwareBefore reports whether FortiOS version is older than limit; known is
+// false when version is not a FortiOS version, such as one a CBOM does not
+// record.
+func FirmwareBefore(version, limit string) (before, known bool) {
+	v, err1 := parseFirmware(version)
+	l, err2 := parseFirmware(limit)
+	if err1 != nil || err2 != nil {
+		return false, false
+	}
+	return compareFirmware(v, l) < 0, true
+}
+
 func compareFirmware(a, b [3]int) int {
 	for i := range a {
 		if a[i] != b[i] {

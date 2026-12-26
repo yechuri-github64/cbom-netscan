@@ -172,7 +172,7 @@ func TestAssess_ListRuleSets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(stdout, "pqc\tversion 3\t2026-12-17\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
+	if !strings.HasPrefix(stdout, "pqc\tversion 3\t2026-12-26\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
 		!strings.Contains(stdout, "\nclassical\tversion 1\t2026-12-06\t9 rules\tClassical weaknesses\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}
@@ -228,6 +228,46 @@ func TestAssess_DefaultsBesideLines(t *testing.T) {
 	}
 	if !strings.Contains(js, `"defaults": "7.4"`) {
 		t.Error(`JSON report lacks "defaults": "7.4"`)
+	}
+}
+
+// A 7.4 tunnel with EAP and a required post-quantum preshared key, end to
+// end: 7.4 does not apply the key with EAP, so the tunnel is classical. The
+// same configuration on 8.0 counts, and so does 7.4 without EAP.
+func TestAssess_PPKWithEAP(t *testing.T) {
+	for _, c := range []struct{ version, eap, want string }{
+		{"7.4.10", "enable", "Classical only"},
+		{"7.4.10", "disable", "Classical + post-quantum preshared key"},
+		{"8.0.0", "enable", "Classical + post-quantum preshared key"},
+	} {
+		dir := t.TempDir()
+		in, cbom := filepath.Join(dir, "lab.conf"), filepath.Join(dir, "lab.cdx.json")
+		writeFile(t, in, "#config-version=FGVMH6-"+c.version+"-FW-build2829-260601:opmode=0:vdom=0:user=admin\n"+
+			"config vpn ipsec phase1-interface\n    edit \"lab\"\n        set interface \"port1\"\n        set ike-version 2\n"+
+			"        set proposal aes256-sha256\n        set dhgrp 20\n        set eap "+c.eap+"\n        set ppk require\n"+
+			"        set ppk-secret ENC SCRUBBED\n        set psksecret ENC SCRUBBED\n    next\nend\n")
+		if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
+			t.Fatalf("%v\n%s", err, stderr)
+		}
+		md, stderr, err := run(t, "assess", "--reproducible", cbom)
+		if err != nil {
+			t.Fatalf("%v\n%s", err, stderr)
+		}
+		row := ""
+		for _, line := range strings.Split(md, "\n") {
+			if strings.HasPrefix(line, "| FortiOS IPsec phase1-interface lab |") {
+				row = line
+				break
+			}
+		}
+		if !strings.Contains(row, "| "+c.want+" (note 1) |") {
+			t.Errorf("FortiOS %s, eap %s: row %q, want %q", c.version, c.eap, row, c.want)
+		}
+		notApplied := c.want == "Classical only"
+		if strings.Contains(row, "a post-quantum preshared key is set but not applied") != notApplied ||
+			strings.Contains(md, "FortiOS leaves the key out of such a tunnel") != notApplied {
+			t.Errorf("FortiOS %s, eap %s: says the key is not applied: %v, want %v; row %q", c.version, c.eap, !notApplied, notApplied, row)
+		}
 	}
 }
 

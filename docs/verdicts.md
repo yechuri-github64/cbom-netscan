@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
 This page holds the whole logic of the `pqc` rule set, `pqc` version 3
-(2026-12-17), on one page, so that people who know IKE, TLS and SSH can
+(2026-12-26), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -52,6 +52,17 @@ applies.
 | 10 | IKE with `kex:ppk` = `unknown`, or with any PPK when the IKE version is unknown (RFC 8784 applies only to IKEv2) | `unknown` |
 | 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
 | 12 | Otherwise | `classical` |
+
+**A PPK with EAP (FortiOS).** Before version 8.0.0, FortiOS silently leaves
+the PPK out of an IKEv2 tunnel that uses EAP, even with `ppk require` (the
+source is note `ppk-eap`'s). For a tunnel with `cbom-netscan:fortios:eap` =
+`enable`, the rows above therefore read its PPK like this:
+
+| Firmware (`cbom-netscan:fortios:firmware`) | The PPK |
+|---|---|
+| before 8.0.0 | does not count, as if none were set; the report shows it as not applied, with note `ppk-eap` |
+| 8.0.0 or later | counts as recorded |
+| not recorded | is `unknown` (row 10) |
 
 **Firmware facts (FortiOS TLS).** What a FortiGate can offer at all is not
 in its backup: admin HTTPS has no setting for its groups, and before
@@ -106,6 +117,7 @@ one's. Its authentication is its phase 1's.
 | `lowest-category` | The lowest NIST category is 1 (ML-KEM-512) |
 | `other-kem` | An option uses a post-quantum KEM that is not a NIST standard |
 | `ppk` | An RFC 8784 PPK is required or optional: it holds only if the PPK is strong, and it does not protect the initial IKE SA's own keys |
+| `ppk-eap` | A PPK is set on a tunnel that uses EAP, before FortiOS 8.0.0: the firmware does not apply it, so it is not counted |
 | `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
 | `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
 | `cert-not-in-backup` | An authentication note: the configuration names a certificate the backup does not hold (§3), for example a default certificate the device generated on first boot. The note says where the device shows its key |

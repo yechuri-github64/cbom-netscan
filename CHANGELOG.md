@@ -109,6 +109,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Fixed
 
+- `assess` no longer counts a post-quantum preshared key (RFC 8784) on a
+  FortiOS tunnel that uses EAP before 8.0.0. That firmware leaves the key out
+  of such a tunnel without a warning, even with `ppk require`, so the "Classical
+  + post-quantum preshared key" and "Post-quantum optional" verdicts were too
+  strong. The verdict is now what the tunnel has without the key, with the new
+  note `ppk-eap`; when the CBOM does not record the firmware version, it is
+  unknown. Releases up to 0.6.0 are affected.
 - When a protocol named several certificates and only some were in the
   backup, its authentication was judged on the ones found alone, so an IKE
   tunnel could show "Post-quantum" with a classical certificate missing. A

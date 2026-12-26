@@ -197,6 +197,8 @@ func kexText(p assess.ProtocolResult) string {
 		s += "; a post-quantum preshared key is required"
 	case "optional":
 		s += "; a post-quantum preshared key is optional"
+	case "not-applied":
+		s += "; a post-quantum preshared key is set but not applied"
 	}
 	if k.Verdict == rules.VerdictUnknown && k.Reason != "" {
 		s += " (" + text(k.Reason) + ")"

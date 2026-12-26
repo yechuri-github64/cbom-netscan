@@ -56,8 +56,11 @@ type KexResult struct {
 	NISTCategory int    `json:"nistCategory,omitempty"`
 	// Offered are the options as recorded (kex:options), Rounds the RFC 9370
 	// additional rounds; Options are the combinations a peer can negotiate.
-	Offered []string    `json:"offered,omitempty"`
-	Rounds  [][]string  `json:"additionalRounds,omitempty"`
+	Offered []string   `json:"offered,omitempty"`
+	Rounds  [][]string `json:"additionalRounds,omitempty"`
+	// PPK is the RFC 8784 post-quantum preshared key of an IKEv2 tunnel:
+	// "required", "optional", "not-applied" (configured, but the firmware
+	// leaves it out), or "unknown".
 	PPK     string      `json:"ppk,omitempty"`
 	Options []KexOption `json:"options"`
 	Notes   []string    `json:"notes"`
@@ -107,6 +110,10 @@ type AuthResult struct {
 	// cert-not-in-backup; for an IKE tunnel, those of both directions.
 	Notes []string `json:"notes,omitempty"`
 }
+
+// ppkNotApplied is the KexResult.PPK of a key that is configured but that the
+// firmware does not apply, so it protects nothing.
+const ppkNotApplied = "not-applied"
 
 const (
 	// maxOptions bounds the combinations of an IKEv2 tunnel's groups and
@@ -582,6 +589,7 @@ type kexCalc struct {
 	k          KexResult
 	ike, ipsec bool
 	ver        string // the IKE version, "1", "2" or "" (unknown)
+	ppkWhy     string // why it is unknown whether a PPK applies, if it is
 }
 
 // contradiction ends with unknown: the CBOM says something impossible.
@@ -624,6 +632,7 @@ func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool
 	case hasPPK && c.ike:
 		c.k.PPK = ppk // a phase 2's own PPK property is ignored: the PPK belongs to its IKE SA
 	}
+	c.ppkWithEAP()
 	if len(roundProps) > 0 && !c.ike && !c.ipsec {
 		return nil, c.contradiction("RFC 9370 additional key exchanges are recorded on a protocol that is not IKE or IPsec"), true
 	}
@@ -631,6 +640,24 @@ func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool
 		return nil, c.contradiction("RFC 9370 additional key exchanges are recorded on an IKEv1 tunnel; RFC 9370 is IKEv2-only"), true
 	}
 	return roundProps, KexResult{}, false
+}
+
+// ppkWithEAP corrects the recorded PPK of a FortiOS tunnel that uses EAP.
+// Before FortiOS 8.0.0 the firmware silently leaves the PPK out of such a
+// tunnel, even with ppk require (the sources of note ppk-eap), so it counts
+// for nothing. When the CBOM does not record the firmware, whether the PPK
+// applies is unknown.
+func (c *kexCalc) ppkWithEAP() {
+	if c.k.PPK == "" || c.p.Properties["cbom-netscan:fortios:eap"] != "enable" {
+		return
+	}
+	switch before, known := rules.FirmwareBefore(c.r.firmware, "8.0.0"); {
+	case !known:
+		c.k.PPK = model.KexUnknown
+		c.ppkWhy = "before 8.0.0 FortiOS does not apply a post-quantum preshared key with EAP, and the CBOM does not record the firmware"
+	case before:
+		c.k.PPK = ppkNotApplied
+	}
 }
 
 // pieces reads what each option contributes, and each option of each
@@ -825,6 +852,8 @@ func (c *kexCalc) verdict(s kexSummary, n int) (res KexResult, done bool) {
 		c.k.Verdict = rules.VerdictOtherPQ
 	case c.k.PPK == "required":
 		c.k.Verdict = rules.VerdictPPK
+	case c.k.PPK == model.KexUnknown && c.ppkWhy != "":
+		return c.contradiction(c.ppkWhy), true
 	case c.k.PPK == model.KexUnknown && c.ver == "":
 		return c.contradiction("whether an RFC 8784 post-quantum preshared key applies is not known (the IKE version is unknown)"), true
 	case c.k.PPK == model.KexUnknown:
@@ -851,6 +880,9 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 	}
 	if k.PPK == "required" || k.PPK == "optional" {
 		k.Notes = append(k.Notes, rules.NotePPK)
+	}
+	if k.PPK == ppkNotApplied {
+		k.Notes = append(k.Notes, rules.NotePPKEAP)
 	}
 	// In IKEv1 a strong pre-shared key would keep the keys from a quantum
 	// computer (RFC 8784 §1); the CBOM cannot show its strength, and such

@@ -99,7 +99,7 @@ func TestPQCValidateRefuses(t *testing.T) {
 		{"authentication verdict without a meaning", func(d object) { pqcItem(d, "authenticationVerdicts", 2)["meaning"] = "" },
 			"verdict psk needs a label and a meaning"},
 		{"note without text", func(d object) { pqcItem(d, "notes", 0)["text"] = "" }, "note mlkem-alone has no text"},
-		{"note without sources", func(d object) { pqcItem(d, "notes", 4)["sources"] = []any{} }, "note ikev1-psk: no sources"},
+		{"note without sources", func(d object) { pqcItem(d, "notes", 5)["sources"] = []any{} }, "note ikev1-psk: no sources"},
 		{"note missing", func(d object) {
 			ns := pqcList(d, "notes")
 			pqcPart(d)["notes"] = ns[1:]

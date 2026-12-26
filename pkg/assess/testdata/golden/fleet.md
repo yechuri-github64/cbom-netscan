@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOMs | 4 read, 1 not read |
-| Rule set | `pqc` version 3 (2026-12-17), SHA-256 `b81fdb60d59daf6e9b8481fa945f797aa2b873541006cdfc1693b9cf9f5dfabd` |
+| Rule set | `pqc` version 3 (2026-12-26), SHA-256 `60f325b2a9f2e4eea2f2450c3f081bb2b67c4abf0b1d5511e1b641d55b09b421` |
 | Tool | cbom-netscan test |
 
 ## How to read it

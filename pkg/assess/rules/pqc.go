@@ -28,6 +28,7 @@ const (
 	NoteLowestCategory = "lowest-category"
 	NoteOtherKEM       = "other-kem"
 	NotePPK            = "ppk"
+	NotePPKEAP         = "ppk-eap"
 	NoteIKEv1PSK       = "ikev1-psk"
 	NoteAddKEResponder = "addke-responder"
 	// NoteCertNotInBackup is an authentication note: the configuration
@@ -39,7 +40,7 @@ const (
 var (
 	KeyExchangeVerdicts    = []string{VerdictPQ, VerdictHybrid, VerdictOtherPQ, VerdictPPK, VerdictPQOptional, VerdictClassical, VerdictUnknown}
 	AuthenticationVerdicts = []string{VerdictPQ, VerdictClassical, VerdictPSK, VerdictUnknown}
-	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NoteIKEv1PSK, NoteAddKEResponder, NoteCertNotInBackup}
+	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NotePPKEAP, NoteIKEv1PSK, NoteAddKEResponder, NoteCertNotInBackup}
 )
 
 // PQCData is the data of the pqc rule set. The verdict logic is code (package

@@ -236,7 +236,12 @@ func (f *Fact) Holds(service, version, fipsCC string) bool {
 	return slices.ContainsFunc(f.Firmware, func(r FirmwareRange) bool { return r.contains(v) })
 }
 
-func (r FirmwareRange) String() string { return r.From + "–" + r.To }
+func (r FirmwareRange) String() string {
+	if r.From == r.To {
+		return r.From
+	}
+	return r.From + "–" + r.To
+}
 
 func (r FirmwareRange) validate() error {
 	from, err := parseFirmware(r.From)

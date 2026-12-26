@@ -201,9 +201,9 @@
   "changeTable": {
     "id": "fortios-changes",
     "version": 1,
-    "date": "2026-12-20",
+    "date": "2026-12-26",
     "title": "FortiOS changes",
-    "sha256": "73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4"
+    "sha256": "6fa5b8fcfa592dacb09308c067ee512b05a06a85e81542546b4aac52cddbd86c"
   },
   "protocols": [
     {

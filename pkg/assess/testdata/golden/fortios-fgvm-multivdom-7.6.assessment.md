@@ -9,7 +9,7 @@
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 3 (2026-12-26), SHA-256 `0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
-| Change table `fortios-changes` | version 1 (2026-12-20), SHA-256 `73e9ad99ff60c2a9a2e6f4e7590ba4f44de5b23f0c63ceed2fd28960b8f6b7f4` |
+| Change table `fortios-changes` | version 1 (2026-12-26), SHA-256 `6fa5b8fcfa592dacb09308c067ee512b05a06a85e81542546b4aac52cddbd86c` |
 | Fact table `fortios-facts` | version 1 (2026-12-17), SHA-256 `f01013781b6992ea57194c21d09f4baf12a765846eda1f8a1354d290f0db53aa` |
 | Tool | cbom-netscan test |
 
@@ -135,21 +135,22 @@ end
 
 #### 2. Move the tunnel to IKEv2 (`ipsec-ikev2`)
 
-Move the tunnel to IKEv2. FortiOS adds post-quantum key exchanges to IKEv2 only (RFC 9370), so an IKEv1 tunnel stays classical.
+Move the tunnel to IKEv2 and, in the same change, add ML-KEM-768 or, on firmware without it, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.
 
 - **Applies to:** FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom) (lines 136–137; defaults 7.6)
-- **Needs:** The peer supports IKEv2, and both ends change together; the tunnel is down while they differ.
+- **Needs:** The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.
 
 ```
 config vpn ipsec phase1-interface
     edit TUNNEL
         set ike-version 2
+        set addke1 ml-kem-768
     next
 end
 # for a policy-based tunnel: config vpn ipsec phase1
 ```
 
-- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1).
+- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.
 
 #### 3. Require an ML-KEM-768 additional key exchange (`ipsec-mlkem-addke`)
 

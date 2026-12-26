@@ -22,10 +22,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   The changes are grouped by root cause, classical weaknesses that are
   exposed now first, then post-quantum key exchange:
   - minimum TLS and DTLS versions;
-  - IKEv1 to IKEv2;
+  - IKEv1 to IKEv2, together with ML-KEM-768 or a post-quantum preshared
+    key, since IKEv2 alone loses the protection a strong preshared key gives
+    in IKEv1;
   - an ML-KEM-768 additional key exchange from 7.6.1;
   - an RFC 8784 post-quantum preshared key before 7.6.1, with what it does
-    and does not protect;
+    and does not protect; not for a tunnel with EAP, where that firmware does
+    not apply it;
   - upgrading to 7.6.5 for SSL VPN and admin HTTPS, with the 7.6.3
     tunnel-mode warning;
   - hybrid-only TLS groups;

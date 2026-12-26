@@ -209,6 +209,64 @@ func protocolsCBOM(t *testing.T, meta map[string]string, protocols ...map[string
 	return c
 }
 
+// The IPsec changes by firmware and by what the tunnel has: a post-quantum
+// preshared key only where it does something, and never IKEv2 alone.
+func TestIPsecChanges(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, firmware, version string
+		props                   map[string]string
+		change                  string            // the one change, or "" for none
+		commands                map[string]string // firmware label: a line of its commands
+		reason                  string            // part of the reason when there is no change
+	}{
+		{name: "optional PPK", firmware: "7.4.12", version: "2", props: map[string]string{"cbom-netscan:kex:ppk": "optional"},
+			change: "ipsec-ppk", commands: map[string]string{"": "set ppk require"}},
+		{name: "EAP before ML-KEM", firmware: "7.4.12", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable"},
+			reason: "FortiOS 7.4.12 silently does not apply a post-quantum preshared key; FortiOS 7.6.1 and later can add an ML-KEM key exchange"},
+		{name: "EAP with a PPK that does nothing", firmware: "7.6.0", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable", "cbom-netscan:kex:ppk": "required"},
+			reason: "the tunnel uses EAP"},
+		{name: "EAP with ML-KEM", firmware: "7.6.7", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable"},
+			change: "ipsec-mlkem-addke", commands: map[string]string{"": "set addke1 ml-kem-768"}},
+		{name: "IKEv1 on 7.4", firmware: "7.4.12", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set ppk require"}},
+		{name: "IKEv1 on 7.6.3", firmware: "7.6.3", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set addke1 36"}},
+		{name: "IKEv1 on a firmware without either", firmware: "7.0.5", version: "1", change: "ipsec-ikev2", commands: map[string]string{}},
+		// Every variant, each with the firmware it is for.
+		{name: "IKEv1 on an unknown firmware", version: "1", change: "ipsec-ikev2", commands: map[string]string{
+			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 36", "7.6.7–7.6.8, 8.0.0–8.0.1": "set addke1 ml-kem-768"}},
+	}
+	for _, c := range cases {
+		props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}
+		for k, v := range c.props {
+			props[k] = v
+		}
+		meta := map[string]string{}
+		if c.firmware != "" {
+			meta["cbom-netscan:fortios:firmware"] = c.firmware
+		}
+		r := Run(protocolsCBOM(t, meta, map[string]any{"name": "tunnel", "ref": "f", "type": "ike", "version": c.version, "props": props}), sets, Meta{})
+		if c.change == "" {
+			if len(r.Changes) != 0 || len(r.NoChange) == 0 || r.NoChange[0].Name != "tunnel" || !strings.Contains(r.NoChange[0].Reason, c.reason) {
+				t.Errorf("%s: changes %+v, without a change %+v; want none, and a reason with %q", c.name, r.Changes, r.NoChange, c.reason)
+			}
+			continue
+		}
+		if len(r.Changes) != 1 || r.Changes[0].ID != c.change || len(r.Changes[0].Commands) != len(c.commands) {
+			t.Errorf("%s: changes %+v, want %s with %d blocks of commands", c.name, r.Changes, c.change, len(c.commands))
+			continue
+		}
+		for _, cmd := range r.Changes[0].Commands {
+			want, ok := c.commands[cmd.Firmware]
+			if !ok || !slices.ContainsFunc(cmd.Lines, func(l string) bool { return strings.Contains(l, want) }) {
+				t.Errorf("%s: commands for %q are %q, want %q", c.name, cmd.Firmware, cmd.Lines, c.commands)
+			}
+		}
+	}
+}
+
 // Every protocol that is not post-quantum or hybrid is either changed or
 // listed without a change, whatever its bom-ref: missing and shared bom-refs
 // must not hide one protocol behind another. A phase 2 is left out only when

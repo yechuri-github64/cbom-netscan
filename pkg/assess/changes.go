@@ -24,9 +24,9 @@ type ChangeResult struct {
 	Sources  []string        `json:"sources"` // the change's citations
 }
 
-// CommandResult is CLI lines for the CBOM's firmware; Firmware names the
-// ranges they hold on when the firmware is not known and the change has
-// variants.
+// CommandResult is CLI lines for the CBOM's firmware. When the firmware is
+// not known, every variant is given, and Firmware names the ranges it holds
+// on.
 type CommandResult struct {
 	Firmware string   `json:"firmware,omitempty"`
 	Lines    []string `json:"lines"`
@@ -65,9 +65,10 @@ func hasFortiOSProperty(props map[string]string) bool {
 }
 
 // handled marks the protocols and findings of a report that a change covers,
-// by their index in it: names and bom-refs can be missing or shared.
+// by their index in it: names and bom-refs can be missing or shared. eap
+// marks the tunnels a change would cover if they did not use EAP.
 type handled struct {
-	protocols, findings []bool
+	protocols, findings, eap []bool
 }
 
 // changesFor matches the change table against a report's protocols and
@@ -81,7 +82,7 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 	case "disable":
 		fipsCC = "off"
 	}
-	done := handled{protocols: make([]bool, len(r.Protocols)), findings: make([]bool, len(r.Findings))}
+	done := handled{protocols: make([]bool, len(r.Protocols)), findings: make([]bool, len(r.Findings)), eap: make([]bool, len(r.Protocols))}
 	out := []ChangeResult{}
 	for _, group := range rules.ChangeGroups {
 		for i := range set.Changes {
@@ -96,10 +97,15 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			var hit []Affected
 			if len(w.KeyExchange) > 0 {
 				for i, p := range r.Protocols {
-					if matchProtocol(w, p) && runsFortiOS(c, p.comp) {
-						hit = append(hit, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
-						done.protocols[i] = true
+					if !matchProtocol(w, p) || !runsFortiOS(c, p.comp) {
+						continue
 					}
+					if w.EAP == "off" && p.comp.Properties["cbom-netscan:fortios:eap"] == "enable" {
+						done.eap[i] = true
+						continue
+					}
+					hit = append(hit, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
+					done.protocols[i] = true
 				}
 			}
 			for i, f := range r.Findings {
@@ -116,10 +122,10 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 				continue
 			}
 			res := ChangeResult{ID: ch.ID, Group: ch.Group, Title: ch.Title, Change: ch.Change, Needs: ch.Needs, Affected: hit, Sources: []string{}}
-			variants := ch.CommandsFor(firmware)
-			for _, cmd := range variants {
+			_, known := rules.FirmwareBefore(firmware, firmware)
+			for _, cmd := range ch.CommandsFor(firmware) {
 				cr := CommandResult{Lines: slices.Clone(cmd.Lines)}
-				if len(variants) > 1 {
+				if !known {
 					var rs []string
 					for _, fr := range cmd.Firmware {
 						rs = append(rs, fr.String())
@@ -181,6 +187,8 @@ func noChanges(c *CBOM, r *Report, done handled, firmware, fipsCC string) []NoCh
 			why = "the key exchange is unknown, so there is nothing sourced to change yet: " + k.Reason
 		case !runsFortiOS(c, p.comp):
 			why = otherDevice
+		case done.eap[i]:
+			why = "the tunnel uses EAP, with which FortiOS " + firmware + " silently does not apply a post-quantum preshared key; FortiOS 7.6.1 and later can add an ML-KEM key exchange instead"
 		case k.Verdict == rules.VerdictClassical:
 			switch {
 			case fipsCC == "on" && slices.Contains(k.Facts, "tls-pq-unavailable-in-fips-cc"):

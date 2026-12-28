@@ -30,9 +30,11 @@ For each protocol, whether a future quantum computer could break its key exchang
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
-| FortiOS admin HTTPS TLS 1.3 | At least X25519MLKEM768, and classical groups (no setting chooses them) | Post-quantum optional (note 1) | 3 | Unknown: the certificate "lab-gui-cert" it names (line 8) is not in the backup (note 2) | 6–8; defaults (7.6) |
+| FortiOS admin HTTPS TLS 1.3 | At least X25519MLKEM768, and classical groups (no setting chooses them) | Post-quantum optional (note 1) | 3 if chosen | Unknown: the certificate "lab-gui-cert" it names (line 8) is not in the backup (note 2) | 6–8; defaults (7.6) |
 | FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: the certificate "lab-gui-cert" it names (line 8) is not in the backup (note 2) | 6–9; defaults (7.6) |
 | FortiOS admin SSH | curve25519-sha256@libssh.org, ecdh-sha2-nistp384 | Classical only | — | Classical: ecdsa-sha2-nistp521, ecdsa-sha2-nistp384, ecdsa-sha2-nistp256, rsa-sha2-256, rsa-sha2-512, ssh-ed25519 | 18–19; defaults (7.6) |
+
+A NIST category with "if chosen" is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.
 
 Notes:
 

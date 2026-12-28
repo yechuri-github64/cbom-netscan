@@ -5,6 +5,14 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
+## [Unreleased]
+
+### Fixed
+
+- `assess` and `diff` showed a plain NIST category, such as `3`, for a key
+  exchange whose post-quantum options a peer may leave out. They now say
+  `3 if chosen`, as `fleet` already did. The JSON reports do not change.
+
 ## [0.7.0] - 2026-12-26
 
 Reports now say what to change. `assess` ends with the FortiOS setting and

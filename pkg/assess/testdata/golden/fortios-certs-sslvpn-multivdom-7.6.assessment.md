@@ -30,14 +30,16 @@ For each protocol, whether a future quantum computer could break its key exchang
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
-| FortiOS SSL VPN TLS 1.3 (vdom branch) | X25519MLKEM768, X25519 | Post-quantum optional | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 104–106; defaults (7.6) |
-| FortiOS SSL VPN TLS 1.3 (vdom root) | ECP-521, ECP-384, ML-KEM-768, ML-KEM-1024, SecP384r1MLKEM1024, SecP256r1MLKEM768, X25519MLKEM768, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Post-quantum optional (note 1) | 3 | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89; defaults (7.6) |
-| FortiOS admin HTTPS TLS 1.3 | At least X25519MLKEM768, and classical groups (no setting chooses them) | Post-quantum optional (note 2) | 3 | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | defaults (7.6) |
+| FortiOS SSL VPN TLS 1.3 (vdom branch) | X25519MLKEM768, X25519 | Post-quantum optional | 3 if chosen | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 104–106; defaults (7.6) |
+| FortiOS SSL VPN TLS 1.3 (vdom root) | ECP-521, ECP-384, ML-KEM-768, ML-KEM-1024, SecP384r1MLKEM1024, SecP256r1MLKEM768, X25519MLKEM768, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Post-quantum optional (note 1) | 3 if chosen | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89; defaults (7.6) |
+| FortiOS admin HTTPS TLS 1.3 | At least X25519MLKEM768, and classical groups (no setting chooses them) | Post-quantum optional (note 2) | 3 if chosen | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | defaults (7.6) |
 | FortiOS IPsec phase1-interface branch-sig (vdom branch) | ECP-384 | Classical only | — | Classical. This device: Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)); the certificate "root-rsa" it names (line 99, vdom branch) is not in the backup. Peer: Unknown: the peer's certificate is not in the configuration (note 3) | 95–99; defaults (7.6) |
 | FortiOS IPsec phase1-interface root-sig (vdom root) | ECP-521 | Classical only | — | Classical. This device: Classical: RSA-2048, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local root-rsa (vdom root)). Peer: Unknown: the peer's certificate is not in the configuration | 80–84; defaults (7.6) |
 | FortiOS SSL VPN TLS 1.2 (vdom root) | ECP-521, ECP-384, X448, FFDHE-4096, FFDHE-6144, FFDHE-8192 | Classical only | — | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (FortiOS certificate local shared-gw (global)) | 89; defaults (7.6) |
 | FortiOS admin HTTPS TLS 1.2 | Not recorded | Classical only | — | Unknown: the certificate "Fortinet_GUI_Server", a firmware default, is not in the backup (note 3) | defaults (7.6) |
 | FortiOS admin SSH | diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521 | Classical only | — | Classical: ecdsa-sha2-nistp521, ecdsa-sha2-nistp384, ecdsa-sha2-nistp256, rsa-sha2-256, rsa-sha2-512, ssh-ed25519 | defaults (7.6) |
+
+A NIST category with "if chosen" is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.
 
 Notes:
 

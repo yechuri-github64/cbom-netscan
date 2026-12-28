@@ -18,7 +18,7 @@
 | Protocol | Key exchange | Notes | Authentication |
 |---|---|---|---|
 | FortiOS IPsec phase1-interface partner-sig | Classical only → not in this CBOM | none → not in this CBOM | Unknown (the certificate "Fortinet_Factory" it names (line 146) is not in the backup) → not in this CBOM |
-| FortiOS SSL VPN TLS 1.3 | Post-quantum optional, category 3 → Hybrid, category 3 | `mlkem-alone` → none | Classical |
+| FortiOS SSL VPN TLS 1.3 | Post-quantum optional, category 3 if chosen → Hybrid, category 3 | `mlkem-alone` → none | Classical |
 
 ## Added (1)
 

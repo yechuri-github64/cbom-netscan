@@ -100,7 +100,9 @@ stays. DTLS 1.3 counts as TLS 1.3 (RFC 9147).
 
 **NIST category:** the lowest among the options that have a NIST KEM,
 since the peer may pick that one. It is empty for `other-pq`, since some
-option has no NIST category.
+option has no NIST category. Only `pq` and `hybrid` promise theirs: with any
+other verdict a peer may also pick an option without a NIST KEM, so reports
+write "3 if chosen".
 
 **IPsec phase 2** takes its phase 1's verdict (RFC 7296 §2.17: a child
 SA's keys are derived from SK_d and the nonces, which are public, plus

@@ -98,11 +98,34 @@ func fleetRows(devs []FleetDevice) []fleetRow {
 // guaranteedCategory is the NIST category every option has, which only a
 // pq or hybrid verdict promises; offeredCategory is the lowest category of
 // the options that have a NIST KEM, which a peer gets only if it picks one.
-func guaranteedCategory(k assess.KexResult) int {
-	if k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictHybrid {
-		return k.NISTCategory
+func guaranteedCategory(verdict string, nist int) int {
+	if verdict == rules.VerdictPQ || verdict == rules.VerdictHybrid {
+		return nist
 	}
 	return 0
+}
+
+// ifChosenMeaning explains "if chosen" in the text of categoryText.
+const ifChosenMeaning = "is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category."
+
+// categoryText is the NIST category a key exchange verdict promises, the one
+// of options a peer may pick ("if chosen"), or "" when there is none.
+func categoryText(verdict string, nist int) string {
+	switch {
+	case guaranteedCategory(verdict, nist) > 0:
+		return strconv.Itoa(nist)
+	case nist > 0:
+		return strconv.Itoa(nist) + " if chosen"
+	}
+	return ""
+}
+
+// categoryCell is categoryText as a table cell, with a dash for none.
+func categoryCell(verdict string, nist int) string {
+	if s := categoryText(verdict, nist); s != "" {
+		return s
+	}
+	return "—"
 }
 
 // fleetCSVHeader names the CSV columns. nist_category is the category every
@@ -168,7 +191,7 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 			}
 			write([]string{
 				d.Name, p.Name, d.Scopes[p.BOMRef], p.Type, p.Version,
-				p.KeyExchange.Verdict, p.KeyExchange.Label, category(guaranteedCategory(p.KeyExchange)), category(p.KeyExchange.NISTCategory),
+				p.KeyExchange.Verdict, p.KeyExchange.Label, category(guaranteedCategory(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory)), category(p.KeyExchange.NISTCategory),
 				strings.Join(p.KeyExchange.Notes, " "), p.FromPhase1, p.KeyExchange.Reason,
 				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, lines,
 				d.Report.CBOM.SHA256, ruleSet,
@@ -302,7 +325,7 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 	b.WriteString("\n## How to read it\n\n")
 	b.WriteString("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
 	b.WriteString("- **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.\n")
-	b.WriteString("- **A NIST category with \"if chosen\"** is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.\n")
+	b.WriteString("- **A NIST category with \"if chosen\"** " + ifChosenMeaning + "\n")
 	b.WriteString("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n\n")
 }
 
@@ -394,7 +417,7 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 			auth += " (" + fleetNotes(p.Authentication.Notes) + ")"
 		}
 		fmt.Fprintf(b, "| %s | %s | %s | %s | %s | %s | %s | %s |\n", text(r.dev.Name), text(p.Name), scope,
-			fleetVerdict(p), fleetCategory(p.KeyExchange), fleetNotes(append(slices.Clone(p.KeyExchange.Notes), p.KeyExchange.Facts...)), auth, linesText(p))
+			fleetVerdict(p), categoryCell(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory), fleetNotes(append(slices.Clone(p.KeyExchange.Notes), p.KeyExchange.Facts...)), auth, linesText(p))
 	}
 	b.WriteString("\n")
 }
@@ -410,18 +433,6 @@ func fleetVerdict(p assess.ProtocolResult) string {
 		verdict += " (" + text(p.KeyExchange.Reason) + ")"
 	}
 	return verdict
-}
-
-// fleetCategory is the NIST category a key exchange promises, the one of
-// options a peer may pick ("if chosen"), or a dash.
-func fleetCategory(k assess.KexResult) string {
-	switch {
-	case guaranteedCategory(k) > 0:
-		return strconv.Itoa(k.NISTCategory)
-	case k.NISTCategory > 0:
-		return strconv.Itoa(k.NISTCategory) + " if chosen"
-	}
-	return "—"
 }
 
 // fleetNotes is note and firmware fact IDs as code, or a dash.

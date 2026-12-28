@@ -12,7 +12,6 @@ import (
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess"
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
-	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
 // pqcSection writes the pqc verdicts: a summary, one row per protocol with
@@ -57,7 +56,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 			factIDs = append(factIDs, "fact:"+id)
 		}
 		marks = append(marks, mark(factIDs)...)
-		auth := authText(p)
+		auth := md.auth(p)
 		if am := mark(p.Authentication.Notes); len(am) > 0 {
 			auth += " (note " + strings.Join(am, ", ") + ")"
 		}
@@ -70,7 +69,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		}
 		cat := categoryCell(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory)
 		ifChosen = ifChosen || strings.HasSuffix(cat, " if chosen")
-		w("| %s | %s | %s | %s | %s | %s |\n", text(p.Name), kexText(p), verdict, cat, auth, linesText(p))
+		w("| %s | %s | %s | %s | %s | %s |\n", text(p.Name), md.kex(p), verdict, cat, auth, md.lines(p))
 	}
 	if ifChosen {
 		w("\nA NIST category with \"if chosen\" %s\n", ifChosenMeaning)
@@ -160,123 +159,6 @@ func summary(ps []assess.ProtocolResult) string {
 		s += fmt.Sprintf(" %d %s unknown.", unknown, plural(unknown, "is", "are"))
 	}
 	return s
-}
-
-// kexText describes the key exchange options as recorded.
-func kexText(p assess.ProtocolResult) string {
-	k := p.KeyExchange
-	if k.OfferedSource == "firmware-fact" {
-		return "At least " + joinText(k.Offered, ", ") + ", and classical groups (no setting chooses them)"
-	}
-	if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
-		return "No key exchange of its own (no PFS)"
-	}
-	if len(k.Offered) == 0 {
-		if k.Reason != "" {
-			return "Not recorded: " + text(k.Reason)
-		}
-		return "Not recorded"
-	}
-	sep := ", "
-	if len(k.Rounds) > 0 {
-		sep = " or "
-	}
-	s := joinText(k.Offered, sep)
-	for _, round := range k.Rounds {
-		var choices []string
-		for _, c := range round {
-			if c != model.KexNone {
-				choices = append(choices, c)
-			}
-		}
-		s += ", then " + joinText(choices, " or ")
-		if slices.Contains(round, model.KexNone) {
-			s += " (optional)"
-		}
-	}
-	switch k.PPK {
-	case "required":
-		s += "; a post-quantum preshared key is required"
-	case "optional":
-		s += "; a post-quantum preshared key is optional"
-	case "not-applied":
-		s += "; a post-quantum preshared key is set but not applied"
-	}
-	if k.Verdict == rules.VerdictUnknown && k.Reason != "" {
-		s += " (" + text(k.Reason) + ")"
-	}
-	return s
-}
-
-// authText gives the authentication verdict and what it rests on. An IKE
-// tunnel's verdict is the weaker of its two directions, each shown after it.
-func authText(p assess.ProtocolResult) string {
-	a := p.Authentication
-	s := plain(a.Label)
-	if p.FromPhase1 != "" || p.Type == "ipsec" {
-		s += ", from phase 1"
-	}
-	if a.Local != nil && a.Remote != nil {
-		return s + ". This device: " + sideText(*a.Local) + ". Peer: " + sideText(*a.Remote)
-	}
-	return s + authDetail(a)
-}
-
-// sideText gives one direction's verdict and what it rests on.
-func sideText(a assess.AuthResult) string {
-	return plain(a.Label) + authDetail(a)
-}
-
-// authDetail is what a verdict rests on, after a colon, or "".
-func authDetail(a assess.AuthResult) string {
-	s := ""
-	switch {
-	case a.Verdict == rules.VerdictPSK:
-		// The key's component name repeats the protocol's; the label says it all.
-	case len(a.Algorithms) > 0:
-		s += ": " + joinText(a.Algorithms, ", ")
-		if len(a.Certificates) > 0 {
-			s += " (" + joinText(a.Certificates, ", ") + ")"
-		}
-		if a.NISTCategory > 0 {
-			s += fmt.Sprintf(", category %d", a.NISTCategory)
-		}
-		// The algorithms are those of the certificates found; the reason
-		// names the ones that are not in the backup.
-		if a.Reason != "" && slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
-			s += "; " + text(a.Reason)
-		}
-	case a.Reason != "":
-		s += ": " + text(a.Reason)
-	}
-	return s
-}
-
-// linesText is a protocol's configuration lines, then the defaults table its
-// other values come from, such as "151–157; defaults (7.4)", or a dash.
-func linesText(p assess.ProtocolResult) string {
-	var parts []string
-	switch {
-	case p.Lines != nil && p.Lines.First == p.Lines.Last:
-		parts = append(parts, strconv.Itoa(p.Lines.First))
-	case p.Lines != nil:
-		parts = append(parts, fmt.Sprintf("%d–%d", p.Lines.First, p.Lines.Last))
-	}
-	if p.Defaults != "" {
-		parts = append(parts, "defaults ("+text(p.Defaults)+")")
-	}
-	if len(parts) == 0 {
-		return "—"
-	}
-	return strings.Join(parts, "; ")
-}
-
-func joinText(ss []string, sep string) string {
-	out := make([]string, len(ss))
-	for i, s := range ss {
-		out[i] = text(s)
-	}
-	return strings.Join(out, sep)
 }
 
 // bySource groups algorithms that cite the same quote, keeping their order,

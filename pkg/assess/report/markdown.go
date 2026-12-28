@@ -41,7 +41,7 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 		}
 		w("| CBOM made | %s |\n", made)
 	}
-	if d := deviceText(r.Device); d != "" {
+	if d := md.device(r.Device); d != "" {
 		w("| Device | %s |\n", d)
 	}
 	for _, rs := range r.RuleSets {
@@ -142,7 +142,7 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 			w("\n#### %d. %s (`%s`)\n\n%s\n\n", n, plain(c.Title), idOnly(c.ID), plain(c.Change))
 			var targets []string
 			for _, a := range c.Affected {
-				targets = append(targets, affectedText(a))
+				targets = append(targets, md.affected(a))
 			}
 			w("- **Applies to:** %s\n", strings.Join(targets, "; "))
 			w("- **Needs:** %s\n", plain(c.Needs))
@@ -164,73 +164,13 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 		for _, nc := range r.NoChange {
 			// In bold, a name such as "# All clear" cannot open a heading, a
 			// quote or a list of its own at the start of the item.
-			name := nameText(nc.Name)
+			name := md.name(nc.Name)
 			if name != unnamed {
 				name = "**" + name + "**"
 			}
 			w("- %s: %s.\n", name, text(strings.TrimSuffix(nc.Reason, ".")))
 		}
 	}
-}
-
-// unnamed stands for a component whose name is empty.
-const unnamed = "(unnamed)"
-
-// nameText is a component's name as inline text, or unnamed.
-func nameText(s string) string {
-	if s = strings.TrimSpace(s); s == "" {
-		return unnamed
-	}
-	return text(s)
-}
-
-// affectedText names a protocol or component a change applies to, with its
-// configuration lines, such as "FortiOS SSL VPN DTLS 1.0 (line 8999;
-// defaults 7.4)".
-func affectedText(a assess.Affected) string {
-	var parts []string
-	switch {
-	case a.Lines != nil && a.Lines.First == a.Lines.Last:
-		parts = append(parts, fmt.Sprintf("line %d", a.Lines.First))
-	case a.Lines != nil:
-		parts = append(parts, fmt.Sprintf("lines %d–%d", a.Lines.First, a.Lines.Last))
-	}
-	if a.Defaults != "" {
-		parts = append(parts, "defaults "+text(a.Defaults))
-	}
-	if len(parts) == 0 {
-		return nameText(a.Name)
-	}
-	return nameText(a.Name) + " (" + strings.Join(parts, "; ") + ")"
-}
-
-// deviceText describes the device the CBOM records, such as "FortiOS 7.6.7
-// build 3704 on FGVMH6, multi-VDOM", or "" when it records none.
-func deviceText(d *assess.Device) string {
-	if d == nil {
-		return ""
-	}
-	var s string
-	if d.Firmware != "" {
-		s = "FortiOS " + text(d.Firmware)
-		if d.Build != "" {
-			s += " build " + text(d.Build)
-		}
-	}
-	if d.Model != "" {
-		if s != "" {
-			s += " on "
-		}
-		s += text(d.Model)
-	}
-	switch d.VDOMMode {
-	case "single", "multi":
-		if s != "" {
-			s += ", "
-		}
-		s += d.VDOMMode + "-VDOM"
-	}
-	return s
 }
 
 // sectionList names configuration sections in code spans, as "a, b and c".
@@ -268,7 +208,7 @@ func coverageSection(b *strings.Builder, r *assess.Report) {
 	}
 	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
 	w("\n## Coverage\n\n")
-	if d := deviceText(r.Device); d != "" {
+	if d := md.device(r.Device); d != "" {
 		w("- **Device:** %s.\n", d)
 	} else {
 		w("- **Device:** not recorded in the CBOM.\n")
@@ -366,7 +306,7 @@ func findingsTable(b *strings.Builder, found []assess.Finding) {
 			continue
 		}
 		for _, o := range f.Occurrences {
-			fmt.Fprintf(b, "| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, text(f.Component.Name), occurrenceWhere(o), occurrenceLine(o), source)
+			fmt.Fprintf(b, "| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, text(f.Component.Name), md.where(o), occurrenceLine(o), source)
 		}
 		// Values left at their default have no line; without this row a
 		// finding would point only at the lines that are configured.
@@ -374,19 +314,6 @@ func findingsTable(b *strings.Builder, found []assess.Finding) {
 			fmt.Fprintf(b, "| `%s` | %s | %s | firmware defaults (%s) | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), text(f.Defaults), source)
 		}
 	}
-}
-
-// occurrenceWhere is where an occurrence is: its symbol, or else its
-// location, with its context.
-func occurrenceWhere(o assess.Occurrence) string {
-	where := text(o.Symbol)
-	if where == "" {
-		where = text(o.Location)
-	}
-	if o.Context != "" {
-		where += " (" + text(o.Context) + ")"
-	}
-	return where
 }
 
 // occurrenceLine is an occurrence's line number, or a dash.

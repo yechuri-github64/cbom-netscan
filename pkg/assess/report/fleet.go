@@ -417,7 +417,7 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 			auth += " (" + fleetNotes(p.Authentication.Notes) + ")"
 		}
 		fmt.Fprintf(b, "| %s | %s | %s | %s | %s | %s | %s | %s |\n", text(r.dev.Name), text(p.Name), scope,
-			fleetVerdict(p), categoryCell(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory), fleetNotes(append(slices.Clone(p.KeyExchange.Notes), p.KeyExchange.Facts...)), auth, linesText(p))
+			fleetVerdict(p), categoryCell(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory), fleetNotes(append(slices.Clone(p.KeyExchange.Notes), p.KeyExchange.Facts...)), auth, md.lines(p))
 	}
 	b.WriteString("\n")
 }

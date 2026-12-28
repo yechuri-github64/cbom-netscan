@@ -113,6 +113,27 @@ trace ok fortios --no-header "$tmp/headerless.txt" -o "$out"
 [ -s "$out" ] || { echo "::error::fortios --no-header wrote no CBOM" >&2; exit 1; }
 done[fortios]=1
 
+# check: the example backup and one with certificates and warnings, to a
+# file and to the default file name in the current folder.
+example=docs/example/branch-fw01.conf
+for f in "$example" pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf; do
+	next html
+	trace ok check "$f" -o "$out"
+	[ -s "$out" ] || { echo "::error::check $f wrote no report" >&2; exit 1; }
+done
+abs_bin=$(realpath "$bin")
+abs_example=$(realpath "$example")
+(
+	cd "$tmp"
+	bin=$abs_bin
+	trace ok check "$abs_example"
+	[ "$bad" -eq 0 ]
+)
+runs=$((runs + 1))
+ok=$((ok + 1))
+[ -s "$tmp/branch-fw01-report.html" ] || { echo "::error::check wrote no report to its default file name" >&2; exit 1; }
+done[check]=1
+
 while IFS= read -r -d '' f; do
 	next md
 	trace ok assess "$f" -o "$out"
@@ -120,6 +141,9 @@ while IFS= read -r -d '' f; do
 	next json
 	trace ok assess -f json "$f" -o "$out"
 	[ -s "$out" ] || { echo "::error::assess -f json $f wrote no report" >&2; exit 1; }
+	next html
+	trace ok assess -f html "$f" -o "$out"
+	[ -s "$out" ] || { echo "::error::assess -f html $f wrote no report" >&2; exit 1; }
 done < <(find pkg/testdata/golden -name '*.cdx.json' -print0 | sort -z)
 done[assess]=1
 

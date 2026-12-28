@@ -69,8 +69,9 @@ func newAssessCmd(version string) *cobra.Command {
 		Short: "Check a CBOM against rule sets and write a report",
 		Long: `Reads a CycloneDX 1.6 CBOM, such as one written by "cbom-netscan fortios",
 checks it against built-in rule sets, and writes a report: Markdown for
-auditors (the default) or JSON for tools. With - as the CBOM, it is read from
-standard input.
+auditors (the default), one HTML file for a browser, or JSON for tools. With -
+as the CBOM, it is read from standard input. To go from a backup to an HTML
+report in one step, use check.
 
 Each rule set is a data file with a version and a date, and every rule cites
 its source with a verbatim quote. The report names the rule sets' versions,
@@ -114,7 +115,7 @@ Files written with -o are created with mode 0600; stdout is not protected.`,
 		},
 	}
 	cmd.Flags().StringSliceVarP(&o.ruleSets, "rule-set", "r", defaultRuleSets, "rule sets to apply, comma-separated (see --list-rule-sets)")
-	cmd.Flags().StringVarP(&o.format, "format", "f", "markdown", "report format: markdown or json")
+	cmd.Flags().StringVarP(&o.format, "format", "f", "markdown", "report format: markdown, html or json")
 	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the report to this file instead of stdout (- means stdout)")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	cmd.Flags().BoolVar(&o.reproducible, "reproducible", false, "take the assessment time from SOURCE_DATE_EPOCH, or omit it")
@@ -142,8 +143,8 @@ func runAssess(stdout, stderr io.Writer, in string, o assessOpts) error {
 	if o.maxSizeMiB <= 0 {
 		return fmt.Errorf("--max-size must be a positive number of MiB, got %d", o.maxSizeMiB)
 	}
-	if o.format != "markdown" && o.format != "json" {
-		return fmt.Errorf("--format must be markdown or json, got %q", o.format)
+	if !slices.Contains([]string{"markdown", "html", "json"}, o.format) {
+		return fmt.Errorf("--format must be markdown, html or json, got %q", o.format)
 	}
 	var sets []*rules.RuleSet
 	for _, id := range o.ruleSets {
@@ -200,12 +201,16 @@ func runAssess(stdout, stderr io.Writer, in string, o assessOpts) error {
 	}
 
 	var out []byte
-	if o.format == "json" {
-		if out, err = report.JSON(r); err != nil {
-			return err
-		}
-	} else {
+	switch o.format {
+	case "json":
+		out, err = report.JSON(r)
+	case "html":
+		out, err = report.HTML(r, sets, report.HTMLOptions{})
+	default:
 		out = report.Markdown(r, sets)
+	}
+	if err != nil {
+		return err
 	}
 	return writeResult(stdout, o.out, out, o.force)
 }

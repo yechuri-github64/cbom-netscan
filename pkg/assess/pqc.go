@@ -932,6 +932,11 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 // child SAs. In IKEv1 its own PFS exchange is classical (RFC 9370 exists for
 // IKEv2 only), so it cannot raise the verdict; a KEM or round recorded on an
 // IKEv1 phase 2 is a contradiction. Several phase 1s must agree.
+//
+// childless-ike (RFC 6023) can move the first child SA out of IKE_AUTH, into
+// an exchange that uses the phase 2's own key exchange. That takes a peer
+// that does it too, which one configuration does not show, so it is noted
+// and never raises the verdict.
 func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 	unknownAuth := func(reason string) AuthResult {
 		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
@@ -970,8 +975,25 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 			return fail("an IKEv1 phase 2 records an RFC 9370 round or a KEM, which IKEv1 does not have", auth)
 		}
 	}
+	if childlessMayHelp(parent, own.Verdict, p1.Verdict) {
+		p1.Notes = append(slices.Clone(p1.Notes), rules.NoteChildlessIKE)
+	}
 	p1.Offered, p1.Rounds, p1.Options, p1.noOwn = own.Offered, own.Rounds, own.Options, own.noOwn
 	return p1, auth, parent
+}
+
+// childlessMayHelp reports whether a phase 2 may be better protected than
+// its phase 1's verdict says: the IKEv2 phase 1 has childless-ike enabled,
+// and the phase 2's own key exchange has a post-quantum option and a better
+// verdict than the phase 1's.
+func childlessMayHelp(phase1 *Component, own, p1 string) bool {
+	if ikeVersion(phase1.ProtoVer) != "2" || phase1.Properties["cbom-netscan:fortios:childless-ike"] != "enable" {
+		return false
+	}
+	// KeyExchangeVerdicts runs from the best verdict to classical, then
+	// unknown.
+	rank := func(v string) int { return slices.Index(rules.KeyExchangeVerdicts, v) }
+	return rank(own) < rank(rules.VerdictClassical) && rank(own) < rank(p1)
 }
 
 // authFor computes, once per protocol, its authentication verdict.

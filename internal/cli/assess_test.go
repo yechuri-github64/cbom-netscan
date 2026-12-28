@@ -172,7 +172,7 @@ func TestAssess_ListRuleSets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(stdout, "pqc\tversion 3\t2026-12-26\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
+	if !strings.HasPrefix(stdout, "pqc\tversion 4\t2026-12-28\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
 		!strings.Contains(stdout, "\nclassical\tversion 1\t2026-12-06\t9 rules\tClassical weaknesses\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}
@@ -267,6 +267,48 @@ func TestAssess_PPKWithEAP(t *testing.T) {
 		if strings.Contains(row, "a post-quantum preshared key is set but not applied") != notApplied ||
 			strings.Contains(md, "FortiOS leaves the key out of such a tunnel") != notApplied {
 			t.Errorf("FortiOS %s, eap %s: says the key is not applied: %v, want %v; row %q", c.version, c.eap, !notApplied, notApplied, row)
+		}
+	}
+}
+
+// A phase 2 that requires ML-KEM under a classical phase 1, end to end: with
+// childless-ike the verdict is still the phase 1's, and a note says that the
+// phase 2 may be better protected.
+func TestAssess_ChildlessIKE(t *testing.T) {
+	for _, set := range []string{"enable", "disable"} {
+		dir := t.TempDir()
+		in, cbom := filepath.Join(dir, "lab.conf"), filepath.Join(dir, "lab.cdx.json")
+		writeFile(t, in, "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\n"+
+			"config vpn ipsec phase1-interface\n    edit \"lab\"\n        set interface \"port1\"\n        set ike-version 2\n"+
+			"        set proposal aes256-sha256\n        set dhgrp 20\n        set childless-ike "+set+"\n"+
+			"        set psksecret ENC SCRUBBED\n    next\nend\n"+
+			"config vpn ipsec phase2-interface\n    edit \"lab2\"\n        set phase1name \"lab\"\n        set proposal aes256gcm\n"+
+			"        set dhgrp 20\n        set addke1 ml-kem-1024\n    next\nend\n")
+		if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
+			t.Fatalf("%v\n%s", err, stderr)
+		}
+		md, stderr, err := run(t, "assess", "--reproducible", cbom)
+		if err != nil {
+			t.Fatalf("%v\n%s", err, stderr)
+		}
+		row := ""
+		for _, line := range strings.Split(md, "\n") {
+			if strings.HasPrefix(line, "| FortiOS IPsec phase2-interface lab2 |") {
+				row = line
+				break
+			}
+		}
+		note := ""
+		for _, line := range strings.Split(md, "\n") {
+			if n, ok := strings.CutSuffix(strings.SplitAfter(line+" ", ". ")[0], ". "); ok && strings.Contains(line, "The phase 1 has childless-ike enabled") {
+				note = " (note " + n + ")"
+			}
+		}
+		if (note != "") != (set == "enable") {
+			t.Errorf("childless-ike %s: note %q", set, note)
+		}
+		if want := "| ECP-384, then ML-KEM-1024 | Classical only, from phase 1 FortiOS IPsec phase1-interface lab" + note + " | — |"; !strings.Contains(row, want) {
+			t.Errorf("childless-ike %s: row %q, want %q", set, row, want)
 		}
 	}
 }

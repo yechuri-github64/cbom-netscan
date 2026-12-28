@@ -94,6 +94,8 @@ var wantPQC = map[string]want{
 	"p2 classical pfs under hybrid":     {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},
 	"p2 hybrid pfs under classical":     {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
 	"p2 optional round under classical": {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
+	"p1 classical childless":            {kex: "classical", auth: "classical"},
+	"p2 hybrid pfs under childless":     {kex: "classical", notes: []string{"childless-ike"}, fromPhase1: "p1 classical childless", auth: "classical"},
 	"p2 classical pfs under classical":  {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
 	"p2 pfs unknown under classical":    {kex: "classical", fromPhase1: "p1 classical", auth: "classical"},
 	"p2 pfs unknown under hybrid":       {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},

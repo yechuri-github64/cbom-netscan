@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
-This page holds the whole logic of the `pqc` rule set, `pqc` version 3
-(2026-12-26), on one page, so that people who know IKE, TLS and SSH can
+This page holds the whole logic of the `pqc` rule set, `pqc` version 4
+(2026-12-28), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -116,6 +116,13 @@ phase 2 records an RFC 9370 round or a KEM. With several phase 1s that
 agree, its category is the lowest of theirs and its notes are the first
 one's. Its authentication is its phase 1's.
 
+`childless-ike enable` on an IKEv2 phase 1 does not change that verdict. It
+lets the first child SA be made in an exchange of its own (RFC 6023), with
+the phase 2's own PFS groups and rounds, but only with a peer that does the
+same, which one configuration does not show. When the phase 2's own options
+would give a better verdict, note `childless-ike` says so: the phase 2 may
+be better protected than shown, never worse.
+
 **Notes**, attached to a verdict:
 
 | Note | When |
@@ -127,6 +134,7 @@ one's. Its authentication is its phase 1's.
 | `ppk-eap` | A PPK is set on a tunnel that uses EAP, before FortiOS 8.0.0: the firmware does not apply it, so it is not counted |
 | `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
 | `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
+| `childless-ike` | A phase 2's own options have a post-quantum KEM and would give a better verdict than its phase 1's, and the phase 1 is IKEv2 with `cbom-netscan:fortios:childless-ike` = `enable` |
 | `cert-not-in-backup` | An authentication note: the configuration names a certificate the backup does not hold (§3), for example a default certificate the device generated on first boot. The note says where the device shows its key |
 
 ## 3. Authentication

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOMs | 4 read, 1 not read |
-| Rule set | `pqc` version 3 (2026-12-26), SHA-256 `0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71` |
+| Rule set | `pqc` version 4 (2026-12-28), SHA-256 `29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5` |
 | Fact table | `fortios-facts` version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 

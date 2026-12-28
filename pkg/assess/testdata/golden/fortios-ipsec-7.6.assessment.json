@@ -32,10 +32,10 @@
   "ruleSets": [
     {
       "id": "pqc",
-      "version": 3,
-      "date": "2026-12-26",
+      "version": 4,
+      "date": "2026-12-28",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71"
+      "sha256": "29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5"
     },
     {
       "id": "classical",

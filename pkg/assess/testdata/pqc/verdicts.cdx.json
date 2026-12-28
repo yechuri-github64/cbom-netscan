@@ -4826,6 +4826,91 @@
           "value": "vdom branch"
         }
       ]
+    },
+    {
+      "bom-ref": "p:p1-classical-childless",
+      "type": "cryptographic-asset",
+      "name": "p1 classical childless",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384"
+            ],
+            "auth": [
+              "a:RSA-2048"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 930,
+            "symbol": "fixture/p1 classical childless"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 933,
+            "symbol": "fixture/p1 classical childless/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:fortios:childless-ike",
+          "value": "enable"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-hybrid-pfs-under-childless",
+      "type": "cryptographic-asset",
+      "name": "p2 hybrid pfs under childless",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "ke": [
+              "a:ECP-384",
+              "a:ML-KEM-768"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 940,
+            "symbol": "fixture/p2 hybrid pfs under childless"
+          },
+          {
+            "location": "fixture.conf",
+            "line": 943,
+            "symbol": "fixture/p2 hybrid pfs under childless/x"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "ML-KEM-768"
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -5199,6 +5284,12 @@
       "ref": "p:ike-cert-partly-in-backup",
       "dependsOn": [
         "c:fortios-rsa"
+      ]
+    },
+    {
+      "ref": "p:p2-hybrid-pfs-under-childless",
+      "dependsOn": [
+        "p:p1-classical-childless"
       ]
     }
   ]

@@ -7,6 +7,17 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ## [Unreleased]
 
+### Added
+
+- `assess`, `fleet` and `diff`: the note `childless-ike`, on a phase 2 whose
+  own key exchange is stronger than its phase 1's while the phase 1 has
+  `childless-ike` enabled. With a peer that uses it too, the first child SA
+  is made with the phase 2's own key exchange, so the phase 2 may be better
+  protected than its verdict says. The verdict does not change, because one
+  configuration does not show what the peer does. `fortios` records the
+  setting as `cbom-netscan:fortios:childless-ike`, so a CBOM made before
+  this version does not give the note. The rule set `pqc` is now version 4.
+
 ### Fixed
 
 - `assess` and `diff` showed a plain NIST category, such as `3`, for a key

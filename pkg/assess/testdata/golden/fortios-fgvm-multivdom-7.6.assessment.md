@@ -188,7 +188,6 @@ end
 
 ### No change suggested
 
-- **FortiOS admin HTTPS TLS 1.1**: no sourced change for this protocol on FortiOS 7.6.7 in this version.
 - **FortiOS admin SSH**: no sourced change for this protocol on FortiOS 7.6.7 in this version.
 - **3DES-CBC**: finding tdea: no sourced change in this version.
 - **MODP-1024**: finding ffc-below-2048: no sourced change in this version.

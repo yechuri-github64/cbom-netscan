@@ -117,6 +117,13 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 				}
 				hit = append(hit, Affected{Name: f.Component.Name, BOMRef: f.Component.BOMRef, Lines: occurrenceRange(f.Occurrences), Defaults: f.Defaults})
 				done.findings[i] = true
+				// The change for a finding on a protocol, such as TLS 1.1,
+				// removes the protocol, so nothing in it is left to change.
+				for j, p := range r.Protocols {
+					if p.comp == f.comp {
+						done.protocols[j] = true
+					}
+				}
 			}
 			if len(hit) == 0 {
 				continue

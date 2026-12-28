@@ -194,10 +194,6 @@
   ],
   "noChange": [
     {
-      "name": "FortiOS admin HTTPS TLS 1.1",
-      "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
-    },
-    {
       "name": "FortiOS admin SSH",
       "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
     },

@@ -227,6 +227,7 @@ Other configuration properties:
 | `fortios:psksecret` = `present`/`absent`, `fortios:psksecret:unused`; `fortios:psksecret:form`, `fortios:psksecret:line` | IPsec phase1; its pre-shared key component | Whether a PSK is set, and its form (`ENC`, `masked`, `plaintext`) and line, never its value; `psksecret:unused` names the authmethod when neither side uses the PSK (the peer may use its own `psksecret-remote`) |
 | `fortios:psksecret-remote` = `present`; `fortios:psksecret-remote:form`, `fortios:psksecret-remote:line` | IPsec phase1; its remote pre-shared key component | The same for the remote key; `psksecret-remote:unused` when the peer does not use it (§4.6) |
 | `fortios:eap`, `fortios:peer-ca` | IPsec phase1 | `enable` when the peer authenticates with EAP; the name of the CA the peer's certificate must chain to (§4.6) |
+| `fortios:childless-ike` = `enable` | IPsec phase1, except IKEv1 | `childless-ike` is enabled (RFC 6023), so the first child SA may use its phase 2's own key exchange. `assess` notes it and keeps the phase 1's verdict ([docs/verdicts.md](docs/verdicts.md) §2). Absent otherwise; the documented default is `disable` |
 | `fortios:ppk:value` | IPsec phase1 | RFC 8784 PPK mode: `disable`, `allow`, or `require` |
 | `fortios:ppk-secret` = `present`/`absent`, `fortios:ppk-secret:unused`; `fortios:ppk-secret:form`, `fortios:ppk-secret:line` | IPsec phase1; its post-quantum preshared key component | Whether a PPK is set, and its form, never its value; `ppk-secret:unused` when `ppk` is not `allow` or `require` |
 | `fortios:certificate-kind` | certificates | `local`, `ca`, or `remote` |
@@ -321,9 +322,11 @@ The references alone do not say which key exchange options a peer can
 choose. A protocol references a hybrid group and also its parts (§6.3), so
 X25519 offered on its own and X25519 inside `X25519MLKEM768` look the same;
 and IKEv2 `ke` holds the DH groups, which are alternatives, together with
-the RFC 9370 additional key exchanges, which are extra rounds. These
-properties say it, by component name, in configured order, without FortiOS
-tokens:
+the RFC 9370 additional key exchanges, which are extra rounds. `ke` also
+lists a KEM that a peer may skip, because its round is optional, just like
+one that every peer must use, so a program that reads only `ke` can take
+optional ML-KEM for mandatory. These properties say it, by component name,
+in configured order, without FortiOS tokens:
 
 | Property | On | Value |
 |---|---|---|

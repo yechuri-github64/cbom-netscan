@@ -1,7 +1,7 @@
 {
   "id": "pqc",
-  "version": 3,
-  "date": "2026-12-26",
+  "version": 4,
+  "date": "2026-12-28",
   "title": "Post-quantum key exchange and authentication",
   "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.",
   "notJudged": [
@@ -707,6 +707,30 @@
             "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1",
             "quote": "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type.",
             "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "childless-ike",
+        "text": "The phase 1 has childless-ike enabled, and this phase 2 offers a stronger key exchange than the phase 1. With a peer that uses childless-ike too, the first child SA is negotiated in an exchange of its own, with this phase 2's key exchange; otherwise its keys come from the phase 1 alone. The configuration does not show what the peer does, so the verdict stays the phase 1's, and this phase 2 may be better protected than shown.",
+        "sources": [
+          {
+            "cite": "RFC 6023, §3",
+            "url": "https://www.rfc-editor.org/rfc/rfc6023#section-3",
+            "quote": "A supporting initiator MAY send the modified IKE_AUTH request, described in Section 5, if the notification was included in the IKE_SA_INIT response. The initiator MUST NOT send the modified IKE_AUTH request if the notification was not present.",
+            "checked": "2026-12-28"
+          },
+          {
+            "cite": "RFC 9370, §2.2.4",
+            "url": "https://www.rfc-editor.org/rfc/rfc9370#section-2.2.4",
+            "quote": "If the initiator includes any ADDKE Transform Types in the SA payload (along with Transform Type 4), and if the responder agrees to perform additional key exchanges, then the additional key exchanges are performed in a series of new IKE_FOLLOWUP_KE exchanges that follow the CREATE_CHILD_SA exchange.",
+            "checked": "2026-12-28"
+          },
+          {
+            "cite": "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, childless-ike (options enable and disable, default disable)",
+            "url": "https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface",
+            "quote": "Enable/disable childless IKEv2 initiation (RFC 6023).",
+            "checked": "2026-12-28"
           }
         ]
       },

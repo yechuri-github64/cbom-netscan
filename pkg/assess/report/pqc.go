@@ -49,6 +49,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		}
 		return marks
 	}
+	ifChosen := false
 	for _, p := range rows {
 		marks := mark(p.KeyExchange.Notes)
 		var factIDs []string
@@ -67,11 +68,12 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		if len(marks) > 0 {
 			verdict += " (note " + strings.Join(marks, ", ") + ")"
 		}
-		cat := "—"
-		if p.KeyExchange.NISTCategory > 0 {
-			cat = strconv.Itoa(p.KeyExchange.NISTCategory)
-		}
+		cat := categoryCell(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory)
+		ifChosen = ifChosen || strings.HasSuffix(cat, " if chosen")
 		w("| %s | %s | %s | %s | %s | %s |\n", text(p.Name), kexText(p), verdict, cat, auth, linesText(p))
+	}
+	if ifChosen {
+		w("\nA NIST category with \"if chosen\" %s\n", ifChosenMeaning)
 	}
 
 	if len(noteOrder) > 0 {

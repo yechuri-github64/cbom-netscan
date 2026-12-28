@@ -115,8 +115,8 @@ func verdictKex(v *assess.VerdictDetail) string {
 		return notInCBOM
 	}
 	s := plain(v.KeyExchangeLabel)
-	if v.NISTCategory > 0 {
-		s += fmt.Sprintf(", category %d", v.NISTCategory)
+	if cat := categoryText(v.KeyExchange, v.NISTCategory); cat != "" {
+		s += ", category " + cat
 	}
 	switch v.PPK {
 	case "required", "optional":

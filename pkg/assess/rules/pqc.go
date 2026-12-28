@@ -31,6 +31,9 @@ const (
 	NotePPKEAP         = "ppk-eap"
 	NoteIKEv1PSK       = "ikev1-psk"
 	NoteAddKEResponder = "addke-responder"
+	// NoteChildlessIKE is a phase 2's note: its phase 1's verdict stands,
+	// but its own, better key exchange may be used from the start.
+	NoteChildlessIKE = "childless-ike"
 	// NoteCertNotInBackup is an authentication note: the configuration
 	// names a certificate the backup does not hold.
 	NoteCertNotInBackup = "cert-not-in-backup"
@@ -40,7 +43,7 @@ const (
 var (
 	KeyExchangeVerdicts    = []string{VerdictPQ, VerdictHybrid, VerdictOtherPQ, VerdictPPK, VerdictPQOptional, VerdictClassical, VerdictUnknown}
 	AuthenticationVerdicts = []string{VerdictPQ, VerdictClassical, VerdictPSK, VerdictUnknown}
-	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NotePPKEAP, NoteIKEv1PSK, NoteAddKEResponder, NoteCertNotInBackup}
+	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NotePPKEAP, NoteIKEv1PSK, NoteAddKEResponder, NoteChildlessIKE, NoteCertNotInBackup}
 )
 
 // PQCData is the data of the pqc rule set. The verdict logic is code (package

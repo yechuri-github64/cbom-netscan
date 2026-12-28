@@ -477,6 +477,11 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 	x.proposals(prop, true, &rs)
 	field.KexOptions(a, dh, x.dhGroups(dh, &rs))
 	x.addke(en, a, &rs, addkeApplies(a.Proto.Version))
+	// IKEv2 only (RFC 6023). It can give the first child SA the phase 2's own
+	// key exchange, which assess notes.
+	if a.Proto.Version != "1" && attrIs(en.e.Attr("childless-ike"), "enable") {
+		a.Properties[field.Prefix+"childless-ike"] = "enable"
+	}
 
 	method := strings.Join(auth.Tokens, " ")
 	remote := x.remoteMethod(en, a, auth)

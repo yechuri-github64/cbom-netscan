@@ -153,7 +153,7 @@ func TestAssess_Errors(t *testing.T) {
 		{[]string{"assess", "--list-rule-sets", "x"}, "unknown command"},
 		{[]string{"assess", "-r", "nope", assessCBOM}, `unknown rule set "nope"; built in: pqc, classical`},
 		{[]string{"assess", "-r", "", assessCBOM}, "names no rule set"},
-		{[]string{"assess", "-f", "pdf", assessCBOM}, "markdown, html or json"},
+		{[]string{"assess", "-f", "pdf", assessCBOM}, "markdown, html, text or json"},
 		{[]string{"assess", "--max-size", "0", assessCBOM}, "--max-size"},
 		{[]string{"assess", backup}, "not a JSON CycloneDX BOM"},
 		{[]string{"assess", old}, `CycloneDX "1.5" is not supported`},

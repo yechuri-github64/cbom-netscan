@@ -14,8 +14,11 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   shows every tunnel and service with its verdict, DH group numbers and
   config lines, what is weak today, and what to change. It is one file with
   no script that loads nothing, works in dark mode and on a phone, and
-  prints. [docs/example](docs/example) has a made-up backup and its report.
-- `assess -f html` writes the same page from a CBOM.
+  prints. [docs/example](docs/example) has a made-up backup and its reports.
+- `check --text` prints the report in the terminal instead, for a server
+  without a browser: 80 characters wide, with the same verdicts, weak
+  settings and suggested changes.
+- `assess -f html` and `assess -f text` write the same reports from a CBOM.
 - [docs/install.md](docs/install.md#on-windows) has the steps for Windows.
 - `assess`, `fleet` and `diff`: the note `childless-ike`, on a phase 2 whose
   own key exchange is stronger than its phase 1's while the phase 1 has

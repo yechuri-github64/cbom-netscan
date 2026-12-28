@@ -41,11 +41,11 @@ func styleHash(css string) string {
 	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
 }
 
-// HTMLOptions say what an HTML report is about when it was made directly from
-// a configuration backup. The zero value is a report about a CBOM file.
-type HTMLOptions struct {
-	Backup       string // the backup's file name
-	BackupSHA256 string // hex SHA-256 of the backup's bytes
+// Backup says which configuration backup an HTML or text report was made
+// directly from. The zero value is a report about a CBOM file.
+type Backup struct {
+	File   string // the backup's file name
+	SHA256 string // hex SHA-256 of the backup's bytes
 	// Notes are the warnings from reading the backup, which the CBOM and so
 	// the assessment do not hold.
 	Notes []string
@@ -60,15 +60,19 @@ type HTMLOptions struct {
 // is used; names from the CBOM go through visible first, so a character such
 // as a bidirectional override shows instead of acting. Links come only from
 // the rule sets.
-func HTML(r *assess.Report, sets []*rules.RuleSet, o HTMLOptions) ([]byte, error) {
+func HTML(r *assess.Report, sets []*rules.RuleSet, from Backup) ([]byte, error) {
 	var b bytes.Buffer
-	if err := htmlPageTemplate.Execute(&b, newHTMLPage(r, sets, o)); err != nil {
+	if err := htmlPageTemplate.Execute(&b, newHTMLPage(web, r, sets, from)); err != nil {
 		return nil, err
 	}
 	return b.Bytes(), nil
 }
 
+// htmlPage is what the page shows, in order. The text report is written from
+// it too, with the words of a terminal.
 type htmlPage struct {
+	w words
+
 	Style     template.CSS
 	StyleHash string
 
@@ -235,17 +239,18 @@ func statusClass(status string) string {
 	return "warn"
 }
 
-func newHTMLPage(r *assess.Report, sets []*rules.RuleSet, o HTMLOptions) *htmlPage {
+func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) *htmlPage {
 	p := &htmlPage{
+		w:         w,
 		Style:     template.CSS(htmlStyle), // #nosec G203 -- a constant of this program
 		StyleHash: htmlStyleHash,
-		File:      web.text(r.CBOM.File),
-		Device:    web.device(r.Device),
+		File:      w.text(r.CBOM.File),
+		Device:    w.device(r.Device),
 		Checked:   htmlTime(r.AssessedAt),
-		Version:   web.text(r.Tool.Version),
+		Version:   w.text(r.Tool.Version),
 	}
-	if o.Backup != "" {
-		p.File = web.text(o.Backup)
+	if from.File != "" {
+		p.File = w.text(from.File)
 	}
 	byID := map[string]*rules.RuleSet{}
 	for _, rs := range sets {
@@ -267,13 +272,13 @@ func newHTMLPage(r *assess.Report, sets []*rules.RuleSet, o HTMLOptions) *htmlPa
 	}
 	p.changes(r)
 	p.coverage(r.Coverage)
-	for _, n := range o.Notes {
-		p.Warnings = append(p.Warnings, web.text(n))
+	for _, n := range from.Notes {
+		p.Warnings = append(p.Warnings, w.text(n))
 	}
-	for _, w := range r.Warnings {
-		p.Warnings = append(p.Warnings, web.text(w.Message))
+	for _, wr := range r.Warnings {
+		p.Warnings = append(p.Warnings, w.text(wr.Message))
 	}
-	p.about(r, o)
+	p.about(r, from)
 	return p
 }
 
@@ -322,7 +327,7 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 		return marks
 	}
 	for _, pr := range worstFirst(protocols) {
-		row := newHTMLRow(pr)
+		row := newHTMLRow(p.w, pr)
 		row.Notes = append(mark(pr.KeyExchange.Notes, ""), mark(pr.KeyExchange.Facts, "fact:")...)
 		row.AuthNotes = mark(pr.Authentication.Notes, "")
 		if strings.HasSuffix(row.Category, " if chosen") {
@@ -437,25 +442,25 @@ func (a *htmlAnswer) verdicts(d *rules.PQCData, protocols []assess.ProtocolResul
 func percent(f float64) string { return strconv.FormatFloat(f, 'f', 3, 64) + "%" }
 
 // newHTMLRow is a protocol as a table row, without its notes.
-func newHTMLRow(p assess.ProtocolResult) htmlRow {
+func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 	k, a := p.KeyExchange, p.Authentication
 	row := htmlRow{
 		Class: verdictClass(k.Verdict), Verdict: k.Label,
 		Category: categoryText(k.Verdict, k.NISTCategory),
-		Options:  web.kex(p),
+		Options:  w.kex(p),
 		Auth:     a.Label,
 	}
-	row.Name, row.Kind = splitName(p.Name, p.Type)
+	row.Name, row.Kind = splitName(w, p.Name, p.Type)
 	if p.FromPhase1 != "" {
-		row.From, _ = splitName(p.FromPhase1, "ike") // always in the phase 2's own VDOM
+		row.From, _ = splitName(w, p.FromPhase1, "ike") // always in the phase 2's own VDOM
 	}
 	if a.Local != nil && a.Remote != nil {
 		// Both sides saying no more than the verdict need no lines of their own.
-		if l, r := web.side(*a.Local), web.side(*a.Remote); l != a.Label || r != a.Label {
+		if l, r := w.side(*a.Local), w.side(*a.Remote); l != a.Label || r != a.Label {
 			row.Local, row.Remote = l, r
 		}
 	} else {
-		row.AuthDetail = strings.TrimPrefix(web.authDetail(a), ": ")
+		row.AuthDetail = strings.TrimPrefix(w.authDetail(a), ": ")
 	}
 	if p.Type == "ike" || p.Type == "ipsec" {
 		row.Groups = groupNumbers(k.Offered)
@@ -463,9 +468,9 @@ func newHTMLRow(p assess.ProtocolResult) htmlRow {
 	defaults := p.Defaults
 	p.Defaults = ""
 	if p.Lines != nil {
-		row.Lines = web.lines(p)
+		row.Lines = w.lines(p)
 	}
-	row.Defaults = web.text(defaults)
+	row.Defaults = w.text(defaults)
 	return row
 }
 
@@ -500,17 +505,17 @@ func groupNumbers(offered []string) string {
 // (vdom root)" is "branch1" in "IPsec phase1-interface, vdom root". Other
 // names stay whole, with the kind of protocol unless the name says it, as
 // "admin SSH" does.
-func splitName(name, typ string) (own, kind string) {
-	s := strings.TrimPrefix(name, web.drop)
+func splitName(w words, name, typ string) (own, kind string) {
+	s := strings.TrimPrefix(name, w.drop)
 	for _, section := range []string{"IPsec phase1-interface", "IPsec phase1", "IPsec phase2-interface", "IPsec phase2"} {
 		if rest, ok := strings.CutPrefix(s, section+" "); ok && strings.TrimSpace(rest) != "" {
 			if i := strings.LastIndex(rest, " (vdom "); i > 0 && strings.HasSuffix(rest, ")") {
-				return web.text(rest[:i]), section + ", " + web.text(rest[i+2:len(rest)-1])
+				return w.text(rest[:i]), section + ", " + w.text(rest[i+2:len(rest)-1])
 			}
-			return web.text(rest), section
+			return w.text(rest), section
 		}
 	}
-	own, kind = web.name(name), web.text(kindName(typ))
+	own, kind = w.name(name), w.text(kindName(typ))
 	if strings.Contains(strings.ToLower(own), strings.ToLower(kind)) {
 		kind = ""
 	}
@@ -528,17 +533,17 @@ func (p *htmlPage) findings(rs *rules.RuleSet, all []assess.Finding) {
 			continue
 		}
 		used[f.Status], matched[f.Rule] = true, true
-		row := htmlFinding{Name: web.name(f.Component.Name), Class: statusClass(f.Status), Status: web.text(f.Status), Summary: f.Summary}
+		row := htmlFinding{Name: p.w.name(f.Component.Name), Class: statusClass(f.Status), Status: p.w.text(f.Status), Summary: f.Summary}
 		var where []string
 		for _, o := range f.Occurrences {
-			s := web.where(o)
+			s := p.w.where(o)
 			if o.Line > 0 {
 				s = fmt.Sprintf("line %d: %s", o.Line, s)
 			}
 			where = append(where, s)
 		}
 		if f.Defaults != "" {
-			where = append(where, "firmware defaults ("+web.text(f.Defaults)+")")
+			where = append(where, "firmware defaults ("+p.w.text(f.Defaults)+")")
 		}
 		if len(where) == 0 {
 			where = []string{"no location in the CBOM"}
@@ -582,11 +587,11 @@ func (p *htmlPage) changes(r *assess.Report) {
 			hc := htmlChange{N: n, Title: ch.Title, Text: ch.Change, Needs: ch.Needs, Sources: strings.Join(ch.Sources, "; ")}
 			var targets []string
 			for _, a := range ch.Affected {
-				targets = append(targets, web.affected(a))
+				targets = append(targets, p.w.affected(a))
 			}
 			hc.Affected = newHTMLList(targets)
 			for _, cmd := range ch.Commands {
-				hc.Commands = append(hc.Commands, htmlCommand{web.text(cmd.Firmware), strings.Join(cmd.Lines, "\n")})
+				hc.Commands = append(hc.Commands, htmlCommand{p.w.text(cmd.Firmware), strings.Join(cmd.Lines, "\n")})
 			}
 			g.List = append(g.List, hc)
 		}
@@ -607,10 +612,10 @@ func (p *htmlPage) changes(r *assess.Report) {
 		if names[reason] == nil {
 			reasons = append(reasons, reason)
 		}
-		names[reason] = append(names[reason], web.name(nc.Name))
+		names[reason] = append(names[reason], p.w.name(nc.Name))
 	}
 	for _, reason := range reasons {
-		c.NoChange = append(c.NoChange, htmlNoChange{web.text(reason), newHTMLList(names[reason])})
+		c.NoChange = append(c.NoChange, htmlNoChange{p.w.text(reason), newHTMLList(names[reason])})
 	}
 }
 
@@ -622,7 +627,7 @@ func (p *htmlPage) coverage(c *assess.Coverage) {
 	names := func(ss []string) []string {
 		out := make([]string, len(ss))
 		for i, s := range ss {
-			out[i] = web.text(s)
+			out[i] = p.w.text(s)
 		}
 		return out
 	}
@@ -634,25 +639,25 @@ func (p *htmlPage) coverage(c *assess.Coverage) {
 
 // about fills in what identifies the input, the tool and the rules, so the
 // assessment can be repeated.
-func (p *htmlPage) about(r *assess.Report, o HTMLOptions) {
+func (p *htmlPage) about(r *assess.Report, from Backup) {
 	add := func(label, value, hash string) {
 		if value != "" || hash != "" {
 			p.About = append(p.About, htmlAbout{label, value, hexOnly(hash)})
 		}
 	}
-	if o.Backup != "" {
-		add("Configuration backup", web.text(o.Backup), o.BackupSHA256)
+	if from.File != "" {
+		add("Configuration backup", p.w.text(from.File), from.SHA256)
 	} else {
-		add("CBOM", web.text(r.CBOM.File), r.CBOM.SHA256)
-		add("CBOM serial number", web.text(r.CBOM.SerialNumber), "")
-		made := web.text(r.CBOM.Timestamp)
+		add("CBOM", p.w.text(r.CBOM.File), r.CBOM.SHA256)
+		add("CBOM serial number", p.w.text(r.CBOM.SerialNumber), "")
+		made := p.w.text(r.CBOM.Timestamp)
 		if r.CBOM.Generator != "" {
-			made = strings.TrimSpace(made + " by " + web.text(r.CBOM.Generator))
+			made = strings.TrimSpace(made + " by " + p.w.text(r.CBOM.Generator))
 		}
 		add("CBOM made", made, "")
 	}
 	version := func(i *assess.RuleSetInfo) string {
-		return fmt.Sprintf("version %d (%s)", i.Version, web.text(i.Date))
+		return fmt.Sprintf("version %d (%s)", i.Version, p.w.text(i.Date))
 	}
 	for _, rs := range r.RuleSets {
 		add("Rule set "+idOnly(rs.ID), version(&rs), rs.SHA256)

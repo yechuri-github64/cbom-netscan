@@ -43,7 +43,8 @@ Every verdict quotes its source, such as a NIST standard or an RFC.
    **Configuration > Backup**. Choose the FortiOS format, without encryption.
    Masked passwords are fine.
 3. **Check it.** Run `cbom-netscan check` on the file and open the report in
-   your browser.
+   your browser. No browser on that machine? Add `--text` to read it in the
+   terminal.
 
 No backup at hand? Download the made-up
 [branch-fw01.conf](docs/example/branch-fw01.conf) used for the picture.
@@ -64,7 +65,7 @@ makes that inventory for a FortiGate, then suggests the next step.
 
 | Command | What it does |
 |---|---|
-| `check` | a backup to a browser report, in one step |
+| `check` | a backup to a report for your browser or terminal, in one step |
 | `fortios` | a backup to an inventory (CBOM) in [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) |
 | `assess` | a CBOM to a report: Markdown, HTML or JSON |
 | `diff` | what changed between two CBOMs of one device |

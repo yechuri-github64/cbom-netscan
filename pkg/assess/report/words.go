@@ -17,20 +17,26 @@ import (
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
-// words writes the phrases the Markdown and the HTML report share, so both say
-// the same. They differ only in how a name from the CBOM (text) and a text of
-// a rule set (plain) are written, and in the prefix a name loses.
+// words writes the phrases the Markdown, HTML and text reports share, so all
+// say the same. They differ only in how a name from the CBOM (text) and a text
+// of a rule set (plain) are written, in the prefix a name loses, and in the
+// dash of a line range.
 type words struct {
 	text, plain func(string) string
-	drop        string
+	drop, dash  string
 }
 
 var (
-	md = words{text: text, plain: plain}
+	md = words{text: text, plain: plain, dash: "–"}
 	// The HTML template escapes for HTML; a name only has to be visible. The
 	// page is about one device, so "FortiOS " is not repeated in every name.
-	web = words{text: visible, plain: func(s string) string { return s }, drop: "FortiOS "}
+	web = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "–"}
+	// A terminal may not show a character outside ASCII, so the text report
+	// writes none of its own.
+	term = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "-"}
 )
+
+func asIs(s string) string { return s }
 
 // visible writes the characters a terminal or browser could act on (controls,
 // ESC, bidirectional overrides) and invalid UTF-8 as Go escapes such as \x1b
@@ -73,7 +79,7 @@ func (w words) affected(a assess.Affected) string {
 	case a.Lines != nil && a.Lines.First == a.Lines.Last:
 		parts = append(parts, fmt.Sprintf("line %d", a.Lines.First))
 	case a.Lines != nil:
-		parts = append(parts, fmt.Sprintf("lines %d–%d", a.Lines.First, a.Lines.Last))
+		parts = append(parts, fmt.Sprintf("lines %d%s%d", a.Lines.First, w.dash, a.Lines.Last))
 	}
 	if a.Defaults != "" {
 		parts = append(parts, "defaults "+w.text(a.Defaults))
@@ -224,7 +230,7 @@ func (w words) lines(p assess.ProtocolResult) string {
 	case p.Lines != nil && p.Lines.First == p.Lines.Last:
 		parts = append(parts, strconv.Itoa(p.Lines.First))
 	case p.Lines != nil:
-		parts = append(parts, fmt.Sprintf("%d–%d", p.Lines.First, p.Lines.Last))
+		parts = append(parts, fmt.Sprintf("%d%s%d", p.Lines.First, w.dash, p.Lines.Last))
 	}
 	if p.Defaults != "" {
 		parts = append(parts, "defaults ("+w.text(p.Defaults)+")")

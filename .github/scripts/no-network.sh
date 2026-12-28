@@ -120,6 +120,9 @@ for f in "$example" pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf; d
 	next html
 	trace ok check "$f" -o "$out"
 	[ -s "$out" ] || { echo "::error::check $f wrote no report" >&2; exit 1; }
+	next txt
+	trace ok check --text "$f" -o "$out"
+	[ -s "$out" ] || { echo "::error::check --text $f wrote no report" >&2; exit 1; }
 done
 abs_bin=$(realpath "$bin")
 abs_example=$(realpath "$example")
@@ -141,9 +144,11 @@ while IFS= read -r -d '' f; do
 	next json
 	trace ok assess -f json "$f" -o "$out"
 	[ -s "$out" ] || { echo "::error::assess -f json $f wrote no report" >&2; exit 1; }
-	next html
-	trace ok assess -f html "$f" -o "$out"
-	[ -s "$out" ] || { echo "::error::assess -f html $f wrote no report" >&2; exit 1; }
+	for format in html text; do
+		next "$format"
+		trace ok assess -f "$format" "$f" -o "$out"
+		[ -s "$out" ] || { echo "::error::assess -f $format $f wrote no report" >&2; exit 1; }
+	done
 done < <(find pkg/testdata/golden -name '*.cdx.json' -print0 | sort -z)
 done[assess]=1
 

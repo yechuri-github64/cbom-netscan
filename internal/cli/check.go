@@ -23,9 +23,10 @@ import (
 
 func newCheckCmd(version string) *cobra.Command {
 	o := fortiosOpts{version: version}
+	asText := false
 	cmd := &cobra.Command{
 		Use:   "check <backup.conf | ->",
-		Short: "Check a FortiGate backup and write a report for your browser",
+		Short: "Check a FortiGate backup and write a report for your browser or terminal",
 		Long: `Reads a FortiOS configuration backup and writes one HTML file to open in a
 browser. It says which VPN tunnels and services a future quantum computer could
 break using traffic recorded today, which settings are weak now, and what to
@@ -37,14 +38,19 @@ has no script and loads nothing, so it can be opened offline and sent as one
 file. It is confidential: it lists the device's weak spots. The file is created
 with mode 0600.
 
+Without a browser, --text prints the report in the terminal instead, 80
+characters wide, and writes no file unless -o names one. It gives the same
+verdicts and changes, without the sources.
+
 This is fortios and assess in one step. Use those two to keep the CBOM, or to
 get the report as Markdown or JSON. With - as the backup, it is read from
-standard input; with -o -, the page is written to standard output.
+standard input; with -o -, the report is written to standard output.
 
 The exit status is zero when the report is written, whatever it finds. Things
 that could not be read are warned about on stderr and listed in the report.`,
 		Example: `  cbom-netscan check fw01.conf                 # writes fw01-report.html
   cbom-netscan check fw01.conf -o today.html
+  cbom-netscan check fw01.conf --text | less   # no browser needed
   cbom-netscan check --no-header fw01.txt      # output of show full-configuration`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -52,10 +58,11 @@ that could not be read are warned about on stderr and listed in the report.`,
 				return errors.New("-o/--output needs a file name; leave it out to name the report after the backup")
 			}
 			o.stdin = cmd.InOrStdin()
-			return runCheck(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), args[0], o)
+			return runCheck(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), args[0], asText, o)
 		},
 	}
 	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the report to this file (- means stdout; default: named after the backup, in the current folder)")
+	cmd.Flags().BoolVar(&asText, "text", false, "print the report as text for a terminal instead of writing a page")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	addReadFlags(cmd, &o)
 	return cmd
@@ -78,8 +85,8 @@ func reportName(backup string) string {
 	return name + "-report.html"
 }
 
-func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, o fortiosOpts) error {
-	toStdout := o.out == stdinArg
+func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText bool, o fortiosOpts) error {
+	toStdout := o.out == stdinArg || asText && o.out == ""
 	switch {
 	case toStdout:
 		o.out = ""
@@ -121,18 +128,23 @@ func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, o fortio
 	for _, w := range r.Warnings {
 		fmt.Fprintf(stderr, "%s: warning: %s [%s]\n", terminalSafe(b.name), terminalSafe(w.Message), terminalSafe(w.Code))
 	}
-	page, err := report.HTML(r, sets, report.HTMLOptions{Backup: b.name, BackupSHA256: hex.EncodeToString(b.backupSum[:]), Notes: notes})
-	if err != nil {
+	from := report.Backup{File: b.name, SHA256: hex.EncodeToString(b.backupSum[:]), Notes: notes}
+	var out []byte
+	next := "Open it in a browser, or add --text to read it here. "
+	if asText {
+		out, next = report.Text(r, sets, from), ""
+	} else if out, err = report.HTML(r, sets, from); err != nil {
 		return err
 	}
-	if err := writeResult(stdout, o.out, page, o.force); err != nil || toStdout {
+	if err := writeResult(stdout, o.out, out, o.force); err != nil || toStdout {
 		return err
 	}
-	return printHeadline(stdout, b.name, o.out, r)
+	return printHeadline(stdout, b.name, o.out, next, r)
 }
 
-// printHeadline writes the result in a few lines, for whoever ran the command.
-func printHeadline(w io.Writer, backup, out string, r *assess.Report) error {
+// printHeadline writes the result in a few lines, for whoever ran the command,
+// and what to do with the report.
+func printHeadline(w io.Writer, backup, out, next string, r *assess.Report) error {
 	device, result := report.Headline(r)
 	if device != "" {
 		device = ": " + device
@@ -146,8 +158,8 @@ func printHeadline(w io.Writer, backup, out string, r *assess.Report) error {
 		}
 		return fmt.Sprintf("%d %s", n, many)
 	}
-	_, err := fmt.Fprintf(w, "%s%s\n\n  %s\n  Also found: %s and %s.\n\nReport: %s\nOpen it in a browser. It lists the device's weak spots, so keep it private.\n",
+	_, err := fmt.Fprintf(w, "%s%s\n\n  %s\n  Also found: %s and %s.\n\nReport: %s\n%sIt lists the device's weak spots, so keep it private.\n",
 		terminalSafe(backup), terminalSafe(device), terminalSafe(result),
-		count(len(r.Findings), "weak setting", "weak settings"), count(len(r.Changes), "suggested change", "suggested changes"), terminalSafe(out))
+		count(len(r.Findings), "weak setting", "weak settings"), count(len(r.Changes), "suggested change", "suggested changes"), terminalSafe(out), next)
 	return err
 }

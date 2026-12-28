@@ -18,7 +18,7 @@ import (
 
 const (
 	exampleBackup = "../../docs/example/branch-fw01.conf"
-	exampleReport = "../../docs/example/branch-fw01-report.html"
+	exampleReport = "../../docs/example/branch-fw01-report" // .html, and .txt with --text
 	certsBackup   = "../../pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf"
 )
 
@@ -41,25 +41,66 @@ func absolute(t *testing.T, path string) string {
 	return abs
 }
 
-// The example report in docs/example is what check writes for the example
+// The example reports in docs/example are what check writes for the example
 // backup, so the README never shows something the tool does not do.
 func TestCheck_Example(t *testing.T) {
 	checkAt(t, time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC))
-	page, stderr, err := runVersion(t, "", "check", exampleBackup, "-o", "-")
-	if err != nil || stderr != "" {
-		t.Fatalf("err %v, stderr %q", err, stderr)
-	}
-	if *update {
-		if err := os.WriteFile(exampleReport, []byte(page), 0o644); err != nil {
-			t.Fatal(err)
+	for file, args := range map[string][]string{
+		exampleReport + ".html": {"check", exampleBackup, "-o", "-"},
+		exampleReport + ".txt":  {"check", exampleBackup, "--text"},
+	} {
+		page, stderr, err := runVersion(t, "", args...)
+		if err != nil || stderr != "" {
+			t.Fatalf("err %v, stderr %q", err, stderr)
+		}
+		if *update {
+			if err := os.WriteFile(file, []byte(page), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatalf("read golden (run with -update to create it): %v", err)
+		}
+		if page != string(want) {
+			t.Errorf("output differs from %s; run go test ./internal/cli -run Check_Example -update and review the diff", file)
 		}
 	}
-	want, err := os.ReadFile(exampleReport)
-	if err != nil {
-		t.Fatalf("read golden (run with -update to create it): %v", err)
+}
+
+// With --text the report goes to the terminal and no file is written, unless
+// -o names one. It is the report assess -f text gives for the same backup.
+func TestCheck_Text(t *testing.T) {
+	checkAt(t, time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC))
+	in := absolute(t, exampleBackup)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	text, stderr, err := run(t, "check", in, "--text")
+	if err != nil || stderr != "" || !strings.HasPrefix(text, "branch-fw01.conf\nFortiOS 7.6.7 ") {
+		t.Fatalf("err %v, stderr %q, stdout %.60q", err, stderr, text)
 	}
-	if page != string(want) {
-		t.Errorf("output differs from %s; run go test ./internal/cli -run Check_Example -update and review the diff", exampleReport)
+	if files, _ := os.ReadDir(dir); len(files) != 0 {
+		t.Errorf("--text wrote %v", files)
+	}
+	if again, _, err := run(t, "check", in, "--text", "-o", "-"); err != nil || again != text {
+		t.Errorf("-o - differs from no -o: %v", err)
+	}
+	stdout, _, err := run(t, "check", in, "--text", "-o", "fw.txt")
+	if got, _ := os.ReadFile("fw.txt"); err != nil || string(got) != text {
+		t.Errorf("-o wrote %.60q, %v; want the same text", got, err)
+	}
+	if !strings.HasSuffix(stdout, "\n\nReport: fw.txt\nIt lists the device's weak spots, so keep it private.\n") {
+		t.Errorf("stdout %q", stdout)
+	}
+	if _, _, err := run(t, "check", in, "--text", "-o", "fw.txt"); err == nil || !strings.Contains(err.Error(), "--force") {
+		t.Errorf("a second run: %v, want an error that names --force", err)
+	}
+
+	if _, _, err := run(t, "fortios", in, "-o", "branch-fw01.conf"); err != nil { // so that both reports name the same file
+		t.Fatal(err)
+	}
+	if two, _, err := run(t, "assess", "-f", "text", "branch-fw01.conf"); err != nil || two != text {
+		t.Errorf("assess -f text differs from check --text: %v", err)
 	}
 }
 
@@ -79,7 +120,7 @@ func TestCheck_WritesReport(t *testing.T) {
   Also found: 5 weak settings and 4 suggested changes.
 
 Report: branch-fw01-report.html
-Open it in a browser. It lists the device's weak spots, so keep it private.
+Open it in a browser, or add --text to read it here. It lists the device's weak spots, so keep it private.
 `
 	if stdout != want {
 		t.Errorf("stdout:\n%s\nwant:\n%s", stdout, want)

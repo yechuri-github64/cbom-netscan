@@ -44,14 +44,14 @@ func htmlPages(t *testing.T, check func(t *testing.T, r *assess.Report, sets []*
 			}
 			sum := sha256.Sum256(data)
 			r := assess.Run(c, sets, assess.Meta{File: filepath.Base(path), SHA256: hex.EncodeToString(sum[:]), ToolVersion: "test", AssessedAt: "2026-12-28T10:00:00Z"})
-			check(t, r, sets, render(t, r, sets, HTMLOptions{}))
+			check(t, r, sets, render(t, r, sets, Backup{}))
 		})
 	}
 }
 
-func render(t *testing.T, r *assess.Report, sets []*rules.RuleSet, o HTMLOptions) string {
+func render(t *testing.T, r *assess.Report, sets []*rules.RuleSet, from Backup) string {
 	t.Helper()
-	page, err := HTML(r, sets, o)
+	page, err := HTML(r, sets, from)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestHTMLShowsTheWholeReport(t *testing.T) {
 		}
 		for _, p := range r.Protocols {
 			verdicts[p.KeyExchange.Verdict] = true
-			own, kind := splitName(p.Name, p.Type)
+			own, kind := splitName(web, p.Name, p.Type)
 			i := slices.IndexFunc(rows, func(row string) bool {
 				return strings.HasPrefix(row, strings.TrimSuffix(own+" | "+kind, " | ")+" | ") && strings.Contains(row, " | "+p.KeyExchange.Label+" | ")
 			})
@@ -270,9 +270,10 @@ func TestHTMLHasOnlyItsOwnMarkup(t *testing.T) {
 	htmlPages(t, func(t *testing.T, _ *assess.Report, sets []*rules.RuleSet, page string) { checkSafe(t, page, sets) })
 }
 
-// Names, warnings and file names come from the input. They show as text,
-// whatever they hold.
-func TestHTMLEscapesNames(t *testing.T) {
+// hostilePage is a report whose every name and text from the input tries to
+// act on a browser or a terminal.
+func hostilePage(t *testing.T) (*assess.Report, []*rules.RuleSet) {
+	t.Helper()
 	r, sets := hostile(t)
 	evil := r.Findings[0].Component.Name
 	pqc, err := rules.Get("pqc")
@@ -298,7 +299,15 @@ func TestHTMLEscapesNames(t *testing.T) {
 	r.Changes = []assess.ChangeResult{{ID: evil, Group: "exposed-now", Affected: []assess.Affected{{Name: evil, Defaults: evil}},
 		Commands: []assess.CommandResult{{Firmware: evil, Lines: []string{"x"}}}}}
 	r.Coverage = &assess.Coverage{SectionsRecorded: true, SectionsRead: []string{evil}, SectionsNotRead: []string{evil}, SettingsNotAssessed: []string{evil}}
-	for _, o := range []HTMLOptions{{}, {Backup: evil, BackupSHA256: evil, Notes: []string{evil}}} {
+	return r, sets
+}
+
+// Names, warnings and file names come from the input. They show as text,
+// whatever they hold.
+func TestHTMLEscapesNames(t *testing.T) {
+	r, sets := hostilePage(t)
+	evil := r.Findings[0].Component.Name
+	for _, o := range []Backup{{}, {File: evil, SHA256: evil, Notes: []string{evil}}} {
 		page := render(t, r, sets, o)
 		checkSafe(t, page, sets)
 		text := pageText(page)
@@ -426,7 +435,7 @@ func TestHTMLNames(t *testing.T) {
 		{"gateway", "tls", "gateway", "TLS"},
 		{"", "tls", "(unnamed)", "TLS"},
 	} {
-		if own, kind := splitName(c.name, c.typ); own != c.own || kind != c.kind {
+		if own, kind := splitName(web, c.name, c.typ); own != c.own || kind != c.kind {
 			t.Errorf("splitName(%q, %q) = %q, %q, want %q, %q", c.name, c.typ, own, kind, c.own, c.kind)
 		}
 	}
@@ -454,7 +463,7 @@ func TestHTMLFoldsLongLists(t *testing.T) {
 	for i := range 40 {
 		r.Findings[0].Occurrences = append(r.Findings[0].Occurrences, assess.Occurrence{Symbol: fmt.Sprintf("place-%d.", i), Line: i + 1})
 	}
-	page := render(t, r, sets, HTMLOptions{})
+	page := render(t, r, sets, Backup{})
 	open, folded, ok := strings.Cut(page, "<summary>34 more</summary>")
 	if !ok || !strings.Contains(open, "line 6: place-5.") || strings.Contains(open, "line 7: ") || !strings.Contains(folded, "line 40: place-39.") {
 		t.Error("the page does not show 6 of 40 places and fold the others")
@@ -474,7 +483,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	for _, rs := range sets {
 		r.RuleSets = append(r.RuleSets, assess.RuleSetInfo{ID: rs.ID})
 	}
-	page := render(t, r, sets, HTMLOptions{Backup: "fw.conf"})
+	page := render(t, r, sets, Backup{File: "fw.conf"})
 	checkSafe(t, page, sets)
 	text := pageText(page)
 	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 9 rules matches."} {

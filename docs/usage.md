@@ -67,6 +67,8 @@ cbom-netscan check <backup.conf | -> [flags]
 
   -o, --output string   write the report to this file (- means stdout; default:
                         named after the backup, in the current folder)
+      --text            print the report as text for a terminal instead of
+                        writing a page
       --force           overwrite the output file if it already exists
       --no-header, --max-size, --max-components, --max-evidence
                         as for fortios, below
@@ -86,6 +88,20 @@ print only when they are open. [branch-fw01-report.html](example/branch-fw01-rep
 is the page for the made-up backup
 [branch-fw01.conf](example/branch-fw01.conf): download it and open it in a
 browser.
+
+Without a browser, for example over SSH, add `--text`:
+
+```sh
+cbom-netscan check fw01.conf --text | less      # read it here
+cbom-netscan check fw01.conf --text -o fw01.txt # or keep it as a file
+```
+
+The text has the same verdicts, weak settings and suggested changes as the
+page, and leaves out the sources, each protocol's authentication and what is
+not judged. It is 80 characters wide, has no colors, and no file is written
+unless `-o` names one. [branch-fw01-report.txt](example/branch-fw01-report.txt)
+is the text for the same backup. Or copy the page to a computer that has a
+browser: it needs no other file.
 
 To keep the CBOM too, or to get the report as Markdown or JSON, use the two
 steps:
@@ -247,7 +263,7 @@ at the output path is replaced rather than followed.
 cbom-netscan assess <cbom.json | -> [flags]
 
   -r, --rule-set strings   rule sets to apply, comma-separated (default pqc,classical)
-  -f, --format string      report format: markdown, html or json (default markdown)
+  -f, --format string      report format: markdown, html, text or json (default markdown)
   -o, --output string      write the report to this file instead of stdout
       --force              overwrite the output file if it already exists
       --reproducible       take the assessment time from SOURCE_DATE_EPOCH, or omit it
@@ -256,8 +272,8 @@ cbom-netscan assess <cbom.json | -> [flags]
 ```
 
 `assess` reads a CycloneDX 1.6 CBOM and checks it against built-in rule
-sets, then writes a report: Markdown for auditors, HTML for a browser, or
-JSON for tools:
+sets, then writes a report: Markdown for auditors, HTML for a browser, text
+for a terminal, or JSON for tools:
 
 ```sh
 cbom-netscan fortios fw01.conf -o fw01.cdx.json

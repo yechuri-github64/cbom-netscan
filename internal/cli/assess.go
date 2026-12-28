@@ -22,7 +22,7 @@ import (
 )
 
 // defaultRuleSets are applied when --rule-set is not given.
-var defaultRuleSets = []string{"pqc", "classical"}
+var defaultRuleSets = []string{"pqc", "classical", "precaution"}
 
 type assessOpts struct {
 	ruleSets     []string

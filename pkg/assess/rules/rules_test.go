@@ -23,6 +23,10 @@ var pinned = map[string]map[int]string{
 	},
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",
+		2: "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721",
+	},
+	"precaution": {
+		1: "3cbf30d0e4afb1360c20386e2b037e613a1bac06826672377d85935fcb1fe15f",
 	},
 }
 
@@ -47,7 +51,7 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s.json changed (SHA-256 %s) but is still version %d; bump its version and date, and pin the new hash", rs.ID, rs.SHA256, rs.Version)
 		}
 	}
-	if _, err := Get("nope"); err == nil || !strings.Contains(err.Error(), "built in: pqc, classical") {
+	if _, err := Get("nope"); err == nil || !strings.Contains(err.Error(), "built in: pqc, classical, precaution") {
 		t.Errorf("Get(nope) = %v, want an error naming the built-in rule sets", err)
 	}
 }
@@ -83,8 +87,17 @@ func TestParseRefuses(t *testing.T) {
 		{"checked after date", `"checked": "2026-12-06"`, `"checked": "2026-12-07"`, "checked after"},
 		{"two matcher kinds", `{"algorithm": {"names": ["X"]}}`, `{"algorithm": {"names": ["X"]}, "protocol": {"type": "tls"}}`, "exactly one"},
 		{"empty matcher", `{"algorithm": {"names": ["X"]}}`, `{}`, "exactly one"},
-		{"algorithm without names", `{"names": ["X"]}`, `{"primitives": ["mac"]}`, "oids, names or namePrefixes"},
+		{"algorithm without names", `{"names": ["X"]}`, `{"primitives": ["mac"]}`, "oids, names, namePrefixes or curves"},
+		{"use without names", `{"algorithm": {"names": ["X"]}}`, `{"uses": {"sizeBelow": 3072}}`, "oids, names, namePrefixes or curves"},
+		{"algorithm and use", `{"algorithm": {"names": ["X"]}}`, `{"algorithm": {"names": ["X"]}, "uses": {"names": ["X"]}}`, "exactly one"},
+		// Each of these would match every component without a name or curve.
+		{"empty name", `{"names": ["X"]}`, `{"names": ["X", ""]}`, "empty name"},
+		{"empty name prefix", `{"names": ["X"]}`, `{"namePrefixes": [""]}`, "empty name"},
+		{"empty curve", `{"names": ["X"]}`, `{"curves": [""]}`, "empty name"},
+		{"negative size", `{"names": ["X"]}`, `{"names": ["X"], "sizeBelow": -1}`, "must be positive"},
+		{"no size left between", `{"names": ["X"]}`, `{"names": ["X"], "sizeFrom": 2048, "sizeBelow": 2048}`, "sizeFrom the smaller"},
 		{"bad OID", `{"names": ["X"]}`, `{"oids": ["1.2.x"]}`, "dotted OID"},
+		{"bad OID in a use", `{"algorithm": {"names": ["X"]}}`, `{"uses": {"oids": ["1.2.x"]}}`, "dotted OID"},
 		{"protocol without type", `{"algorithm": {"names": ["X"]}}`, `{"protocol": {"versions": ["1.0"]}}`, "needs a type"},
 		{"duplicate rule", `"rules": [{`, `"rules": [{"id": "r", "status": "disallowed", "summary": "S", "match": [{"algorithm": {"names": ["X"]}}], "sources": [{"cite": "C", "url": "https://example.org/", "quote": "Q.", "checked": "2026-12-06"}]}, {`, "used twice"},
 		{"markup: code", `"summary": "S"`, "\"summary\": \"`S`\"", "markup"},
@@ -124,6 +137,10 @@ func TestMatchers(t *testing.T) {
 		Properties: []PropertyMatch{{Name: "t", Token: "dtls", Not: true}}}}}}
 	prop := Rule{Match: []Matcher{{Property: &PropertyMatch{Name: "p", Token: "sha1"}}}}
 	ffc := Rule{Match: []Matcher{{Algorithm: &AlgorithmMatch{NamePrefixes: []string{"MODP-"}, Primitives: []string{"key-agree"}, SizeBelow: 2048}}}}
+	between := Rule{Match: []Matcher{{Algorithm: &AlgorithmMatch{NamePrefixes: []string{"MODP-"}, SizeFrom: 2048, SizeBelow: 3072}}}}
+	from := Rule{Match: []Matcher{{Algorithm: &AlgorithmMatch{NamePrefixes: []string{"MODP-"}, SizeFrom: 2048}}}}
+	curve := Rule{Match: []Matcher{{Algorithm: &AlgorithmMatch{Curves: []string{"secp192r1"}}}}}
+	uses := Rule{Match: []Matcher{{Uses: &AlgorithmMatch{Curves: []string{"x25519"}}}}}
 	cases := []struct {
 		name string
 		rule Rule
@@ -146,10 +163,25 @@ func TestMatchers(t *testing.T) {
 		{"property token", prop, Subject{Properties: map[string]string{"p": "sha2-256 sha1"}}, true},
 		{"property substring is not a token", prop, Subject{Properties: map[string]string{"p": "aes256-sha1"}}, false},
 		{"property absent", prop, Subject{}, false},
+		{"below the smallest size", between, Subject{AssetType: "algorithm", Name: "MODP-1536", ParameterSet: "1536"}, false},
+		{"the smallest size", between, Subject{AssetType: "algorithm", Name: "MODP-2048", ParameterSet: "2048"}, true},
+		{"the size limit", between, Subject{AssetType: "algorithm", Name: "MODP-3072", ParameterSet: "3072"}, false},
+		{"no size recorded", between, Subject{AssetType: "algorithm", Name: "MODP-2048"}, false},
+		{"only a smallest size", from, Subject{AssetType: "algorithm", Name: "MODP-8192", ParameterSet: "8192"}, true},
+		{"only a smallest size, below it", from, Subject{AssetType: "algorithm", Name: "MODP-1024", ParameterSet: "1024"}, false},
+		{"curve in capitals", curve, Subject{AssetType: "algorithm", Name: "x", Curve: "SECP192R1"}, true},
+		{"another curve", curve, Subject{AssetType: "algorithm", Name: "secp192r1", Curve: "secp256r1"}, false},
+		{"no curve recorded", curve, Subject{AssetType: "algorithm", Name: "secp192r1"}, false},
+		// The algorithm is not the finding: what uses it by itself is.
+		{"an algorithm that a rule wants used", uses, Subject{AssetType: "algorithm", Name: "x", Curve: "x25519"}, false},
 	}
 	for _, c := range cases {
 		if got := c.rule.Matches(c.s); got != c.want {
 			t.Errorf("%s: Matches = %v, want %v", c.name, got, c.want)
 		}
+	}
+	x25519 := Subject{AssetType: "algorithm", Name: "x", Curve: "x25519"}
+	if !uses.MatchesUse(x25519) || curve.MatchesUse(Subject{AssetType: "algorithm", Curve: "secp192r1"}) || uses.MatchesUse(Subject{AssetType: "algorithm", Curve: "x448"}) {
+		t.Error("MatchesUse does not follow the rule's uses alone")
 	}
 }

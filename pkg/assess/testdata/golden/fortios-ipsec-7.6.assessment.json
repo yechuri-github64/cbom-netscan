@@ -39,10 +39,18 @@
     },
     {
       "id": "classical",
-      "version": 1,
-      "date": "2026-12-06",
+      "version": 2,
+      "date": "2026-12-28",
       "title": "Classical weaknesses",
-      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+      "sha256": "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721"
+    },
+    {
+      "id": "precaution",
+      "version": 1,
+      "date": "2026-12-28",
+      "title": "Precautions",
+      "advice": true,
+      "sha256": "3cbf30d0e4afb1360c20386e2b037e613a1bac06826672377d85935fcb1fe15f"
     }
   ],
   "factTable": {
@@ -138,6 +146,27 @@
         "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
         "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
       ]
+    },
+    {
+      "id": "certificate-longer-key",
+      "group": "precaution",
+      "title": "Give certificates a longer key when you renew them",
+      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
+      "affected": [
+        {
+          "name": "FortiOS certificate local lab-vpn-cert",
+          "bomRef": "crypto/90c5b3049dcd307b",
+          "lines": {
+            "first": 11,
+            "last": 11
+          }
+        }
+      ],
+      "sources": [
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures"
+      ]
     }
   ],
   "noChange": [
@@ -163,7 +192,7 @@
     "version": 2,
     "date": "2026-12-28",
     "title": "FortiOS changes",
-    "sha256": "8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9"
+    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
   },
   "protocols": [
     {
@@ -567,6 +596,31 @@
         "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
         "RFC 8247, §2.3",
         "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "rsa-below-3072",
+      "status": "precaution",
+      "summary": "RSA key below 3072 bits",
+      "component": {
+        "bomRef": "crypto/90c5b3049dcd307b",
+        "name": "FortiOS certificate local lab-vpn-cert",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "RSA-2048"
+      ],
+      "occurrences": [
+        {
+          "location": "ipsec-7.6.conf",
+          "line": 11,
+          "symbol": "vpn certificate local/lab-vpn-cert/certificate"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
       ]
     }
   ],

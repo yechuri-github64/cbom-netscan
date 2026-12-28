@@ -5,6 +5,7 @@
 package report
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -63,6 +64,11 @@ func TestTextShowsTheWholeReport(t *testing.T) {
 			has("the authentication", p.Authentication.Label+" ")
 		}
 		for _, f := range r.Findings {
+			if f.RuleSet == "precaution" {
+				has("the precaution", f.Summary)
+				has("what uses it", "- "+term.use(f))
+				continue
+			}
 			has("the finding", term.name(f.Component.Name)+": "+strings.ToUpper(f.Status)+" "+f.Summary)
 		}
 		for _, c := range r.Changes {
@@ -177,6 +183,40 @@ func TestWrap(t *testing.T) {
 	}
 }
 
+// What a report counts next to its post-quantum result: only what its rule
+// sets look for, and precautions by rule, not as weak settings.
+func TestFound(t *testing.T) {
+	sets := func(ids ...string) (out []assess.RuleSetInfo) {
+		for _, id := range ids {
+			out = append(out, assess.RuleSetInfo{ID: id, Advice: id == "precaution"})
+		}
+		return out
+	}
+	weak := assess.Finding{RuleSet: "classical", Rule: "tdea"}
+	ec, rsa := assess.Finding{RuleSet: "precaution", Rule: "ec-below-384"}, assess.Finding{RuleSet: "precaution", Rule: "rsa-below-3072"}
+	table := &assess.RuleSetInfo{ID: "fortios-changes"}
+	for _, c := range []struct {
+		r    assess.Report
+		want string
+	}{
+		{assess.Report{RuleSets: sets("pqc", "classical", "precaution"), ChangeTable: table}, "no weak settings, no precautions and no suggested changes"},
+		{assess.Report{RuleSets: sets("pqc", "classical", "precaution"), ChangeTable: table, Findings: []assess.Finding{weak, ec}, Changes: make([]assess.ChangeResult, 1)},
+			"1 weak setting, 1 precaution and 1 suggested change"},
+		{assess.Report{RuleSets: sets("pqc", "classical", "precaution"), ChangeTable: table, Findings: []assess.Finding{weak, weak, ec, ec, ec, rsa}, Changes: make([]assess.ChangeResult, 4)},
+			"2 weak settings, 2 precautions and 4 suggested changes"},
+		{assess.Report{RuleSets: sets("precaution", "classical"), Findings: []assess.Finding{ec}}, "no weak settings and 1 precaution"},
+		{assess.Report{RuleSets: sets("pqc"), ChangeTable: table}, "no suggested changes"},
+		{assess.Report{RuleSets: sets("pqc")}, ""},
+	} {
+		if got := Found(&c.r); got != c.want {
+			t.Errorf("Found = %q, want %q", got, c.want)
+		}
+	}
+	if got := (&htmlPage{}).short(); got != "" {
+		t.Errorf("a report about nothing in short: %q", got)
+	}
+}
+
 // Without protocols or changes the text still says so.
 func TestTextOfAnEmptyReport(t *testing.T) {
 	sets, err := rules.Builtin()
@@ -185,13 +225,39 @@ func TestTextOfAnEmptyReport(t *testing.T) {
 	}
 	var infos []assess.RuleSetInfo
 	for _, rs := range sets {
-		infos = append(infos, assess.RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date})
+		infos = append(infos, assess.RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Advice: rs.Advice})
 	}
 	r := &assess.Report{RuleSets: infos, ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}}
 	text := string(Text(r, sets, Backup{File: "fw.conf"}))
-	for _, want := range []string{"fw.conf\nConfidential", noProtocols, "Nothing found: none of the", "Nothing: no protocol or finding calls for a change.", "In short: " + noProtocols + " 0 weak settings and 0 suggested changes.\n"} {
+	for _, want := range []string{"fw.conf\nConfidential", noProtocols, "Nothing found: none of the", "Nothing: no protocol or finding calls for a change."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the text lacks %q:\n%s", want, text)
+		}
+	}
+	if want := "In short: " + noProtocols + " Also found: no weak settings, no precautions and no suggested changes."; !strings.HasSuffix(oneLine(text), want) {
+		t.Errorf("the text does not end with %q:\n%s", want, text)
+	}
+}
+
+// A long list of places is complete in the text: nothing else in it has them.
+func TestTextListsEveryPlace(t *testing.T) {
+	r, sets := hostile(t)
+	r.Findings[0].Occurrences, r.Findings[1].Occurrences = nil, nil
+	for i := range 40 {
+		r.Findings[0].Occurrences = append(r.Findings[0].Occurrences, assess.Occurrence{Symbol: "place", Line: 100 + i})
+	}
+	for i := range 40 {
+		f := r.Findings[1]
+		f.Component.Name = fmt.Sprintf("tunnel-%d", i)
+		r.Findings = append(r.Findings, f)
+	}
+	text := string(Text(r, sets, Backup{}))
+	for i := range 40 {
+		if n := strings.Count(text, fmt.Sprintf("- line %d: place\n", 100+i)); n != 1 {
+			t.Errorf("line %d is listed %d times", 100+i, n)
+		}
+		if n := strings.Count(text, fmt.Sprintf("- tunnel-%d: ", i)); n != 1 {
+			t.Errorf("tunnel-%d is listed %d times", i, n)
 		}
 	}
 }

@@ -8,8 +8,9 @@
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 4 (2026-12-28), SHA-256 `29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5` |
-| Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
-| Change table `fortios-changes` | version 2 (2026-12-28), SHA-256 `8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9` |
+| Rule set `classical` | version 2 (2026-12-28), SHA-256 `092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721` |
+| Rule set `precaution` | version 1 (2026-12-28), SHA-256 `3cbf30d0e4afb1360c20386e2b037e613a1bac06826672377d85935fcb1fe15f` |
+| Change table `fortios-changes` | version 2 (2026-12-28), SHA-256 `9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
@@ -77,11 +78,11 @@ Authentication verdicts:
 - Note `childless-ike`: RFC 6023, §3: "A supporting initiator MAY send the modified IKE_AUTH request, described in Section 5, if the notification was included in the IKE_SA_INIT response. The initiator MUST NOT send the modified IKE_AUTH request if the notification was not present." Checked 2026-12-28, <https://www.rfc-editor.org/rfc/rfc6023#section-3>. RFC 9370, §2.2.4: "If the initiator includes any ADDKE Transform Types in the SA payload (along with Transform Type 4), and if the responder agrees to perform additional key exchanges, then the additional key exchanges are performed in a series of new IKE_FOLLOWUP_KE exchanges that follow the CREATE_CHILD_SA exchange." Checked 2026-12-28, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.4>. Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, childless-ike (options enable and disable, default disable): "Enable/disable childless IKEv2 initiation (RFC 6023)." Checked 2026-12-28, <https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface>.
 - Note `cert-not-in-backup`: Fortinet, FortiOS 7.6.3 Administration Guide, Regenerate default certificates: "The FortiGate includes default certificates that are generated the first time that the FortiGate is booted up." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/663527/regenerate-default-certificates>. Fortinet, FortiOS 7.6.3 Administration Guide, Using the default certificate for HTTPS administrative access: "In FortiOS, go to System > Certificates and double-click Fortinet_GUI_Server to view the Certificate Details." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/499047/using-the-default-certificate-for-https-administrative-access>. Fortinet, FortiOS 7.6.3 Administration Guide, Certificates: "The certificates feature is hidden by default in FortiOS. In the GUI, go to System > Feature Visibility and enable Certificates." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/430005/certificates>.
 
-## Classical weaknesses (`classical` version 1)
+## Classical weaknesses (`classical` version 2)
 
-Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.
+Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.
 
-**5 of the 9 rules match (4 `disallowed`, 1 `deprecated`), in 6 findings.**
+**5 of the 10 rules match (4 `disallowed`, 1 `deprecated`), in 6 findings.**
 
 | Rule | Status | Found | Where | Line | Source |
 |---|---|---|---|---|---|
@@ -95,17 +96,43 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 
 Statuses: **disallowed**: The source says it is no longer to be used to apply protection. **deprecated**: The source still allows it, with an announced end.
 
-### Rules and sources (`classical` version 1, 2026-12-06)
+### Rules and sources (`classical` version 2, 2026-12-28)
 
 - `tls-1.0` (disallowed): TLS 1.0. RFC 8996, §4: "TLS 1.0 MUST NOT be used." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8996#section-4>.
 - `tls-1.1` (disallowed): TLS 1.1. RFC 8996, §5: "TLS 1.1 MUST NOT be used." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8996#section-5>.
 - `dtls-1.0` (disallowed): DTLS 1.0. RFC 8996, §6: "Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347] [RFC6347]." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8996#section-6>.
 - `tdea` (disallowed): 3DES (TDEA). NIST SP 800-131A Rev. 2, §2, Table 1: "After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>.
 - `ffc-below-2048` (disallowed): Finite-field Diffie-Hellman group below 2048 bits. NIST SP 800-131A Rev. 2, §5, Table 4: "The use of schemes that support a security strength less than 112 bits is disallowed, i.e., when using FIPS 186-type domain parameters where len(p) < 2048 or len(q) < 224." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>. RFC 8247, §2.4: "Group 2 or the 1024-bit MODP Group has been downgraded from MUST- in RFC 4307 to SHOULD NOT. It is known to be weak against sufficiently funded attackers using commercially available mass-computing resources, so its security margin is considered too narrow. It is expected in the near future to be downgraded to MUST NOT." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-2.4>.
+- `ec-below-224` (disallowed): Elliptic curve below 224 bits. NIST SP 800-131A Rev. 2, §5 (key agreement; n is the order of the curve's base point): "The use of elliptic curve schemes that support a security strength less than 112 bits is disallowed, i.e., when len(n) < 224." Checked 2026-12-28, <https://doi.org/10.6028/NIST.SP.800-131Ar2>. NIST SP 800-131A Rev. 2, §3 (ECDSA and EdDSA, digital signature generation): "Therefore, the length of n shall be at least 224 bits to meet the minimum security-strength requirement of 112 bits for Federal Government use." Checked 2026-12-28, <https://doi.org/10.6028/NIST.SP.800-131Ar2>.
 - `rsa-below-2048` (disallowed): RSA key below 2048 bits. NIST SP 800-131A Rev. 2, §3, Table 2: "RSA: The length of the modulus n shall be 2048 bits or more to meet the minimum security-strength requirement of 112 bits for Federal Government use." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>.
 - `dsa-below-2048` (disallowed): DSA key below 2048 bits. NIST SP 800-131A Rev. 2, §3, Table 2: "DSA: The DSA domain parameter lengths shall be (2048, 224) or (2048, 256), which provide a security strength of 112 bits; or (3072, 256), which provides a security strength of 128 bits." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>.
 - `sha1-signature` (disallowed): SHA-1 in signatures. NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation): "Disallowed, except where specifically allowed by NIST protocol-specific guidance." Checked 2026-12-06, <https://doi.org/10.6028/NIST.SP.800-131Ar2>. RFC 4253, §6.6 (ssh-rsa): "Signing and verifying using this key format is performed according to the RSASSA-PKCS1-v1_5 scheme in [RFC3447] using the SHA-1 hash." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc4253#section-6.6>. RFC 8247, §3.2 (hash functions for IKEv2 digital signatures): "\| 1      \| SHA1        \| MUST NOT \|         \|" Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-3.2>.
 - `sha1-mac` (deprecated): SHA-1 in HMAC, PRF or key exchange. NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15): "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030." Checked 2026-12-06, <https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps>. NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13: "HMAC generation using SHA-1 or the 224-bit hash functions (i.e., SHA-224, SHA-512/224, or SHA3-224) and keys providing ≥ 112 bits of security strength is deprecated through December 31, 2030, and disallowed thereafter." Checked 2026-12-06, <https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd>. RFC 8247, §2.3: "AUTH_HMAC_SHA1_96 has been downgraded from MUST in RFC 4307 to MUST- as cryptographic attacks against SHA1 are increasing, resulting in an industry-wide trend to deprecate its usage." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8247#section-2.3>. RFC 9142, §3.4: "The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9142#section-3.4>.
+
+## Precautions (`precaution` version 1)
+
+Keys that no practical public attack breaks, but that security agencies advise to replace with longer ones as a precaution, until post-quantum cryptography takes over: elliptic curves of 224 to 383 bits, such as Diffie-Hellman groups 19 and 31, and finite-field Diffie-Hellman groups and RSA keys of 2048 to 3071 bits. A finding names the tunnel, service or certificate that uses such a key by itself, so the X25519 in the hybrid TLS group X25519MLKEM768 is not one; the Diffie-Hellman group of an IPsec tunnel is, with or without an ML-KEM round. Longer keys do not stop a quantum computer: where post-quantum cryptography is available, it comes first.
+
+**3 of the 3 rules match (3 `precaution`), in 6 findings.**
+
+| Rule | Status | Found | Where | Line | Source |
+|---|---|---|---|---|---|
+| `ec-below-384` | precaution | FortiOS IPsec phase1-interface test-vpn1 (vdom root): DH group 19 (ECP-256) | vpn ipsec phase1-interface/test-vpn1/dhgrp (vdom root) | 104 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1 |
+| `ec-below-384` | precaution | FortiOS admin SSH: curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdsa-sha2-nistp256, ssh-ed25519 | firmware defaults (7.6) | — | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1 |
+| `ffc-below-3072` | precaution | FortiOS IPsec phase1-interface test-vpn1 (vdom root): DH group 14 (MODP-2048) | vpn ipsec phase1-interface/test-vpn1/dhgrp (vdom root) | 104 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526) |
+| `ffc-below-3072` | precaution | FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root): DH group 14 (MODP-2048) | vpn ipsec phase2-interface/test-vpn1-p2/dhgrp (vdom root) | 113 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526) |
+| `ffc-below-3072` | precaution | FortiOS admin SSH: diffie-hellman-group14-sha256 | firmware defaults (7.6) | — | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526) |
+| `rsa-below-3072` | precaution | FortiOS certificate local Fortinet_Factory (global): RSA-2048 | vpn certificate local/Fortinet_Factory/certificate (global) | 35 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures |
+| `rsa-below-3072` | precaution | FortiOS certificate local Fortinet_Factory (global): RSA-2048 | vpn certificate local/Fortinet_Factory/range (vdom root) | 87 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures |
+| `rsa-below-3072` | precaution | FortiOS certificate local Fortinet_Factory (global): RSA-2048 | vpn certificate local/Fortinet_Factory/range (vdom testvdom) | 121 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures |
+
+Statuses: **precaution**: No practical attack on these keys is public. Security agencies advise longer ones as a precaution, until post-quantum cryptography takes over.
+
+### Rules and sources (`precaution` version 1, 2026-12-28)
+
+- `ec-below-384` (precaution): Elliptic curve below 384 bits. NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1: "Record which algorithms each system uses for key establishment, signatures, and certificates, particularly checking for algorithms not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography)." Checked 2026-12-28, <https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF>. CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04): "Migrate ECDSA P-256 website and server keys to ECDSA P-384 or higher." Checked 2026-12-28, <https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063>. CERT-In Advisory CIAD-2026-0063, the same section: "Enable P-384 for TLS key exchange as an interim measure, where hybrid post-quantum key exchange cannot yet be deployed." Checked 2026-12-28, <https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063>. BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution): "Insbesondere sollten elliptische Kurven mit einer Schlüssellänge von 256 Bit vorsorglich durch Kurven mit einer Schlüssellänge von mindestens 384 Bit zeitnah abgelöst werden." Checked 2026-12-28, <https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html>. BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources): "Die beschriebenen Angriffe sind in ihrer jetzigen Form auch für sehr ressourcenstarke Angreifer voraussichtlich nicht praktisch durchführbar." Checked 2026-12-28, <https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html>. ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits): "échange de clés multiple (RFC 9370) avec ML-KEM 768 ou ML-KEM 1024 et une des courbes de tailles > 256." Checked 2026-12-28, <https://cyber.gouv.fr/documents/872/ECC256_annexe.pdf>. CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02): "Our current assessment, in consultation with these technology companies, is that recent SI advances do not present an immediate and widespread threat to that cryptography." Checked 2026-12-28, <https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities>.
+- `ffc-below-3072` (precaution): Finite-field Diffie-Hellman group below 3072 bits. NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526): "Minimum 3072-bit modulus for all classification levels" Checked 2026-12-28, <https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF>. BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods): "Wenn ein direkter Umstieg auf quantensichere Kryptographie nicht zeitnah möglich ist, rät das BSI, die Schlüssellängen klassischer asymmetrischer kryptographischer Verfahren zu erhöhen." Checked 2026-12-28, <https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html>.
+- `rsa-below-3072` (precaution): RSA key below 3072 bits. NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures: "Minimum 3072-bit modulus for all classification levels." Checked 2026-12-28, <https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF>. BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods): "Wenn ein direkter Umstieg auf quantensichere Kryptographie nicht zeitnah möglich ist, rät das BSI, die Schlüssellängen klassischer asymmetrischer kryptographischer Verfahren zu erhöhen." Checked 2026-12-28, <https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html>.
 
 ## What to change
 
@@ -188,9 +215,60 @@ end
 
 - **Sources:** RFC 10024, abstract; Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3).
 
+### As a precaution
+
+#### 5. Use Diffie-Hellman group 20 in phase 1 and phase 2 (`ipsec-dh-group-20`)
+
+Set only Diffie-Hellman group 20 (NIST P-384), FortiOS's own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.
+
+- **Applies to:** FortiOS IPsec phase1-interface test-vpn1 (vdom root) (line 104); FortiOS IPsec phase2-interface test-vpn1-p2 (vdom root) (line 113)
+- **Needs:** The peer, or every client of a dial-up tunnel, has group 20. Change both ends together, one tunnel first; the tunnel is down while they differ.
+
+```
+config vpn ipsec phase1-interface
+    edit TUNNEL
+        set dhgrp 20
+    next
+end
+config vpn ipsec phase2-interface
+    edit PHASE2
+        set dhgrp 20
+    next
+end
+# PHASE2: every phase 2 of the tunnel, by its own name
+# group 21 (P-521) is longer still: set dhgrp 21, if both ends have it
+# for a policy-based tunnel: config vpn ipsec phase1 and config vpn ipsec phase2
+```
+
+- **Sources:** NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange; ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase1-interface, dhgrp (default 20; 14 up to 7.6.4; option 20 also in the 7.0.14, 7.2.8 and 7.4.4 references); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase2-interface, dhgrp (default 20; 14 up to 7.6.4).
+
+#### 6. Offer only longer keys for admin SSH (`admin-ssh-longer-keys`)
+
+Offer SSH clients only the longer algorithms. The commands replace the whole lists, so leave out what you had removed on purpose. FortiOS 7.0 and 7.2 have no setting for the host-key algorithms. Where there is one, RSA stays in the list for clients without ECDSA; a backup does not say how long that key is.
+
+- **Applies to:** FortiOS admin SSH (defaults 7.6)
+- **Needs:** The SSH clients and the tools that log in, such as backup scripts, support these algorithms. One that remembers another host key of this device asks about the new one, or refuses it, until it is accepted. Keep another way in, such as the console, while you change it.
+
+```
+config system ssh-config
+    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521 diffie-hellman-group16-sha512 diffie-hellman-group18-sha512
+    set ssh-hsk-algo ecdsa-sha2-nistp384 ecdsa-sha2-nistp521 rsa-sha2-256 rsa-sha2-512
+end
+```
+
+- **Sources:** NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange (the same text for ECDSA signatures); Fortinet, FortiOS 7.2.8 CLI Reference, config system global, ssh-kex-algo (also in 7.0.14, 7.0.19 and 7.2.14; no ssh-hsk-algo in any of them); Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-kex-algo (the same options in 7.4.14, 7.6.0 and 7.6.9; 8.0.0 adds mlkem768x25519-sha256); Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-hsk-algo (the same options in 7.6.9 and 8.0.0).
+
+#### 7. Give certificates a longer key when you renew them (`certificate-longer-key`)
+
+Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.
+
+- **Applies to:** FortiOS certificate local Fortinet_Factory (global) (lines 35–121)
+- **Needs:** Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.
+- **Sources:** CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04); NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures.
+
 ### No change suggested
 
-- **FortiOS admin SSH**: no sourced change for this protocol on FortiOS 7.6.7 in this version.
+- **FortiOS admin SSH**: no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version.
 - **3DES-CBC**: finding tdea: no sourced change in this version.
 - **MODP-1024**: finding ffc-below-2048: no sourced change in this version.
 - **RSA-1024**: finding rsa-below-2048: no sourced change in this version.
@@ -217,6 +295,10 @@ end
 - Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.
 - Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.
 - IKEv1, DES and MD5, which are weak too but not in this version of the rules.
+- Shorter keys: those are in the classical rule set.
+- Keys whose length the CBOM does not record, such as RSA host keys of SSH, the group an SSH server picks in diffie-hellman-group-exchange, and TLS groups that the firmware chooses by itself.
+- The key that signed a certificate, unless the certificate of that key is in the CBOM too.
+- DSA keys of 2048 bits or more, symmetric ciphers and hash functions.
 
 ## Could not assess
 

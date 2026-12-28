@@ -149,17 +149,7 @@ func printHeadline(w io.Writer, backup, out, next string, r *assess.Report) erro
 	if device != "" {
 		device = ": " + device
 	}
-	count := func(n int, one, many string) string {
-		switch n {
-		case 0:
-			return "no " + many
-		case 1:
-			return "1 " + one
-		}
-		return fmt.Sprintf("%d %s", n, many)
-	}
-	_, err := fmt.Fprintf(w, "%s%s\n\n  %s\n  Also found: %s and %s.\n\nReport: %s\n%sIt lists the device's weak spots, so keep it private.\n",
-		terminalSafe(backup), terminalSafe(device), terminalSafe(result),
-		count(len(r.Findings), "weak setting", "weak settings"), count(len(r.Changes), "suggested change", "suggested changes"), terminalSafe(out), next)
+	_, err := fmt.Fprintf(w, "%s%s\n\n  %s\n  Also found: %s.\n\nReport: %s\n%sIt lists the device's weak spots, so keep it private.\n",
+		terminalSafe(backup), terminalSafe(device), terminalSafe(result), report.Found(r), terminalSafe(out), next)
 	return err
 }

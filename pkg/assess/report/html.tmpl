@@ -104,12 +104,14 @@ is plain text, escaped by html/template; class names come only from html.go.
 <p>{{.Summary}}</p>
 {{- if .Rows}}
 <div class="scroll"><table>
-<thead><tr><th scope="col">Found</th><th scope="col">Status</th><th scope="col">Where</th></tr></thead>
+<thead><tr><th scope="col">Found</th>{{if .Statuses}}<th scope="col">Status</th>{{end}}<th scope="col">Where</th></tr></thead>
 <tbody>
 {{- range .Rows}}
 <tr>
-<th scope="row"><span class="own">{{.Name}}</span><small>{{.Summary}}</small></th>
+<th scope="row"><span class="own">{{.Name}}</span>{{with .Summary}}<small>{{.}}</small>{{end}}</th>
+{{- if .Status}}
 <td data-label="Status"><span class="verdict">{{template "icon" .Class}}{{.Status}}</span></td>
+{{- end}}
 <td data-label="Where">{{template "list" .Where}}</td>
 </tr>
 {{- end}}

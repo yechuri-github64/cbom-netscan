@@ -17,8 +17,19 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   prints. [docs/example](docs/example) has a made-up backup and its reports.
 - `check --text` prints the report in the terminal instead, for a server
   without a browser: 80 characters wide, with the same verdicts, weak
-  settings and suggested changes.
+  settings, precautions and suggested changes.
 - `assess -f html` and `assess -f text` write the same reports from a CBOM.
+- Precautions: reports list the keys that security agencies advise to replace
+  with longer ones until post-quantum cryptography takes over. These are
+  elliptic curves of 224 to 383 bits, such as Diffie-Hellman groups 19 and
+  31, and finite-field groups and RSA keys of 2048 to 3071 bits. No practical
+  attack on them is public, so they have a section of their own and are not
+  called weak. Only what uses such a key by itself is listed: the
+  Diffie-Hellman group of an IPsec tunnel, with or without ML-KEM, but not
+  the X25519 in X25519MLKEM768. The sources are the NSA, the BSI, CERT-In,
+  ANSSI and CISA, and the rules are the new rule set `precaution`, version 1.
+- Suggested changes for them: Diffie-Hellman group 20 for IPsec, and longer
+  keys for SSL VPN, for admin SSH and for certificates.
 - [docs/install.md](docs/install.md#on-windows) has the steps for Windows.
 - `assess`, `fleet` and `diff`: the note `childless-ike`, on a phase 2 whose
   own key exchange is stronger than its phase 1's while the phase 1 has
@@ -31,6 +42,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Changed
 
+- `assess` applies `precaution` by default, next to `pqc` and `classical`. In
+  JSON, its entry in `ruleSets` has `"advice": true`, and its `findings` name
+  the `algorithms` they are about. A script that takes every finding for a
+  weakness should use `-r pqc,classical`.
+- The rule set `classical` is now version 2. Its new rule `ec-below-224` flags
+  elliptic curves below 224 bits, which NIST SP 800-131A disallows.
 - `assess` suggests ML-KEM-1024 for an IPsec tunnel, and ML-KEM-768 when the
   peer does not have it. It suggested ML-KEM-768 only. The Cryptography
   Incident Review Group recommends the highest security level each

@@ -117,7 +117,7 @@ func TestCheck_WritesReport(t *testing.T) {
 	want := `branch-fw01.conf: FortiOS 7.6.7 build 3704 on FG100F, single-VDOM
 
   5 of 12 protocols can use post-quantum key exchange; 2 require it.
-  Also found: 5 weak settings and 4 suggested changes.
+  Also found: 5 weak settings, 2 precautions and 6 suggested changes.
 
 Report: branch-fw01-report.html
 Open it in a browser, or add --text to read it here. It lists the device's weak spots, so keep it private.
@@ -166,7 +166,7 @@ func TestCheck_SameAsTwoSteps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"answer", "tunnels", "weak-0", "changes", "read"} {
+	for _, id := range []string{"answer", "tunnels", "weak-0", "weak-1", "changes", "read"} {
 		a, b := section(one, id), section(two, id)
 		if a == "" || a != b {
 			t.Errorf("section %s differs between check (%d bytes) and fortios with assess (%d bytes)", id, len(a), len(b))
@@ -251,7 +251,7 @@ func TestCheck_MaskedPasswords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"answer", "tunnels", "weak-0", "changes"} {
+	for _, id := range []string{"answer", "tunnels", "weak-0", "weak-1", "changes"} {
 		if a, b := section(page, id), section(want, id); a == "" || a != b {
 			t.Errorf("section %s differs when the passwords are masked", id)
 		}

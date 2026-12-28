@@ -132,10 +132,15 @@ func TestHTMLShowsTheWholeReport(t *testing.T) {
 			rows = slices.Delete(rows, i, i+1)
 		}
 		for _, f := range r.Findings {
-			found := slices.ContainsFunc(tableRows(t, page, "weak-0"), func(row string) bool {
+			section, shows := "weak-0", func(row string) bool {
 				return strings.HasPrefix(row, web.name(f.Component.Name)+" | ") && strings.Contains(row, " | "+f.Status+" | ") && strings.Contains(row, f.Summary)
-			})
-			if !found {
+			}
+			if f.RuleSet == "precaution" { // one row for each rule
+				section, shows = "weak-1", func(row string) bool {
+					return strings.HasPrefix(row, f.Summary+" | ") && strings.Contains(row+" | ", " | "+web.use(f)+" | ")
+				}
+			}
+			if !slices.ContainsFunc(tableRows(t, page, section), shows) {
 				t.Errorf("no row for the finding %s in %q", f.Rule, f.Component.Name)
 			}
 		}
@@ -322,6 +327,65 @@ func TestHTMLEscapesNames(t *testing.T) {
 	}
 }
 
+// Precautions have a part of their own, with one row for each rule. Nothing in
+// it reads as a weakness of today: no status, and no word of one.
+func TestPrecautionsAreNotWeaknesses(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../../testdata/golden/fortios-fgvm-multivdom-7.6.cdx.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := assess.Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := assess.Run(c, sets, assess.Meta{})
+	page := render(t, r, sets, Backup{})
+	const lead = "No practical attack on these keys is public. Security agencies advise longer ones as a precaution, until post-quantum cryptography takes over. 3 of the 3 rules match, in 6 places."
+	want := []string{
+		"Elliptic curve below 384 bits" +
+			" | IPsec phase1-interface test-vpn1 (vdom root): DH group 19 (ECP-256), line 104" +
+			" | admin SSH: curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdsa-sha2-nistp256, ssh-ed25519, firmware defaults (7.6)",
+		"Finite-field Diffie-Hellman group below 3072 bits" +
+			" | IPsec phase1-interface test-vpn1 (vdom root): DH group 14 (MODP-2048), line 104" +
+			" | IPsec phase2-interface test-vpn1-p2 (vdom root): DH group 14 (MODP-2048), line 113" +
+			" | admin SSH: diffie-hellman-group14-sha256, firmware defaults (7.6)",
+		"RSA key below 3072 bits | certificate local Fortinet_Factory (global): RSA-2048, lines 35, 87, 121",
+	}
+	if got := tableRows(t, page, "weak-1"); !slices.Equal(got, want) {
+		t.Errorf("rows\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	_, html, _ := strings.Cut(page, `<section id="weak-1">`)
+	html, _, _ = strings.Cut(html, "</section>")
+	_, text, ok := strings.Cut(string(Text(r, sets, Backup{})), "\nPRECAUTIONS (3)\n")
+	text, _, _ = strings.Cut(text, "\nWHAT TO CHANGE")
+	if !ok {
+		t.Fatal("the text has no part PRECAUTIONS (3)")
+	}
+	for name, part := range map[string]string{"page": oneLine(pageText(html)), "text": oneLine(text)} {
+		if !strings.Contains(part, lead) {
+			t.Errorf("the %s does not begin with %q:\n%s", name, lead, part)
+		}
+		if name == "text" {
+			for _, row := range want {
+				for _, piece := range strings.Split(row, " | ") {
+					if !strings.Contains(part, piece) {
+						t.Errorf("the text lacks %q", piece)
+					}
+				}
+			}
+		}
+		for _, bad := range []string{"weak", "disallowed", "deprecated", "status", "insecure", "broken"} {
+			if strings.Contains(strings.ToLower(part), bad) {
+				t.Errorf("the %s says %q of a precaution:\n%s", name, bad, part)
+			}
+		}
+	}
+}
+
 // Every verdict has its short meaning and a look the style sheet knows.
 func TestHTMLVerdictsAreComplete(t *testing.T) {
 	want := map[string]string{
@@ -486,7 +550,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	page := render(t, r, sets, Backup{File: "fw.conf"})
 	checkSafe(t, page, sets)
 	text := pageText(page)
-	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 9 rules matches."} {
+	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 10 rules matches.", "Nothing found: none of the 3 rules matches."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the page lacks %q", want)
 		}

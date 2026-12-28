@@ -24,7 +24,9 @@ For every IPsec tunnel, SSL VPN and admin service, the report says:
 1. **What you have:** its key exchange, authentication and config lines, and
    whether the key exchange is post-quantum, hybrid or classical only.
 2. **What is weak today:** 3DES, SHA-1, small Diffie-Hellman groups and RSA
-   keys, TLS 1.0 and 1.1.
+   keys, TLS 1.0 and 1.1. A separate list shows the keys that agencies such
+   as the NSA, the BSI and CERT-In advise to lengthen as a precaution, for
+   example Diffie-Hellman groups 14 and 19.
 3. **What to change:** the setting, the commands for your FortiOS version,
    and what the other end must support.
 
@@ -67,7 +69,7 @@ makes that inventory for a FortiGate, then suggests the next step.
 |---|---|
 | `check` | a backup to a report for your browser or terminal, in one step |
 | `fortios` | a backup to an inventory (CBOM) in [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) |
-| `assess` | a CBOM to a report: Markdown, HTML or JSON |
+| `assess` | a CBOM to a report: Markdown, HTML, text or JSON |
 | `diff` | what changed between two CBOMs of one device |
 | `fleet` | one table for many devices |
 

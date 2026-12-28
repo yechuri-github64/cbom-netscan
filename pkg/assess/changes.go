@@ -5,6 +5,7 @@
 package assess
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -83,6 +84,10 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 		fipsCC = "off"
 	}
 	done := handled{protocols: make([]bool, len(r.Protocols)), findings: make([]bool, len(r.Findings)), eap: make([]bool, len(r.Protocols))}
+	protocol := map[*Component]int{} // where in r.Protocols a component is
+	for i, p := range r.Protocols {
+		protocol[p.comp] = i
+	}
 	out := []ChangeResult{}
 	for _, group := range rules.ChangeGroups {
 		for i := range set.Changes {
@@ -108,21 +113,24 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 					done.protocols[i] = true
 				}
 			}
+			found := map[*Component]int{} // where in hit a finding's component is
 			for i, f := range r.Findings {
-				if !slices.Contains(w.Findings, f.Rule) || !runsFortiOS(c, f.comp) {
+				if !matchFinding(w, f) || !runsFortiOS(c, f.comp) {
 					continue
 				}
-				if w.Service != "" && tlsService(f.comp) != w.Service {
-					continue
+				a := Affected{Name: f.Component.Name, BOMRef: f.Component.BOMRef, Lines: occurrenceRange(f.Occurrences), Defaults: f.Defaults}
+				if j, ok := found[f.comp]; ok {
+					hit[j].Lines, hit[j].Defaults = hit[j].Lines.union(a.Lines), cmp.Or(hit[j].Defaults, a.Defaults)
+				} else {
+					found[f.comp] = len(hit)
+					hit = append(hit, a)
 				}
-				hit = append(hit, Affected{Name: f.Component.Name, BOMRef: f.Component.BOMRef, Lines: occurrenceRange(f.Occurrences), Defaults: f.Defaults})
 				done.findings[i] = true
-				// The change for a finding on a protocol, such as TLS 1.1,
-				// removes the protocol, so nothing in it is left to change.
-				for j, p := range r.Protocols {
-					if p.comp == f.comp {
-						done.protocols[j] = true
-					}
+				// The change for a weakness of a protocol, such as TLS 1.1,
+				// removes the protocol, so nothing in it is left to change. A
+				// longer key leaves it as open to a quantum computer.
+				if j, ok := protocol[f.comp]; ok && ch.Group != rules.GroupPrecaution {
+					done.protocols[j] = true
 				}
 			}
 			if len(hit) == 0 {
@@ -169,6 +177,23 @@ func matchProtocol(w rules.ChangeWhen, p ProtocolResult) bool {
 	return true
 }
 
+// matchFinding reports whether a finding meets a change's conditions.
+func matchFinding(w rules.ChangeWhen, f Finding) bool {
+	on := f.comp.AssetType
+	if on == "protocol" {
+		on = f.comp.ProtoType
+	}
+	switch {
+	case !slices.Contains(w.Findings, f.Rule):
+		return false
+	case len(w.FindingOn) > 0 && !slices.Contains(w.FindingOn, on):
+		return false
+	case w.Service != "" && tlsService(f.comp) != w.Service:
+		return false
+	}
+	return true
+}
+
 // noChanges lists what the report finds that no change covers: protocols
 // whose key exchange is not post-quantum or hybrid, findings, and, once,
 // authentication. A phase 2 is left to its phase 1, whose verdict it takes,
@@ -203,7 +228,7 @@ func noChanges(c *CBOM, r *Report, done handled, firmware, fipsCC string) []NoCh
 			case firmware == "":
 				why = "the CBOM does not record the firmware, which decides what can be changed"
 			default:
-				why = "no sourced change for this protocol on FortiOS " + firmware + " in this version"
+				why = "no sourced post-quantum change for this protocol on FortiOS " + firmware + " in this version"
 			}
 		default:
 			switch {
@@ -212,7 +237,7 @@ func noChanges(c *CBOM, r *Report, done handled, firmware, fipsCC string) []NoCh
 			case firmware == "":
 				why = "the CBOM does not record the firmware, which decides what can be changed"
 			default:
-				why = "no sourced change for this verdict on FortiOS " + firmware + " in this version"
+				why = "no sourced post-quantum change for this verdict on FortiOS " + firmware + " in this version"
 			}
 		}
 		out = append(out, NoChange{Name: p.Name, Reason: why})
@@ -232,6 +257,17 @@ func noChanges(c *CBOM, r *Report, done handled, firmware, fipsCC string) []NoCh
 		out = append(out, NoChange{Name: "Authentication", Reason: "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"})
 	}
 	return out
+}
+
+// union is the range that covers a and b, either of which may be nil.
+func (a *LineRange) union(b *LineRange) *LineRange {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	return &LineRange{First: min(a.First, b.First), Last: max(a.Last, b.Last)}
 }
 
 // occurrenceRange is the first and last configuration line of occurrences,

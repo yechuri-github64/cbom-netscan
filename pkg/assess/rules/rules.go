@@ -33,7 +33,7 @@ import (
 var files embed.FS
 
 // IDs are the built-in rule sets, in the order reports list them.
-var IDs = []string{"pqc", "classical"}
+var IDs = []string{"pqc", "classical", "precaution"}
 
 // RuleSet is one rule-set file.
 type RuleSet struct {
@@ -43,6 +43,10 @@ type RuleSet struct {
 	Title   string `json:"title"`
 	// About says, in one paragraph, what the rule set checks.
 	About string `json:"about"`
+	// Advice marks a rule set whose findings are not weak today: its sources
+	// advise to replace them ahead of time. Reports keep them apart from
+	// weaknesses.
+	Advice bool `json:"advice,omitempty"`
 	// Statuses explains each status a rule may have, in the source's terms.
 	Statuses map[string]string `json:"statuses"`
 	// NotJudged lists what the rule set deliberately does not check.
@@ -82,20 +86,28 @@ type Matcher struct {
 	Algorithm *AlgorithmMatch `json:"algorithm,omitempty"`
 	Protocol  *ProtocolMatch  `json:"protocol,omitempty"`
 	Property  *PropertyMatch  `json:"property,omitempty"`
+	// Uses selects the protocols and certificates that use such an algorithm
+	// by itself, instead of the algorithm. A CBOM lists the X25519 inside
+	// X25519MLKEM768 as an algorithm too, and that one is not used by itself.
+	// Which algorithms a component uses is not in a Subject: see MatchesUse.
+	Uses *AlgorithmMatch `json:"uses,omitempty"`
 }
 
 // AlgorithmMatch selects algorithm components. The component's OID must be
-// in OIDs, or its name in Names or starting with one of NamePrefixes; and
-// every other condition given must hold.
+// in OIDs, its name in Names or starting with one of NamePrefixes, or its
+// curve in Curves; and every other condition given must hold.
 type AlgorithmMatch struct {
 	OIDs         []string `json:"oids,omitempty"`
 	Names        []string `json:"names,omitempty"`
 	NamePrefixes []string `json:"namePrefixes,omitempty"`
+	// Curves are elliptic curves, in upper or lower case.
+	Curves []string `json:"curves,omitempty"`
 	// Primitives, when given, must contain the component's primitive.
 	Primitives []string `json:"primitives,omitempty"`
-	// SizeBelow, when given, requires a parameterSetIdentifier that is a
-	// number below it. A component without one does not match: its size is
-	// not known.
+	// SizeFrom and SizeBelow, when given, require a parameterSetIdentifier
+	// that is a number, at least SizeFrom and below SizeBelow. A component
+	// without one does not match: its size is not known.
+	SizeFrom  int `json:"sizeFrom,omitempty"`
 	SizeBelow int `json:"sizeBelow,omitempty"`
 }
 
@@ -122,6 +134,7 @@ type Subject struct {
 	OID             string
 	Primitive       string // algorithms
 	ParameterSet    string // algorithms: parameterSetIdentifier
+	Curve           string // algorithms: the elliptic curve
 	ProtocolType    string // protocols
 	ProtocolVersion string // protocols
 	Properties      map[string]string
@@ -135,6 +148,12 @@ func (r *Rule) Matches(s Subject) bool {
 		}
 	}
 	return false
+}
+
+// MatchesUse reports whether the rule matches a component because it uses
+// algorithm alg by itself.
+func (r *Rule) MatchesUse(alg Subject) bool {
+	return slices.ContainsFunc(r.Match, func(m Matcher) bool { return m.Uses != nil && m.Uses.matches(alg) })
 }
 
 func (m Matcher) matches(s Subject) bool {
@@ -153,7 +172,8 @@ func (a *AlgorithmMatch) matches(s Subject) bool {
 	if s.AssetType != "algorithm" {
 		return false
 	}
-	named := (s.OID != "" && slices.Contains(a.OIDs, s.OID)) || slices.Contains(a.Names, s.Name)
+	named := (s.OID != "" && slices.Contains(a.OIDs, s.OID)) || slices.Contains(a.Names, s.Name) ||
+		slices.ContainsFunc(a.Curves, func(c string) bool { return strings.EqualFold(c, s.Curve) })
 	for _, p := range a.NamePrefixes {
 		named = named || strings.HasPrefix(s.Name, p)
 	}
@@ -163,9 +183,9 @@ func (a *AlgorithmMatch) matches(s Subject) bool {
 	if len(a.Primitives) > 0 && !slices.Contains(a.Primitives, s.Primitive) {
 		return false
 	}
-	if a.SizeBelow > 0 {
+	if a.SizeFrom > 0 || a.SizeBelow > 0 {
 		n, err := strconv.Atoi(s.ParameterSet)
-		if err != nil || n <= 0 || n >= a.SizeBelow {
+		if err != nil || n <= 0 || n < a.SizeFrom || a.SizeBelow > 0 && n >= a.SizeBelow {
 			return false
 		}
 	}
@@ -378,28 +398,19 @@ func validSources(ss []Source, date string) error {
 
 func (m Matcher) validate() error {
 	n := 0
-	for _, set := range []bool{m.Algorithm != nil, m.Protocol != nil, m.Property != nil} {
+	for _, set := range []bool{m.Algorithm != nil, m.Protocol != nil, m.Property != nil, m.Uses != nil} {
 		if set {
 			n++
 		}
 	}
 	if n != 1 {
-		return errors.New("set exactly one of algorithm, protocol, property")
+		return errors.New("set exactly one of algorithm, protocol, property, uses")
 	}
 	switch {
 	case m.Algorithm != nil:
-		a := m.Algorithm
-		if len(a.OIDs)+len(a.Names)+len(a.NamePrefixes) == 0 {
-			return errors.New("algorithm needs oids, names or namePrefixes")
-		}
-		for _, o := range a.OIDs {
-			if !oidRE.MatchString(o) {
-				return fmt.Errorf("%q is not a dotted OID", o)
-			}
-		}
-		if a.SizeBelow < 0 {
-			return errors.New("sizeBelow must be positive")
-		}
+		return m.Algorithm.validate()
+	case m.Uses != nil:
+		return m.Uses.validate()
 	case m.Protocol != nil:
 		if m.Protocol.Type == "" {
 			return errors.New("protocol needs a type")
@@ -413,6 +424,27 @@ func (m Matcher) validate() error {
 		if m.Property.Name == "" || m.Property.Token == "" {
 			return errors.New("property needs a name and a token")
 		}
+	}
+	return nil
+}
+
+func (a *AlgorithmMatch) validate() error {
+	if len(a.OIDs)+len(a.Names)+len(a.NamePrefixes)+len(a.Curves) == 0 {
+		return errors.New("an algorithm needs oids, names, namePrefixes or curves")
+	}
+	for _, o := range a.OIDs {
+		if !oidRE.MatchString(o) {
+			return fmt.Errorf("%q is not a dotted OID", o)
+		}
+	}
+	// An empty entry would match every component without a name or curve.
+	for _, l := range [][]string{a.Names, a.NamePrefixes, a.Curves} {
+		if slices.Contains(l, "") {
+			return errors.New("an algorithm has an empty name, name prefix or curve")
+		}
+	}
+	if a.SizeFrom < 0 || a.SizeBelow < 0 || a.SizeBelow > 0 && a.SizeFrom >= a.SizeBelow {
+		return errors.New("sizeFrom and sizeBelow must be positive, and sizeFrom the smaller")
 	}
 	return nil
 }

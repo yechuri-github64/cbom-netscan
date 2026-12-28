@@ -1,9 +1,9 @@
 {
   "id": "classical",
-  "version": 1,
-  "date": "2026-12-06",
+  "version": 2,
+  "date": "2026-12-28",
   "title": "Classical weaknesses",
-  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
+  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
   "statuses": {
     "disallowed": "The source says it is no longer to be used to apply protection.",
     "deprecated": "The source still allows it, with an announced end."
@@ -118,6 +118,35 @@
           "url": "https://www.rfc-editor.org/rfc/rfc8247#section-2.4",
           "quote": "Group 2 or the 1024-bit MODP Group has been downgraded from MUST- in RFC 4307 to SHOULD NOT. It is known to be weak against sufficiently funded attackers using commercially available mass-computing resources, so its security margin is considered too narrow. It is expected in the near future to be downgraded to MUST NOT.",
           "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "ec-below-224",
+      "status": "disallowed",
+      "summary": "Elliptic curve below 224 bits",
+      "match": [
+        {
+          "algorithm": {
+            "curves": [
+              "secp160r1", "secp160k1", "secp160r2", "brainpoolP160r1", "brainpoolP160t1",
+              "secp192r1", "secp192k1", "prime192v1", "P-192", "nistp192", "brainpoolP192r1", "brainpoolP192t1"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §5 (key agreement; n is the order of the curve's base point)",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "The use of elliptic curve schemes that support a security strength less than 112 bits is disallowed, i.e., when len(n) < 224.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "NIST SP 800-131A Rev. 2, §3 (ECDSA and EdDSA, digital signature generation)",
+          "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
+          "quote": "Therefore, the length of n shall be at least 224 bits to meet the minimum security-strength requirement of 112 bits for Federal Government use.",
+          "checked": "2026-12-28"
         }
       ]
     },

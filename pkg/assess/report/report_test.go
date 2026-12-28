@@ -84,21 +84,35 @@ func hostile(t *testing.T) (*assess.Report, []*rules.RuleSet) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	advice, err := rules.Get("precaution")
+	if err != nil {
+		t.Fatal(err)
+	}
 	name := "3DES|cell `code` <img src=x onerror=alert(1)> [x](https://evil.example) *em* _u_ Fortinet_SSL \x1b[31mred \u202eevil www.evil.example &lt; line\nbreak \xff"
 	r := &assess.Report{
 		ReportFormat: assess.ReportFormat,
 		Tool:         assess.Tool{Name: "cbom-netscan", Version: "test"},
 		CBOM:         assess.CBOMInfo{File: "f|<b>.json", SHA256: "not hex `x`", Generator: "gen\x1b]0;title\x07"},
-		RuleSets:     []assess.RuleSetInfo{{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, SHA256: rs.SHA256}},
+		RuleSets: []assess.RuleSetInfo{
+			{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, SHA256: rs.SHA256},
+			{ID: advice.ID, Version: advice.Version, Date: advice.Date, Title: advice.Title, Advice: true, SHA256: advice.SHA256},
+		},
 		Findings: []assess.Finding{{
 			RuleSet: rs.ID, Rule: "tdea", Status: "disallowed", Summary: "3DES (TDEA)",
 			Component:   assess.ComponentRef{BOMRef: "r", Name: name, Type: "algorithm"},
 			Occurrences: []assess.Occurrence{{Location: "x", Line: 3, Symbol: "a|b", Context: "vdom <r>"}},
 			Sources:     []string{"S"},
+		}, {
+			RuleSet: advice.ID, Rule: "ffc-below-3072", Status: "precaution", Summary: "Finite-field Diffie-Hellman group below 3072 bits",
+			Component:   assess.ComponentRef{BOMRef: "p", Name: name, Type: "protocol"},
+			Algorithms:  []string{name, name},
+			Occurrences: []assess.Occurrence{{Location: name, Symbol: name, Context: name}, {Location: "x", Line: 4, Symbol: "a|b", Context: name}},
+			Defaults:    name,
+			Sources:     []string{"S"},
 		}},
 		Warnings: []assess.Warning{{Code: "dup` x", Message: "bom-ref \"<a>\" twice"}},
 	}
-	return r, []*rules.RuleSet{rs}
+	return r, []*rules.RuleSet{rs, advice}
 }
 
 func TestMarkdownEscapesCBOMText(t *testing.T) {
@@ -114,14 +128,20 @@ func TestMarkdownEscapesCBOMText(t *testing.T) {
 			t.Errorf("Markdown lacks %q", good)
 		}
 	}
-	// The finding is one table row of exactly six cells.
+	// A finding is one table row of exactly six cells for each place, and the
+	// firmware defaults are a place too.
+	rows := 0
 	for _, line := range strings.Split(out, "\n") {
-		if strings.HasPrefix(line, "| `tdea`") {
+		if strings.HasPrefix(line, "| `tdea`") || strings.HasPrefix(line, "| `ffc-below-3072`") {
+			rows++
 			cells := strings.Count(strings.ReplaceAll(line, `\|`, ""), "|") - 1
 			if cells != 6 {
 				t.Errorf("finding row has %d cells, want 6: %s", cells, line)
 			}
 		}
+	}
+	if rows != 4 {
+		t.Errorf("%d finding rows, want 4", rows)
 	}
 }
 

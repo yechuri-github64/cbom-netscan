@@ -26,7 +26,7 @@ break, which settings are weak today, and what to change:
 
 The same in two steps, for other tools: fortios builds a CycloneDX 1.6
 Cryptography Bill of Materials (CBOM) from the backup, and assess checks a CBOM
-against built-in rule sets, writing an HTML, Markdown or JSON report:
+against built-in rule sets, writing an HTML, Markdown, text or JSON report:
 
   cbom-netscan fortios backup.conf -o backup.cdx.json
   cbom-netscan assess backup.cdx.json -o backup-assessment.md

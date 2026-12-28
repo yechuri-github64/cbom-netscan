@@ -78,6 +78,7 @@ type htmlPage struct {
 
 	File, Device, Checked, Version string
 	Answer                         *htmlAnswer
+	Found                          string // what else there is, in numbers
 	Weak                           []htmlWeak
 	Changes                        *htmlChanges
 	Coverage                       *htmlCoverage
@@ -126,9 +127,11 @@ type htmlNote struct {
 type htmlWeak struct {
 	Title, Summary string // Summary is what matched
 	Rows           []htmlFinding
-	Statuses       []htmlMeaning
+	Statuses       []htmlMeaning // none in a rule set of advice
 }
 
+// htmlFinding is a finding or, in a rule set of advice, a rule with all it
+// matched; that has a Name and Where only.
 type htmlFinding struct {
 	Name, Class, Status, Summary string
 	Where                        htmlList
@@ -247,6 +250,7 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 		File:      w.text(r.CBOM.File),
 		Device:    w.device(r.Device),
 		Checked:   htmlTime(r.AssessedAt),
+		Found:     Found(r),
 		Version:   w.text(r.Tool.Version),
 	}
 	if from.File != "" {
@@ -292,6 +296,47 @@ func Headline(r *assess.Report) (device, result string) {
 }
 
 const noProtocols = "No protocol was found."
+
+// Found counts what a report lists besides the post-quantum result, such as
+// "5 weak settings, 2 precautions and 6 suggested changes". Precautions are
+// counted by rule, as the report lists them.
+func Found(r *assess.Report) string {
+	count := func(n int, one, many string) string {
+		if n == 0 {
+			return "no " + many
+		}
+		return fmt.Sprintf("%d %s", n, plural(n, one, many))
+	}
+	var weak, advice bool
+	isAdvice := map[string]bool{}
+	for _, rs := range r.RuleSets {
+		isAdvice[rs.ID] = rs.Advice
+		weak = weak || !rs.Advice && rs.ID != "pqc"
+		advice = advice || rs.Advice
+	}
+	weakSettings, precautions := 0, map[string]bool{}
+	for _, f := range r.Findings {
+		if isAdvice[f.RuleSet] {
+			precautions[f.RuleSet+" "+f.Rule] = true
+		} else {
+			weakSettings++
+		}
+	}
+	var parts []string
+	if weak {
+		parts = append(parts, count(weakSettings, "weak setting", "weak settings"))
+	}
+	if advice {
+		parts = append(parts, count(len(precautions), "precaution", "precautions"))
+	}
+	if r.ChangeTable != nil {
+		parts = append(parts, count(len(r.Changes), "suggested change", "suggested changes"))
+	}
+	if n := len(parts); n > 1 {
+		return strings.Join(parts[:n-1], ", ") + " and " + parts[n-1]
+	}
+	return strings.Join(parts, "")
+}
 
 // htmlTime is an RFC 3339 time as people write it, or s when it is not one.
 func htmlTime(s string) string {
@@ -522,16 +567,64 @@ func splitName(w words, name, typ string) (own, kind string) {
 	return own, kind
 }
 
-// findings fills in a rule set's findings, one row each with every place it
-// was found.
+// findings fills in a rule set's findings.
 func (p *htmlPage) findings(rs *rules.RuleSet, all []assess.Finding) {
+	var found []assess.Finding
+	for _, f := range all {
+		if f.RuleSet == rs.ID {
+			found = append(found, f)
+		}
+	}
+	switch {
+	case len(found) == 0:
+		p.Weak = append(p.Weak, htmlWeak{Title: rs.Title, Summary: fmt.Sprintf("Nothing found: none of the %d rules matches.", len(rs.Rules))})
+	case rs.Advice:
+		p.Weak = append(p.Weak, p.advice(rs, found))
+	default:
+		p.Weak = append(p.Weak, p.weaknesses(rs, found))
+	}
+	src := htmlSources{Title: rs.Title}
+	for _, rule := range rs.Rules {
+		src.List = append(src.List, htmlSource{rule.Summary + " (" + rule.Status + ")", rule.Sources})
+	}
+	p.Sources = append(p.Sources, src)
+}
+
+// advice has one row per rule that matched, with everything that uses such a
+// key: a device can have hundreds of tunnels with the same group.
+func (p *htmlPage) advice(rs *rules.RuleSet, found []assess.Finding) htmlWeak {
+	w := htmlWeak{Title: rs.Title}
+	var lead []string
+	for _, rule := range rs.Rules {
+		var where []string
+		for _, f := range found {
+			if f.Rule == rule.ID {
+				where = append(where, p.w.use(f))
+			}
+		}
+		if len(where) == 0 {
+			continue
+		}
+		w.Rows = append(w.Rows, htmlFinding{Name: rule.Summary, Where: newHTMLList(where)})
+		if s := rs.Statuses[rule.Status]; !slices.Contains(lead, s) {
+			lead = append(lead, s)
+		}
+	}
+	w.Summary = strings.Join(lead, " ") + " " + matchCount(len(w.Rows), len(rs.Rules), len(found), "place", "places")
+	return w
+}
+
+// matchCount says how many rules match, and how often.
+func matchCount(matched, of, n int, one, many string) string {
+	return fmt.Sprintf("%d of the %d rules %s, in %d %s.", matched, of, plural(matched, "matches", "match"), n, plural(n, one, many))
+}
+
+// weaknesses has one row per finding, with every place it was found.
+func (p *htmlPage) weaknesses(rs *rules.RuleSet, found []assess.Finding) htmlWeak {
 	w := htmlWeak{Title: rs.Title}
 	used := map[string]bool{}
 	matched := map[string]bool{}
-	for _, f := range all {
-		if f.RuleSet != rs.ID {
-			continue
-		}
+	for _, f := range found {
 		used[f.Status], matched[f.Rule] = true, true
 		row := htmlFinding{Name: p.w.name(f.Component.Name), Class: statusClass(f.Status), Status: p.w.text(f.Status), Summary: f.Summary}
 		var where []string
@@ -551,22 +644,13 @@ func (p *htmlPage) findings(rs *rules.RuleSet, all []assess.Finding) {
 		row.Where = newHTMLList(where)
 		w.Rows = append(w.Rows, row)
 	}
-	w.Summary = fmt.Sprintf("Nothing found: none of the %d rules matches.", len(rs.Rules))
-	if len(w.Rows) > 0 {
-		w.Summary = fmt.Sprintf("Weak today, with no quantum computer needed. %d of the %d rules %s, in %d %s.",
-			len(matched), len(rs.Rules), plural(len(matched), "matches", "match"), len(w.Rows), plural(len(w.Rows), "finding", "findings"))
-	}
+	w.Summary = "Weak today, with no quantum computer needed. " + matchCount(len(matched), len(rs.Rules), len(found), "finding", "findings")
 	for _, st := range statusOrder(rs) {
 		if used[st] {
 			w.Statuses = append(w.Statuses, htmlMeaning{Class: statusClass(st), Label: st, Text: rs.Statuses[st]})
 		}
 	}
-	p.Weak = append(p.Weak, w)
-	src := htmlSources{Title: rs.Title}
-	for _, rule := range rs.Rules {
-		src.List = append(src.List, htmlSource{rule.Summary + " (" + rule.Status + ")", rule.Sources})
-	}
-	p.Sources = append(p.Sources, src)
+	return w
 }
 
 // changes fills in the changes that apply and what none covers.

@@ -58,21 +58,14 @@ func Text(r *assess.Report, sets []*rules.RuleSet, from Backup) []byte {
 
 // short is the report in one or two sentences.
 func (p *htmlPage) short() string {
-	var parts []string
-	for _, w := range p.Weak {
-		parts = append(parts, fmt.Sprintf("%d %s", len(w.Rows), plural(len(w.Rows), "weak setting", "weak settings")))
-	}
-	if c := p.Changes; c != nil {
-		parts = append(parts, fmt.Sprintf("%d suggested %s", c.Count, plural(c.Count, "change", "changes")))
-	}
 	s := ""
-	if len(parts) > 0 {
-		s = strings.Join(parts, " and ") + "."
-	}
 	if p.Answer != nil {
-		s = strings.TrimSpace(p.Answer.Summary + " " + s)
+		s = p.Answer.Summary
 	}
-	return s
+	if p.Found != "" {
+		s += " Also found: " + p.Found + "."
+	}
+	return strings.TrimSpace(s)
 }
 
 type textWriter struct{ b strings.Builder }
@@ -110,7 +103,8 @@ func (t *textWriter) title(s string, n int) {
 	t.line(strings.Repeat("-", len(s)))
 }
 
-// list writes a list's first entries, and how many it leaves out.
+// list writes the first entries of a list of names that are in the text
+// before, and how many it leaves out.
 func (t *textWriter) list(indent int, mark string, l htmlList) {
 	for _, s := range l.First {
 		t.item(indent, mark, s)
@@ -257,14 +251,22 @@ func (t *textWriter) table(rows [][3]string) {
 	}
 }
 
+// weak lists every place: nothing else in the text has them, and a text cannot
+// unfold.
 func (t *textWriter) weak(w htmlWeak) {
 	t.title(w.Title, len(w.Rows))
 	t.para(0, w.Summary)
 	for _, r := range w.Rows {
 		t.line("")
-		t.para(2, r.Name+": "+strings.ToUpper(r.Status))
-		t.para(4, r.Summary)
-		t.list(4, "- ", r.Where)
+		if r.Status == "" {
+			t.para(2, r.Name)
+		} else {
+			t.para(2, r.Name+": "+strings.ToUpper(r.Status))
+			t.para(4, r.Summary)
+		}
+		for _, s := range slices.Concat(r.Where.First, r.Where.Rest) {
+			t.item(4, "- ", s)
+		}
 	}
 	if len(w.Statuses) > 0 {
 		t.line("")

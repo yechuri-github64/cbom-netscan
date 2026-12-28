@@ -1,0 +1,140 @@
+{
+  "id": "precaution",
+  "version": 1,
+  "date": "2026-12-28",
+  "title": "Precautions",
+  "advice": true,
+  "about": "Keys that no practical public attack breaks, but that security agencies advise to replace with longer ones as a precaution, until post-quantum cryptography takes over: elliptic curves of 224 to 383 bits, such as Diffie-Hellman groups 19 and 31, and finite-field Diffie-Hellman groups and RSA keys of 2048 to 3071 bits. A finding names the tunnel, service or certificate that uses such a key by itself, so the X25519 in the hybrid TLS group X25519MLKEM768 is not one; the Diffie-Hellman group of an IPsec tunnel is, with or without an ML-KEM round. Longer keys do not stop a quantum computer: where post-quantum cryptography is available, it comes first.",
+  "statuses": {
+    "precaution": "No practical attack on these keys is public. Security agencies advise longer ones as a precaution, until post-quantum cryptography takes over."
+  },
+  "notJudged": [
+    "Shorter keys: those are in the classical rule set.",
+    "Keys whose length the CBOM does not record, such as RSA host keys of SSH, the group an SSH server picks in diffie-hellman-group-exchange, and TLS groups that the firmware chooses by itself.",
+    "The key that signed a certificate, unless the certificate of that key is in the CBOM too.",
+    "DSA keys of 2048 bits or more, symmetric ciphers and hash functions.",
+    "What a peer actually negotiates: the CBOM records the configuration."
+  ],
+  "rules": [
+    {
+      "id": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "match": [
+        {
+          "uses": {
+            "oids": ["1.2.840.10045.3.1.7", "1.3.101.110", "1.3.101.112"],
+            "curves": [
+              "secp224r1", "secp224k1", "P-224", "nistp224", "brainpoolP224r1", "brainpoolP224t1",
+              "secp256r1", "secp256k1", "prime256v1", "P-256", "nistp256", "brainpoolP256r1", "brainpoolP256t1",
+              "x25519", "Curve25519", "ed25519",
+              "brainpoolP320r1", "brainpoolP320t1"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+          "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF",
+          "quote": "Record which algorithms each system uses for key establishment, signatures, and certificates, particularly checking for algorithms not approved in CNSA 2.0 or CNSA 1.0 (e.g., DSA, elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA, deprecated Diffie-Hellman groups, pairing-based cryptography).",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+          "url": "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063",
+          "quote": "Migrate ECDSA P-256 website and server keys to ECDSA P-384 or higher.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "CERT-In Advisory CIAD-2026-0063, the same section",
+          "url": "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063",
+          "quote": "Enable P-384 for TLS key exchange as an interim measure, where hybrid post-quantum key exchange cannot yet be deployed.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+          "url": "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html",
+          "quote": "Insbesondere sollten elliptische Kurven mit einer Schlüssellänge von 256 Bit vorsorglich durch Kurven mit einer Schlüssellänge von mindestens 384 Bit zeitnah abgelöst werden.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+          "url": "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html",
+          "quote": "Die beschriebenen Angriffe sind in ihrer jetzigen Form auch für sehr ressourcenstarke Angreifer voraussichtlich nicht praktisch durchführbar.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+          "url": "https://cyber.gouv.fr/documents/872/ECC256_annexe.pdf",
+          "quote": "échange de clés multiple (RFC 9370) avec ML-KEM 768 ou ML-KEM 1024 et une des courbes de tailles > 256.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02)",
+          "url": "https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities",
+          "quote": "Our current assessment, in consultation with these technology companies, is that recent SI advances do not present an immediate and widespread threat to that cryptography.",
+          "checked": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "id": "ffc-below-3072",
+      "status": "precaution",
+      "summary": "Finite-field Diffie-Hellman group below 3072 bits",
+      "match": [
+        {
+          "uses": {
+            "namePrefixes": ["MODP-", "FFDHE-", "diffie-hellman-group14-"],
+            "primitives": ["key-agree"],
+            "sizeFrom": 2048,
+            "sizeBelow": 3072
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526)",
+          "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF",
+          "quote": "Minimum 3072-bit modulus for all classification levels",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)",
+          "url": "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html",
+          "quote": "Wenn ein direkter Umstieg auf quantensichere Kryptographie nicht zeitnah möglich ist, rät das BSI, die Schlüssellängen klassischer asymmetrischer kryptographischer Verfahren zu erhöhen.",
+          "checked": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "id": "rsa-below-3072",
+      "status": "precaution",
+      "summary": "RSA key below 3072 bits",
+      "match": [
+        {
+          "uses": {
+            "oids": ["1.2.840.113549.1.1.1", "1.2.840.113549.1.1.10"],
+            "namePrefixes": ["RSA-", "RSASSA-PSS-"],
+            "sizeFrom": 2048,
+            "sizeBelow": 3072
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
+          "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF",
+          "quote": "Minimum 3072-bit modulus for all classification levels.",
+          "checked": "2026-12-28"
+        },
+        {
+          "cite": "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)",
+          "url": "https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html",
+          "quote": "Wenn ein direkter Umstieg auf quantensichere Kryptographie nicht zeitnah möglich ist, rät das BSI, die Schlüssellängen klassischer asymmetrischer kryptographischer Verfahren zu erhöhen.",
+          "checked": "2026-12-28"
+        }
+      ]
+    }
+  ]
+}

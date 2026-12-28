@@ -40,10 +40,18 @@
     },
     {
       "id": "classical",
-      "version": 1,
-      "date": "2026-12-06",
+      "version": 2,
+      "date": "2026-12-28",
       "title": "Classical weaknesses",
-      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+      "sha256": "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721"
+    },
+    {
+      "id": "precaution",
+      "version": 1,
+      "date": "2026-12-28",
+      "title": "Precautions",
+      "advice": true,
+      "sha256": "3cbf30d0e4afb1360c20386e2b037e613a1bac06826672377d85935fcb1fe15f"
     }
   ],
   "factTable": {
@@ -84,6 +92,40 @@
         "RFC 10024, abstract",
         "Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)"
       ]
+    },
+    {
+      "id": "admin-ssh-longer-keys",
+      "group": "precaution",
+      "title": "Offer only longer keys for admin SSH",
+      "change": "Offer SSH clients only the longer algorithms. The commands replace the whole lists, so leave out what you had removed on purpose. FortiOS 7.0 and 7.2 have no setting for the host-key algorithms. Where there is one, RSA stays in the list for clients without ECDSA; a backup does not say how long that key is.",
+      "commands": [
+        {
+          "lines": [
+            "config system ssh-config",
+            "    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521 diffie-hellman-group16-sha512 diffie-hellman-group18-sha512",
+            "    set ssh-hsk-algo ecdsa-sha2-nistp384 ecdsa-sha2-nistp521 rsa-sha2-256 rsa-sha2-512",
+            "end"
+          ]
+        }
+      ],
+      "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. One that remembers another host key of this device asks about the new one, or refuses it, until it is accepted. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "FortiOS admin SSH",
+          "bomRef": "crypto/25da7361c512f1e5",
+          "lines": {
+            "first": 18,
+            "last": 18
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange (the same text for ECDSA signatures)",
+        "Fortinet, FortiOS 7.2.8 CLI Reference, config system global, ssh-kex-algo (also in 7.0.14, 7.0.19 and 7.2.14; no ssh-hsk-algo in any of them)",
+        "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-kex-algo (the same options in 7.4.14, 7.6.0 and 7.6.9; 8.0.0 adds mlkem768x25519-sha256)",
+        "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-hsk-algo (the same options in 7.6.9 and 8.0.0)"
+      ]
     }
   ],
   "noChange": [
@@ -93,7 +135,7 @@
     },
     {
       "name": "FortiOS admin SSH",
-      "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
+      "reason": "no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version"
     },
     {
       "name": "Authentication",
@@ -105,7 +147,7 @@
     "version": 2,
     "date": "2026-12-28",
     "title": "FortiOS changes",
-    "sha256": "8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9"
+    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
   },
   "protocols": [
     {
@@ -216,6 +258,40 @@
       "defaults": "7.6"
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "ruleSet": "precaution",
+      "rule": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "component": {
+        "bomRef": "crypto/25da7361c512f1e5",
+        "name": "FortiOS admin SSH",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "curve25519-sha256@libssh.org",
+        "ecdsa-sha2-nistp256",
+        "ssh-ed25519"
+      ],
+      "occurrences": [
+        {
+          "location": "global-7.6.conf",
+          "line": 18,
+          "symbol": "system ssh-config/ssh-kex-algo"
+        }
+      ],
+      "defaults": "7.6",
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "CERT-In Advisory CIAD-2026-0063, the same section",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02)"
+      ]
+    }
+  ],
   "warnings": []
 }

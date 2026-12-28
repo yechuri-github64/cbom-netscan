@@ -107,6 +107,7 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 var changeGroupTitles = map[string]string{
 	"exposed-now":  "Exposed now",
 	"post-quantum": "Post-quantum key exchange",
+	"precaution":   "As a precaution",
 }
 
 // changeSection writes the changes that apply, exposed-now first, each with
@@ -301,17 +302,21 @@ func findingsTable(b *strings.Builder, found []assess.Finding) {
 		if len(f.Sources) > 0 {
 			source = plain(f.Sources[0])
 		}
+		name := text(f.Component.Name)
+		if len(f.Algorithms) > 0 {
+			name = md.name(f.Component.Name) + ": " + md.algorithms(f)
+		}
 		if len(f.Occurrences) == 0 && f.Defaults == "" {
-			fmt.Fprintf(b, "| `%s` | %s | %s | no location in the CBOM | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), source)
+			fmt.Fprintf(b, "| `%s` | %s | %s | no location in the CBOM | — | %s |\n", f.Rule, f.Status, name, source)
 			continue
 		}
 		for _, o := range f.Occurrences {
-			fmt.Fprintf(b, "| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, text(f.Component.Name), md.where(o), occurrenceLine(o), source)
+			fmt.Fprintf(b, "| `%s` | %s | %s | %s | %s | %s |\n", f.Rule, f.Status, name, md.where(o), occurrenceLine(o), source)
 		}
 		// Values left at their default have no line; without this row a
 		// finding would point only at the lines that are configured.
 		if f.Defaults != "" {
-			fmt.Fprintf(b, "| `%s` | %s | %s | firmware defaults (%s) | — | %s |\n", f.Rule, f.Status, text(f.Component.Name), text(f.Defaults), source)
+			fmt.Fprintf(b, "| `%s` | %s | %s | firmware defaults (%s) | — | %s |\n", f.Rule, f.Status, name, text(f.Defaults), source)
 		}
 	}
 }

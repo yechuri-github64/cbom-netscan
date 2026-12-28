@@ -96,12 +96,13 @@ cbom-netscan check fw01.conf --text | less      # read it here
 cbom-netscan check fw01.conf --text -o fw01.txt # or keep it as a file
 ```
 
-The text has the same verdicts, weak settings and suggested changes as the
-page, and leaves out the sources, each protocol's authentication and what is
-not judged. It is 80 characters wide, has no colors, and no file is written
-unless `-o` names one. [branch-fw01-report.txt](example/branch-fw01-report.txt)
-is the text for the same backup. Or copy the page to a computer that has a
-browser: it needs no other file.
+The text has the same verdicts, weak settings, precautions and suggested
+changes as the page, and leaves out the sources, each protocol's
+authentication and what is not judged. It is 80 characters wide, has no
+colors, and no file is written unless `-o` names one.
+[branch-fw01-report.txt](example/branch-fw01-report.txt) is the text for the
+same backup. Or copy the page to a computer that has a browser: it needs no
+other file.
 
 To keep the CBOM too, or to get the report as Markdown or JSON, use the two
 steps:
@@ -262,7 +263,8 @@ at the output path is replaced rather than followed.
 ```text
 cbom-netscan assess <cbom.json | -> [flags]
 
-  -r, --rule-set strings   rule sets to apply, comma-separated (default pqc,classical)
+  -r, --rule-set strings   rule sets to apply, comma-separated
+                           (default pqc,classical,precaution)
   -f, --format string      report format: markdown, html, text or json (default markdown)
   -o, --output string      write the report to this file instead of stdout
       --force              overwrite the output file if it already exists
@@ -281,7 +283,7 @@ cbom-netscan assess fw01.cdx.json -o fw01-assessment.md
 cbom-netscan fortios fw01.conf | cbom-netscan assess -f json -   # in one pipe
 ```
 
-Two rule sets are built in, and both apply by default:
+Three rule sets are built in, and all apply by default:
 
 - `pqc` gives each protocol (IPsec phase 1 and 2, TLS version, SSH) a key
   exchange verdict (post-quantum, hybrid, post-quantum but not
@@ -300,8 +302,20 @@ Two rule sets are built in, and both apply by default:
   does not say which options a peer can choose, or contradicts itself, the
   verdict is unknown, never a guess.
 - `classical` flags TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field
-  Diffie-Hellman groups and RSA or DSA keys below 2048 bits, and SHA-1 in
-  signatures (disallowed) or in HMAC, PRFs and key exchange (deprecated).
+  Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves
+  below 224 bits, and SHA-1 in signatures (disallowed) or in HMAC, PRFs and
+  key exchange (deprecated).
+- `precaution` lists keys that no practical public attack breaks, but that
+  security agencies advise to replace with longer ones until post-quantum
+  cryptography takes over: elliptic curves of 224 to 383 bits, such as
+  Diffie-Hellman groups 19 and 31, and finite-field Diffie-Hellman groups and
+  RSA keys of 2048 to 3071 bits. This is advice, not a weakness, so it has a
+  section of its own. A finding names the tunnel, service or certificate that
+  uses such a key by itself. The X25519 in the hybrid TLS group
+  X25519MLKEM768 is therefore not one; the Diffie-Hellman group of an IPsec
+  tunnel is, with or without ML-KEM. Longer keys do not stop a quantum
+  computer, so post-quantum key exchange comes first. To leave these findings
+  out, use `-r pqc,classical`.
 
 Every rule, verdict and note cites its source with a verbatim quote and the
 date it was checked.
@@ -317,15 +331,16 @@ in [proposals/assess.md](proposals/assess.md).
 
 The report's "What to change" section gives, for what it finds, the FortiOS
 setting to change with the commands for the device's firmware, what else
-must support the change, and its sources, classical weaknesses first. What
-no sourced change covers is listed with the reason. For an IPsec tunnel it
-suggests ML-KEM-1024, because the Cryptography Incident Review Group
-recommends the highest security level each application can support and
-CERT-In recommends ML-KEM-1024 for VPNs, and ML-KEM-768, NIST's default,
-when the peer does not have it. A tunnel that already requires ML-KEM-768
-is hybrid and needs no change. The coverage section names the device and
-firmware the backup comes from, the configuration sections that were read,
-and any that hold cryptography this version does not read yet.
+must support the change, and its sources: classical weaknesses first, then
+post-quantum key exchange, then precautions. What no sourced change covers
+is listed with the reason. For an IPsec tunnel it suggests ML-KEM-1024,
+because the Cryptography Incident Review Group recommends the highest
+security level each application can support and CERT-In recommends
+ML-KEM-1024 for VPNs, and ML-KEM-768, NIST's default, when the peer does not
+have it. A tunnel that already requires ML-KEM-768 is hybrid and needs no
+change. The coverage section names the device and firmware the backup comes
+from, the configuration sections that were read, and any that hold
+cryptography this version does not read yet.
 
 How each verdict is decided is on one page: [verdicts.md](verdicts.md).
 

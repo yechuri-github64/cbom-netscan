@@ -132,6 +132,46 @@ func (w words) where(o assess.Occurrence) string {
 	return where
 }
 
+// algorithms names what a component uses by itself, the Diffie-Hellman groups
+// of a tunnel also by number, such as "DH group 19 (ECP-256)".
+func (w words) algorithms(f assess.Finding) string {
+	names := w.join(f.Algorithms, ", ")
+	if on := f.Protocol(); on == "ike" || on == "ipsec" {
+		if groups := groupNumbers(f.Algorithms); groups != "" {
+			return groups + " (" + names + ")"
+		}
+	}
+	return names
+}
+
+// use says in one line what uses an algorithm by itself and where, such as
+// "IPsec phase1-interface to-cloud: DH group 19 (ECP-256), line 41".
+func (w words) use(f assess.Finding) string {
+	parts := []string{w.name(f.Component.Name) + ": " + w.algorithms(f)}
+	var lines []string
+	seen := map[string]bool{}
+	add := func(list *[]string, s string) {
+		if !seen[s] {
+			seen[s] = true
+			*list = append(*list, s)
+		}
+	}
+	for _, o := range f.Occurrences {
+		if o.Line > 0 {
+			add(&lines, strconv.Itoa(o.Line))
+		} else {
+			add(&parts, w.where(o))
+		}
+	}
+	if len(lines) > 0 {
+		parts = append(parts, plural(len(lines), "line ", "lines ")+strings.Join(lines, ", "))
+	}
+	if f.Defaults != "" {
+		parts = append(parts, "firmware defaults ("+w.text(f.Defaults)+")")
+	}
+	return strings.Join(parts, ", ")
+}
+
 // kex describes the key exchange options as recorded.
 func (w words) kex(p assess.ProtocolResult) string {
 	k := p.KeyExchange

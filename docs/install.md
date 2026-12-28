@@ -1,8 +1,8 @@
 # Install and verify cbom-netscan
 
 cbom-netscan is one static binary with nothing to install at run time.
-This page shows how to check a release before you run it, and how to run
-it with no network.
+This page shows how to check a release before you run it, how to install it
+[on Windows](#on-windows), and how to run it with no network.
 
 ## Check a release
 
@@ -42,6 +42,28 @@ fixed file owner, and the commit time as every timestamp). The SBOMs and
 random serial number, and `checksums.txt` lists the SBOMs' hashes too. To check a
 rebuild, compare the archives' own SHA-256 hashes, not two `checksums.txt`
 files.
+
+## On Windows
+
+In PowerShell, in the folder with `checksums.txt` and the archive
+(`windows_amd64`, or `windows_arm64` for an Arm processor):
+
+```powershell
+$version = "X.Y.Z"   # the release you downloaded, without the "v"
+$zip = "cbom-netscan_${version}_windows_amd64.zip"
+# This must print True: the archive has the hash that checksums.txt lists.
+(Get-FileHash $zip).Hash -eq (Select-String -Path checksums.txt -Pattern "$zip$").Line.Split(" ")[0]
+Expand-Archive $zip -DestinationPath cbom-netscan
+.\cbom-netscan\cbom-netscan.exe version
+```
+
+`gh attestation verify` from above works in PowerShell too: write it on one
+line, without the `\`, with the `.zip` as the file.
+
+If a Windows 11 PC says "An Application Control policy has blocked this file",
+Smart App Control does not know the program, which has no Windows code
+signature. Run the Linux version on that PC instead, in WSL or in
+[a container](#run-it-with-no-network).
 
 ## Run it with no network
 

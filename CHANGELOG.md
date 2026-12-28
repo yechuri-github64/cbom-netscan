@@ -9,6 +9,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- [docs/install.md](docs/install.md#on-windows) has the steps for Windows.
 - `assess`, `fleet` and `diff`: the note `childless-ike`, on a phase 2 whose
   own key exchange is stronger than its phase 1's while the phase 1 has
   `childless-ike` enabled. With a peer that uses it too, the first child SA

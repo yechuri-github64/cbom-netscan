@@ -129,7 +129,7 @@ archive for your platform and `checksums.txt` from the
 [releases page](https://github.com/yechuri-github64/cbom-netscan/releases).
 Every release is signed and has an SBOM and build provenance for each
 archive; [docs/install.md](docs/install.md) shows how to check them before
-you run anything.
+you run anything, and has the [steps for Windows](docs/install.md#on-windows).
 
 **With Go 1.26 or later:**
 

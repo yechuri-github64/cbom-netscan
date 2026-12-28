@@ -23,6 +23,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - `assess` and `diff` showed a plain NIST category, such as `3`, for a key
   exchange whose post-quantum options a peer may leave out. They now say
   `3 if chosen`, as `fleet` already did. The JSON reports do not change.
+- [MAPPING.md](MAPPING.md#45-key-exchange-options) now warns that
+  `ikev2TransformTypes.ke` lists an ML-KEM a peer may skip just like one it
+  must use, and names the properties that tell them apart.
 
 ## [0.7.0] - 2026-12-26
 

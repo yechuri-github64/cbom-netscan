@@ -322,9 +322,11 @@ The references alone do not say which key exchange options a peer can
 choose. A protocol references a hybrid group and also its parts (§6.3), so
 X25519 offered on its own and X25519 inside `X25519MLKEM768` look the same;
 and IKEv2 `ke` holds the DH groups, which are alternatives, together with
-the RFC 9370 additional key exchanges, which are extra rounds. These
-properties say it, by component name, in configured order, without FortiOS
-tokens:
+the RFC 9370 additional key exchanges, which are extra rounds. `ke` also
+lists a KEM that a peer may skip, because its round is optional, just like
+one that every peer must use, so a program that reads only `ke` can take
+optional ML-KEM for mandatory. These properties say it, by component name,
+in configured order, without FortiOS tokens:
 
 | Property | On | Value |
 |---|---|---|

@@ -9,7 +9,7 @@
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 4 (2026-12-28), SHA-256 `29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
-| Change table `fortios-changes` | version 1 (2026-12-26), SHA-256 `9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7` |
+| Change table `fortios-changes` | version 2 (2026-12-28), SHA-256 `8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
@@ -109,7 +109,7 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 
 ## What to change
 
-Changes that remove what this report finds, from the change table `fortios-changes` version 1.
+Changes that remove what this report finds, from the change table `fortios-changes` version 2.
 Each is a suggestion to review, not a script to paste: a change that a peer
 or client does not support cuts the connection it protects. Make changes in a
 maintenance window, with console or out-of-band access. In the commands,
@@ -117,23 +117,24 @@ TUNNEL stands for the tunnel's name and SECRET for a secret you choose.
 
 ### Post-quantum key exchange
 
-#### 1. Require an ML-KEM-768 additional key exchange (`ipsec-mlkem-addke`)
+#### 1. Require an ML-KEM-1024 additional key exchange (`ipsec-mlkem-addke`)
 
-Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.
+Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST's default, on both ends: the tunnel is hybrid with it too.
 
 - **Applies to:** FortiOS IPsec phase1-interface root-sig (vdom root) (lines 226–230; defaults 7.6)
-- **Needs:** The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.
+- **Needs:** The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a FortiGate peer needs FortiOS 7.6.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Change both ends together, one tunnel first.
 
 ```
 config vpn ipsec phase1-interface
     edit TUNNEL
-        set addke1 ml-kem-768
+        set addke1 ml-kem-1024
     next
 end
+# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768
 # for a policy-based tunnel: config vpn ipsec phase1
 ```
 
-- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).
+- **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); NIST FIPS 203, section 8; NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).
 
 #### 2. Offer only hybrid groups on the SSL VPN (`sslvpn-hybrid-groups-only`)
 

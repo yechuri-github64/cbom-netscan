@@ -300,11 +300,16 @@ finds. The report is as confidential as the CBOM: `-o` writes it with mode
 in [proposals/assess.md](proposals/assess.md).
 
 The report's "What to change" section gives, for what it finds, the FortiOS
-setting to change with the commands for the device's firmware, what else must
-support the change, and its sources, classical weaknesses first. What no
-sourced change covers is listed with the reason. The coverage section names
-the device and firmware the backup comes from, the configuration sections that
-were read, and any that hold cryptography this version does not read yet.
+setting to change with the commands for the device's firmware, what else
+must support the change, and its sources, classical weaknesses first. What
+no sourced change covers is listed with the reason. For an IPsec tunnel it
+suggests ML-KEM-1024, because the Cryptography Incident Review Group
+recommends the highest security level each application can support and
+CERT-In recommends ML-KEM-1024 for VPNs, and ML-KEM-768, NIST's default,
+when the peer does not have it. A tunnel that already requires ML-KEM-768
+is hybrid and needs no change. The coverage section names the device and
+firmware the backup comes from, the configuration sections that were read,
+and any that hold cryptography this version does not read yet.
 
 How each verdict is decided is on one page: [verdicts.md](verdicts.md).
 

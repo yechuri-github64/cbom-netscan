@@ -74,7 +74,7 @@ func TestChanges(t *testing.T) {
 	}{
 		{"7.6.7 as recorded", map[string]string{}, want{
 			changes:  []string{"ipsec-mlkem-addke", "sslvpn-hybrid-groups-only", "sslvpn-tls-1.3-only", "admin-https-tls-1.3-only"},
-			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 ml-kem-768", "sslvpn-tls-1.3-only": "set ssl-min-proto-ver tls1-3"},
+			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 ml-kem-1024", "sslvpn-tls-1.3-only": "set ssl-min-proto-ver tls1-3"},
 			affects:  map[string][]string{"ipsec-mlkem-addke": {"FortiOS IPsec phase1-interface partner-sig"}},
 			noChange: map[string]string{
 				"FortiOS admin HTTPS TLS 1.3": "no setting makes post-quantum required",
@@ -84,7 +84,7 @@ func TestChanges(t *testing.T) {
 		}},
 		{"7.6.3: numeric addke token, admin HTTPS upgrade", map[string]string{fw: "7.6.3"}, want{
 			changes:  []string{"ipsec-mlkem-addke", "admin-https-upgrade-7.6.5"},
-			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 36"},
+			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 37"},
 			noChange: map[string]string{
 				// Post-quantum groups recorded where 7.6.3 has none.
 				"FortiOS SSL VPN TLS 1.3": "the key exchange is unknown",
@@ -230,13 +230,13 @@ func TestIPsecChanges(t *testing.T) {
 		{name: "EAP with a PPK that does nothing", firmware: "7.6.0", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable", "cbom-netscan:kex:ppk": "required"},
 			reason: "the tunnel uses EAP"},
 		{name: "EAP with ML-KEM", firmware: "7.6.7", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable"},
-			change: "ipsec-mlkem-addke", commands: map[string]string{"": "set addke1 ml-kem-768"}},
+			change: "ipsec-mlkem-addke", commands: map[string]string{"": "set addke1 ml-kem-1024"}},
 		{name: "IKEv1 on 7.4", firmware: "7.4.12", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set ppk require"}},
-		{name: "IKEv1 on 7.6.3", firmware: "7.6.3", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set addke1 36"}},
+		{name: "IKEv1 on 7.6.3", firmware: "7.6.3", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set addke1 37"}},
 		{name: "IKEv1 on a firmware without either", firmware: "7.0.5", version: "1", change: "ipsec-ikev2", commands: map[string]string{}},
 		// Every variant, each with the firmware it is for.
 		{name: "IKEv1 on an unknown firmware", version: "1", change: "ipsec-ikev2", commands: map[string]string{
-			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 36", "7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-768"}},
+			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 37", "7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-1024"}},
 	}
 	for _, c := range cases {
 		props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}

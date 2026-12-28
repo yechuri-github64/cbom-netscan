@@ -366,34 +366,36 @@ end</code></pre>
 <h3>Post-quantum key exchange</h3>
 <article>
 <h4>2. Move the tunnel to IKEv2</h4>
-<p>Move the tunnel to IKEv2 and, in the same change, add ML-KEM-768 or, on firmware without it, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.</p>
+<p>Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (lines 49–50; defaults 7.6)</li></ul></dd></div>
-<div><dt>Needs</dt><dd>The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.</dd></div>
+<div><dt>Needs</dt><dd>The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. For ML-KEM-1024, keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.</dd></div>
 </dl>
 <pre tabindex="0"><code>config vpn ipsec phase1-interface
     edit TUNNEL
         set ike-version 2
-        set addke1 ml-kem-768
+        set addke1 ml-kem-1024
     next
 end
+# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768
 # for a policy-based tunnel: config vpn ipsec phase1</code></pre>
-<details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.</p></details>
+<details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.</p></details>
 </article>
 <article>
-<h4>3. Require an ML-KEM-768 additional key exchange</h4>
-<p>Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.</p>
+<h4>3. Require an ML-KEM-1024 additional key exchange</h4>
+<p>Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST&#39;s default, on both ends: the tunnel is hybrid with it too.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface to-cloud (lines 37–41; defaults 7.6)</li><li>IPsec phase1-interface to-dc2 (lines 26–31; defaults 7.6)</li></ul></dd></div>
-<div><dt>Needs</dt><dd>The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.</dd></div>
+<div><dt>Needs</dt><dd>The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a FortiGate peer needs FortiOS 7.6.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Change both ends together, one tunnel first.</dd></div>
 </dl>
 <pre tabindex="0"><code>config vpn ipsec phase1-interface
     edit TUNNEL
-        set addke1 ml-kem-768
+        set addke1 ml-kem-1024
     next
 end
+# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768
 # for a policy-based tunnel: config vpn ipsec phase1</code></pre>
-<details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).</p></details>
+<details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); NIST FIPS 203, section 8; NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).</p></details>
 </article>
 <article>
 <h4>4. Allow only TLS 1.3 for admin HTTPS</h4>
@@ -530,7 +532,7 @@ end</code></pre>
 <div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>967d08d074f6862427baacfadc3cce0b8e9e716439a11b20fd31b64adb2d24ea</code></small></dd></div>
 <div><dt>Rule set pqc</dt><dd>version 4 (2026-12-28)<small>SHA-256 <code>29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5</code></small></dd></div>
 <div><dt>Rule set classical</dt><dd>version 1 (2026-12-06)<small>SHA-256 <code>3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a</code></small></dd></div>
-<div><dt>Change table fortios-changes</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7</code></small></dd></div>
+<div><dt>Change table fortios-changes</dt><dd>version 2 (2026-12-28)<small>SHA-256 <code>8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>
 <div><dt>Tool</dt><dd>cbom-netscan</dd></div>
 </dl></details>

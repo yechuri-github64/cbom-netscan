@@ -59,21 +59,22 @@
     {
       "id": "ipsec-mlkem-addke",
       "group": "post-quantum",
-      "title": "Require an ML-KEM-768 additional key exchange",
-      "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
+      "title": "Require an ML-KEM-1024 additional key exchange",
+      "change": "Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST's default, on both ends: the tunnel is hybrid with it too.",
       "commands": [
         {
           "lines": [
             "config vpn ipsec phase1-interface",
             "    edit TUNNEL",
-            "        set addke1 ml-kem-768",
+            "        set addke1 ml-kem-1024",
             "    next",
             "end",
+            "# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768",
             "# for a policy-based tunnel: config vpn ipsec phase1"
           ]
         }
       ],
-      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a FortiGate peer needs FortiOS 7.6.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Change both ends together, one tunnel first.",
       "affected": [
         {
           "name": "FortiOS IPsec phase1-interface root-sig (vdom root)",
@@ -87,10 +88,15 @@
       ],
       "sources": [
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
-        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
-        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)",
-        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
-        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
+        "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+        "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
+        "NIST FIPS 203, section 8",
+        "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6)",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7)",
+        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
+        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
       ]
     },
     {
@@ -216,10 +222,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 1,
-    "date": "2026-12-26",
+    "version": 2,
+    "date": "2026-12-28",
     "title": "FortiOS changes",
-    "sha256": "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7"
+    "sha256": "8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9"
   },
   "protocols": [
     {

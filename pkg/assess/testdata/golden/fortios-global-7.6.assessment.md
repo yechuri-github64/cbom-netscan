@@ -9,7 +9,7 @@
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, single-VDOM |
 | Rule set `pqc` | version 4 (2026-12-28), SHA-256 `29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5` |
 | Rule set `classical` | version 1 (2026-12-06), SHA-256 `3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a` |
-| Change table `fortios-changes` | version 1 (2026-12-26), SHA-256 `9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7` |
+| Change table `fortios-changes` | version 2 (2026-12-28), SHA-256 `8949b09500049e32b6b16f6bf98e4e940614ff3f22d610204c3767cf2b33a7c9` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
@@ -99,7 +99,7 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 
 ## What to change
 
-Changes that remove what this report finds, from the change table `fortios-changes` version 1.
+Changes that remove what this report finds, from the change table `fortios-changes` version 2.
 Each is a suggestion to review, not a script to paste: a change that a peer
 or client does not support cuts the connection it protects. Make changes in a
 maintenance window, with console or out-of-band access. In the commands,

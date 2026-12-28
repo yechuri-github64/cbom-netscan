@@ -335,7 +335,7 @@ func TestAssess_WhatToChange(t *testing.T) {
 		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (line 3; defaults 7.4)",
 		"    set dtls-min-proto-ver dtls1-2",
 		"### No change suggested",
-		"| Change table `fortios-changes` | version 1",
+		"| Change table `fortios-changes` | version 2",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report lacks %q", want)

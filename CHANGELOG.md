@@ -28,6 +28,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Changed
 
+- `assess` suggests ML-KEM-1024 for an IPsec tunnel, and ML-KEM-768 when the
+  peer does not have it. It suggested ML-KEM-768 only. The Cryptography
+  Incident Review Group recommends the highest security level each
+  application can support, and CERT-In recommends ML-KEM-1024 for VPNs. No
+  verdict changes: a tunnel that requires ML-KEM-768 is still hybrid. The
+  change table `fortios-changes` is now version 2.
 - The README is shorter and starts with the report. Every option and detail
   it had is in the new [usage guide](docs/usage.md).
 

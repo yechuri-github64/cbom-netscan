@@ -9,6 +9,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `check` turns a FortiGate backup into a report for your browser in one
+  step: `cbom-netscan check fw01.conf` writes `fw01-report.html`. The page
+  shows every tunnel and service with its verdict, DH group numbers and
+  config lines, what is weak today, and what to change. It is one file with
+  no script that loads nothing, works in dark mode and on a phone, and
+  prints. [docs/example](docs/example) has a made-up backup and its report.
+- `assess -f html` writes the same page from a CBOM.
 - [docs/install.md](docs/install.md#on-windows) has the steps for Windows.
 - `assess`, `fleet` and `diff`: the note `childless-ike`, on a phase 2 whose
   own key exchange is stronger than its phase 1's while the phase 1 has
@@ -19,8 +26,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   setting as `cbom-netscan:fortios:childless-ike`, so a CBOM made before
   this version does not give the note. The rule set `pqc` is now version 4.
 
+### Changed
+
+- The README is shorter and starts with the report. Every option and detail
+  it had is in the new [usage guide](docs/usage.md).
+
 ### Fixed
 
+- `assess` listed a TLS or DTLS version under "No change suggested" although
+  a suggested change removes it.
 - `assess` and `diff` showed a plain NIST category, such as `3`, for a key
   exchange whose post-quantum options a peer may leave out. They now say
   `3 if chosen`, as `fleet` already did. The JSON reports do not change.

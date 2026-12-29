@@ -16,7 +16,7 @@ cbom-netscan check fw01.conf    # writes fw01-report.html
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
-  <img src="docs/images/report-light.png" alt="The report for a made-up branch firewall: 5 of 12 protocols can use post-quantum key exchange and 2 require it, followed by a table of its VPN tunnels with a verdict for each">
+  <img src="docs/images/report-light.png" alt="The report for an example branch firewall: 5 of 12 protocols can use post-quantum key exchange and 2 require it, followed by a table of its VPN tunnels with a verdict for each">
 </picture>
 
 For every IPsec tunnel, SSL VPN and admin service, the report says:
@@ -48,7 +48,7 @@ Every verdict quotes its source, such as a NIST standard or an RFC.
    your browser. No browser on that machine? Add `--text` to read it in the
    terminal.
 
-No backup at hand? The archive has the made-up one behind the picture,
+No backup at hand? Try the example in the archive,
 [docs/example/branch-fw01.conf](docs/example/branch-fw01.conf).
 
 The report lists your firewall's weak spots. Keep it as private as the

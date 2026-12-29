@@ -85,7 +85,7 @@ The page is one file with no script. It loads nothing, and a
 Content-Security-Policy in it tells the browser so. It works offline, on a
 phone and in dark mode, and prints to paper or PDF; the long lists of sources
 print only when they are open. [branch-fw01-report.html](example/branch-fw01-report.html)
-is the page for the made-up backup
+is the page for the example backup
 [branch-fw01.conf](example/branch-fw01.conf): download it and open it in a
 browser.
 
@@ -177,9 +177,8 @@ applies) and named `stdin`. `-o -` writes to stdout; `-o ""` is an error.
 
 ### Look inside a CBOM
 
-The repository has synthetic FortiOS backups (made-up configs and test
-certificates, CC0) to try it on. With `cbom-netscan` and
-[jq](https://jqlang.org) on your `PATH`:
+The repository has synthetic FortiOS backups (CC0) to try it on. With
+`cbom-netscan` and [jq](https://jqlang.org) on your `PATH`:
 
 ```sh
 git clone --depth 1 https://github.com/yechuri-github64/cbom-netscan.git && cd cbom-netscan

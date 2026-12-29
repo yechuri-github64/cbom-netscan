@@ -105,10 +105,10 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 
 // changeGroupTitles are the headings of the change groups.
 var changeGroupTitles = map[string]string{
-	"exposed-now":  "Exposed now",
-	"post-quantum": "Post-quantum key exchange",
-	"deprecated":   "Deprecated",
-	"precaution":   "As a precaution",
+	rules.GroupExposed:     "Exposed now",
+	rules.GroupPostQuantum: "Post-quantum key exchange",
+	rules.GroupOutdated:    "Outdated",
+	rules.GroupPrecaution:  "As a precaution",
 }
 
 // changeSection writes the changes that apply, exposed-now first, each with

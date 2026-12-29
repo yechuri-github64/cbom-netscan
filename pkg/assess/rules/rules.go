@@ -117,6 +117,9 @@ type ProtocolMatch struct {
 	Type       string          `json:"type"`
 	Versions   []string        `json:"versions,omitempty"`
 	Properties []PropertyMatch `json:"properties,omitempty"`
+	// Settings are the FortiOS settings that decide whether a protocol
+	// matches. A finding gives the lines of these, not all of the protocol's.
+	Settings []string `json:"settings,omitempty"`
 }
 
 // PropertyMatch holds when the component property Name has Token among its
@@ -148,6 +151,17 @@ func (r *Rule) Matches(s Subject) bool {
 		}
 	}
 	return false
+}
+
+// Settings are the settings that make s, a protocol, match the rule, or none
+// when the rule does not name them.
+func (r *Rule) Settings(s Subject) []string {
+	for _, m := range r.Match {
+		if m.Protocol != nil && m.Protocol.matches(s) {
+			return m.Protocol.Settings
+		}
+	}
+	return nil
 }
 
 // MatchesUse reports whether the rule matches a component because it uses
@@ -418,6 +432,11 @@ func (m Matcher) validate() error {
 		for _, c := range m.Protocol.Properties {
 			if c.Name == "" || c.Token == "" {
 				return errors.New("a property condition needs a name and a token")
+			}
+		}
+		for _, name := range m.Protocol.Settings {
+			if !idRE.MatchString(name) {
+				return fmt.Errorf("setting %q is not a FortiOS setting name", name)
 			}
 		}
 	case m.Property != nil:

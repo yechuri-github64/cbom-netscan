@@ -17,6 +17,7 @@ var pinnedChanges = map[int]string{
 	1: "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7",
 	2: "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c",
 	3: "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab",
+	4: "0bc5e183fc13c2f48f943438636c4774308ddbca859c681f9243dc98ee0f3618",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -80,8 +81,10 @@ func TestFortiOSChanges(t *testing.T) {
 // A change names its findings by rule ID alone, so no two rule sets share one.
 // The status of the rule decides the group: only what a source disallows is
 // listed as exposed now, not what it still allows, and not a key that no
-// attack breaks. Every rule has a change, and no command sets what its change
-// is to replace.
+// attack breaks. Two rules are exceptions: MD5 in HMAC is ruled out although
+// no practical attack on it is known, and the way out of IKEv1 is the change
+// that adds a post-quantum key exchange. Every rule has a change, and no
+// command sets what its change is to replace.
 func TestFindingChanges(t *testing.T) {
 	sets, err := Builtin()
 	if err != nil {
@@ -96,9 +99,10 @@ func TestFindingChanges(t *testing.T) {
 			if _, twice := group[r.ID]; twice {
 				t.Errorf("rule %s is in two rule sets", r.ID)
 			}
-			group[r.ID] = map[string]string{"disallowed": GroupExposed, "deprecated": GroupDeprecated, "precaution": GroupPrecaution}[r.Status]
+			group[r.ID] = map[string]string{"disallowed": GroupExposed, "deprecated": GroupOutdated, "precaution": GroupPrecaution}[r.Status]
 		}
 	}
+	group["md5-mac"], group["ikev1"] = GroupOutdated, GroupPostQuantum
 	cs, err := FortiOSChanges()
 	if err != nil {
 		t.Fatal(err)
@@ -108,9 +112,14 @@ func TestFindingChanges(t *testing.T) {
 	short := []string{"14", "19", "23", "24", "27", "28", "31", "X25519", "P-256", "P256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256",
 		"diffie-hellman-group14-sha256", "ecdsa-sha2-nistp256", "ssh-ed25519"}
 	covered, checked := map[string]bool{}, map[string]int{}
+	listed := map[string]string{} // by finding and component, the change that lists it
+	// In the order of a report.
+	slices.SortStableFunc(cs.Changes, func(a, b Change) int {
+		return slices.Index(ChangeGroups, a.Group) - slices.Index(ChangeGroups, b.Group)
+	})
 	for _, c := range cs.Changes {
 		if len(c.When.Findings) == 0 {
-			if c.Group != "post-quantum" {
+			if c.Group != GroupPostQuantum {
 				t.Errorf("%s is in group %s for no rule", c.ID, c.Group)
 			}
 			continue
@@ -120,11 +129,16 @@ func TestFindingChanges(t *testing.T) {
 			if c.Group != group[f] {
 				t.Errorf("%s in group %s is for rule %s, of group %s", c.ID, c.Group, f, group[f])
 			}
+			for _, on := range c.When.FindingOn {
+				listed[f+" on "+on] = c.ID
+			}
 		}
 		longer := c.Group == GroupPrecaution
 		for _, f := range c.AlsoRemoves {
-			if slices.Index(ChangeGroups, group[f]) < slices.Index(ChangeGroups, c.Group) {
-				t.Errorf("%s in group %s also removes %s, which a change before it lists", c.ID, c.Group, f)
+			for _, on := range c.When.FindingOn {
+				if before := listed[f+" on "+on]; before != "" {
+					t.Errorf("%s also removes %s on %s, which %s before it lists", c.ID, f, on, before)
+				}
 			}
 			longer = longer || group[f] == GroupPrecaution
 		}
@@ -138,14 +152,14 @@ func TestFindingChanges(t *testing.T) {
 				}
 				checked[c.Group]++
 				for _, w := range words[1:] {
-					if words[0] != "ike-version" && weak.MatchString(w) || longer && slices.Contains(short, w) {
+					if weak.MatchString(w) && !(words[0] == "ike-version" && w == "2") || longer && slices.Contains(short, w) {
 						t.Errorf("%s leaves %s in %q", c.ID, w, line)
 					}
 				}
 			}
 		}
 	}
-	if checked[GroupExposed] < 20 || checked[GroupDeprecated] < 14 || checked[GroupPrecaution] < 6 {
+	if checked[GroupExposed] < 20 || checked[GroupOutdated] < 14 || checked[GroupPrecaution] < 6 {
 		t.Errorf("checked %v set commands, want those of every group", checked)
 	}
 	for id, g := range group {
@@ -173,12 +187,19 @@ func TestParseChangesRefuses(t *testing.T) {
 	if _, err := ParseChanges([]byte(validChanges), findings); err != nil {
 		t.Fatalf("valid change table refused: %v", err)
 	}
+	both := strings.Replace(validChanges, `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "keyExchange": ["classical"], "protocol": "tls"`, 1)
+	if _, err := ParseChanges([]byte(both), findings); err != nil {
+		t.Errorf("a change for a verdict and for a finding refused: %v", err)
+	}
 	cases := []struct{ name, from, to, want string }{
 		{"unknown field", `"needs": "N."`, `"needs": "N.", "need": "N."`, "unknown field"},
 		{"unknown group", `"group": "exposed-now"`, `"group": "later"`, "group"},
 		{"no needs", `"needs": "N."`, `"needs": ""`, "required"},
-		{"both selectors", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "keyExchange": ["classical"], "protocol": "tls"`, "exactly one"},
-		{"no selector", `"findings": ["dtls-1.0"], `, ``, "exactly one"},
+		{"no selector", `"findings": ["dtls-1.0"], `, ``, "needs keyExchange or findings"},
+		{"protocol without a verdict", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "protocol": "tls"`, "need keyExchange"},
+		{"IKE version without a verdict", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "ikeVersion": "1"`, "need keyExchange"},
+		{"TLS versions without a verdict", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "tlsVersions": ["1.3"]`, "need keyExchange"},
+		{"EAP without a verdict", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "eap": "off"`, "need keyExchange"},
 		{"unknown finding", `["dtls-1.0"]`, `["dtls-9"]`, "is not a rule"},
 		{"unknown verdict", `"findings": ["dtls-1.0"]`, `"keyExchange": ["broken"], "protocol": "tls"`, "not a pqc verdict"},
 		{"verdict without protocol", `"findings": ["dtls-1.0"]`, `"keyExchange": ["classical"]`, "protocol"},
@@ -190,7 +211,7 @@ func TestParseChangesRefuses(t *testing.T) {
 		{"also removes, without findings", `"findings": ["dtls-1.0"], "service": "ssl-vpn-tls"}`, `"keyExchange": ["classical"], "protocol": "tls"}, "alsoRemoves": ["dtls-1.0"]`, "alsoRemoves needs findings"},
 		{"commands for something else", `"commands": [{"lines"`, `"commands": [{"on": ["ike"], "lines"`, "not in findingOn"},
 		{"bad FIPS-CC", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "fipsCC": "yes"`, "fipsCC"},
-		{"EAP on another protocol", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "eap": "off"`, "eap"},
+		{"EAP on another protocol", `"findings": ["dtls-1.0"]`, `"keyExchange": ["classical"], "protocol": "tls", "eap": "off"`, "is not off for protocol ike"},
 		{"range across branches", `"to": "7.4.14"`, `"to": "7.6.1"`, "crosses release branches"},
 		{"commands outside the change's firmware", `"commands": [{"lines"`, `"commands": [{"firmware": [{"from": "7.6.0", "to": "7.6.1"}], "lines"`, "outside the change's firmware"},
 		{"no command lines", `"lines": ["config vpn ssl settings", "end"]`, `"lines": []`, "no lines"},

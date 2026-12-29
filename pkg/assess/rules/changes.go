@@ -39,8 +39,9 @@ type Change struct {
 	ID string `json:"id"`
 	// Group orders the report: exposed-now (classical weaknesses, open to
 	// attack today) before post-quantum (traffic recorded today) before
-	// deprecated (still allowed, with an announced end) before precaution
-	// (longer keys, which agencies advise until then).
+	// outdated (given up by the standards, or soon to be, with no practical
+	// attack known) before precaution (longer keys, which agencies advise
+	// until then).
 	Group string     `json:"group"`
 	Title string     `json:"title"`
 	When  ChangeWhen `json:"when"`
@@ -58,7 +59,9 @@ type Change struct {
 }
 
 // ChangeWhen selects what a change applies to: protocols by their pqc
-// verdict (KeyExchange), or the findings of rules (Findings).
+// verdict (KeyExchange), the findings of rules (Findings), or either. Protocol,
+// IKEVersion, TLSVersions and EAP narrow KeyExchange, FindingOn narrows
+// Findings, and Service and FIPSCC narrow both.
 type ChangeWhen struct {
 	// Protocol is the protocol type, ike, tls or ssh; required with
 	// KeyExchange.
@@ -92,17 +95,18 @@ type ChangeCommands struct {
 	Lines    []string        `json:"lines"`
 }
 
-// The groups of changes for findings: GroupExposed for what a source
-// disallows, GroupDeprecated for what it still allows, with an announced end,
-// and GroupPrecaution for keys that are long enough but better longer.
+// The groups of changes. GroupOutdated is for what the standards have given up,
+// or are about to, although no practical attack on it is known, and
+// GroupPrecaution for keys that are long enough but better longer.
 const (
-	GroupExposed    = "exposed-now"
-	GroupDeprecated = "deprecated"
-	GroupPrecaution = "precaution"
+	GroupExposed     = "exposed-now"
+	GroupPostQuantum = "post-quantum"
+	GroupOutdated    = "outdated"
+	GroupPrecaution  = "precaution"
 )
 
 // ChangeGroups are the groups, in report order.
-var ChangeGroups = []string{GroupExposed, "post-quantum", GroupDeprecated, GroupPrecaution}
+var ChangeGroups = []string{GroupExposed, GroupPostQuantum, GroupOutdated, GroupPrecaution}
 
 // findingComponents are the values of ChangeWhen.FindingOn and
 // ChangeCommands.On.
@@ -190,10 +194,12 @@ func (c *Change) validate(date string, findings []string) error {
 		return fmt.Errorf("group %q is not one of %s", c.Group, strings.Join(ChangeGroups, ", "))
 	case c.Title == "" || c.Change == "" || c.Needs == "":
 		return errors.New("title, change and needs are required")
-	case (len(w.KeyExchange) == 0) == (len(w.Findings) == 0):
-		return errors.New("when selects by keyExchange or by findings, exactly one")
+	case len(w.KeyExchange) == 0 && len(w.Findings) == 0:
+		return errors.New("when needs keyExchange or findings")
 	case len(w.KeyExchange) > 0 && !slices.Contains([]string{"ike", "tls", "ssh"}, w.Protocol):
 		return fmt.Errorf("protocol %q is not ike, tls or ssh", w.Protocol)
+	case len(w.KeyExchange) == 0 && (w.Protocol != "" || w.IKEVersion != "" || len(w.TLSVersions) > 0 || w.EAP != ""):
+		return errors.New("protocol, ikeVersion, tlsVersions and eap need keyExchange")
 	case w.Service != "" && !slices.Contains(FactServices, w.Service):
 		return fmt.Errorf("service %q is not one of %s", w.Service, strings.Join(FactServices, ", "))
 	case w.IKEVersion != "" && w.IKEVersion != "1" && w.IKEVersion != "2":

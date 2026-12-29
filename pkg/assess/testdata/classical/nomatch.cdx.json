@@ -607,6 +607,115 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000080",
+      "type": "cryptographic-asset",
+      "name": "IKE without a version",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 128,
+            "symbol": "fixture/IKE without a version",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000081",
+      "type": "cryptographic-asset",
+      "name": "IKE 2.0",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2.0"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 129,
+            "symbol": "fixture/IKE 2.0",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000082",
+      "type": "cryptographic-asset",
+      "name": "IKE IKEv2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "IKEv2"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 130,
+            "symbol": "fixture/IKE IKEv2",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000083",
+      "type": "cryptographic-asset",
+      "name": "IKE 1 or 2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1 2"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 131,
+            "symbol": "fixture/IKE 1 or 2",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000084",
+      "type": "cryptographic-asset",
+      "name": "SSH 1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "version": "1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 132,
+            "symbol": "fixture/SSH 1",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
     }
   ]
 }

@@ -247,7 +247,11 @@ shape, warnings, location) no longer apply.
 
 | Rule | Status | Matches |
 |---|---|---|
+| `ikev1` | deprecated | IKE protocol components of version 1 (since version 3) |
+| `des` | disallowed | `DES-CBC` (OID 1.3.14.3.2.7) (since version 3) |
 | `tdea` | disallowed | `3DES-CBC` (OID 1.2.840.113549.3.7) |
+| `md5-signature` | disallowed | Signature algorithms with MD5 (`MD5-RSA`, by OID) (since version 3) |
+| `md5-mac` | disallowed | `HMAC-MD5`, also with 96 bits, and `PRF-HMAC-MD5` (since version 3) |
 | `sha1-signature` | disallowed | Signature algorithms with SHA-1 (`SHA1-RSA`, `ECDSA-SHA1`, `DSA-SHA1`, by OID), SSH `ssh-rsa`; IKE tunnels whose `cbom-netscan:fortios:signature-hash-alg:value` includes `sha1` |
 | `sha1-mac` | deprecated | `HMAC-SHA1`, `PRF-HMAC-SHA1`, SSH `diffie-hellman-group14-sha1`, `diffie-hellman-group-exchange-sha1`, `diffie-hellman-group1-sha1` |
 | `ffc-below-2048` | disallowed | `key-agree` algorithms `MODP-*` and `FFDHE-*` with a `parameterSetIdentifier` below 2048; SSH `diffie-hellman-group1-sha1` |
@@ -320,7 +324,9 @@ The matchers are the only rule logic in Go, each with its own tests:
   classical algorithm, or an SSH host-key algorithm. The Diffie-Hellman group
   of an IPsec tunnel counts with or without ML-KEM rounds. The finding is on
   the protocol or certificate, and names the algorithms.
-- `protocol`: `type` and `versions`.
+- `protocol`: `type`, `versions` and `properties`, and `settings`: the
+  FortiOS settings that decide the match. A finding gives the lines of these
+  settings, not all lines of the tunnel.
 - `property`: a component property `name` whose value contains a `token`.
 
 A rule matches a component if any of its matchers does. A rule set with

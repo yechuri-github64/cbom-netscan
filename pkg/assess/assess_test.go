@@ -53,6 +53,8 @@ func TestClassicalFixtures(t *testing.T) {
 		"TLS 1.0":                            {"tls-1.0"},
 		"TLS 1.1":                            {"tls-1.1"},
 		"DTLS 1.0":                           {"dtls-1.0"},
+		"DES-CBC":                            {"des"},
+		"Single DES by OID":                  {"des"},
 		"3DES-CBC":                           {"tdea"},
 		"Triple DES by OID":                  {"tdea"},
 		"MODP-1024":                          {"ffc-below-2048"},
@@ -64,15 +66,23 @@ func TestClassicalFixtures(t *testing.T) {
 		"RSASSA-PSS-1024":                    {"rsa-below-2048"},
 		"RSA key named by another tool":      {"rsa-below-2048"},
 		"DSA-1024":                           {"dsa-below-2048"},
+		"MD5-RSA":                            {"md5-signature"},
+		"MD5 signature by OID":               {"md5-signature"},
 		"SHA1-RSA":                           {"sha1-signature"},
 		"ECDSA-SHA1":                         {"sha1-signature"},
 		"DSA-SHA1":                           {"sha1-signature"},
 		"ssh-rsa":                            {"sha1-signature"},
 		"IKE tunnel signing with SHA-1":      {"sha1-signature"},
+		"HMAC-MD5":                           {"md5-mac"},
+		"HMAC-MD5-96":                        {"md5-mac"},
+		"PRF-HMAC-MD5":                       {"md5-mac"},
 		"HMAC-SHA1":                          {"sha1-mac"},
 		"PRF-HMAC-SHA1":                      {"sha1-mac"},
 		"diffie-hellman-group14-sha1":        {"sha1-mac"},
 		"diffie-hellman-group-exchange-sha1": {"sha1-mac"},
+		"IKE 1":                              {"ikev1"},
+		"IKE 1.0":                            {"ikev1"},
+		"IKE IKEv1":                          {"ikev1"},
 	}
 	r := Run(readFile(t, "testdata/classical/match.cdx.json"), []*rules.RuleSet{rs}, Meta{})
 	got := findings(r)
@@ -100,7 +110,7 @@ func TestClassicalFixtures(t *testing.T) {
 	}
 
 	// The near misses: same names with sizes at the threshold, SHA-2
-	// versions, DTLS 1.2, a size or version not recorded, ML-DSA.
+	// versions, DTLS 1.2, IKEv2, a size or version not recorded, ML-DSA.
 	r = Run(readFile(t, "testdata/classical/nomatch.cdx.json"), []*rules.RuleSet{rs}, Meta{})
 	if len(r.Findings) != 0 {
 		t.Errorf("near misses matched: %v", findings(r))

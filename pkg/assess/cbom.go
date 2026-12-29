@@ -9,6 +9,7 @@
 package assess
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -91,8 +92,13 @@ type Warning struct {
 	Message string `json:"message"`
 }
 
-// subject is what a rule matcher sees of c.
+// subject is what a rule matcher sees of c. An IKE version is 1 or 2 there,
+// however the CBOM writes it.
 func (c *Component) subject() rules.Subject {
+	version := c.ProtoVer
+	if c.ProtoType == "ike" {
+		version = cmp.Or(ikeVersion(version), version)
+	}
 	return rules.Subject{
 		AssetType:       c.AssetType,
 		Name:            c.Name,
@@ -101,7 +107,7 @@ func (c *Component) subject() rules.Subject {
 		ParameterSet:    c.ParamSet,
 		Curve:           c.Curve,
 		ProtocolType:    c.ProtoType,
-		ProtocolVersion: c.ProtoVer,
+		ProtocolVersion: version,
 		Properties:      c.Properties,
 	}
 }

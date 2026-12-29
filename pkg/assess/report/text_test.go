@@ -69,6 +69,11 @@ func TestTextShowsTheWholeReport(t *testing.T) {
 				has("what uses it", "- "+term.use(f))
 				continue
 			}
+			if onTunnel(f) {
+				has("the finding", f.Summary+": "+strings.ToUpper(f.Status)+" ")
+				has("the tunnel", "- "+term.use(f))
+				continue
+			}
 			has("the finding", term.name(f.Component.Name)+": "+strings.ToUpper(f.Status)+" "+f.Summary)
 		}
 		for _, c := range r.Changes {

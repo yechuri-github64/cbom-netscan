@@ -117,7 +117,7 @@ func TestCheck_WritesReport(t *testing.T) {
 	want := `branch-fw01.conf: FortiOS 7.6.7 build 3704 on FG100F, single-VDOM
 
   5 of 12 protocols can use post-quantum key exchange; 2 require it.
-  Also found: 5 weak settings, 2 precautions and 8 suggested changes.
+  Also found: 6 weak settings, 2 precautions and 8 suggested changes.
 
 Report: branch-fw01-report.html
 Open it in a browser, or add --text to read it here. It lists the device's weak spots, so keep it private.

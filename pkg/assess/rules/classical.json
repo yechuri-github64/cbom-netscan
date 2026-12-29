@@ -1,19 +1,19 @@
 {
   "id": "classical",
-  "version": 2,
-  "date": "2026-12-28",
+  "version": 3,
+  "date": "2026-12-29",
   "title": "Classical weaknesses",
-  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
+  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
   "statuses": {
     "disallowed": "The source says it is no longer to be used to apply protection.",
-    "deprecated": "The source still allows it, with an announced end."
+    "deprecated": "The source still allows it, but says to move away from it."
   },
   "notJudged": [
     "Quantum risk: that is the pqc rule set.",
     "Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.",
     "Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.",
     "What a peer actually negotiates: the CBOM records the configuration.",
-    "IKEv1, DES and MD5, which are weak too but not in this version of the rules."
+    "The aggressive mode of IKEv1, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules."
   ],
   "rules": [
     {
@@ -79,6 +79,34 @@
           "url": "https://www.rfc-editor.org/rfc/rfc8996#section-6",
           "quote": "Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347] [RFC6347].",
           "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "des",
+      "status": "disallowed",
+      "summary": "DES",
+      "match": [
+        { "algorithm": { "oids": ["1.3.14.3.2.7"], "names": ["DES-CBC"] } }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 8247, §2.1 (IKEv2)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8247#section-2.1",
+          "quote": "ENCR_DES can be brute-forced using off-the-shelf hardware. It provides no meaningful security whatsoever and, therefore, MUST NOT be implemented.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "RFC 8221, §5 (ESP)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8221#section-5",
+          "quote": "| ENCR_DES                | MUST NOT   | No      | [RFC2405]      |",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "NIST, FIPS 46-3, Data Encryption Standard (DES), publication page",
+          "url": "https://csrc.nist.gov/pubs/fips/46-3/final",
+          "quote": "Withdrawn on May 19, 2005.",
+          "checked": "2026-12-29"
         }
       ]
     },
@@ -189,6 +217,22 @@
       ]
     },
     {
+      "id": "md5-signature",
+      "status": "disallowed",
+      "summary": "MD5 in signatures",
+      "match": [
+        { "algorithm": { "oids": ["1.2.840.113549.1.1.4"], "names": ["MD5-RSA"] } }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 6151, §2",
+          "url": "https://www.rfc-editor.org/rfc/rfc6151#section-2",
+          "quote": "MD5 is no longer acceptable where collision resistance is required such as digital signatures.",
+          "checked": "2026-12-29"
+        }
+      ]
+    },
+    {
       "id": "sha1-signature",
       "status": "disallowed",
       "summary": "SHA-1 in signatures",
@@ -202,7 +246,8 @@
         {
           "protocol": {
             "type": "ike",
-            "properties": [{ "name": "cbom-netscan:fortios:signature-hash-alg:value", "token": "sha1" }]
+            "properties": [{ "name": "cbom-netscan:fortios:signature-hash-alg:value", "token": "sha1" }],
+            "settings": ["signature-hash-alg"]
           }
         }
       ],
@@ -224,6 +269,40 @@
           "url": "https://www.rfc-editor.org/rfc/rfc8247#section-3.2",
           "quote": "| 1      | SHA1        | MUST NOT |         |",
           "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "md5-mac",
+      "status": "disallowed",
+      "summary": "MD5 in HMAC or PRF",
+      "match": [
+        { "algorithm": { "oids": ["1.2.840.113549.2.6"], "names": ["HMAC-MD5", "HMAC-MD5-96", "PRF-HMAC-MD5"] } }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §7.2.3",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "HMAC-MD5 has never been a NIST-approved algorithm and shall not be used.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "RFC 8221, §6 (ESP and AH), on AUTH_HMAC_MD5_96",
+          "url": "https://www.rfc-editor.org/rfc/rfc8221#section-6",
+          "quote": "As MD5 is known to be vulnerable to collisions, these algorithms MUST NOT be used.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "RFC 8247, §2.2 (IKEv2)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8247#section-2.2",
+          "quote": "PRF_HMAC_MD5 has been downgraded from MAY in RFC 4307 to MUST NOT.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "RFC 6151, §2.3 (no practical attack on HMAC-MD5 is known)",
+          "url": "https://www.rfc-editor.org/rfc/rfc6151#section-2.3",
+          "quote": "The attacks on HMAC-MD5 do not seem to indicate a practical vulnerability when used as a message authentication code.",
+          "checked": "2026-12-29"
         }
       ]
     },
@@ -269,6 +348,28 @@
           "url": "https://www.rfc-editor.org/rfc/rfc9142#section-3.4",
           "quote": "The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented.",
           "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "ikev1",
+      "status": "deprecated",
+      "summary": "IKEv1",
+      "match": [
+        { "protocol": { "type": "ike", "versions": ["1"], "settings": ["ike-version"] } }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 9395, §3",
+          "url": "https://www.rfc-editor.org/rfc/rfc9395#section-3",
+          "quote": "As IKEv1 is deprecated, systems running IKEv1 should be upgraded and reconfigured to run IKEv2.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §7.2.6",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "IKEv2 should be used instead of IKEv1 where possible.",
+          "checked": "2026-12-29"
         }
       ]
     }

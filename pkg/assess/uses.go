@@ -145,6 +145,24 @@ func (f *Finding) describe(comp *Component, algs []*Component) {
 	}
 }
 
+// narrow keeps the places where a finding's component has one of settings: the
+// ike-version line of a tunnel, not all of its lines. A component with
+// defaults and no such line has the setting from them.
+func (f *Finding) narrow(settings []string) {
+	at := []Occurrence{}
+	for _, o := range f.Occurrences {
+		if slices.Contains(settings, o.Symbol[strings.LastIndex(o.Symbol, "/")+1:]) {
+			at = append(at, o)
+		}
+	}
+	if len(at) > 0 {
+		f.Defaults = "" // the defaults are of other values
+	}
+	if len(at) > 0 || f.Defaults != "" {
+		f.Occurrences = at
+	}
+}
+
 // places are the occurrences of comp that an algorithm of algs has too: where
 // comp sets it. all is false when an algorithm has none in common with comp,
 // as one from the firmware's defaults.

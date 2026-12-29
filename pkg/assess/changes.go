@@ -215,6 +215,13 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 				continue
 			}
 			var hit []Affected
+			at := map[*Component]int{} // where in hit a component is
+			kinds := map[string]bool{}
+			add := func(comp *Component, a Affected) {
+				at[comp] = len(hit)
+				kinds[kindOf(comp)] = true
+				hit = append(hit, a)
+			}
 			if len(w.KeyExchange) > 0 {
 				for i, p := range r.Protocols {
 					if !matchProtocol(w, p) || !runsFortiOS(c, p.comp) {
@@ -224,24 +231,20 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 						done.eap[i] = true
 						continue
 					}
-					hit = append(hit, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
+					add(p.comp, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
 					done.protocols[i] = true
 				}
 			}
-			found := map[*Component]int{} // where in hit a target's component is
-			kinds := map[string]bool{}
 			for i := range targets {
 				t := &targets[i]
 				f := &r.Findings[t.finding]
 				if t.removed || t.builtIn || !matchTarget(w, f.Rule, t.comp) || !runsFortiOS(c, t.comp) {
 					continue
 				}
-				if j, ok := found[t.comp]; ok {
+				if j, ok := at[t.comp]; ok {
 					hit[j].Lines, hit[j].Defaults = hit[j].Lines.union(t.lines), cmp.Or(hit[j].Defaults, t.defaults)
 				} else {
-					found[t.comp] = len(hit)
-					kinds[kindOf(t.comp)] = true
-					hit = append(hit, Affected{Name: t.comp.Name, BOMRef: t.comp.Ref, Lines: t.lines, Defaults: t.defaults})
+					add(t.comp, Affected{Name: t.comp.Name, BOMRef: t.comp.Ref, Lines: t.lines, Defaults: t.defaults})
 				}
 				t.changed = true
 				// The change for a weak version of TLS removes that version,
@@ -257,7 +260,7 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			}
 			for i := range targets {
 				t := &targets[i]
-				if _, ok := found[t.comp]; ok && slices.Contains(ch.AlsoRemoves, r.Findings[t.finding].Rule) {
+				if _, ok := at[t.comp]; ok && slices.Contains(ch.AlsoRemoves, r.Findings[t.finding].Rule) {
 					t.changed, t.removed = true, true
 				}
 			}

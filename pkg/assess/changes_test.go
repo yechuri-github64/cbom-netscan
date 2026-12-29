@@ -352,15 +352,18 @@ func TestChangesOnlyForFortiOS(t *testing.T) {
 			}
 		}
 	}
-	if reasons != 3 { // two protocols and one finding
-		t.Errorf("no change for %+v, want both protocols and the TLS 1.0 finding", r.NoChange)
+	if reasons != 4 { // two protocols, each with a finding
+		t.Errorf("no change for %+v, want both protocols, and the findings IKEv1 and TLS 1.0", r.NoChange)
 	}
 
+	// By the verdict, by the finding, or by both, it is one change.
 	for _, version := range []string{"1", "1.0", "IKEv1"} {
 		tunnel := map[string]any{"name": "tunnel", "ref": "f", "type": "ike", "version": version, "props": map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}}
-		r := Run(protocolsCBOM(t, nil, other, tunnel), sets, Meta{})
-		if len(r.Changes) != 1 || r.Changes[0].ID != "ipsec-ikev2" || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Name != "tunnel" {
-			t.Errorf("IKE version %q: changes %+v, want ipsec-ikev2 for the FortiOS tunnel only", version, r.Changes)
+		for i, chosen := range [][]*rules.RuleSet{sets, sets[:1], sets[1:]} {
+			r := Run(protocolsCBOM(t, nil, other, tunnel), chosen, Meta{})
+			if len(r.Changes) != 1 || r.Changes[0].ID != "ipsec-ikev2" || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Name != "tunnel" {
+				t.Errorf("IKE version %q, rule sets %d: changes %+v, want ipsec-ikev2 for the FortiOS tunnel only", version, i, r.Changes)
+			}
 		}
 	}
 }
@@ -396,26 +399,35 @@ func ikev2Asset(name string, options string, transforms map[string]any) map[stri
 // Many tunnels share the component of a weak algorithm. The change names each
 // one that uses it, with the line that sets it, and gives commands for the
 // phases it names only. What a change removes on the way is not listed again:
-// tunnel a's SHA-1 is in the proposals that its 3DES goes with, and its group
-// 14 in the list that its group 5 goes with.
+// tunnel a's SHA-1 is in the proposals that its 3DES goes with, its group 14
+// in the list that its group 5 goes with, and all that is weak in f goes with
+// its DES.
 func TestChangesNameWhatUsesTheAlgorithm(t *testing.T) {
 	comps := []map[string]any{
-		at(algAsset("3DES-CBC", "block-cipher", "", ""), 10, 20),
-		at(algAsset("HMAC-SHA1", "mac", "", ""), 10, 20, 30, 40),
-		at(algAsset("PRF-HMAC-SHA1", "kdf", "", ""), 10, 30, 50),
+		at(algAsset("DES-CBC", "block-cipher", "", ""), 60),
+		at(algAsset("3DES-CBC", "block-cipher", "", ""), 10, 20, 60, 80),
+		at(algAsset("HMAC-MD5", "mac", "", ""), 10, 40, 60, 70, 80),
+		at(algAsset("PRF-HMAC-MD5", "kdf", "", ""), 10, 60),
+		at(algAsset("HMAC-SHA1", "mac", "", ""), 10, 20, 30, 40, 60),
+		at(algAsset("PRF-HMAC-SHA1", "kdf", "", ""), 10, 30, 50, 60),
 		at(algAsset("MODP-1536", "key-agree", "", "1536"), 11),
 		at(algAsset("MODP-2048", "key-agree", "", "2048"), 11, 31),
 		at(ikev2Asset("c", "MODP-2048", map[string]any{"integ": []string{"HMAC-SHA1"}, "prf": []string{"PRF-HMAC-SHA1"}, "ke": []string{"MODP-2048"}}), 29, 30, 31),
-		at(protoAsset("d", "ssh", "", "HMAC-SHA1"), 39, 40),
+		at(protoAsset("d", "ssh", "", "HMAC-SHA1", "HMAC-MD5"), 39, 40),
+		at(protoAsset("h", "ssh", "", "3DES-CBC", "HMAC-MD5"), 79, 80),
+		at(protoAsset("g", "ipsec", "", "HMAC-MD5"), 69, 70),
+		at(protoAsset("f", "ike", "", "DES-CBC", "3DES-CBC", "HMAC-MD5", "PRF-HMAC-MD5", "HMAC-SHA1", "PRF-HMAC-SHA1"), 59, 60),
 		at(ikev2Asset("e", "", map[string]any{"prf": []string{"PRF-HMAC-SHA1"}}), 49, 50),
 		at(protoAsset("b", "ipsec", "", "3DES-CBC", "HMAC-SHA1"), 19, 20, 21),
-		at(protoAsset("a", "ike", "MODP-2048 MODP-1536", "3DES-CBC", "HMAC-SHA1", "PRF-HMAC-SHA1", "MODP-1536", "MODP-2048"), 9, 10, 11),
+		at(protoAsset("a", "ike", "MODP-2048 MODP-1536", "3DES-CBC", "HMAC-MD5", "PRF-HMAC-MD5", "HMAC-SHA1", "PRF-HMAC-SHA1", "MODP-1536", "MODP-2048"), 9, 10, 11),
 	}
 	want := []string{
+		"ipsec-replace-des: f 60-60: vpn ipsec phase1-interface",
 		"ipsec-replace-3des: a 10-10, b 20-20: vpn ipsec phase1-interface, vpn ipsec phase2-interface",
 		"ipsec-replace-small-groups: a 11-11: vpn ipsec phase1-interface",
-		"ipsec-replace-sha1: c 30-30, e 50-50: vpn ipsec phase1-interface",
-		"admin-ssh-replace-sha1: d 40-40: system ssh-config",
+		"admin-ssh-replace-weak: h 80-80: system ssh-config",
+		"ipsec-replace-md5-sha1: c 30-30, e 50-50, g 70-70: vpn ipsec phase1-interface, vpn ipsec phase2-interface",
+		"admin-ssh-replace-md5-sha1: d 40-40: system ssh-config",
 		"ipsec-dh-group-20: c 31-31: vpn ipsec phase1-interface",
 	}
 	r := Run(assetsCBOM(t, "cbom-netscan", comps...), []*rules.RuleSet{classical(t), precaution(t)}, Meta{})
@@ -455,10 +467,10 @@ func TestChangesOfCertificates(t *testing.T) {
 	}
 	comps := slices.Concat([]map[string]any{
 		at(algAsset("RSA-1024", "pke", "", "1024"), 50), at(algAsset("RSA-2048", "pke", "", "2048"), 60, 70),
-		at(algAsset("SHA1-RSA", "signature", "", ""), 60), at(algAsset("SHA256-RSA", "signature", "", ""), 50, 70),
+		at(algAsset("SHA1-RSA", "signature", "", ""), 60), at(algAsset("SHA256-RSA", "signature", "", ""), 50, 70), at(algAsset("MD5-RSA", "signature", "", ""), 80),
 		at(protoAsset("tunnel", "ike", "", "RSA-1024"), 9, 10),
-	}, cert("short", "RSA-1024", "SHA256-RSA", 50), cert("sha1", "RSA-2048", "SHA1-RSA", 60), cert("fine", "RSA-2048", "SHA256-RSA", 70))
-	want := []string{"certificate-replace-weak: sha1 60-60, short 50-50: ", "certificate-longer-key: fine 70-70: "}
+	}, cert("short", "RSA-1024", "SHA256-RSA", 50), cert("sha1", "RSA-2048", "SHA1-RSA", 60), cert("md5", "RSA-2048", "MD5-RSA", 80), cert("fine", "RSA-2048", "SHA256-RSA", 70))
+	want := []string{"certificate-replace-weak: md5 80-80, sha1 60-60, short 50-50: ", "certificate-longer-key: fine 70-70: "}
 	r := Run(assetsCBOM(t, "cbom-netscan", comps...), []*rules.RuleSet{classical(t), precaution(t)}, Meta{})
 	if got := changesOf(r); !slices.Equal(got, want) || len(r.NoChange) != 0 {
 		t.Errorf("changes %q, without a change %+v; want %q and none", got, r.NoChange, want)

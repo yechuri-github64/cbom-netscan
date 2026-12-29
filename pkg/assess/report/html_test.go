@@ -132,13 +132,17 @@ func TestHTMLShowsTheWholeReport(t *testing.T) {
 			rows = slices.Delete(rows, i, i+1)
 		}
 		for _, f := range r.Findings {
-			section, shows := "weak-0", func(row string) bool {
-				return strings.HasPrefix(row, web.name(f.Component.Name)+" | ") && strings.Contains(row, " | "+f.Status+" | ") && strings.Contains(row, f.Summary)
+			// One row for each finding, but one for all that a rule finds
+			// on tunnels, or advises.
+			section, first, others := "weak-0", web.name(f.Component.Name), []string{f.Summary, f.Status}
+			if onTunnel(f) {
+				first, others = f.Summary, []string{f.Status, web.use(f)}
 			}
-			if f.RuleSet == "precaution" { // one row for each rule
-				section, shows = "weak-1", func(row string) bool {
-					return strings.HasPrefix(row, f.Summary+" | ") && strings.Contains(row+" | ", " | "+web.use(f)+" | ")
-				}
+			if f.RuleSet == "precaution" {
+				section, first, others = "weak-1", f.Summary, []string{web.use(f)}
+			}
+			shows := func(row string) bool {
+				return strings.HasPrefix(row, first+" | ") && !slices.ContainsFunc(others, func(piece string) bool { return !strings.Contains(row+" | ", " | "+piece+" | ") })
 			}
 			if !slices.ContainsFunc(tableRows(t, page, section), shows) {
 				t.Errorf("no row for the finding %s in %q", f.Rule, f.Component.Name)
@@ -564,6 +568,76 @@ func TestHTMLNames(t *testing.T) {
 	}
 }
 
+// A device can have hundreds of tunnels, so all those that one rule finds are
+// one entry, and count as one weak setting. The Markdown and JSON reports still
+// have a finding for each. Services are few, so each is an entry by itself.
+func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const table, setting = `{"name":"cbom-netscan:fortios:defaults-table","value":"7.6"}`, "vpn ipsec phase1-interface/"
+	tunnel := func(name, version, properties string, places string) string {
+		return `{"bom-ref":"` + name + `","type":"cryptographic-asset","name":"FortiOS IPsec phase1-interface ` + name + `","properties":[` + properties + `],` +
+			`"cryptoProperties":{"assetType":"protocol","protocolProperties":{"type":"ike","version":"` + version + `"}},"evidence":{"occurrences":[` + places + `]}}`
+	}
+	place := func(line int, symbol string) string {
+		return fmt.Sprintf(`{"location":"fw.conf","line":%d,"symbol":"%s"}`, line, setting+symbol)
+	}
+	comps := []string{
+		`{"bom-ref":"tls1","type":"cryptographic-asset","name":"FortiOS admin HTTPS TLS 1.1","cryptoProperties":{"assetType":"protocol","protocolProperties":{"type":"tls","version":"1.1"}}}`,
+		`{"bom-ref":"tls2","type":"cryptographic-asset","name":"FortiOS SSL VPN TLS 1.1","properties":[` + table + `],"cryptoProperties":{"assetType":"protocol","protocolProperties":{"type":"tls","version":"1.1"}}}`,
+		`{"bom-ref":"des","type":"cryptographic-asset","name":"DES-CBC","cryptoProperties":{"assetType":"algorithm"}}`,
+		tunnel("a", "1", table, place(11, "a/ike-version")+","+place(12, "a/proposal")),
+		tunnel("b", "2", table+`,{"name":"cbom-netscan:fortios:signature-hash-alg:value","value":"sha1"}`, place(20, "b/ike-version")+","+place(21, "b/signature-hash-alg")),
+	}
+	for i := range 40 {
+		name := fmt.Sprintf("c%02d", i)
+		comps = append(comps, tunnel(name, "1", table, place(100+i, name+"/proposal")))
+	}
+	c, err := assess.Read([]byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","components":[` + strings.Join(comps, ",") + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := assess.Run(c, sets, assess.Meta{})
+	if len(r.Findings) != 45 {
+		t.Fatalf("%d findings, want two for TLS 1.1, one for DES, one for SHA-1 and 41 for IKEv1", len(r.Findings))
+	}
+	page := render(t, r, sets, Backup{})
+	rows := tableRows(t, page, "weak-0")
+	want := []string{
+		"SSL VPN TLS 1.1 | TLS 1.1 | disallowed | firmware defaults (7.6)",
+		"admin HTTPS TLS 1.1 | TLS 1.1 | disallowed | no location in the CBOM",
+		"DES-CBC | DES | disallowed | no location in the CBOM",
+		"SHA-1 in signatures | 1 tunnel | disallowed | IPsec phase1-interface b, line 21",
+		"IKEv1 | 41 tunnels | deprecated | IPsec phase1-interface a, line 11 | IPsec phase1-interface c00, firmware defaults (7.6) | ",
+	}
+	last := len(want) - 1
+	if len(rows) != len(want) || !slices.Equal(rows[:last], want[:last]) || !strings.HasPrefix(rows[last], want[last]) || strings.Count(rows[last], "firmware defaults (7.6)") != 40 {
+		t.Errorf("rows\n%s\nwant\n%s and the other tunnels", strings.Join(rows, "\n"), strings.Join(want, "\n"))
+	}
+	if !strings.Contains(page, "<summary>35 more</summary>") {
+		t.Error("the page does not fold the long list of tunnels")
+	}
+	const count = "4 of the 14 rules match, in 5 findings."
+	if !strings.Contains(oneLine(pageText(page)), count) {
+		t.Errorf("the page lacks %q", count)
+	}
+	text := string(Text(r, sets, Backup{}))
+	for _, want := range []string{count, "IKEv1: DEPRECATED 41 tunnels - IPsec phase1-interface a, line 11 - IPsec phase1-interface c00, firmware defaults (7.6) -"} {
+		if !strings.Contains(oneLine(text), want) {
+			t.Errorf("the text lacks %q", want)
+		}
+	}
+	const inMarkdown = "**4 of the 14 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
+	if md := string(Markdown(r, sets)); !strings.Contains(md, inMarkdown) || strings.Count(md, "| `ikev1` | deprecated | ") != 41 {
+		t.Errorf("the Markdown report lacks %q or one of the 41 tunnels", inMarkdown)
+	}
+	if got := Found(r); !strings.HasPrefix(got, "5 weak settings, ") {
+		t.Errorf("Found = %q, want 5 weak settings", got)
+	}
+}
+
 // A long list shows its first entries and folds the others away; none is
 // left out.
 func TestHTMLFoldsLongLists(t *testing.T) {
@@ -595,7 +669,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	page := render(t, r, sets, Backup{File: "fw.conf"})
 	checkSafe(t, page, sets)
 	text := pageText(page)
-	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 10 rules matches.", "Nothing found: none of the 3 rules matches."} {
+	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 14 rules matches.", "Nothing found: none of the 3 rules matches."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the page lacks %q", want)
 		}

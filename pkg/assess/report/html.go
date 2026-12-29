@@ -299,8 +299,8 @@ func Headline(r *assess.Report) (device, result string) {
 const noProtocols = "No protocol was found."
 
 // Found counts what a report lists besides the post-quantum result, such as
-// "5 weak settings, 2 precautions and 6 suggested changes". Precautions are
-// counted by rule, as the report lists them.
+// "5 weak settings, 2 precautions and 6 suggested changes". Weak settings and
+// precautions are counted as the report lists them.
 func Found(r *assess.Report) string {
 	count := func(n int, one, many string) string {
 		if n == 0 {
@@ -315,17 +315,18 @@ func Found(r *assess.Report) string {
 		weak = weak || !rs.Advice && rs.ID != "pqc"
 		advice = advice || rs.Advice
 	}
-	weakSettings, precautions := 0, map[string]bool{}
+	var weakSettings []assess.Finding
+	precautions := map[string]bool{}
 	for _, f := range r.Findings {
 		if isAdvice[f.RuleSet] {
 			precautions[f.RuleSet+" "+f.Rule] = true
 		} else {
-			weakSettings++
+			weakSettings = append(weakSettings, f)
 		}
 	}
 	var parts []string
 	if weak {
-		parts = append(parts, count(weakSettings, "weak setting", "weak settings"))
+		parts = append(parts, count(len(entries(weakSettings)), "weak setting", "weak settings"))
 	}
 	if advice {
 		parts = append(parts, count(len(precautions), "precaution", "precautions"))
@@ -617,32 +618,53 @@ func matchCount(matched, of, n int, one, many string) string {
 	return fmt.Sprintf("%d of the %d rules %s, in %d %s.", matched, of, plural(matched, "matches", "match"), n, plural(n, one, many))
 }
 
-// weaknesses has one row per finding, with every place it was found.
+// onTunnel reports whether a finding is on a tunnel itself, such as on its IKE
+// version, and not on an algorithm that tunnels use.
+func onTunnel(f assess.Finding) bool {
+	on := f.Protocol()
+	return on == "ike" || on == "ipsec"
+}
+
+// entries groups findings as a report lists them: each by itself, but all the
+// tunnels that one rule matches together, for a device can have hundreds.
+func entries(found []assess.Finding) [][]assess.Finding {
+	var out [][]assess.Finding
+	tunnels := map[string]int{} // where in out the tunnels of a rule are
+	for _, f := range found {
+		if !onTunnel(f) {
+			out = append(out, []assess.Finding{f})
+			continue
+		}
+		rule := f.RuleSet + " " + f.Rule
+		i, ok := tunnels[rule]
+		if !ok {
+			i = len(out)
+			tunnels[rule] = i
+			out = append(out, nil)
+		}
+		out[i] = append(out[i], f)
+	}
+	return out
+}
+
+// weaknesses has one row per entry, with every place it was found.
 func (p *htmlPage) weaknesses(rs *rules.RuleSet, found []assess.Finding) htmlWeak {
 	w := htmlWeak{Title: rs.Title}
 	used := map[string]bool{}
 	matched := map[string]bool{}
-	for _, f := range found {
+	for _, entry := range entries(found) {
+		f := entry[0]
 		used[f.Status], matched[f.Rule] = true, true
-		row := htmlFinding{Name: p.w.name(f.Component.Name), Class: statusClass(f.Status), Status: p.w.text(f.Status), Summary: f.Summary}
-		var where []string
-		for _, o := range f.Occurrences {
-			s := p.w.where(o)
-			if o.Line > 0 {
-				s = fmt.Sprintf("line %d: %s", o.Line, s)
+		name, about, where := p.w.name(f.Component.Name), f.Summary, p.w.places(f)
+		if onTunnel(f) {
+			name, about, where = f.Summary, fmt.Sprintf("%d %s", len(entry), plural(len(entry), "tunnel", "tunnels")), nil
+			for _, tunnel := range entry {
+				where = append(where, p.w.use(tunnel))
 			}
-			where = append(where, s)
 		}
-		if f.Defaults != "" {
-			where = append(where, "firmware defaults ("+p.w.text(f.Defaults)+")")
-		}
-		if len(where) == 0 {
-			where = []string{"no location in the CBOM"}
-		}
-		row.Where = newHTMLList(where)
-		w.Rows = append(w.Rows, row)
+		w.Rows = append(w.Rows, htmlFinding{Name: name, Class: statusClass(f.Status), Status: p.w.text(f.Status), Summary: about, Where: newHTMLList(where)})
 	}
-	w.Summary = "Weak today, with no quantum computer needed. " + matchCount(len(matched), len(rs.Rules), len(found), "finding", "findings")
+	w.Summary = "Weak today, with no quantum computer needed. " + matchCount(len(matched), len(rs.Rules), len(w.Rows), "finding", "findings")
 	for _, st := range statusOrder(rs) {
 		if used[st] {
 			w.Statuses = append(w.Statuses, htmlMeaning{Class: statusClass(st), Label: st, Text: rs.Statuses[st]})

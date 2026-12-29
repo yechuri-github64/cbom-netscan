@@ -49,7 +49,7 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
-    # e.g. cbom-netscan_0.1.0_linux_amd64.tar.gz, as README.md shows.
+    # e.g. cbom-netscan_0.1.0_linux_amd64.tar.gz, as docs/install.md shows.
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     # Fixed owner and the commit time on every file, so the archives do not
     # carry the build machine's user name and rebuilding a tag gives the
@@ -68,6 +68,17 @@ archives:
       - src: CHANGELOG.md
         info: *fileinfo
       - src: MAPPING.md
+        info: *fileinfo
+      # The pages the README sends a reader to, since an archive may be
+      # unpacked where there is no network, and the made-up backup to try
+      # the program on.
+      - src: docs/usage.md
+        info: *fileinfo
+      - src: docs/install.md
+        info: *fileinfo
+      - src: docs/verdicts.md
+        info: *fileinfo
+      - src: docs/example/branch-fw01.conf
         info: *fileinfo
       # REUSE.toml and the license text, so each archive is REUSE compliant
       # on its own (REUSE.toml also covers the binary, which has no header).

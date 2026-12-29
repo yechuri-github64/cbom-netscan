@@ -48,8 +48,8 @@ Every verdict quotes its source, such as a NIST standard or an RFC.
    your browser. No browser on that machine? Add `--text` to read it in the
    terminal.
 
-No backup at hand? Download the made-up
-[branch-fw01.conf](docs/example/branch-fw01.conf) used for the picture.
+No backup at hand? The archive has the made-up one behind the picture,
+[docs/example/branch-fw01.conf](docs/example/branch-fw01.conf).
 
 The report lists your firewall's weak spots. Keep it as private as the
 backup.

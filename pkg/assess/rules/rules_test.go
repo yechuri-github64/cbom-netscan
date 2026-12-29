@@ -26,6 +26,7 @@ var pinned = map[string]map[int]string{
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",
 		2: "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721",
+		3: "a0f9b6bc77ce8d0b5d93ee6e973ae8e6ca66722a2930a37b3068b1a8301f0e3a",
 	},
 	"precaution": {
 		1: "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2",
@@ -116,6 +117,7 @@ func TestParseRefuses(t *testing.T) {
 		{"bad OID", `{"names": ["X"]}`, `{"oids": ["1.2.x"]}`, "dotted OID"},
 		{"bad OID in a use", `{"algorithm": {"names": ["X"]}}`, `{"uses": {"oids": ["1.2.x"]}}`, "dotted OID"},
 		{"protocol without type", `{"algorithm": {"names": ["X"]}}`, `{"protocol": {"versions": ["1.0"]}}`, "needs a type"},
+		{"a command for a setting", `{"algorithm": {"names": ["X"]}}`, `{"protocol": {"type": "ike", "settings": ["set ike-version"]}}`, "not a FortiOS setting name"},
 		{"duplicate rule", `"rules": [{`, `"rules": [{"id": "r", "status": "disallowed", "summary": "S", "match": [{"algorithm": {"names": ["X"]}}], "sources": [{"cite": "C", "url": "https://example.org/", "quote": "Q.", "checked": "2026-12-06"}]}, {`, "used twice"},
 		{"markup: code", `"summary": "S"`, "\"summary\": \"`S`\"", "markup"},
 		{"markup: link", `"about": "A."`, `"about": "[A](https://evil.example)"`, "markup"},
@@ -200,5 +202,25 @@ func TestMatchers(t *testing.T) {
 	x25519 := Subject{AssetType: "algorithm", Name: "x", Curve: "x25519"}
 	if !uses.MatchesUse(x25519) || curve.MatchesUse(Subject{AssetType: "algorithm", Curve: "secp192r1"}) || uses.MatchesUse(Subject{AssetType: "algorithm", Curve: "x448"}) {
 		t.Error("MatchesUse does not follow the rule's uses alone")
+	}
+
+	// The settings are those of the matcher that a component meets.
+	either := Rule{Match: []Matcher{
+		{Algorithm: &AlgorithmMatch{Names: []string{"X"}}},
+		{Protocol: &ProtocolMatch{Type: "ike", Versions: []string{"1"}, Settings: []string{"ike-version"}}},
+		{Protocol: &ProtocolMatch{Type: "ike", Settings: []string{"signature-hash-alg", "authmethod"}}},
+	}}
+	for _, c := range []struct {
+		s    Subject
+		want string
+	}{
+		{Subject{AssetType: "algorithm", Name: "X"}, ""},
+		{Subject{AssetType: "protocol", ProtocolType: "ike", ProtocolVersion: "1"}, "ike-version"},
+		{Subject{AssetType: "protocol", ProtocolType: "ike", ProtocolVersion: "2"}, "signature-hash-alg authmethod"},
+		{Subject{AssetType: "protocol", ProtocolType: "tls", ProtocolVersion: "1"}, ""},
+	} {
+		if got := strings.Join(either.Settings(c.s), " "); got != c.want {
+			t.Errorf("Settings(%+v) = %q, want %q", c.s, got, c.want)
+		}
 	}
 }

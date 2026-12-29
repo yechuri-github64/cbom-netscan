@@ -516,6 +516,223 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000018",
+      "type": "cryptographic-asset",
+      "name": "DES-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 24,
+            "symbol": "fixture/DES-CBC",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000019",
+      "type": "cryptographic-asset",
+      "name": "Single DES by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        },
+        "oid": "1.3.14.3.2.7"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 25,
+            "symbol": "fixture/Single DES by OID",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000001a",
+      "type": "cryptographic-asset",
+      "name": "MD5-RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 26,
+            "symbol": "fixture/MD5-RSA",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000001b",
+      "type": "cryptographic-asset",
+      "name": "MD5 signature by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        },
+        "oid": "1.2.840.113549.1.1.4"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 27,
+            "symbol": "fixture/MD5 signature by OID",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000001c",
+      "type": "cryptographic-asset",
+      "name": "HMAC-MD5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        },
+        "oid": "1.2.840.113549.2.6"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 28,
+            "symbol": "fixture/HMAC-MD5",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000001d",
+      "type": "cryptographic-asset",
+      "name": "HMAC-MD5-96",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 29,
+            "symbol": "fixture/HMAC-MD5-96",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000001e",
+      "type": "cryptographic-asset",
+      "name": "PRF-HMAC-MD5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 30,
+            "symbol": "fixture/PRF-HMAC-MD5",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000001f",
+      "type": "cryptographic-asset",
+      "name": "IKE 1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 31,
+            "symbol": "fixture/IKE 1",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000020",
+      "type": "cryptographic-asset",
+      "name": "IKE 1.0",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1.0"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 32,
+            "symbol": "fixture/IKE 1.0",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000021",
+      "type": "cryptographic-asset",
+      "name": "IKE IKEv1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "IKEv1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 33,
+            "symbol": "fixture/IKE IKEv1",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
     }
   ]
 }

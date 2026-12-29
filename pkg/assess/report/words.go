@@ -174,6 +174,25 @@ func (w words) where(o assess.Occurrence) string {
 	return where
 }
 
+// places lists where a finding is, each configured place with its line.
+func (w words) places(f assess.Finding) []string {
+	var out []string
+	for _, o := range f.Occurrences {
+		s := w.where(o)
+		if o.Line > 0 {
+			s = fmt.Sprintf("line %d: %s", o.Line, s)
+		}
+		out = append(out, s)
+	}
+	if f.Defaults != "" {
+		out = append(out, "firmware defaults ("+w.text(f.Defaults)+")")
+	}
+	if len(out) == 0 {
+		out = []string{"no location in the CBOM"}
+	}
+	return out
+}
+
 // algorithms names what a component uses by itself, the Diffie-Hellman groups
 // of a tunnel also by number, such as "DH group 19 (ECP-256)".
 func (w words) algorithms(f assess.Finding) string {
@@ -186,10 +205,14 @@ func (w words) algorithms(f assess.Finding) string {
 	return names
 }
 
-// use says in one line what uses an algorithm by itself and where, such as
+// use says in one line what a finding is on, the algorithms it uses by itself
+// if it is about those, and where, such as
 // "IPsec phase1-interface to-cloud: DH group 19 (ECP-256), line 41".
 func (w words) use(f assess.Finding) string {
-	parts := []string{w.name(f.Component.Name) + ": " + w.algorithms(f)}
+	parts := []string{w.name(f.Component.Name)}
+	if len(f.Algorithms) > 0 {
+		parts[0] += ": " + w.algorithms(f)
+	}
 	var lines []string
 	seen := map[string]bool{}
 	add := func(list *[]string, s string) {

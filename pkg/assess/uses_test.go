@@ -296,6 +296,46 @@ func TestUsePlaces(t *testing.T) {
 	}
 }
 
+// A finding about one setting of a tunnel gives the line of that setting, or
+// the firmware defaults when the tunnel does not set it.
+func TestSettingPlaces(t *testing.T) {
+	for _, c := range []struct {
+		name, settings, defaults string // the settings are on lines 1, 2 and so on
+		want                     string
+	}{
+		{"set, with other defaults", "proposal ike-version dhgrp", "7.6", "[2] "},
+		{"set, without defaults", "proposal ike-version", "", "[2] "},
+		{"set twice", "ike-version proposal ike-version", "7.6", "[1 3] "},
+		{"from the defaults", "proposal dhgrp", "7.6", "[] 7.6"},
+		{"nothing set", "", "7.6", "[] 7.6"},
+		{"named by no place", "proposal dhgrp", "", "[1 2] "},
+		{"another setting with a similar name", "ike-version-x x-ike-version", "7.6", "[] 7.6"},
+	} {
+		var places []any
+		for i, s := range strings.Fields(c.settings) {
+			places = append(places, map[string]any{"location": "fw.conf", "line": i + 1, "symbol": "vpn ipsec phase1-interface/to/hub/" + s})
+		}
+		p := protoAsset("p", "ike", "")
+		p["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = "1"
+		p["evidence"] = map[string]any{"occurrences": places}
+		if c.defaults != "" {
+			p["properties"] = []any{map[string]any{"name": "cbom-netscan:fortios:defaults-table", "value": c.defaults}}
+		}
+		r := Run(assetsCBOM(t, "cbom-netscan", p), []*rules.RuleSet{classical(t)}, Meta{})
+		if len(r.Findings) != 1 || r.Findings[0].Rule != "ikev1" || r.Findings[0].Occurrences == nil {
+			t.Errorf("%s: findings %+v, want one for ikev1 with a list of places", c.name, r.Findings)
+			continue
+		}
+		lines := []int{}
+		for _, o := range r.Findings[0].Occurrences {
+			lines = append(lines, o.Line)
+		}
+		if got := fmt.Sprint(lines, " ", r.Findings[0].Defaults); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // A change names a service once, with the lines of all it has too short, in
 // whichever order the findings come.
 func TestChangeOfTwoFindings(t *testing.T) {

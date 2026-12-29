@@ -134,8 +134,8 @@ func TestAssess_Stdin(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &r); err != nil {
 		t.Fatal(err)
 	}
-	if r.CBOM.File != "stdin" || len(r.Findings) != 12 {
-		t.Errorf("stdin report: file %q, %d findings; want stdin, 12", r.CBOM.File, len(r.Findings))
+	if r.CBOM.File != "stdin" || len(r.Findings) != 13 {
+		t.Errorf("stdin report: file %q, %d findings; want stdin, 13", r.CBOM.File, len(r.Findings))
 	}
 }
 
@@ -174,7 +174,7 @@ func TestAssess_ListRuleSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(stdout, "pqc\tversion 5\t2026-12-29\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
-		!strings.Contains(stdout, "\nclassical\tversion 2\t2026-12-28\t10 rules\tClassical weaknesses\tsha256:") ||
+		!strings.Contains(stdout, "\nclassical\tversion 3\t2026-12-29\t14 rules\tClassical weaknesses\tsha256:") ||
 		!strings.Contains(stdout, "\nprecaution\tversion 1\t2026-12-28\t3 rules\tPrecautions\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}
@@ -337,7 +337,7 @@ func TestAssess_WhatToChange(t *testing.T) {
 		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (line 3; defaults 7.4)",
 		"    set dtls-min-proto-ver dtls1-2",
 		"### No change suggested",
-		"| Change table `fortios-changes` | version 3",
+		"| Change table `fortios-changes` | version 4",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report lacks %q", want)
@@ -400,8 +400,8 @@ func setLines(t *testing.T, backup string, commands []string, names map[string]s
 }
 
 // Doing what the report says takes away what it lists. After the commands for
-// weak settings and precautions, given to each tunnel and service they apply
-// to, a device has none left.
+// weak settings, IKEv1 among them, and precautions, given to each tunnel and
+// service they apply to, a device has none left.
 func TestAssess_ChangesDoneAreGone(t *testing.T) {
 	type report struct {
 		Findings []struct {
@@ -428,15 +428,16 @@ func TestAssess_ChangesDoneAreGone(t *testing.T) {
 		tunnel("lab2", `phase1name "lab"`, "proposal aes256gcm", "dhgrp 31"))
 	weak := tunnels(
 		tunnel("lab", `interface "port1"`, "ike-version 2", "authmethod signature", "signature-hash-alg sha1 sha2-256", "proposal aes128gcm-prfsha1 aes256-sha1", "dhgrp 14 5")+
-			tunnel("old", `interface "port1"`, "proposal 3des-sha1 aes128-sha256", "dhgrp 2", "psksecret ENC SCRUBBED"),
+			tunnel("old", `interface "port1"`, "proposal des-md5 3des-sha1 aes128-sha256", "dhgrp 2", "psksecret ENC SCRUBBED"),
 		tunnel("lab2", `phase1name "lab"`, "proposal 3des-md5 aes128-sha1", "dhgrp 5")+
-			tunnel("old2", `phase1name "old"`, "proposal aes256-sha1", "pfs disable"))
+			tunnel("old2", `phase1name "old"`, "proposal des-sha256 3des-md5 aes256-sha1", "pfs disable")+
+			tunnel("old3", `phase1name "old"`, "proposal aes256-md5 aes256-sha256", "pfs disable"))
 	sshLists := func(section, hostKeys string) string {
 		return "config system " + section + "\n    set ssh-kex-algo diffie-hellman-group1-sha1 diffie-hellman-group14-sha1 ecdh-sha2-nistp256\n" +
-			"    set ssh-enc-algo 3des-cbc aes256-ctr\n    set ssh-mac-algo hmac-sha1 hmac-sha2-256\n" + hostKeys + "end\n"
+			"    set ssh-enc-algo 3des-cbc aes256-ctr\n    set ssh-mac-algo hmac-md5 hmac-sha1 hmac-sha2-256\n" + hostKeys + "end\n"
 	}
 	inGlobal, inConfig := sshLists("global", ""), sshLists("ssh-config", "    set ssh-hsk-algo ssh-rsa ssh-ed25519\n")
-	allShort, allWeak := []string{"lab", "lab2", ssh}, []string{"lab", "lab2", "old", "old2", ssh}
+	allShort, allWeak := []string{"lab", "lab2", ssh}, []string{"lab", "lab2", "old", "old2", "old3", ssh}
 	for _, c := range []struct {
 		version, groups string // groups of the SSL VPN, "" where there is no such setting
 		backup          string
@@ -479,7 +480,7 @@ func TestAssess_ChangesDoneAreGone(t *testing.T) {
 		first, before := read(backup)
 		done, named := 0, ""
 		for _, ch := range first.Changes {
-			if ch.Group == "post-quantum" {
+			if ch.Group == "post-quantum" && ch.ID != "ipsec-ikev2" {
 				continue
 			}
 			done++

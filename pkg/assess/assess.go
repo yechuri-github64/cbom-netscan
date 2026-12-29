@@ -212,6 +212,8 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 				}
 				if len(used) > 0 {
 					f.describe(comp, used)
+				} else if settings := rule.Settings(comp.subject()); len(settings) > 0 {
+					f.narrow(settings)
 				}
 				r.Findings = append(r.Findings, f)
 			}

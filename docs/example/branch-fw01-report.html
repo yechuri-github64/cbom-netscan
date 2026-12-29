@@ -209,7 +209,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </ul>
 </section>
 
-<nav aria-label="On this page"><ul><li><a href="#tunnels">Tunnels and services</a> 12</li><li><a href="#weak-0">Classical weaknesses</a> 5</li><li><a href="#weak-1">Precautions</a> 2</li><li><a href="#changes">What to change</a> 8</li><li><a href="#read">What was read</a></li>
+<nav aria-label="On this page"><ul><li><a href="#tunnels">Tunnels and services</a> 12</li><li><a href="#weak-0">Classical weaknesses</a> 6</li><li><a href="#weak-1">Precautions</a> 2</li><li><a href="#changes">What to change</a> 8</li><li><a href="#read">What was read</a></li>
 <li><a href="#details">Meanings and sources</a></li>
 </ul></nav>
 <section id="tunnels">
@@ -314,7 +314,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </section>
 <section id="weak-0">
 <h2>Classical weaknesses</h2>
-<p>Weak today, with no quantum computer needed. 4 of the 10 rules match, in 5 findings.</p>
+<p>Weak today, with no quantum computer needed. 5 of the 14 rules match, in 6 findings.</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found</th><th scope="col">Status</th><th scope="col">Where</th></tr></thead>
 <tbody>
@@ -343,10 +343,15 @@ footer p { font-size: .875rem; color: var(--soft); }
 <td data-label="Status"><span class="verdict"><svg class="icon warn" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-warn"/></svg>deprecated</span></td>
 <td data-label="Where"><ul class="places"><li>line 49: vpn ipsec phase1-interface/partner-acme/proposal</li></ul></td>
 </tr>
+<tr>
+<th scope="row"><span class="own">IKEv1</span><small>1 tunnel</small></th>
+<td data-label="Status"><span class="verdict"><svg class="icon warn" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-warn"/></svg>deprecated</span></td>
+<td data-label="Where"><ul class="places"><li>IPsec phase1-interface partner-acme, firmware defaults (7.6)</li></ul></td>
+</tr>
 </tbody>
 </table></div>
 <p class="quiet"><b>disallowed</b>: The source says it is no longer to be used to apply protection.</p>
-<p class="quiet"><b>deprecated</b>: The source still allows it, with an announced end.</p>
+<p class="quiet"><b>deprecated</b>: The source still allows it, but says to move away from it.</p>
 </section>
 <section id="weak-1">
 <h2>Precautions</h2>
@@ -422,7 +427,7 @@ end
 <h3>Post-quantum key exchange</h3>
 <article>
 <h4>4. Move the tunnel to IKEv2</h4>
-<p>Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.</p>
+<p>The IETF has deprecated IKEv1. Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (lines 49–50; defaults 7.6)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. For ML-KEM-1024, keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.</dd></div>
@@ -435,7 +440,7 @@ end
 end
 # if the peer does not have ML-KEM-1024: set addke1 ml-kem-768
 # for a policy-based tunnel: config vpn ipsec phase1</code></pre>
-<details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.</p></details>
+<details><summary>Sources</summary><p>RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.</p></details>
 </article>
 <article>
 <h4>5. Require an ML-KEM-1024 additional key exchange</h4>
@@ -550,7 +555,7 @@ end</code></pre>
 <li>Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.</li>
 <li>Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.</li>
 <li>What a peer actually negotiates: the CBOM records the configuration.</li>
-<li>IKEv1, DES and MD5, which are weak too but not in this version of the rules.</li>
+<li>The aggressive mode of IKEv1, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.</li>
 </ul>
 <h3>Precautions</h3>
 <ul>
@@ -606,6 +611,10 @@ end</code></pre>
 <blockquote>"TLS 1.1 MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8996#section-5" rel="noreferrer noopener">RFC 8996, §5</a>, checked 2026-12-06</cite></blockquote></li>
 <li>DTLS 1.0 (disallowed)
 <blockquote>"Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347] [RFC6347]."<cite><a href="https://www.rfc-editor.org/rfc/rfc8996#section-6" rel="noreferrer noopener">RFC 8996, §6</a>, checked 2026-12-06</cite></blockquote></li>
+<li>DES (disallowed)
+<blockquote>"ENCR_DES can be brute-forced using off-the-shelf hardware. It provides no meaningful security whatsoever and, therefore, MUST NOT be implemented."<cite><a href="https://www.rfc-editor.org/rfc/rfc8247#section-2.1" rel="noreferrer noopener">RFC 8247, §2.1 (IKEv2)</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"| ENCR_DES                | MUST NOT   | No      | [RFC2405]      |"<cite><a href="https://www.rfc-editor.org/rfc/rfc8221#section-5" rel="noreferrer noopener">RFC 8221, §5 (ESP)</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"Withdrawn on May 19, 2005."<cite><a href="https://csrc.nist.gov/pubs/fips/46-3/final" rel="noreferrer noopener">NIST, FIPS 46-3, Data Encryption Standard (DES), publication page</a>, checked 2026-12-29</cite></blockquote></li>
 <li>3DES (TDEA) (disallowed)
 <blockquote>"After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance."<cite><a href="https://doi.org/10.6028/NIST.SP.800-131Ar2" rel="noreferrer noopener">NIST SP 800-131A Rev. 2, §2, Table 1</a>, checked 2026-12-06</cite></blockquote></li>
 <li>Finite-field Diffie-Hellman group below 2048 bits (disallowed)
@@ -618,15 +627,25 @@ end</code></pre>
 <blockquote>"RSA: The length of the modulus n shall be 2048 bits or more to meet the minimum security-strength requirement of 112 bits for Federal Government use."<cite><a href="https://doi.org/10.6028/NIST.SP.800-131Ar2" rel="noreferrer noopener">NIST SP 800-131A Rev. 2, §3, Table 2</a>, checked 2026-12-06</cite></blockquote></li>
 <li>DSA key below 2048 bits (disallowed)
 <blockquote>"DSA: The DSA domain parameter lengths shall be (2048, 224) or (2048, 256), which provide a security strength of 112 bits; or (3072, 256), which provides a security strength of 128 bits."<cite><a href="https://doi.org/10.6028/NIST.SP.800-131Ar2" rel="noreferrer noopener">NIST SP 800-131A Rev. 2, §3, Table 2</a>, checked 2026-12-06</cite></blockquote></li>
+<li>MD5 in signatures (disallowed)
+<blockquote>"MD5 is no longer acceptable where collision resistance is required such as digital signatures."<cite><a href="https://www.rfc-editor.org/rfc/rfc6151#section-2" rel="noreferrer noopener">RFC 6151, §2</a>, checked 2026-12-29</cite></blockquote></li>
 <li>SHA-1 in signatures (disallowed)
 <blockquote>"Disallowed, except where specifically allowed by NIST protocol-specific guidance."<cite><a href="https://doi.org/10.6028/NIST.SP.800-131Ar2" rel="noreferrer noopener">NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation)</a>, checked 2026-12-06</cite></blockquote>
 <blockquote>"Signing and verifying using this key format is performed according to the RSASSA-PKCS1-v1_5 scheme in [RFC3447] using the SHA-1 hash."<cite><a href="https://www.rfc-editor.org/rfc/rfc4253#section-6.6" rel="noreferrer noopener">RFC 4253, §6.6 (ssh-rsa)</a>, checked 2026-12-06</cite></blockquote>
 <blockquote>"| 1      | SHA1        | MUST NOT |         |"<cite><a href="https://www.rfc-editor.org/rfc/rfc8247#section-3.2" rel="noreferrer noopener">RFC 8247, §3.2 (hash functions for IKEv2 digital signatures)</a>, checked 2026-12-06</cite></blockquote></li>
+<li>MD5 in HMAC or PRF (disallowed)
+<blockquote>"HMAC-MD5 has never been a NIST-approved algorithm and shall not be used."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.3</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"As MD5 is known to be vulnerable to collisions, these algorithms MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8221#section-6" rel="noreferrer noopener">RFC 8221, §6 (ESP and AH), on AUTH_HMAC_MD5_96</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"PRF_HMAC_MD5 has been downgraded from MAY in RFC 4307 to MUST NOT."<cite><a href="https://www.rfc-editor.org/rfc/rfc8247#section-2.2" rel="noreferrer noopener">RFC 8247, §2.2 (IKEv2)</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"The attacks on HMAC-MD5 do not seem to indicate a practical vulnerability when used as a message authentication code."<cite><a href="https://www.rfc-editor.org/rfc/rfc6151#section-2.3" rel="noreferrer noopener">RFC 6151, §2.3 (no practical attack on HMAC-MD5 is known)</a>, checked 2026-12-29</cite></blockquote></li>
 <li>SHA-1 in HMAC, PRF or key exchange (deprecated)
 <blockquote>"NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030."<cite><a href="https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps" rel="noreferrer noopener">NIST, &#34;NIST Transitioning Away from SHA-1 for All Applications&#34; (2022-12-15)</a>, checked 2026-12-06</cite></blockquote>
 <blockquote>"HMAC generation using SHA-1 or the 224-bit hash functions (i.e., SHA-224, SHA-512/224, or SHA3-224) and keys providing ≥ 112 bits of security strength is deprecated through December 31, 2030, and disallowed thereafter."<cite><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd" rel="noreferrer noopener">NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13</a>, checked 2026-12-06</cite></blockquote>
 <blockquote>"AUTH_HMAC_SHA1_96 has been downgraded from MUST in RFC 4307 to MUST- as cryptographic attacks against SHA1 are increasing, resulting in an industry-wide trend to deprecate its usage."<cite><a href="https://www.rfc-editor.org/rfc/rfc8247#section-2.3" rel="noreferrer noopener">RFC 8247, §2.3</a>, checked 2026-12-06</cite></blockquote>
 <blockquote>"The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented."<cite><a href="https://www.rfc-editor.org/rfc/rfc9142#section-3.4" rel="noreferrer noopener">RFC 9142, §3.4</a>, checked 2026-12-06</cite></blockquote></li>
+<li>IKEv1 (deprecated)
+<blockquote>"As IKEv1 is deprecated, systems running IKEv1 should be upgraded and reconfigured to run IKEv2."<cite><a href="https://www.rfc-editor.org/rfc/rfc9395#section-3" rel="noreferrer noopener">RFC 9395, §3</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"IKEv2 should be used instead of IKEv1 where possible."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote></li>
 </ul></details>
 <details class="long"><summary>Sources: Precautions</summary>
 <ul>
@@ -649,9 +668,9 @@ end</code></pre>
 <dl>
 <div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>895eced6d2a6de5fcf61e0a15d75714baeda1210c9a2fc525023cfaae05478c2</code></small></dd></div>
 <div><dt>Rule set pqc</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14</code></small></dd></div>
-<div><dt>Rule set classical</dt><dd>version 2 (2026-12-28)<small>SHA-256 <code>092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721</code></small></dd></div>
+<div><dt>Rule set classical</dt><dd>version 3 (2026-12-29)<small>SHA-256 <code>a0f9b6bc77ce8d0b5d93ee6e973ae8e6ca66722a2930a37b3068b1a8301f0e3a</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
-<div><dt>Change table fortios-changes</dt><dd>version 3 (2026-12-29)<small>SHA-256 <code>22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab</code></small></dd></div>
+<div><dt>Change table fortios-changes</dt><dd>version 4 (2026-12-29)<small>SHA-256 <code>0bc5e183fc13c2f48f943438636c4774308ddbca859c681f9243dc98ee0f3618</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>
 <div><dt>Tool</dt><dd>cbom-netscan</dd></div>
 </dl></details>

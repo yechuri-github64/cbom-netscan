@@ -70,7 +70,7 @@ archives:
       - src: MAPPING.md
         info: *fileinfo
       # The pages the README sends a reader to, since an archive may be
-      # unpacked where there is no network, and the made-up backup to try
+      # unpacked where there is no network, and the example backup to try
       # the program on.
       - src: docs/usage.md
         info: *fileinfo

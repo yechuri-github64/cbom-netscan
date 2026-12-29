@@ -26,7 +26,7 @@ weaknesses (see Changed).
   shows every tunnel and service with its verdict, DH group numbers and
   config lines, what is weak today, and what to change. It is one file with
   no script that loads nothing, works in dark mode and on a phone, and
-  prints. [docs/example](docs/example) has a made-up backup and its reports.
+  prints. [docs/example](docs/example) has an example backup and its reports.
 - `check --text` prints the report in the terminal instead, for a server
   without a browser: 80 characters wide, with the same verdicts, weak
   settings, precautions and suggested changes.
@@ -70,7 +70,7 @@ weaknesses (see Changed).
 - The README is shorter and starts with the report. Every option and detail
   it had is in the new [usage guide](docs/usage.md).
 - The release archives also have the usage guide, the pages about
-  installation and verdicts, and the made-up backup
+  installation and verdicts, and the example backup
   `docs/example/branch-fw01.conf`, to read and try where there is no network.
 
 ### Fixed

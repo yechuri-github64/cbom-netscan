@@ -39,12 +39,17 @@ type Change struct {
 	ID string `json:"id"`
 	// Group orders the report: exposed-now (classical weaknesses, open to
 	// attack today) before post-quantum (traffic recorded today) before
-	// precaution (longer keys, which agencies advise until then).
-	Group    string          `json:"group"`
-	Title    string          `json:"title"`
-	When     ChangeWhen      `json:"when"`
-	Firmware []FirmwareRange `json:"firmware,omitempty"`
-	Change   string          `json:"change"`
+	// deprecated (still allowed, with an announced end) before precaution
+	// (longer keys, which agencies advise until then).
+	Group string     `json:"group"`
+	Title string     `json:"title"`
+	When  ChangeWhen `json:"when"`
+	// AlsoRemoves are rules whose findings the change takes away as well,
+	// wherever it applies: a new list of Diffie-Hellman groups replaces the
+	// whole old one. No later change is suggested for them there.
+	AlsoRemoves []string        `json:"alsoRemoves,omitempty"`
+	Firmware    []FirmwareRange `json:"firmware,omitempty"`
+	Change      string          `json:"change"`
 	// Commands are the settings to change; a command with firmware ranges
 	// holds only on them, as when a setting's values differ by version.
 	Commands []ChangeCommands `json:"commands,omitempty"`
@@ -64,8 +69,9 @@ type ChangeWhen struct {
 	TLSVersions []string `json:"tlsVersions,omitempty"`
 	KeyExchange []string `json:"keyExchange,omitempty"`
 	Findings    []string `json:"findings,omitempty"`
-	// FindingOn, when given, narrows Findings to those on such components: a
-	// protocol type, or certificate.
+	// FindingOn, when given, narrows Findings to such components: a protocol
+	// type, or certificate. The finding is on the component itself or on an
+	// algorithm it uses.
 	FindingOn []string `json:"findingOn,omitempty"`
 	// FIPSCC is "on" or "off" when the change applies only in or only
 	// outside FIPS-CC mode.
@@ -79,18 +85,27 @@ type ChangeWhen struct {
 // them, for all of the change's. When every command has ranges and the
 // firmware is in none of them, the change is shown without commands.
 type ChangeCommands struct {
+	// On, when given, are the components the lines are for, as in FindingOn:
+	// lines for a phase 2 are of no use to a change of phase 1 alone.
+	On       []string        `json:"on,omitempty"`
 	Firmware []FirmwareRange `json:"firmware,omitempty"`
 	Lines    []string        `json:"lines"`
 }
 
-// GroupPrecaution is the group of the changes that lengthen a key. Unlike the
-// others, such a change leaves the protocol's post-quantum verdict as it is.
-const GroupPrecaution = "precaution"
+// The groups of changes for findings: GroupExposed for what a source
+// disallows, GroupDeprecated for what it still allows, with an announced end,
+// and GroupPrecaution for keys that are long enough but better longer.
+const (
+	GroupExposed    = "exposed-now"
+	GroupDeprecated = "deprecated"
+	GroupPrecaution = "precaution"
+)
 
 // ChangeGroups are the groups, in report order.
-var ChangeGroups = []string{"exposed-now", "post-quantum", GroupPrecaution}
+var ChangeGroups = []string{GroupExposed, "post-quantum", GroupDeprecated, GroupPrecaution}
 
-// findingComponents are the values of ChangeWhen.FindingOn.
+// findingComponents are the values of ChangeWhen.FindingOn and
+// ChangeCommands.On.
 var findingComponents = []string{"ike", "ipsec", "tls", "ssh", "certificate"}
 
 // FortiOSChanges loads and validates the built-in FortiOS change table. The
@@ -189,6 +204,8 @@ func (c *Change) validate(date string, findings []string) error {
 		return fmt.Errorf("eap %q is not off for protocol ike, or empty", w.EAP)
 	case len(w.FindingOn) > 0 && len(w.Findings) == 0:
 		return errors.New("findingOn needs findings")
+	case len(c.AlsoRemoves) > 0 && len(w.Findings) == 0:
+		return errors.New("alsoRemoves needs findings")
 	}
 	for _, v := range w.KeyExchange {
 		if !slices.Contains(KeyExchangeVerdicts, v) {
@@ -198,6 +215,11 @@ func (c *Change) validate(date string, findings []string) error {
 	for _, f := range w.Findings {
 		if !slices.Contains(findings, f) {
 			return fmt.Errorf("finding %q is not a rule", f)
+		}
+	}
+	for _, f := range c.AlsoRemoves {
+		if !slices.Contains(findings, f) || slices.Contains(w.Findings, f) {
+			return fmt.Errorf("alsoRemoves %q is not another rule", f)
 		}
 	}
 	for _, on := range w.FindingOn {
@@ -211,6 +233,11 @@ func (c *Change) validate(date string, findings []string) error {
 	for i, cmd := range c.Commands {
 		if len(cmd.Lines) == 0 {
 			return fmt.Errorf("commands %d have no lines", i+1)
+		}
+		for _, on := range cmd.On {
+			if !slices.Contains(w.FindingOn, on) {
+				return fmt.Errorf("commands %d are for %q, which is not in findingOn", i+1, on)
+			}
 		}
 		if err := validRanges(cmd.Firmware); err != nil {
 			return fmt.Errorf("commands %d: %w", i+1, err)

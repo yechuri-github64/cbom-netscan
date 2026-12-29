@@ -117,7 +117,7 @@
       "id": "ipsec-dh-group-20",
       "group": "precaution",
       "title": "Use Diffie-Hellman group 20 in phase 1 and phase 2",
-      "change": "Set only Diffie-Hellman group 20 (NIST P-384), FortiOS's own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.",
+      "change": "Set only Diffie-Hellman group 20 (NIST P-384), FortiOS's own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. Group 21 (P-521) is longer still, if both ends have it. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.",
       "commands": [
         {
           "lines": [
@@ -126,14 +126,7 @@
             "        set dhgrp 20",
             "    next",
             "end",
-            "config vpn ipsec phase2-interface",
-            "    edit PHASE2",
-            "        set dhgrp 20",
-            "    next",
-            "end",
-            "# PHASE2: every phase 2 of the tunnel, by its own name",
-            "# group 21 (P-521) is longer still: set dhgrp 21, if both ends have it",
-            "# for a policy-based tunnel: config vpn ipsec phase1 and config vpn ipsec phase2"
+            "# for a policy-based tunnel: config vpn ipsec phase1"
           ]
         }
       ],
@@ -164,10 +157,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 2,
-    "date": "2026-12-28",
+    "version": 3,
+    "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
+    "sha256": "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab"
   },
   "protocols": [
     {

@@ -5,6 +5,7 @@
 package rules
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +16,7 @@ import (
 var pinnedChanges = map[int]string{
 	1: "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7",
 	2: "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c",
+	3: "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -76,69 +78,79 @@ func TestFortiOSChanges(t *testing.T) {
 }
 
 // A change names its findings by rule ID alone, so no two rule sets share one.
-// The precaution group has the changes for rules that only advise, and no
-// other group has one: a key that no attack breaks must not be listed among
-// what is exposed now.
-func TestPrecautionChanges(t *testing.T) {
+// The status of the rule decides the group: only what a source disallows is
+// listed as exposed now, not what it still allows, and not a key that no
+// attack breaks. Every rule has a change, and no command sets what its change
+// is to replace.
+func TestFindingChanges(t *testing.T) {
 	sets, err := Builtin()
 	if err != nil {
 		t.Fatal(err)
 	}
-	advice := map[string]bool{}
+	group := map[string]string{}
 	for _, rs := range sets {
 		if rs.Advice != (rs.ID == "precaution") {
 			t.Errorf("rule set %s has advice = %v", rs.ID, rs.Advice)
 		}
 		for _, r := range rs.Rules {
-			if _, twice := advice[r.ID]; twice {
+			if _, twice := group[r.ID]; twice {
 				t.Errorf("rule %s is in two rule sets", r.ID)
 			}
-			advice[r.ID] = rs.Advice
+			group[r.ID] = map[string]string{"disallowed": GroupExposed, "deprecated": GroupDeprecated, "precaution": GroupPrecaution}[r.Status]
 		}
 	}
 	cs, err := FortiOSChanges()
 	if err != nil {
 		t.Fatal(err)
 	}
-	// What the rules advise to replace, as FortiOS writes it: none of it may
-	// be left in a command that is to replace it.
+	// What the rules are about, as FortiOS writes it.
+	weak := regexp.MustCompile(`^(1|2|5|22|(3?des|.*-3?des)(-.*)?|.*md5.*|.*sha1(-.*)?|ssh-rsa|tls-?v?1-[01]|dtls1-0)$`)
 	short := []string{"14", "19", "23", "24", "27", "28", "31", "X25519", "P-256", "P256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256",
-		"diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256", "ecdsa-sha2-nistp256", "ssh-ed25519"}
-	covered, checked := map[string]bool{}, 0
+		"diffie-hellman-group14-sha256", "ecdsa-sha2-nistp256", "ssh-ed25519"}
+	covered, checked := map[string]bool{}, map[string]int{}
 	for _, c := range cs.Changes {
-		if c.Group == GroupPrecaution && len(c.When.Findings) == 0 {
-			t.Errorf("%s is a precaution for no rule", c.ID)
+		if len(c.When.Findings) == 0 {
+			if c.Group != "post-quantum" {
+				t.Errorf("%s is in group %s for no rule", c.ID, c.Group)
+			}
+			continue
 		}
 		for _, f := range c.When.Findings {
 			covered[f] = true
-			if advice[f] != (c.Group == GroupPrecaution) {
-				t.Errorf("%s in group %s is for rule %s", c.ID, c.Group, f)
+			if c.Group != group[f] {
+				t.Errorf("%s in group %s is for rule %s, of group %s", c.ID, c.Group, f, group[f])
 			}
 		}
-		if c.Group != GroupPrecaution {
-			continue
+		longer := c.Group == GroupPrecaution
+		for _, f := range c.AlsoRemoves {
+			if slices.Index(ChangeGroups, group[f]) < slices.Index(ChangeGroups, c.Group) {
+				t.Errorf("%s in group %s also removes %s, which a change before it lists", c.ID, c.Group, f)
+			}
+			longer = longer || group[f] == GroupPrecaution
 		}
 		for _, cmd := range c.Commands {
 			for _, line := range cmd.Lines {
-				words := strings.Fields(line)
-				if len(words) < 3 || words[0] != "set" {
+				// A comment can have a command too, as an alternative.
+				_, set, ok := strings.Cut(line, "set ")
+				words := strings.Fields(set)
+				if !ok || len(words) < 2 {
 					continue
 				}
-				checked++
-				for _, w := range words[2:] {
-					if slices.Contains(short, w) {
+				checked[c.Group]++
+				for _, w := range words[1:] {
+					if words[0] != "ike-version" && weak.MatchString(w) || longer && slices.Contains(short, w) {
 						t.Errorf("%s leaves %s in %q", c.ID, w, line)
 					}
 				}
 			}
 		}
 	}
-	if checked < 6 {
-		t.Errorf("checked %d set commands, want those of every precaution", checked)
+	if checked[GroupExposed] < 20 || checked[GroupDeprecated] < 14 || checked[GroupPrecaution] < 6 {
+		t.Errorf("checked %v set commands, want those of every group", checked)
 	}
-	for id, a := range advice {
-		if a && !covered[id] {
-			t.Errorf("no change says what to do about %s", id)
+	for id, g := range group {
+		if g == "" || !covered[id] {
+			t.Errorf("no change says what to do about %s (group %q)", id, g)
 		}
 	}
 }
@@ -173,6 +185,10 @@ func TestParseChangesRefuses(t *testing.T) {
 		{"unknown service", `"service": "ssl-vpn-tls"`, `"service": "web"`, "service"},
 		{"finding on something unknown", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "findingOn": ["vpn"]`, "findingOn"},
 		{"finding on, without findings", `"findings": ["dtls-1.0"], "service"`, `"keyExchange": ["classical"], "protocol": "tls", "findingOn": ["tls"], "service"`, "findingOn needs findings"},
+		{"also removes something unknown", `"needs": "N."`, `"needs": "N.", "alsoRemoves": ["dtls-9"]`, "alsoRemoves"},
+		{"also removes its own finding", `"needs": "N."`, `"needs": "N.", "alsoRemoves": ["dtls-1.0"]`, "alsoRemoves"},
+		{"also removes, without findings", `"findings": ["dtls-1.0"], "service": "ssl-vpn-tls"}`, `"keyExchange": ["classical"], "protocol": "tls"}, "alsoRemoves": ["dtls-1.0"]`, "alsoRemoves needs findings"},
+		{"commands for something else", `"commands": [{"lines"`, `"commands": [{"on": ["ike"], "lines"`, "not in findingOn"},
 		{"bad FIPS-CC", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "fipsCC": "yes"`, "fipsCC"},
 		{"EAP on another protocol", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "eap": "off"`, "eap"},
 		{"range across branches", `"to": "7.4.14"`, `"to": "7.6.1"`, "crosses release branches"},

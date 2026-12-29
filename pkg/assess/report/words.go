@@ -63,7 +63,7 @@ func visible(s string) string {
 // have in place of a value only the reader knows, and what to put there.
 var placeholders = [][2]string{
 	{"TUNNEL", "the tunnel's name"},
-	{"PHASE2", "the name of each of its phase 2s"},
+	{"PHASE2", "the phase 2's name"},
 	{"USER", "each user's name"},
 	{"SECRET", "a secret you choose"},
 }

@@ -290,14 +290,6 @@
           }
         },
         {
-          "name": "FortiOS certificate remote peer-gw",
-          "bomRef": "crypto/ce062a69828eb543",
-          "lines": {
-            "first": 114,
-            "last": 114
-          }
-        },
-        {
           "name": "FortiOS certificate local old-expired",
           "bomRef": "crypto/4e8753541209cd24",
           "lines": {
@@ -311,6 +303,14 @@
           "lines": {
             "first": 15,
             "last": 15
+          }
+        },
+        {
+          "name": "FortiOS certificate remote peer-gw",
+          "bomRef": "crypto/ce062a69828eb543",
+          "lines": {
+            "first": 114,
+            "last": 114
           }
         }
       ],
@@ -336,10 +336,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 2,
-    "date": "2026-12-28",
+    "version": 3,
+    "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
+    "sha256": "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab"
   },
   "protocols": [
     {

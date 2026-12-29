@@ -209,7 +209,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </ul>
 </section>
 
-<nav aria-label="On this page"><ul><li><a href="#tunnels">Tunnels and services</a> 12</li><li><a href="#weak-0">Classical weaknesses</a> 5</li><li><a href="#weak-1">Precautions</a> 2</li><li><a href="#changes">What to change</a> 6</li><li><a href="#read">What was read</a></li>
+<nav aria-label="On this page"><ul><li><a href="#tunnels">Tunnels and services</a> 12</li><li><a href="#weak-0">Classical weaknesses</a> 5</li><li><a href="#weak-1">Precautions</a> 2</li><li><a href="#changes">What to change</a> 8</li><li><a href="#read">What was read</a></li>
 <li><a href="#details">Meanings and sources</a></li>
 </ul></nav>
 <section id="tunnels">
@@ -367,7 +367,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </section>
 <section id="changes">
 <h2>What to change</h2>
-<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access. In the commands, replace TUNNEL with the tunnel&#39;s name and PHASE2 with the name of each of its phase 2s.</p>
+<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access. In the commands, replace TUNNEL with the tunnel&#39;s name and PHASE2 with the phase 2&#39;s name.</p>
 <h3>Exposed now</h3>
 <article>
 <h4>1. Allow only TLS 1.2 and 1.3 for admin HTTPS</h4>
@@ -381,9 +381,47 @@ footer p { font-size: .875rem; color: var(--soft); }
 end</code></pre>
 <details><summary>Sources</summary><p>Fortinet, FortiOS 7.4.12 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3).</p></details>
 </article>
+<article>
+<h4>2. Replace 3DES in IPsec proposals</h4>
+<p>NIST has not allowed 3DES for encryption since the end of 2023. Set AES-256 with SHA-256, a proposal from FortiOS&#39;s own default lists for IKEv1 and IKEv2. The command replaces the whole list: a proposal with 3des left in it is one a peer can still pick. To keep other proposals, name them in the command too, but none with des, 3des, md5 or sha1.</p>
+<dl>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 49)</li><li>IPsec phase2-interface partner-acme-p2 (line 79)</li></ul></dd></div>
+<div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.</dd></div>
+</dl>
+<pre tabindex="0"><code>config vpn ipsec phase1-interface
+    edit TUNNEL
+        set proposal aes256-sha256
+    next
+end
+# with IKEv2, if the peer has AES-GCM: set proposal aes256gcm-prfsha384
+# for a policy-based tunnel: config vpn ipsec phase1</code></pre>
+<pre tabindex="0"><code>config vpn ipsec phase2-interface
+    edit PHASE2
+        set proposal aes256-sha256
+    next
+end
+# if the peer has AES-GCM: set proposal aes256gcm
+# for a policy-based tunnel: config vpn ipsec phase2</code></pre>
+<details><summary>Sources</summary><p>NIST SP 800-131A Rev. 2, section 2, Table 1; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1, on 3DES; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references).</p></details>
+</article>
+<article>
+<h4>3. Use Diffie-Hellman group 20 instead of groups 1, 2 and 5</h4>
+<p>Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Set only group 20 (NIST P-384), FortiOS&#39;s own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. If the peer does not have group 20, set the longest group that both ends have, and at least group 14 (2048 bits).</p>
+<dl>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 50)</li></ul></dd></div>
+<div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, has group 20. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.</dd></div>
+</dl>
+<pre tabindex="0"><code>config vpn ipsec phase1-interface
+    edit TUNNEL
+        set dhgrp 20
+    next
+end
+# for a policy-based tunnel: config vpn ipsec phase1</code></pre>
+<details><summary>Sources</summary><p>NIST SP 800-131A Rev. 2, section 5, Table 4; RFC 8247, section 2.4, on group 2; Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase1-interface, dhgrp (default 20; 14 up to 7.6.4; option 20 also in the 7.0.14, 7.2.8 and 7.4.4 references); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase2-interface, dhgrp (default 20; 14 up to 7.6.4).</p></details>
+</article>
 <h3>Post-quantum key exchange</h3>
 <article>
-<h4>2. Move the tunnel to IKEv2</h4>
+<h4>4. Move the tunnel to IKEv2</h4>
 <p>Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (lines 49–50; defaults 7.6)</li></ul></dd></div>
@@ -400,7 +438,7 @@ end
 <details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.</p></details>
 </article>
 <article>
-<h4>3. Require an ML-KEM-1024 additional key exchange</h4>
+<h4>5. Require an ML-KEM-1024 additional key exchange</h4>
 <p>Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST&#39;s default, on both ends: the tunnel is hybrid with it too.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface to-cloud (lines 37–41; defaults 7.6)</li><li>IPsec phase1-interface to-dc2 (lines 26–31; defaults 7.6)</li></ul></dd></div>
@@ -416,7 +454,7 @@ end
 <details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); NIST FIPS 203, section 8; NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).</p></details>
 </article>
 <article>
-<h4>4. Allow only TLS 1.3 for admin HTTPS</h4>
+<h4>6. Allow only TLS 1.3 for admin HTTPS</h4>
 <p>TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>admin HTTPS TLS 1.2 (line 8; defaults 7.6)</li></ul></dd></div>
@@ -429,8 +467,8 @@ end</code></pre>
 </article>
 <h3>As a precaution</h3>
 <article>
-<h4>5. Use Diffie-Hellman group 20 in phase 1 and phase 2</h4>
-<p>Set only Diffie-Hellman group 20 (NIST P-384), FortiOS&#39;s own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.</p>
+<h4>7. Use Diffie-Hellman group 20 in phase 1 and phase 2</h4>
+<p>Set only Diffie-Hellman group 20 (NIST P-384), FortiOS&#39;s own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. Group 21 (P-521) is longer still, if both ends have it. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface to-cloud (line 41)</li><li>IPsec phase1-interface to-dc2 (line 30)</li><li>IPsec phase2-interface to-cloud-p2 (line 73)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, has group 20. Change both ends together, one tunnel first; the tunnel is down while they differ.</dd></div>
@@ -440,18 +478,17 @@ end</code></pre>
         set dhgrp 20
     next
 end
-config vpn ipsec phase2-interface
+# for a policy-based tunnel: config vpn ipsec phase1</code></pre>
+<pre tabindex="0"><code>config vpn ipsec phase2-interface
     edit PHASE2
         set dhgrp 20
     next
 end
-# PHASE2: every phase 2 of the tunnel, by its own name
-# group 21 (P-521) is longer still: set dhgrp 21, if both ends have it
-# for a policy-based tunnel: config vpn ipsec phase1 and config vpn ipsec phase2</code></pre>
+# for a policy-based tunnel: config vpn ipsec phase2</code></pre>
 <details><summary>Sources</summary><p>NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange; ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase1-interface, dhgrp (default 20; 14 up to 7.6.4; option 20 also in the 7.0.14, 7.2.8 and 7.4.4 references); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase2-interface, dhgrp (default 20; 14 up to 7.6.4).</p></details>
 </article>
 <article>
-<h4>6. Offer only longer keys for admin SSH</h4>
+<h4>8. Offer only longer keys for admin SSH</h4>
 <p>Offer SSH clients only the longer algorithms. The commands replace the whole lists, so leave out what you had removed on purpose. FortiOS 7.0 and 7.2 have no setting for the host-key algorithms. Where there is one, RSA stays in the list for clients without ECDSA; a backup does not say how long that key is.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>admin SSH (defaults 7.6)</li></ul></dd></div>
@@ -467,7 +504,6 @@ end</code></pre>
 <ul>
 <li><b>admin HTTPS TLS 1.3</b>: the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required.</li>
 <li><b>admin SSH</b>: no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version.</li>
-<li><b>3DES-CBC, MODP-1024, HMAC-SHA1, PRF-HMAC-SHA1</b>: no sourced change in this version.</li>
 <li><b>Authentication</b>: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.</li>
 </ul>
 </section>
@@ -615,7 +651,7 @@ end</code></pre>
 <div><dt>Rule set pqc</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14</code></small></dd></div>
 <div><dt>Rule set classical</dt><dd>version 2 (2026-12-28)<small>SHA-256 <code>092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
-<div><dt>Change table fortios-changes</dt><dd>version 2 (2026-12-28)<small>SHA-256 <code>9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c</code></small></dd></div>
+<div><dt>Change table fortios-changes</dt><dd>version 3 (2026-12-29)<small>SHA-256 <code>22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>
 <div><dt>Tool</dt><dd>cbom-netscan</dd></div>
 </dl></details>

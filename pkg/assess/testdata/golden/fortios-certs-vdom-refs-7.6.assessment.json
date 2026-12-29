@@ -247,6 +247,14 @@
       "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
       "affected": [
         {
+          "name": "FortiOS certificate local Fortinet_Factory (global)",
+          "bomRef": "crypto/5cd372d64b74f9f7",
+          "lines": {
+            "first": 25,
+            "last": 242
+          }
+        },
+        {
           "name": "FortiOS certificate local Fortinet_SSL_ECDSA256 (global)",
           "bomRef": "crypto/cb7f734ca4ac5ba0",
           "lines": {
@@ -260,14 +268,6 @@
           "lines": {
             "first": 67,
             "last": 254
-          }
-        },
-        {
-          "name": "FortiOS certificate local Fortinet_Factory (global)",
-          "bomRef": "crypto/5cd372d64b74f9f7",
-          "lines": {
-            "first": 25,
-            "last": 242
           }
         }
       ],
@@ -287,12 +287,12 @@
       "reason": "no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version"
     },
     {
-      "name": "DSA-1024",
-      "reason": "finding dsa-below-2048: no sourced change in this version"
+      "name": "FortiOS certificate local Fortinet_SSL_DSA1024 (global)",
+      "reason": "finding dsa-below-2048: built in, and not set for any tunnel or service in this report"
     },
     {
-      "name": "DSA-SHA1",
-      "reason": "finding sha1-signature: no sourced change in this version"
+      "name": "FortiOS certificate local Fortinet_SSL_DSA1024 (global)",
+      "reason": "finding sha1-signature: built in, and not set for any tunnel or service in this report"
     },
     {
       "name": "Authentication",
@@ -301,10 +301,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 2,
-    "date": "2026-12-28",
+    "version": 3,
+    "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
+    "sha256": "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab"
   },
   "protocols": [
     {

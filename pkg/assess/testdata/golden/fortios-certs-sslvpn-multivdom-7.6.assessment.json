@@ -281,19 +281,19 @@
       "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
       "affected": [
         {
-          "name": "FortiOS certificate local shared-gw (global)",
-          "bomRef": "crypto/db4a4e83b00d9a8f",
-          "lines": {
-            "first": 18,
-            "last": 18
-          }
-        },
-        {
           "name": "FortiOS certificate local root-rsa (vdom root)",
           "bomRef": "crypto/45c3c9731e624d86",
           "lines": {
             "first": 59,
             "last": 59
+          }
+        },
+        {
+          "name": "FortiOS certificate local shared-gw (global)",
+          "bomRef": "crypto/db4a4e83b00d9a8f",
+          "lines": {
+            "first": 18,
+            "last": 18
           }
         }
       ],
@@ -319,10 +319,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 2,
-    "date": "2026-12-28",
+    "version": 3,
+    "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
+    "sha256": "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab"
   },
   "protocols": [
     {

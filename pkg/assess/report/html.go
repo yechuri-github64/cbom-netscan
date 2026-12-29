@@ -682,19 +682,25 @@ func (p *htmlPage) changes(r *assess.Report) {
 		}
 	}
 	c.Count = n
-	// One entry per reason: ten findings without a change need not say so ten
-	// times. The rule a finding matched is in its own table.
+	// One entry per reason, with each name once: ten findings without a change
+	// need not say so ten times. The rule a finding matched is in its own table.
 	var reasons []string
 	names := map[string][]string{}
+	seen := map[[2]string]bool{}
 	for _, nc := range r.NoChange {
 		reason := strings.TrimSuffix(nc.Reason, ".")
 		if finding, why, ok := strings.Cut(reason, ": "); ok && strings.HasPrefix(finding, "finding ") {
 			reason = why
 		}
+		name := p.w.name(nc.Name)
+		if seen[[2]string{reason, name}] {
+			continue
+		}
+		seen[[2]string{reason, name}] = true
 		if names[reason] == nil {
 			reasons = append(reasons, reason)
 		}
-		names[reason] = append(names[reason], p.w.name(nc.Name))
+		names[reason] = append(names[reason], name)
 	}
 	for _, reason := range reasons {
 		c.NoChange = append(c.NoChange, htmlNoChange{p.w.text(reason), newHTMLList(names[reason])})

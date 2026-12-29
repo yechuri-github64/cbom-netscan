@@ -329,17 +329,35 @@ finds. The report is as confidential as the CBOM: `-o` writes it with mode
 in [proposals/assess.md](proposals/assess.md).
 
 The report's "What to change" section gives, for what it finds, the FortiOS
-setting to change with the commands for the device's firmware, what else
-must support the change, and its sources: classical weaknesses first, then
-post-quantum key exchange, then precautions. What no sourced change covers
-is listed with the reason. For an IPsec tunnel it suggests ML-KEM-1024,
-because the Cryptography Incident Review Group recommends the highest
-security level each application can support and CERT-In recommends
-ML-KEM-1024 for VPNs, and ML-KEM-768, NIST's default, when the peer does not
-have it. A tunnel that already requires ML-KEM-768 is hybrid and needs no
-change. The coverage section names the device and firmware the backup comes
-from, the configuration sections that were read, and any that hold
-cryptography this version does not read yet.
+setting to change with the commands for the device's firmware, the tunnels,
+services and certificates to change with their configuration lines, what else
+must support the change, and its sources. The changes come in this order:
+
+1. **Exposed now:** what is weak today and no longer allowed, such as 3DES,
+   Diffie-Hellman groups 1, 2 and 5, and TLS 1.0.
+2. **Post-quantum key exchange:** what keeps traffic recorded today safe from
+   a quantum computer.
+3. **Deprecated:** what is still allowed but has an announced end, such as
+   SHA-1 in HMAC.
+4. **As a precaution:** longer keys, for what the rule set `precaution` lists.
+
+What no sourced change covers is listed with the reason.
+
+For an IPsec tunnel the report suggests ML-KEM-1024, because the Cryptography
+Incident Review Group recommends the highest security level each application
+can support and CERT-In recommends ML-KEM-1024 for VPNs, and ML-KEM-768,
+NIST's default, when the peer does not have it. A tunnel that already
+requires ML-KEM-768 is hybrid and needs no change.
+
+A FortiGate [makes certificates of its own](https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/663527/regenerate-default-certificates)
+the first time it starts, some of them with 1024-bit keys, for SSL inspection.
+The report counts these keys as weak too, but it suggests a change only for a
+certificate that a tunnel or service in the report is set to use. It names the
+others under "No change suggested".
+
+The coverage section names the device and firmware the backup comes from, the
+configuration sections that were read, and any that hold cryptography this
+version does not read yet.
 
 How each verdict is decided is on one page: [verdicts.md](verdicts.md).
 

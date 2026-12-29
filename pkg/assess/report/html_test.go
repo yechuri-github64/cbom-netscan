@@ -326,6 +326,32 @@ func hostilePage(t *testing.T) (*assess.Report, []*rules.RuleSet) {
 	return r, sets
 }
 
+// Every group of changes has a heading of its own.
+func TestChangeGroupsHaveTitles(t *testing.T) {
+	titles := map[string]bool{"": true}
+	for _, group := range rules.ChangeGroups {
+		if title := changeGroupTitles[group]; titles[title] {
+			t.Errorf("group %s has the title %q, which is empty or another group's", group, title)
+		} else {
+			titles[title] = true
+		}
+	}
+}
+
+// What has no change is listed by reason, and each name once per reason: a
+// certificate can have a short key and a SHA-1 signature.
+func TestNoChangeByReason(t *testing.T) {
+	r := &assess.Report{ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}, NoChange: []assess.NoChange{
+		{Name: "FortiOS a", Reason: "finding x: built in"}, {Name: "FortiOS b", Reason: "finding x: no change"},
+		{Name: "FortiOS a", Reason: "finding y: built in"}, {Name: "FortiOS c", Reason: "finding y: built in."},
+		{Name: "FortiOS b", Reason: "finding y: built in"},
+	}}
+	want := "NO CHANGE SUGGESTED\n\n- a, c, b: built in.\n- b: no change.\n"
+	if text := string(Text(r, nil, Backup{})); !strings.Contains(text, want) {
+		t.Errorf("want %q in\n%s", want, text)
+	}
+}
+
 // Names, warnings and file names come from the input. They show as text,
 // whatever they hold.
 func TestHTMLEscapesNames(t *testing.T) {

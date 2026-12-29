@@ -337,7 +337,7 @@ func TestAssess_WhatToChange(t *testing.T) {
 		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (line 3; defaults 7.4)",
 		"    set dtls-min-proto-ver dtls1-2",
 		"### No change suggested",
-		"| Change table `fortios-changes` | version 2",
+		"| Change table `fortios-changes` | version 3",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report lacks %q", want)
@@ -399,40 +399,65 @@ func setLines(t *testing.T, backup string, commands []string, names map[string]s
 	return backup
 }
 
-// Doing what the report says takes away what it lists: after the commands of
-// its precautions a device has none left.
-func TestAssess_PrecautionsDoneAreGone(t *testing.T) {
+// Doing what the report says takes away what it lists. After the commands for
+// weak settings and precautions, given to each tunnel and service they apply
+// to, a device has none left.
+func TestAssess_ChangesDoneAreGone(t *testing.T) {
 	type report struct {
 		Findings []struct {
-			RuleSet    string
-			Component  struct{ Name string }
-			Algorithms []string
+			RuleSet, Rule string
+			Component     struct{ Name string }
+			Algorithms    []string
 		}
 		Changes []struct {
 			ID, Group string
+			Affected  []struct{ Name string }
 			Commands  []struct{ Lines []string }
 		}
 	}
 	const ssh = "FortiOS admin SSH"
+	tunnel := func(name string, set ...string) string {
+		return "    edit \"" + name + "\"\n        set " + strings.Join(set, "\n        set ") + "\n    next\n"
+	}
+	tunnels := func(phase1, phase2 string) string {
+		return "config vpn ipsec phase1-interface\n" + phase1 + "end\nconfig vpn ipsec phase2-interface\n" + phase2 + "end\n"
+	}
+	// Keys that are only short, and a device with everything the rules know
+	// that a tunnel or SSH can have.
+	short := tunnels(tunnel("lab", `interface "port1"`, "ike-version 2", "proposal aes256-sha256", "dhgrp 19 14", "psksecret ENC SCRUBBED"),
+		tunnel("lab2", `phase1name "lab"`, "proposal aes256gcm", "dhgrp 31"))
+	weak := tunnels(
+		tunnel("lab", `interface "port1"`, "ike-version 2", "authmethod signature", "signature-hash-alg sha1 sha2-256", "proposal aes128gcm-prfsha1 aes256-sha1", "dhgrp 14 5")+
+			tunnel("old", `interface "port1"`, "proposal 3des-sha1 aes128-sha256", "dhgrp 2", "psksecret ENC SCRUBBED"),
+		tunnel("lab2", `phase1name "lab"`, "proposal 3des-md5 aes128-sha1", "dhgrp 5")+
+			tunnel("old2", `phase1name "old"`, "proposal aes256-sha1", "pfs disable"))
+	sshLists := func(section, hostKeys string) string {
+		return "config system " + section + "\n    set ssh-kex-algo diffie-hellman-group1-sha1 diffie-hellman-group14-sha1 ecdh-sha2-nistp256\n" +
+			"    set ssh-enc-algo 3des-cbc aes256-ctr\n    set ssh-mac-algo hmac-sha1 hmac-sha2-256\n" + hostKeys + "end\n"
+	}
+	inGlobal, inConfig := sshLists("global", ""), sshLists("ssh-config", "    set ssh-hsk-algo ssh-rsa ssh-ed25519\n")
+	allShort, allWeak := []string{"lab", "lab2", ssh}, []string{"lab", "lab2", "old", "old2", ssh}
 	for _, c := range []struct {
 		version, groups string // groups of the SSL VPN, "" where there is no such setting
-		before          []string
+		backup          string
+		before          []string // what the findings or their changes name
 	}{
-		{"7.0.19", "", []string{"lab", "lab2", ssh}},
-		{"7.2.14", "", []string{"lab", "lab2", ssh}},
-		{"7.4.14", "", []string{"lab", "lab2", ssh}},
-		{"7.6.7", "P-256 X25519 FFDHE2048", []string{"lab", "lab2", "TLS 1.2", "TLS 1.3", ssh}},
-		{"8.0.3", "X25519-MLKEM768 X25519", []string{"lab", "lab2", "TLS 1.2", "TLS 1.3", ssh}},
+		{"7.0.19", "", short, allShort},
+		{"7.2.14", "", short, allShort},
+		{"7.4.14", "", short, allShort},
+		{"7.6.7", "P-256 X25519 FFDHE2048", short, append([]string{"TLS 1.2", "TLS 1.3"}, allShort...)},
+		{"8.0.3", "X25519-MLKEM768 X25519", short, append([]string{"TLS 1.2", "TLS 1.3"}, allShort...)},
+		{"7.0.14", "", weak + inGlobal, allWeak},
+		{"7.2.14", "", weak + inGlobal, allWeak},
+		{"7.4.4", "", weak + inConfig, allWeak},
+		{"7.6.0", "", weak + inConfig, allWeak},
+		{"8.0.3", "", weak + inConfig, allWeak},
 	} {
-		backup := "#config-version=FGVMH6-" + c.version + "-FW-build3704-260601:opmode=0:vdom=0:user=admin\n" +
-			"config vpn ipsec phase1-interface\n    edit \"lab\"\n        set interface \"port1\"\n        set ike-version 2\n" +
-			"        set proposal aes256-sha256\n        set dhgrp 19 14\n        set psksecret ENC SCRUBBED\n    next\nend\n" +
-			"config vpn ipsec phase2-interface\n    edit \"lab2\"\n        set phase1name \"lab\"\n        set proposal aes256gcm\n" +
-			"        set dhgrp 31\n    next\nend\n"
+		backup := "#config-version=FGVMH6-" + c.version + "-FW-build3704-260601:opmode=0:vdom=0:user=admin\n" + c.backup
 		if c.groups != "" {
 			backup += "config vpn ssl settings\n    set servercert \"lab\"\n    set tls-groups " + c.groups + "\nend\n"
 		}
-		read := func(backup string) (r report, precautions []string) {
+		read := func(backup string) (r report, findings []string) {
 			dir := t.TempDir()
 			in, cbom := filepath.Join(dir, "lab.conf"), filepath.Join(dir, "lab.cdx.json")
 			writeFile(t, in, backup)
@@ -447,30 +472,41 @@ func TestAssess_PrecautionsDoneAreGone(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, f := range r.Findings {
-				if f.RuleSet == "precaution" {
-					precautions = append(precautions, f.Component.Name+": "+strings.Join(f.Algorithms, " "))
-				}
+				findings = append(findings, f.Rule+" "+f.Component.Name+": "+strings.Join(f.Algorithms, " "))
 			}
-			return r, precautions
+			return r, findings
 		}
 		first, before := read(backup)
-		for _, name := range c.before {
-			if !strings.Contains(strings.Join(before, "\n")+"\n", name+": ") {
-				t.Errorf("FortiOS %s: no precaution for %s in %q", c.version, name, before)
-			}
-		}
-		done := 0
+		done, named := 0, ""
 		for _, ch := range first.Changes {
-			if ch.Group == "precaution" {
-				if len(ch.Commands) != 1 {
-					t.Fatalf("FortiOS %s: %s has %d blocks of commands, want 1", c.version, ch.ID, len(ch.Commands))
+			if ch.Group == "post-quantum" {
+				continue
+			}
+			done++
+			for _, a := range ch.Affected {
+				named += a.Name + "\n"
+				words := strings.Fields(a.Name)
+				table, entry := words[len(words)-2], words[len(words)-1]
+				given := 0
+				for _, cmd := range ch.Commands {
+					if text := strings.Join(cmd.Lines, "\n"); strings.Contains(text, " edit ") && !strings.HasPrefix(text, "config vpn ipsec "+table+"\n") {
+						continue // for the other phase
+					}
+					backup = setLines(t, backup, cmd.Lines, map[string]string{"TUNNEL": entry, "PHASE2": entry})
+					given++
 				}
-				backup = setLines(t, backup, ch.Commands[0].Lines, map[string]string{"TUNNEL": "lab", "PHASE2": "lab2"})
-				done++
+				if given != 1 {
+					t.Errorf("FortiOS %s: %s has %d blocks of commands for %s, want 1", c.version, ch.ID, given, a.Name)
+				}
 			}
 		}
-		if _, after := read(backup); done < 2 || len(after) != 0 {
-			t.Errorf("FortiOS %s: after %d changes %q is left; the backup is now\n%s", c.version, done, after, backup)
+		for _, name := range c.before {
+			if !strings.Contains(named, name+"\n") {
+				t.Errorf("FortiOS %s: no change for %s; the changes name\n%s", c.version, name, named)
+			}
+		}
+		if last, after := read(backup); done < 2 || len(before) < 4 || len(after) != 0 {
+			t.Errorf("FortiOS %s: of %d findings %q are left after %d changes, and %d changes; the backup is now\n%s", c.version, len(before), after, done, len(last.Changes), backup)
 		}
 	}
 }

@@ -93,6 +93,78 @@
       ]
     },
     {
+      "id": "ipsec-replace-3des",
+      "group": "exposed-now",
+      "title": "Replace 3DES in IPsec proposals",
+      "change": "NIST has not allowed 3DES for encryption since the end of 2023. Set AES-256 with SHA-256, a proposal from FortiOS's own default lists for IKEv1 and IKEv2. The command replaces the whole list: a proposal with 3des left in it is one a peer can still pick. To keep other proposals, name them in the command too, but none with des, 3des, md5 or sha1.",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase1-interface",
+            "    edit TUNNEL",
+            "        set proposal aes256-sha256",
+            "    next",
+            "end",
+            "# with IKEv2, if the peer has AES-GCM: set proposal aes256gcm-prfsha384",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        }
+      ],
+      "needs": "The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom)",
+          "bomRef": "crypto/88508e7594c6a284",
+          "lines": {
+            "first": 136,
+            "last": 136
+          }
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, section 2, Table 1",
+        "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1, on 3DES",
+        "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only)",
+        "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)",
+        "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)"
+      ]
+    },
+    {
+      "id": "ipsec-replace-small-groups",
+      "group": "exposed-now",
+      "title": "Use Diffie-Hellman group 20 instead of groups 1, 2 and 5",
+      "change": "Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Set only group 20 (NIST P-384), FortiOS's own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. If the peer does not have group 20, set the longest group that both ends have, and at least group 14 (2048 bits).",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase1-interface",
+            "    edit TUNNEL",
+            "        set dhgrp 20",
+            "    next",
+            "end",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        }
+      ],
+      "needs": "The peer, or every client of a dial-up tunnel, has group 20. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase1-interface test-vpn2 (vdom testvdom)",
+          "bomRef": "crypto/88508e7594c6a284",
+          "lines": {
+            "first": 137,
+            "last": 137
+          }
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, section 5, Table 4",
+        "RFC 8247, section 2.4, on group 2",
+        "Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase1-interface, dhgrp (default 20; 14 up to 7.6.4; option 20 also in the 7.0.14, 7.2.8 and 7.4.4 references)",
+        "Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase2-interface, dhgrp (default 20; 14 up to 7.6.4)"
+      ]
+    },
+    {
       "id": "ipsec-ikev2",
       "group": "post-quantum",
       "title": "Move the tunnel to IKEv2",
@@ -213,7 +285,7 @@
       "id": "ipsec-dh-group-20",
       "group": "precaution",
       "title": "Use Diffie-Hellman group 20 in phase 1 and phase 2",
-      "change": "Set only Diffie-Hellman group 20 (NIST P-384), FortiOS's own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.",
+      "change": "Set only Diffie-Hellman group 20 (NIST P-384), FortiOS's own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. Group 21 (P-521) is longer still, if both ends have it. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.",
       "commands": [
         {
           "lines": [
@@ -222,14 +294,17 @@
             "        set dhgrp 20",
             "    next",
             "end",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        },
+        {
+          "lines": [
             "config vpn ipsec phase2-interface",
             "    edit PHASE2",
             "        set dhgrp 20",
             "    next",
             "end",
-            "# PHASE2: every phase 2 of the tunnel, by its own name",
-            "# group 21 (P-521) is longer still: set dhgrp 21, if both ends have it",
-            "# for a policy-based tunnel: config vpn ipsec phase1 and config vpn ipsec phase2"
+            "# for a policy-based tunnel: config vpn ipsec phase2"
           ]
         }
       ],
@@ -288,27 +363,6 @@
         "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-kex-algo (the same options in 7.4.14, 7.6.0 and 7.6.9; 8.0.0 adds mlkem768x25519-sha256)",
         "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-hsk-algo (the same options in 7.6.9 and 8.0.0)"
       ]
-    },
-    {
-      "id": "certificate-longer-key",
-      "group": "precaution",
-      "title": "Give certificates a longer key when you renew them",
-      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.",
-      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
-      "affected": [
-        {
-          "name": "FortiOS certificate local Fortinet_Factory (global)",
-          "bomRef": "crypto/5cd372d64b74f9f7",
-          "lines": {
-            "first": 35,
-            "last": 121
-          }
-        }
-      ],
-      "sources": [
-        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
-        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures"
-      ]
     }
   ],
   "noChange": [
@@ -317,24 +371,12 @@
       "reason": "no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version"
     },
     {
-      "name": "3DES-CBC",
-      "reason": "finding tdea: no sourced change in this version"
+      "name": "FortiOS certificate local Fortinet_SSL_RSA2048 (global)",
+      "reason": "finding rsa-below-2048: built in, and not set for any tunnel or service in this report"
     },
     {
-      "name": "MODP-1024",
-      "reason": "finding ffc-below-2048: no sourced change in this version"
-    },
-    {
-      "name": "RSA-1024",
-      "reason": "finding rsa-below-2048: no sourced change in this version"
-    },
-    {
-      "name": "HMAC-SHA1",
-      "reason": "finding sha1-mac: no sourced change in this version"
-    },
-    {
-      "name": "PRF-HMAC-SHA1",
-      "reason": "finding sha1-mac: no sourced change in this version"
+      "name": "FortiOS certificate local Fortinet_Factory (global)",
+      "reason": "finding rsa-below-3072: built in, and not set for any tunnel or service in this report"
     },
     {
       "name": "Authentication",
@@ -343,10 +385,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 2,
-    "date": "2026-12-28",
+    "version": 3,
+    "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
+    "sha256": "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab"
   },
   "protocols": [
     {

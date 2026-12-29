@@ -5,7 +5,19 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-29
+
+One command now turns a FortiGate backup into a report.
+`cbom-netscan check fw01.conf` writes a page for your browser, and
+`check --text` prints the same report in the terminal. Reports also list the
+keys that security agencies advise to replace early, and suggest ML-KEM-1024
+before ML-KEM-768.
+
+No post-quantum verdict changes for a backup that 0.7.0 could read.
+
+**A script that reads the findings in the JSON of `assess` should now use
+`-r pqc,classical`.** The new precautions are findings too, but they are not
+weaknesses (see Changed).
 
 ### Added
 
@@ -38,7 +50,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   protected than its verdict says. The verdict does not change, because one
   configuration does not show what the peer does. `fortios` records the
   setting as `cbom-netscan:fortios:childless-ike`, so a CBOM made before
-  this version does not give the note. The rule set `pqc` is now version 5.
+  this version does not give the note, and `diff` against such a CBOM lists
+  the note as new. The rule set `pqc` is now version 5.
 
 ### Changed
 
@@ -56,6 +69,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   change table `fortios-changes` is now version 2.
 - The README is shorter and starts with the report. Every option and detail
   it had is in the new [usage guide](docs/usage.md).
+- The release archives also have the usage guide, the pages about
+  installation and verdicts, and the made-up backup
+  `docs/example/branch-fw01.conf`, to read and try where there is no network.
 
 ### Fixed
 
@@ -838,6 +854,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.8.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.8.0
 [0.7.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.7.0
 [0.6.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.6.0
 [0.5.1]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.5.1

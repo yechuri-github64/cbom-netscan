@@ -10,7 +10,7 @@
 | Rule set `pqc` | version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
 | Rule set `classical` | version 2 (2026-12-28), SHA-256 `092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
-| Change table `fortios-changes` | version 2 (2026-12-28), SHA-256 `9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c` |
+| Change table `fortios-changes` | version 3 (2026-12-29), SHA-256 `22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
@@ -127,15 +127,36 @@ Statuses: **precaution**: No practical attack on these keys is public. Security 
 
 ## What to change
 
-Changes that remove what this report finds, from the change table `fortios-changes` version 2.
+Changes that remove what this report finds, from the change table `fortios-changes` version 3.
 Each is a suggestion to review, not a script to paste: a change that a peer
 or client does not support cuts the connection it protects. Make changes in a
 maintenance window, with console or out-of-band access.
-In the commands, replace TUNNEL with the tunnel's name.
+In the commands, replace TUNNEL with the tunnel's name and PHASE2 with the phase 2's name.
+
+### Exposed now
+
+#### 1. Replace 3DES in IPsec proposals (`ipsec-replace-3des`)
+
+NIST has not allowed 3DES for encryption since the end of 2023. Set AES-256 with SHA-256, a proposal from FortiOS's own default lists for IKEv1 and IKEv2. The command replaces the whole list: a proposal with 3des left in it is one a peer can still pick. To keep other proposals, name them in the command too, but none with des, 3des, md5 or sha1.
+
+- **Applies to:** FortiOS IPsec phase1-interface branch-ikev1 (line 42)
+- **Needs:** The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.
+
+```
+config vpn ipsec phase1-interface
+    edit TUNNEL
+        set proposal aes256-sha256
+    next
+end
+# with IKEv2, if the peer has AES-GCM: set proposal aes256gcm-prfsha384
+# for a policy-based tunnel: config vpn ipsec phase1
+```
+
+- **Sources:** NIST SP 800-131A Rev. 2, section 2, Table 1; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1, on 3DES; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references).
 
 ### Post-quantum key exchange
 
-#### 1. Move the tunnel to IKEv2 (`ipsec-ikev2`)
+#### 2. Move the tunnel to IKEv2 (`ipsec-ikev2`)
 
 Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.
 
@@ -155,7 +176,7 @@ end
 
 - **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.
 
-#### 2. Require an ML-KEM-1024 additional key exchange (`ipsec-mlkem-addke`)
+#### 3. Require an ML-KEM-1024 additional key exchange (`ipsec-mlkem-addke`)
 
 Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST's default, on both ends: the tunnel is hybrid with it too.
 
@@ -174,9 +195,30 @@ end
 
 - **Sources:** Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); NIST FIPS 203, section 8; NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).
 
+### Deprecated
+
+#### 4. Replace SHA-1 in IPsec proposals (`ipsec-replace-sha1`)
+
+SHA-1 is used here in HMAC, and no attack on that is known. Its end is set, though: NIST moves away from SHA-1 by the end of 2030, and Fortinet does not recommend it. Take every proposal with sha1 out of the list. If the list also has one without sha1 that the peer has too, that is all. If not, set AES-256 with SHA-256 on both ends, a proposal from FortiOS's own default lists for IKEv1 and IKEv2. The command replaces the whole list.
+
+- **Applies to:** FortiOS IPsec phase2-interface branch-p2 (line 66)
+- **Needs:** The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.
+
+```
+config vpn ipsec phase2-interface
+    edit PHASE2
+        set proposal aes256-sha256
+    next
+end
+# if the peer has AES-GCM: set proposal aes256gcm
+# for a policy-based tunnel: config vpn ipsec phase2
+```
+
+- **Sources:** NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15); RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1 and IKEv1 phase 1; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references).
+
 ### As a precaution
 
-#### 3. Give certificates a longer key when you renew them (`certificate-longer-key`)
+#### 5. Give certificates a longer key when you renew them (`certificate-longer-key`)
 
 Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.
 
@@ -186,9 +228,6 @@ Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits 
 
 ### No change suggested
 
-- **3DES-CBC**: finding tdea: no sourced change in this version.
-- **HMAC-SHA1**: finding sha1-mac: no sourced change in this version.
-- **PRF-HMAC-SHA1**: finding sha1-mac: no sourced change in this version.
 - **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage

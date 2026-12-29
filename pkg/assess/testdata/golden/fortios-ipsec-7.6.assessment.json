@@ -62,6 +62,43 @@
   },
   "changes": [
     {
+      "id": "ipsec-replace-3des",
+      "group": "exposed-now",
+      "title": "Replace 3DES in IPsec proposals",
+      "change": "NIST has not allowed 3DES for encryption since the end of 2023. Set AES-256 with SHA-256, a proposal from FortiOS's own default lists for IKEv1 and IKEv2. The command replaces the whole list: a proposal with 3des left in it is one a peer can still pick. To keep other proposals, name them in the command too, but none with des, 3des, md5 or sha1.",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase1-interface",
+            "    edit TUNNEL",
+            "        set proposal aes256-sha256",
+            "    next",
+            "end",
+            "# with IKEv2, if the peer has AES-GCM: set proposal aes256gcm-prfsha384",
+            "# for a policy-based tunnel: config vpn ipsec phase1"
+          ]
+        }
+      ],
+      "needs": "The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase1-interface branch-ikev1",
+          "bomRef": "crypto/6f4b5ebe2d1db62a",
+          "lines": {
+            "first": 42,
+            "last": 42
+          }
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, section 2, Table 1",
+        "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1, on 3DES",
+        "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only)",
+        "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)",
+        "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)"
+      ]
+    },
+    {
       "id": "ipsec-ikev2",
       "group": "post-quantum",
       "title": "Move the tunnel to IKEv2",
@@ -148,6 +185,44 @@
       ]
     },
     {
+      "id": "ipsec-replace-sha1",
+      "group": "deprecated",
+      "title": "Replace SHA-1 in IPsec proposals",
+      "change": "SHA-1 is used here in HMAC, and no attack on that is known. Its end is set, though: NIST moves away from SHA-1 by the end of 2030, and Fortinet does not recommend it. Take every proposal with sha1 out of the list. If the list also has one without sha1 that the peer has too, that is all. If not, set AES-256 with SHA-256 on both ends, a proposal from FortiOS's own default lists for IKEv1 and IKEv2. The command replaces the whole list.",
+      "commands": [
+        {
+          "lines": [
+            "config vpn ipsec phase2-interface",
+            "    edit PHASE2",
+            "        set proposal aes256-sha256",
+            "    next",
+            "end",
+            "# if the peer has AES-GCM: set proposal aes256gcm",
+            "# for a policy-based tunnel: config vpn ipsec phase2"
+          ]
+        }
+      ],
+      "needs": "The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "FortiOS IPsec phase2-interface branch-p2",
+          "bomRef": "crypto/2c9c890dc992d73b",
+          "lines": {
+            "first": 66,
+            "last": 66
+          }
+        }
+      ],
+      "sources": [
+        "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)",
+        "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3",
+        "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1 and IKEv1 phase 1",
+        "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only)",
+        "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)",
+        "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)"
+      ]
+    },
+    {
       "id": "certificate-longer-key",
       "group": "precaution",
       "title": "Give certificates a longer key when you renew them",
@@ -171,28 +246,16 @@
   ],
   "noChange": [
     {
-      "name": "3DES-CBC",
-      "reason": "finding tdea: no sourced change in this version"
-    },
-    {
-      "name": "HMAC-SHA1",
-      "reason": "finding sha1-mac: no sourced change in this version"
-    },
-    {
-      "name": "PRF-HMAC-SHA1",
-      "reason": "finding sha1-mac: no sourced change in this version"
-    },
-    {
       "name": "Authentication",
       "reason": "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"
     }
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 2,
-    "date": "2026-12-28",
+    "version": 3,
+    "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
+    "sha256": "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab"
   },
   "protocols": [
     {

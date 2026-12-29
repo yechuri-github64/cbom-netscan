@@ -107,6 +107,7 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 var changeGroupTitles = map[string]string{
 	"exposed-now":  "Exposed now",
 	"post-quantum": "Post-quantum key exchange",
+	"deprecated":   "Deprecated",
 	"precaution":   "As a precaution",
 }
 

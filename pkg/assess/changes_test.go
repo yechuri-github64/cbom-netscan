@@ -6,12 +6,14 @@ package assess
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
 // goldenWith reads a golden FortiOS CBOM and sets (or, for "", removes)
@@ -360,5 +362,232 @@ func TestChangesOnlyForFortiOS(t *testing.T) {
 		if len(r.Changes) != 1 || r.Changes[0].ID != "ipsec-ikev2" || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Name != "tunnel" {
 			t.Errorf("IKE version %q: changes %+v, want ipsec-ikev2 for the FortiOS tunnel only", version, r.Changes)
 		}
+	}
+}
+
+// changesOf lists a report's changes, each with what it applies to and the
+// sections its commands are for.
+func changesOf(r *Report) []string {
+	var out []string
+	for _, ch := range r.Changes {
+		var on, sections []string
+		for _, a := range ch.Affected {
+			name := a.Name
+			if a.Lines != nil {
+				name += fmt.Sprintf(" %d-%d", a.Lines.First, a.Lines.Last)
+			}
+			on = append(on, name+a.Defaults)
+		}
+		for _, cmd := range ch.Commands {
+			sections = append(sections, strings.TrimPrefix(cmd.Lines[0], "config "))
+		}
+		out = append(out, fmt.Sprintf("%s: %s: %s", ch.ID, strings.Join(on, ", "), strings.Join(sections, ", ")))
+	}
+	return out
+}
+
+// ikev2Asset is an IKEv2 tunnel, which names its algorithms by transform.
+func ikev2Asset(name string, options string, transforms map[string]any) map[string]any {
+	a := protoAsset(name, "ike", options)
+	a["cryptoProperties"].(map[string]any)["protocolProperties"] = map[string]any{"type": "ike", "version": "2", "ikev2TransformTypes": transforms}
+	return a
+}
+
+// Many tunnels share the component of a weak algorithm. The change names each
+// one that uses it, with the line that sets it, and gives commands for the
+// phases it names only. What a change removes on the way is not listed again:
+// tunnel a's SHA-1 is in the proposals that its 3DES goes with, and its group
+// 14 in the list that its group 5 goes with.
+func TestChangesNameWhatUsesTheAlgorithm(t *testing.T) {
+	comps := []map[string]any{
+		at(algAsset("3DES-CBC", "block-cipher", "", ""), 10, 20),
+		at(algAsset("HMAC-SHA1", "mac", "", ""), 10, 20, 30, 40),
+		at(algAsset("PRF-HMAC-SHA1", "kdf", "", ""), 10, 30, 50),
+		at(algAsset("MODP-1536", "key-agree", "", "1536"), 11),
+		at(algAsset("MODP-2048", "key-agree", "", "2048"), 11, 31),
+		at(ikev2Asset("c", "MODP-2048", map[string]any{"integ": []string{"HMAC-SHA1"}, "prf": []string{"PRF-HMAC-SHA1"}, "ke": []string{"MODP-2048"}}), 29, 30, 31),
+		at(protoAsset("d", "ssh", "", "HMAC-SHA1"), 39, 40),
+		at(ikev2Asset("e", "", map[string]any{"prf": []string{"PRF-HMAC-SHA1"}}), 49, 50),
+		at(protoAsset("b", "ipsec", "", "3DES-CBC", "HMAC-SHA1"), 19, 20, 21),
+		at(protoAsset("a", "ike", "MODP-2048 MODP-1536", "3DES-CBC", "HMAC-SHA1", "PRF-HMAC-SHA1", "MODP-1536", "MODP-2048"), 9, 10, 11),
+	}
+	want := []string{
+		"ipsec-replace-3des: a 10-10, b 20-20: vpn ipsec phase1-interface, vpn ipsec phase2-interface",
+		"ipsec-replace-small-groups: a 11-11: vpn ipsec phase1-interface",
+		"ipsec-replace-sha1: c 30-30, e 50-50: vpn ipsec phase1-interface",
+		"admin-ssh-replace-sha1: d 40-40: system ssh-config",
+		"ipsec-dh-group-20: c 31-31: vpn ipsec phase1-interface",
+	}
+	r := Run(assetsCBOM(t, "cbom-netscan", comps...), []*rules.RuleSet{classical(t), precaution(t)}, Meta{})
+	if got := changesOf(r); !slices.Equal(got, want) {
+		t.Errorf("changes:\n got %s\nwant %s", strings.Join(got, "\n     "), strings.Join(want, "\n     "))
+	}
+	if len(r.NoChange) != 0 {
+		t.Errorf("without a change: %+v, want none", r.NoChange)
+	}
+
+	// A CBOM can be made to give one tunnel any number of weak algorithms;
+	// past the limit it is named with all of its lines.
+	for n, want := range map[int]LineRange{maxPlaced: {First: 1, Last: maxPlaced}, maxPlaced + 1: {First: 1, Last: 1000}} {
+		var comps []map[string]any
+		var names []string
+		var lines []int
+		for i := range n {
+			names, lines = append(names, fmt.Sprintf("MODP-%d", 1000+i)), append(lines, i+1)
+			comps = append(comps, at(algAsset(names[i], "key-agree", "", fmt.Sprint(1000+i)), i+1))
+		}
+		tunnel := at(protoAsset("p", "ike", "", names...), append(lines, 1000)...)
+		r := Run(assetsCBOM(t, "cbom-netscan", append(comps, tunnel)...), []*rules.RuleSet{classical(t)}, Meta{})
+		if len(r.Changes) != 1 || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Lines == nil || *r.Changes[0].Affected[0].Lines != want {
+			t.Errorf("%d weak groups: changes %q, want one tunnel with lines %v", n, changesOf(r), want)
+		}
+	}
+}
+
+// A certificate is replaced as a whole, so the tunnel that signs with its key
+// needs no change of its own, and neither does a key that is only a precaution.
+func TestChangesOfCertificates(t *testing.T) {
+	cert := func(name, key, signature string, line int) []map[string]any {
+		cs := certAssets(name, key)
+		cs[0]["cryptoProperties"].(map[string]any)["certificateProperties"].(map[string]any)["signatureAlgorithmRef"] = signature
+		at(cs[0], line)
+		return cs
+	}
+	comps := slices.Concat([]map[string]any{
+		at(algAsset("RSA-1024", "pke", "", "1024"), 50), at(algAsset("RSA-2048", "pke", "", "2048"), 60, 70),
+		at(algAsset("SHA1-RSA", "signature", "", ""), 60), at(algAsset("SHA256-RSA", "signature", "", ""), 50, 70),
+		at(protoAsset("tunnel", "ike", "", "RSA-1024"), 9, 10),
+	}, cert("short", "RSA-1024", "SHA256-RSA", 50), cert("sha1", "RSA-2048", "SHA1-RSA", 60), cert("fine", "RSA-2048", "SHA256-RSA", 70))
+	want := []string{"certificate-replace-weak: sha1 60-60, short 50-50: ", "certificate-longer-key: fine 70-70: "}
+	r := Run(assetsCBOM(t, "cbom-netscan", comps...), []*rules.RuleSet{classical(t), precaution(t)}, Meta{})
+	if got := changesOf(r); !slices.Equal(got, want) || len(r.NoChange) != 0 {
+		t.Errorf("changes %q, without a change %+v; want %q and none", got, r.NoChange, want)
+	}
+}
+
+// Every FortiGate has built-in certificates, some with a short key, that an
+// administrator cannot give another one. A change names such a certificate
+// only where a tunnel or service is set to use it, or to trust it as the
+// peer's CA; for the others the report says why there is none.
+func TestChangesOfBuiltInCertificates(t *testing.T) {
+	comps := []map[string]any{algAsset("RSA-1024", "pke", "", "1024"), algAsset("RSA-2048", "pke", "", "2048"),
+		protoAsset("sslvpn", "tls", ""), protoAsset("tunnel", "ike", "")}
+	for i, c := range []struct{ name, key, source string }{
+		{"own", "RSA-1024", "user"}, {"no-source", "RSA-1024", ""}, {"served", "RSA-1024", "factory"}, {"peer-ca", "RSA-1024", "bundle"},
+		{"unused", "RSA-1024", "factory"}, {"unused-ca", "RSA-1024", "bundle"},
+		{"served-2048", "RSA-2048", "factory"}, {"unused-2048", "RSA-2048", "factory"},
+	} {
+		cert := certAssets(c.name, c.key)
+		at(cert[0], 10*i+10)["properties"] = []any{map[string]any{"name": "cbom-netscan:fortios:source:value", "value": c.source}}
+		comps = append(comps, cert...)
+	}
+	cbom := assetsCBOM(t, "cbom-netscan", comps...)
+	cbom.Get("sslvpn").DependsOn = []string{"served", "served-2048"}
+	cbom.Get("tunnel").Properties[model.PropAuthRemoteRefs] = "peer-ca"
+	r := Run(cbom, []*rules.RuleSet{classical(t), precaution(t)}, Meta{})
+	want := []string{"certificate-replace-weak: no-source 20-20, own 10-10, peer-ca 40-40, served 30-30: ", "certificate-longer-key: served-2048 70-70: "}
+	if got := changesOf(r); !slices.Equal(got, want) {
+		t.Errorf("changes %q, want %q", got, want)
+	}
+	const why = ": built in, and not set for any tunnel or service in this report"
+	wantOpen := []NoChange{{"unused", "finding rsa-below-2048" + why}, {"unused-ca", "finding rsa-below-2048" + why}, {"unused-2048", "finding rsa-below-3072" + why}}
+	if !slices.Equal(r.NoChange, wantOpen) {
+		t.Errorf("without a change %+v, want %+v", r.NoChange, wantOpen)
+	}
+}
+
+// What no change covers is listed: under the algorithm's name when nothing is
+// changed, and under the names of what is left when only some of it is.
+func TestChangesLeaveNoFindingOut(t *testing.T) {
+	fortiOS := func(a map[string]any) map[string]any {
+		a["properties"] = []any{map[string]any{"name": "cbom-netscan:fortios:interface", "value": "wan1"}}
+		return a
+	}
+	des := algAsset("3DES-CBC", "block-cipher", "", "")
+	const foreign, unsourced = "the change table covers FortiOS only", "no sourced change in this version"
+	for _, c := range []struct {
+		name    string
+		comps   []map[string]any
+		changed string // what the change applies to
+		left    string // name and reason of what is listed without a change
+	}{
+		{"all changed", []map[string]any{des, fortiOS(protoAsset("a", "ike", "", "3DES-CBC"))}, "a", ""},
+		{"one of another vendor", []map[string]any{des, fortiOS(protoAsset("a", "ike", "", "3DES-CBC")), protoAsset("b", "ike", "", "3DES-CBC"), protoAsset("c", "tls", "", "3DES-CBC")}, "a", "b: " + foreign + "; c: " + foreign},
+		{"one with no change", []map[string]any{des, fortiOS(protoAsset("a", "ike", "", "3DES-CBC")), fortiOS(protoAsset("b", "tls", "", "3DES-CBC"))}, "a", "b: " + unsourced},
+		{"all of another vendor", []map[string]any{des, protoAsset("b", "ike", "", "3DES-CBC"), fortiOS(protoAsset("c", "ike", ""))}, "", "3DES-CBC: " + foreign},
+		{"used by nothing", []map[string]any{des, fortiOS(protoAsset("a", "ike", ""))}, "", "3DES-CBC: " + unsourced},
+		{"two with the same bom-ref", []map[string]any{des, des, fortiOS(protoAsset("a", "ike", "", "3DES-CBC"))}, "", "3DES-CBC: " + unsourced + "; 3DES-CBC: " + unsourced},
+	} {
+		cbom := assetsCBOM(t, "cbom-netscan", c.comps...)
+		cbom.Properties = map[string]string{} // a merged CBOM says no device
+		r := Run(cbom, []*rules.RuleSet{classical(t)}, Meta{})
+		var changed, left []string
+		for _, ch := range r.Changes {
+			for _, a := range ch.Affected {
+				changed = append(changed, a.Name)
+			}
+		}
+		for _, n := range r.NoChange {
+			reason := n.Reason
+			for _, known := range []string{foreign, unsourced} {
+				if strings.HasPrefix(n.Reason, "finding tdea: "+known) {
+					reason = known
+				}
+			}
+			left = append(left, n.Name+": "+reason)
+		}
+		if got := strings.Join(changed, "; "); got != c.changed {
+			t.Errorf("%s: changed %q, want %q", c.name, got, c.changed)
+		}
+		if got := strings.Join(left, "; "); got != c.left {
+			t.Errorf("%s: without a change %q, want %q", c.name, got, c.left)
+		}
+	}
+}
+
+// Only a change that removes a whole version of TLS answers for its key
+// exchange. A longer group or another cipher leaves that open, so the service
+// is still listed when nothing makes it post-quantum.
+func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
+	vpn := protoAsset("vpn", "tls", "X25519 unheard-of", "X25519", "3DES-CBC")
+	vpn["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = "1.3"
+	vpn["properties"] = append(vpn["properties"].([]any), map[string]any{"name": "cbom-netscan:fortios:servercert:value", "value": "own"})
+	c := assetsCBOM(t, "cbom-netscan", algAsset("X25519", "key-agree", "x25519", ""), algAsset("3DES-CBC", "block-cipher", "", ""), vpn)
+	c.Properties["cbom-netscan:fortios:fips-cc:value"] = "disable"
+	pqc, err := rules.Get("pqc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Run(c, []*rules.RuleSet{pqc, classical(t), precaution(t)}, Meta{})
+	cipher := &rules.ChangeSet{Changes: []rules.Change{{ID: "cipher", Group: rules.GroupExposed, When: rules.ChangeWhen{Findings: []string{"tdea"}, FindingOn: []string{"tls"}}}}}
+	if r.Changes, _ = changesFor(c, r, cipher); !slices.Equal(changesOf(r), []string{"cipher: vpn: "}) {
+		t.Fatalf("changes %q, want the one for the cipher", changesOf(r))
+	}
+	table, err := rules.FortiOSChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, set := range []*rules.ChangeSet{cipher, table} {
+		changes, open := changesFor(c, r, set)
+		if len(changes) != 1 || len(open) == 0 || open[0].Name != "vpn" || !strings.HasPrefix(open[0].Reason, "the key exchange is unknown") {
+			t.Errorf("changes %+v, without a change %+v; want one change, and the key exchange still open", changes, open)
+		}
+	}
+}
+
+// Taking SHA-1 out of a tunnel's signature hashes leaves its key exchange as
+// it is, so a tunnel without a post-quantum change is still listed as such.
+func TestSignatureHashIsNotKeyExchange(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Run(protocolsCBOM(t, map[string]string{"cbom-netscan:fortios:firmware": "7.4.12"}, map[string]any{"name": "tunnel", "ref": "f", "type": "ike", "version": "2",
+		"props": map[string]string{"cbom-netscan:fortios:signature-hash-alg:value": "sha2-256 sha1", "cbom-netscan:fortios:eap": "enable", "cbom-netscan:kex:options": "ECP-256"}}), sets, Meta{})
+	if got := changesOf(r); !slices.Equal(got, []string{"ipsec-replace-sha1-signatures: tunnel: vpn ipsec phase1-interface"}) {
+		t.Errorf("changes %q, want the one for the signature hash", got)
+	}
+	if len(r.NoChange) == 0 || r.NoChange[0].Name != "tunnel" || !strings.Contains(r.NoChange[0].Reason, "EAP") {
+		t.Errorf("without a change: %+v, want the tunnel's key exchange first", r.NoChange)
 	}
 }

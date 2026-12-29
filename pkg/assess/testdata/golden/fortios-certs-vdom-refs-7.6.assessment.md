@@ -10,7 +10,7 @@
 | Rule set `pqc` | version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
 | Rule set `classical` | version 2 (2026-12-28), SHA-256 `092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
-| Change table `fortios-changes` | version 2 (2026-12-28), SHA-256 `9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c` |
+| Change table `fortios-changes` | version 3 (2026-12-29), SHA-256 `22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
@@ -140,7 +140,7 @@ Statuses: **precaution**: No practical attack on these keys is public. Security 
 
 ## What to change
 
-Changes that remove what this report finds, from the change table `fortios-changes` version 2.
+Changes that remove what this report finds, from the change table `fortios-changes` version 3.
 Each is a suggestion to review, not a script to paste: a change that a peer
 or client does not support cuts the connection it protects. Make changes in a
 maintenance window, with console or out-of-band access.
@@ -234,7 +234,7 @@ end
 
 Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.
 
-- **Applies to:** FortiOS certificate local Fortinet_SSL_ECDSA256 (global) (lines 48–248); FortiOS certificate local Fortinet_SSL_ED25519 (global) (lines 67–254); FortiOS certificate local Fortinet_Factory (global) (lines 25–242)
+- **Applies to:** FortiOS certificate local Fortinet_Factory (global) (lines 25–242); FortiOS certificate local Fortinet_SSL_ECDSA256 (global) (lines 48–248); FortiOS certificate local Fortinet_SSL_ED25519 (global) (lines 67–254)
 - **Needs:** Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.
 - **Sources:** CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04); NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures.
 
@@ -242,8 +242,8 @@ Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits 
 
 - **FortiOS admin HTTPS TLS 1.3**: the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required.
 - **FortiOS admin SSH**: no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version.
-- **DSA-1024**: finding dsa-below-2048: no sourced change in this version.
-- **DSA-SHA1**: finding sha1-signature: no sourced change in this version.
+- **FortiOS certificate local Fortinet_SSL_DSA1024 (global)**: finding dsa-below-2048: built in, and not set for any tunnel or service in this report.
+- **FortiOS certificate local Fortinet_SSL_DSA1024 (global)**: finding sha1-signature: built in, and not set for any tunnel or service in this report.
 - **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage

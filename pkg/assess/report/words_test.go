@@ -64,7 +64,7 @@ func TestReplaceText(t *testing.T) {
 		{"two changes", []assess.ChangeResult{change("        set ppk-secret SECRET"), change("    edit TUNNEL")},
 			"In the commands, replace TUNNEL with the tunnel's name and SECRET with a secret you choose."},
 		{"all", []assess.ChangeResult{change("edit USER", "edit TUNNEL", "set ppk-secret SECRET", "edit PHASE2", "edit TUNNEL")},
-			"In the commands, replace TUNNEL with the tunnel's name, PHASE2 with the name of each of its phase 2s, USER with each user's name and SECRET with a secret you choose."},
+			"In the commands, replace TUNNEL with the tunnel's name, PHASE2 with the phase 2's name, USER with each user's name and SECRET with a secret you choose."},
 	} {
 		if got := replaceText(tc.changes); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)

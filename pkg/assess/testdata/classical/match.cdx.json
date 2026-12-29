@@ -474,6 +474,48 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000016",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-P192",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "curve": "secp192r1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 22,
+            "symbol": "fixture/ECDSA-P192"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000017",
+      "type": "cryptographic-asset",
+      "name": "ECDH on a 160-bit curve",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "BrainpoolP160r1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 23,
+            "symbol": "fixture/ECDH on a 160-bit curve"
+          }
+        ]
+      }
     }
   ]
 }

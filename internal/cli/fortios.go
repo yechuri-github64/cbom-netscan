@@ -101,11 +101,17 @@ certification.`,
 	cmd.Flags().StringVarP(&o.out, "output", "o", "", "write the CBOM to this file instead of stdout (- means stdout)")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	cmd.Flags().BoolVar(&o.reproducible, "reproducible", false, "derive serialNumber from the input and tool version; timestamp from SOURCE_DATE_EPOCH or omitted")
+	addReadFlags(cmd, &o)
+	return cmd
+}
+
+// addReadFlags adds the flags for reading a backup, the same for every
+// command that does.
+func addReadFlags(cmd *cobra.Command, o *fortiosOpts) {
 	cmd.Flags().Int64Var(&o.maxSizeMiB, "max-size", 256, "refuse backups larger than this many MiB")
 	cmd.Flags().IntVar(&o.maxComponents, "max-components", defaultMaxComponents, "refuse backups that need more CBOM components than this (memory limit)")
 	cmd.Flags().IntVar(&o.maxEvidence, "max-evidence", defaultMaxEvidence, "refuse backups that need more evidence occurrences and warnings than this (memory limit)")
 	cmd.Flags().BoolVar(&o.noHeader, "no-header", false, "also read CLI output without the #config-version= header, such as show full-configuration (firmware version then unknown)")
-	return cmd
 }
 
 type fortiosOpts struct {
@@ -139,32 +145,56 @@ const (
 )
 
 func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fortiosOpts) error {
-	out, force, reproducible, version := o.out, o.force, o.reproducible, o.version
+	b, err := buildCBOM(ctx, in, o)
+	if err != nil {
+		return err
+	}
+	b.printWarnings(stderr)
+	return writeResult(stdout, o.out, b.data, o.force)
+}
+
+// builtCBOM is a CBOM made in memory from a backup.
+type builtCBOM struct {
+	data      []byte            // the CBOM, as JSON
+	name      string            // the backup's file name, as in evidence
+	backupSum [sha256.Size]byte // SHA-256 of the backup
+	warnings  []model.Warning   // each once, in order
+}
+
+func (b *builtCBOM) printWarnings(w io.Writer) {
+	for _, wr := range b.warnings {
+		printWarning(w, b.name, wr)
+	}
+}
+
+// buildCBOM reads a backup and makes its CBOM. It checks first that o.out
+// can be written, so a run that could not save its result fails at once.
+func buildCBOM(ctx context.Context, in string, o fortiosOpts) (*builtCBOM, error) {
 	if o.maxSizeMiB <= 0 {
-		return fmt.Errorf("--max-size must be a positive number of MiB, got %d", o.maxSizeMiB)
+		return nil, fmt.Errorf("--max-size must be a positive number of MiB, got %d", o.maxSizeMiB)
 	}
 	if o.maxComponents <= 0 || o.maxEvidence <= 0 {
-		return fmt.Errorf("--max-components and --max-evidence must be positive, got %d and %d", o.maxComponents, o.maxEvidence)
+		return nil, fmt.Errorf("--max-components and --max-evidence must be positive, got %d and %d", o.maxComponents, o.maxEvidence)
 	}
 	// display names the backup in errors, warnings, and evidence.
 	display, inPath := in, in
 	if in == stdinArg {
 		display, inPath = stdinName, ""
 	}
-	if out != "" {
-		if err := checkOutput(inPath, out, force); err != nil {
-			return err
+	if o.out != "" {
+		if err := checkOutput(inPath, o.out, o.force); err != nil {
+			return nil, err
 		}
 	}
 
-	meta := model.Meta{ToolVersion: version, Lifecycle: "operations"}
+	meta := model.Meta{ToolVersion: o.version, Lifecycle: "operations"}
 	// now is the reference time for certificate expiry. Under --reproducible
 	// it must not be the clock, or the output would change from day to day.
 	now := time.Now()
-	if reproducible {
+	if o.reproducible {
 		created, ok, err := sourceDateEpoch()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		meta.Created, meta.OmitTimestamp = created, !ok
 		now = created // zero when SOURCE_DATE_EPOCH is unset: not evaluated
@@ -176,28 +206,29 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	var err error
 	if in == stdinArg {
 		if o.stdin == nil {
-			return errors.New("no standard input to read the backup from")
+			return nil, errors.New("no standard input to read the backup from")
 		}
 		data, err = readLimitedFrom(o.stdin, stdinName, o.maxSizeMiB, -1)
 	} else {
 		data, err = readLimited(in, o.maxSizeMiB)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if reproducible {
-		meta.SerialNumber = cdx16.ReproducibleSerial(sha256.Sum256(data), version)
+	sum := sha256.Sum256(data)
+	if o.reproducible {
+		meta.SerialNumber = cdx16.ReproducibleSerial(sum, o.version)
 	}
 
 	tr, err := tree.ParseWithOptions(bytes.NewReader(data), lexer.Options{NoHeader: o.noHeader})
 	if err != nil {
-		return fmt.Errorf("%s: %w", display, err)
+		return nil, fmt.Errorf("%s: %w", display, err)
 	}
 	// A header with no config block would give a CBOM made only of firmware
 	// defaults, which reads like a real device's inventory. A real FortiOS
 	// backup always has config blocks, so this is a truncated or wrong file.
 	if !hasConfig(tr) {
-		return fmt.Errorf("%s: the backup has a header but no configuration (no config blocks); no CBOM was written. "+
+		return nil, fmt.Errorf("%s: the backup has a header but no configuration (no config blocks); no CBOM was written. "+
 			"A FortiOS backup always has some, so the file is probably truncated or not the backup you meant", display)
 	}
 
@@ -209,7 +240,7 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	// produce one per line. As many as the limit leave no room for any
 	// evidence, so that is refused as well ("N or more").
 	if len(tr.Warnings) >= o.maxEvidence {
-		return limitErr(display, &model.LimitError{Kind: "evidence", Limit: o.maxEvidence, AtLeast: true})
+		return nil, limitErr(display, &model.LimitError{Kind: "evidence", Limit: o.maxEvidence, AtLeast: true})
 	}
 	inv := model.NewInventory()
 	inv.Limits = model.Limits{Components: o.maxComponents, Evidence: o.maxEvidence}
@@ -228,29 +259,26 @@ func runFortiOS(ctx context.Context, stdout, stderr io.Writer, in string, o fort
 	// Checked after the last additions, the coverage warnings, so it is
 	// counted like every other warning.
 	if err := inv.Exceeded(); err != nil {
-		return limitErr(display, err)
+		return nil, limitErr(display, err)
 	}
 	meta.Properties = cov.Metadata(tr)
 
-	// Extractors share some warnings (e.g. no defaults table); print each once.
-	printed := map[model.Warning]bool{}
+	built := &builtCBOM{name: name, backupSum: sum}
+	// Extractors share some warnings (e.g. no defaults table); keep each once.
+	seen := map[model.Warning]bool{}
 	for _, w := range append(append([]model.Warning(nil), tr.Warnings...), inv.Warnings...) {
-		if !printed[w] {
-			printed[w] = true
-			printWarning(stderr, name, w)
+		if !seen[w] {
+			seen[w] = true
+			built.warnings = append(built.warnings, w)
 		}
 	}
 
 	var buf bytes.Buffer
 	if err := (cdx16.Emitter{}).Emit(ctx, &buf, inv, meta); err != nil {
-		return fmt.Errorf("writing CBOM: %w", err)
+		return nil, fmt.Errorf("writing CBOM: %w", err)
 	}
-
-	if out == "" {
-		_, err := stdout.Write(buf.Bytes())
-		return err
-	}
-	return writeOutput(out, buf.Bytes(), force)
+	built.data = buf.Bytes()
+	return built, nil
 }
 
 // hasConfig reports whether the backup has at least one config block in any

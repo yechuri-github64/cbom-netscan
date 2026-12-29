@@ -32,17 +32,25 @@
   "ruleSets": [
     {
       "id": "pqc",
-      "version": 4,
-      "date": "2026-12-28",
+      "version": 5,
+      "date": "2026-12-29",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5"
+      "sha256": "e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14"
     },
     {
       "id": "classical",
-      "version": 1,
-      "date": "2026-12-06",
+      "version": 2,
+      "date": "2026-12-28",
       "title": "Classical weaknesses",
-      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+      "sha256": "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721"
+    },
+    {
+      "id": "precaution",
+      "version": 1,
+      "date": "2026-12-28",
+      "title": "Precautions",
+      "advice": true,
+      "sha256": "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2"
     }
   ],
   "factTable": {
@@ -57,21 +65,22 @@
       "id": "ipsec-ikev2",
       "group": "post-quantum",
       "title": "Move the tunnel to IKEv2",
-      "change": "Move the tunnel to IKEv2 and, in the same change, add ML-KEM-768 or, on firmware without it, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.",
+      "change": "Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.",
       "commands": [
         {
           "lines": [
             "config vpn ipsec phase1-interface",
             "    edit TUNNEL",
             "        set ike-version 2",
-            "        set addke1 ml-kem-768",
+            "        set addke1 ml-kem-1024",
             "    next",
             "end",
+            "# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768",
             "# for a policy-based tunnel: config vpn ipsec phase1"
           ]
         }
       ],
-      "needs": "The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.",
+      "needs": "The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. For ML-KEM-1024, keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.",
       "affected": [
         {
           "name": "FortiOS IPsec phase1-interface branch-ikev1",
@@ -85,6 +94,9 @@
       ],
       "sources": [
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
+        "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+        "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200)",
         "Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1)",
         "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1",
         "RFC 8784, section 2",
@@ -95,21 +107,22 @@
     {
       "id": "ipsec-mlkem-addke",
       "group": "post-quantum",
-      "title": "Require an ML-KEM-768 additional key exchange",
-      "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
+      "title": "Require an ML-KEM-1024 additional key exchange",
+      "change": "Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST's default, on both ends: the tunnel is hybrid with it too.",
       "commands": [
         {
           "lines": [
             "config vpn ipsec phase1-interface",
             "    edit TUNNEL",
-            "        set addke1 ml-kem-768",
+            "        set addke1 ml-kem-1024",
             "    next",
             "end",
+            "# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768",
             "# for a policy-based tunnel: config vpn ipsec phase1"
           ]
         }
       ],
-      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a FortiGate peer needs FortiOS 7.6.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Change both ends together, one tunnel first.",
       "affected": [
         {
           "name": "FortiOS IPsec phase1-interface hq-ikev2",
@@ -123,10 +136,36 @@
       ],
       "sources": [
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
-        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
-        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)",
-        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
-        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
+        "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+        "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
+        "NIST FIPS 203, section 8",
+        "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6)",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7)",
+        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
+        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
+      ]
+    },
+    {
+      "id": "certificate-longer-key",
+      "group": "precaution",
+      "title": "Give certificates a longer key when you renew them",
+      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
+      "affected": [
+        {
+          "name": "FortiOS certificate local lab-vpn-cert",
+          "bomRef": "crypto/90c5b3049dcd307b",
+          "lines": {
+            "first": 11,
+            "last": 11
+          }
+        }
+      ],
+      "sources": [
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures"
       ]
     }
   ],
@@ -150,10 +189,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 1,
-    "date": "2026-12-26",
+    "version": 2,
+    "date": "2026-12-28",
     "title": "FortiOS changes",
-    "sha256": "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7"
+    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
   },
   "protocols": [
     {
@@ -557,6 +596,31 @@
         "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
         "RFC 8247, §2.3",
         "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "rsa-below-3072",
+      "status": "precaution",
+      "summary": "RSA key below 3072 bits",
+      "component": {
+        "bomRef": "crypto/90c5b3049dcd307b",
+        "name": "FortiOS certificate local lab-vpn-cert",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "RSA-2048"
+      ],
+      "occurrences": [
+        {
+          "location": "ipsec-7.6.conf",
+          "line": 11,
+          "symbol": "vpn certificate local/lab-vpn-cert/certificate"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
       ]
     }
   ],

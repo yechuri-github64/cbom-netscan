@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOMs | 4 read, 1 not read |
-| Rule set | `pqc` version 4 (2026-12-28), SHA-256 `29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5` |
+| Rule set | `pqc` version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
 | Fact table | `fortios-facts` version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
@@ -71,7 +71,7 @@ Notes:
 
 - `mlkem-alone`: An option uses ML-KEM without a classical exchange. This is not a weakness of ML-KEM: the Cryptography Incident Review Group found the reported attack far short of the current NIST standards. It encourages hybrids and agile systems.
 - `ikev1-psk`: In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a strong key would keep the keys from a quantum computer. The CBOM cannot show the key's strength, and pre-shared keys are often passwords, so this is noted, not counted.
-- `addke-responder`: The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. The source covers only that direction. Whether the device also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.
+- `addke-responder`: As the initiator, the device requires the additional key exchange: RFC 9370 makes the peer choose one of the algorithms offered, and NONE is not among them. As the responder, whether it refuses a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.
 - `cert-not-in-backup`: The configuration names a certificate that is not in the backup, so its key is not known and the verdict rests on the other certificates, if there are any: Classical when one of them is classical, otherwise Unknown. A FortiGate generates its default certificates, such as Fortinet_GUI_Server and Fortinet_SSL, the first time it boots. To see the key, go to System > Certificates on the device and double-click the certificate to view its Certificate Details; if the page is hidden, enable Certificates under System > Feature Visibility.
 
 Firmware facts, for what a backup does not show:

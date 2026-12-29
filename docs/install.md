@@ -78,13 +78,11 @@ mkdir -p out
 docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
   -v "$PWD:/work:ro" -v "$PWD/out:/out" -w /work \
   debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e \
-  ./cbom-netscan fortios backup.conf -o /out/backup.cdx.json
-docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
-  -v "$PWD/out:/out" -w /out \
-  -v "$PWD/cbom-netscan:/usr/local/bin/cbom-netscan:ro" \
-  debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e \
-  cbom-netscan assess backup.cdx.json -o report.md
+  ./cbom-netscan check backup.conf -o /out/report.html
 ```
+
+The image is Debian 12 slim, pinned by digest; any Linux image works, since
+the binary is static. The other commands work the same way.
 
 `--network none` leaves the container only a loopback interface,
 `--read-only` keeps its file system read-only, and the backup is mounted
@@ -96,7 +94,7 @@ put each command on one line), write `${PWD}` for `$PWD`, and leave out
 namespace whose only interface, loopback, is down:
 
 ```sh
-unshare -rn ./cbom-netscan fortios backup.conf -o backup.cdx.json
+unshare -rn ./cbom-netscan check backup.conf
 ```
 
 If it says "Operation not permitted", your distribution restricts

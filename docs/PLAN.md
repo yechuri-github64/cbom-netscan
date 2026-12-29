@@ -2,8 +2,8 @@
 
 > **A plan, not the manual.** It proposes commands that were never built,
 > such as `collect`, `validate`, `scrub` and `--profile`. The commands that
-> exist are `fortios`, `assess`, `diff`, `fleet` and `version`;
-> [README.md](../README.md#usage) documents them.
+> exist are `check`, `fortios`, `assess`, `diff`, `fleet` and `version`;
+> [usage.md](usage.md) documents them.
 
 *Written 11 Oct 2026 (IST). The plan runs Mon 12 Oct 2026 to Sun 10 Jan 2027, 13 weeks. Context comes from `/workspace/oss-mission-report.md`. I checked every external fact on 11 Oct 2026 against a primary source, either by fetching the page/PDF or by cloning the repo and running the tool (method in §0). **(est.)** marks my estimates and judgement calls. **⚠ UNVERIFIED** marks things I could not confirm. Don't treat those as facts until you've checked them yourself.*
 

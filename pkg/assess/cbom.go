@@ -49,6 +49,7 @@ type Component struct {
 	OID         string
 	Primitive   string // algorithms
 	ParamSet    string // algorithms: parameterSetIdentifier
+	Curve       string // algorithms: the elliptic curve
 	QuantumLvl  *int   // algorithms: nistQuantumSecurityLevel, nil when absent
 	ProtoType   string // protocols
 	ProtoVer    string // protocols
@@ -98,6 +99,7 @@ func (c *Component) subject() rules.Subject {
 		OID:             c.OID,
 		Primitive:       c.Primitive,
 		ParameterSet:    c.ParamSet,
+		Curve:           c.Curve,
 		ProtocolType:    c.ProtoType,
 		ProtocolVersion: c.ProtoVer,
 		Properties:      c.Properties,
@@ -142,6 +144,7 @@ type (
 		Algorithm *struct {
 			Primitive  string          `json:"primitive"`
 			ParamSet   string          `json:"parameterSetIdentifier"`
+			Curve      json.RawMessage `json:"curve"`
 			QuantumLvl *int            `json:"nistQuantumSecurityLevel"`
 			Mode       json.RawMessage `json:"mode"`
 		} `json:"algorithmProperties"`
@@ -290,7 +293,7 @@ func newComponent(r *rawComponent) *Component {
 func (comp *Component) readCrypto(cr *rawCrypto) {
 	if a := cr.Algorithm; a != nil {
 		comp.Primitive, comp.ParamSet, comp.QuantumLvl = a.Primitive, a.ParamSet, a.QuantumLvl
-		comp.AlgMode = rawText(a.Mode)
+		comp.Curve, comp.AlgMode = rawText(a.Curve), rawText(a.Mode)
 	}
 	if p := cr.Protocol; p != nil {
 		comp.ProtoType, comp.ProtoVer = p.Type, p.Version

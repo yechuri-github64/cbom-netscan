@@ -73,35 +73,47 @@ func TestChanges(t *testing.T) {
 		want want
 	}{
 		{"7.6.7 as recorded", map[string]string{}, want{
-			changes:  []string{"ipsec-mlkem-addke", "sslvpn-hybrid-groups-only", "sslvpn-tls-1.3-only", "admin-https-tls-1.3-only"},
-			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 ml-kem-768", "sslvpn-tls-1.3-only": "set ssl-min-proto-ver tls1-3"},
-			affects:  map[string][]string{"ipsec-mlkem-addke": {"FortiOS IPsec phase1-interface partner-sig"}},
+			changes: []string{"ipsec-mlkem-addke", "sslvpn-hybrid-groups-only", "sslvpn-tls-1.3-only", "admin-https-tls-1.3-only",
+				"sslvpn-longer-groups", "admin-ssh-longer-keys", "certificate-longer-key"},
+			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 ml-kem-1024", "sslvpn-tls-1.3-only": "set ssl-min-proto-ver tls1-3",
+				"sslvpn-longer-groups": "set tls-groups X25519-MLKEM768 ", "admin-ssh-longer-keys": "set ssh-hsk-algo ecdsa-sha2-nistp384 "},
+			affects: map[string][]string{
+				"ipsec-mlkem-addke":    {"FortiOS IPsec phase1-interface partner-sig"},
+				"sslvpn-longer-groups": {"FortiOS SSL VPN TLS 1.2", "FortiOS SSL VPN TLS 1.3"},
+				// Two findings, one service.
+				"admin-ssh-longer-keys": {"FortiOS admin SSH"},
+			},
 			noChange: map[string]string{
 				"FortiOS admin HTTPS TLS 1.3": "no setting makes post-quantum required",
-				"FortiOS admin SSH":           "no sourced change",
+				"FortiOS admin SSH":           "no sourced post-quantum change",
 				"Authentication":              "the step after key exchange",
 			},
 		}},
 		{"7.6.3: numeric addke token, admin HTTPS upgrade", map[string]string{fw: "7.6.3"}, want{
-			changes:  []string{"ipsec-mlkem-addke", "admin-https-upgrade-7.6.5"},
-			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 36"},
+			changes:  []string{"ipsec-mlkem-addke", "admin-https-upgrade-7.6.5", "admin-ssh-longer-keys", "certificate-longer-key"},
+			commands: map[string]string{"ipsec-mlkem-addke": "set addke1 37"},
 			noChange: map[string]string{
 				// Post-quantum groups recorded where 7.6.3 has none.
 				"FortiOS SSL VPN TLS 1.3": "the key exchange is unknown",
-				"FortiOS SSL VPN TLS 1.2": "no sourced change for this protocol on FortiOS 7.6.3",
+				"FortiOS SSL VPN TLS 1.2": "no sourced post-quantum change for this protocol on FortiOS 7.6.3",
 			},
 		}},
 		{"7.4.12: a post-quantum preshared key until ML-KEM", map[string]string{fw: "7.4.12"}, want{
-			changes:  []string{"ipsec-ppk"},
-			commands: map[string]string{"ipsec-ppk": "set ppk require"},
+			changes:  []string{"ipsec-ppk", "admin-ssh-longer-keys", "certificate-longer-key"},
+			commands: map[string]string{"ipsec-ppk": "set ppk require", "admin-ssh-longer-keys": "config system ssh-config"},
 			noChange: map[string]string{"FortiOS admin HTTPS TLS 1.3": "no firmware fact covers FortiOS 7.4.12"},
 		}},
+		{"7.2.14: no setting for the host key", map[string]string{fw: "7.2.14"}, want{
+			changes:  []string{"ipsec-ppk", "admin-ssh-longer-keys", "certificate-longer-key"},
+			commands: map[string]string{"admin-ssh-longer-keys": "config system global"},
+			noChange: map[string]string{"FortiOS SSL VPN TLS 1.3": "no sourced"},
+		}},
 		{"7.6.7 in FIPS-CC mode", map[string]string{fips: "enable"}, want{
-			changes:  []string{"ipsec-mlkem-addke"},
+			changes:  []string{"ipsec-mlkem-addke", "admin-ssh-longer-keys", "certificate-longer-key"},
 			noChange: map[string]string{"FortiOS SSL VPN TLS 1.3": "FIPS-CC mode makes the post-quantum TLS groups unavailable"},
 		}},
 		{"no firmware recorded", map[string]string{fw: ""}, want{
-			changes:  nil,
+			changes:  []string{"certificate-longer-key"},
 			noChange: map[string]string{"FortiOS IPsec phase1-interface partner-sig": "does not record the firmware"},
 		}},
 	}
@@ -144,8 +156,12 @@ func TestChanges(t *testing.T) {
 				t.Errorf("%s: no-change for %s = %+v, want a reason with %q", c.name, name, r.NoChange, reason)
 			}
 		}
-		// Nothing is both changed and left without a change.
+		// Nothing is both changed and left without a change, except that a
+		// longer key is not yet a post-quantum one.
 		for _, ch := range r.Changes {
+			if ch.Group == rules.GroupPrecaution {
+				continue
+			}
 			for _, a := range ch.Affected {
 				if slices.ContainsFunc(r.NoChange, func(n NoChange) bool { return n.Name == a.Name }) {
 					t.Errorf("%s: %s is both in %s and without a change", c.name, a.Name, ch.ID)
@@ -230,13 +246,13 @@ func TestIPsecChanges(t *testing.T) {
 		{name: "EAP with a PPK that does nothing", firmware: "7.6.0", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable", "cbom-netscan:kex:ppk": "required"},
 			reason: "the tunnel uses EAP"},
 		{name: "EAP with ML-KEM", firmware: "7.6.7", version: "2", props: map[string]string{"cbom-netscan:fortios:eap": "enable"},
-			change: "ipsec-mlkem-addke", commands: map[string]string{"": "set addke1 ml-kem-768"}},
+			change: "ipsec-mlkem-addke", commands: map[string]string{"": "set addke1 ml-kem-1024"}},
 		{name: "IKEv1 on 7.4", firmware: "7.4.12", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set ppk require"}},
-		{name: "IKEv1 on 7.6.3", firmware: "7.6.3", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set addke1 36"}},
+		{name: "IKEv1 on 7.6.3", firmware: "7.6.3", version: "1", change: "ipsec-ikev2", commands: map[string]string{"": "set addke1 37"}},
 		{name: "IKEv1 on a firmware without either", firmware: "7.0.5", version: "1", change: "ipsec-ikev2", commands: map[string]string{}},
 		// Every variant, each with the firmware it is for.
 		{name: "IKEv1 on an unknown firmware", version: "1", change: "ipsec-ikev2", commands: map[string]string{
-			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 36", "7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-768"}},
+			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 37", "7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-1024"}},
 	}
 	for _, c := range cases {
 		props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}

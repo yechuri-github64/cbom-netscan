@@ -9,6 +9,27 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- `check` turns a FortiGate backup into a report for your browser in one
+  step: `cbom-netscan check fw01.conf` writes `fw01-report.html`. The page
+  shows every tunnel and service with its verdict, DH group numbers and
+  config lines, what is weak today, and what to change. It is one file with
+  no script that loads nothing, works in dark mode and on a phone, and
+  prints. [docs/example](docs/example) has a made-up backup and its reports.
+- `check --text` prints the report in the terminal instead, for a server
+  without a browser: 80 characters wide, with the same verdicts, weak
+  settings, precautions and suggested changes.
+- `assess -f html` and `assess -f text` write the same reports from a CBOM.
+- Precautions: reports list the keys that security agencies advise to replace
+  with longer ones until post-quantum cryptography takes over. These are
+  elliptic curves of 224 to 383 bits, such as Diffie-Hellman groups 19 and
+  31, and finite-field groups and RSA keys of 2048 to 3071 bits. No practical
+  attack on them is public, so they have a section of their own and are not
+  called weak. Only what uses such a key by itself is listed: the
+  Diffie-Hellman group of an IPsec tunnel, with or without ML-KEM, but not
+  the X25519 in X25519MLKEM768. The sources are the NSA, the BSI, CERT-In,
+  ANSSI and CISA, and the rules are the new rule set `precaution`, version 1.
+- Suggested changes for them: Diffie-Hellman group 20 for IPsec, and longer
+  keys for SSL VPN, for admin SSH and for certificates.
 - [docs/install.md](docs/install.md#on-windows) has the steps for Windows.
 - `assess`, `fleet` and `diff`: the note `childless-ike`, on a phase 2 whose
   own key exchange is stronger than its phase 1's while the phase 1 has
@@ -17,10 +38,37 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   protected than its verdict says. The verdict does not change, because one
   configuration does not show what the peer does. `fortios` records the
   setting as `cbom-netscan:fortios:childless-ike`, so a CBOM made before
-  this version does not give the note. The rule set `pqc` is now version 4.
+  this version does not give the note. The rule set `pqc` is now version 5.
+
+### Changed
+
+- `assess` applies `precaution` by default, next to `pqc` and `classical`. In
+  JSON, its entry in `ruleSets` has `"advice": true`, and its `findings` name
+  the `algorithms` they are about. A script that takes every finding for a
+  weakness should use `-r pqc,classical`.
+- The rule set `classical` is now version 2. Its new rule `ec-below-224` flags
+  elliptic curves below 224 bits, which NIST SP 800-131A disallows.
+- `assess` suggests ML-KEM-1024 for an IPsec tunnel, and ML-KEM-768 when the
+  peer does not have it. It suggested ML-KEM-768 only. The Cryptography
+  Incident Review Group recommends the highest security level each
+  application can support, and CERT-In recommends ML-KEM-1024 for VPNs. No
+  verdict changes: a tunnel that requires ML-KEM-768 is still hybrid. The
+  change table `fortios-changes` is now version 2.
+- The README is shorter and starts with the report. Every option and detail
+  it had is in the new [usage guide](docs/usage.md).
 
 ### Fixed
 
+- `assess` listed a TLS or DTLS version under "No change suggested" although
+  a suggested change removes it.
+- `assess` explained the placeholder `SECRET` in every report, also when no
+  command had it. It now explains the placeholders that the commands have.
+- `assess` showed "Not recorded" for the options of TLS 1.2 and older next to
+  the verdict "Classical only", without the reason. It now adds that TLS is
+  always classical before version 1.3.
+- Two texts of the rule set `pqc` were unclear. One named an old version of
+  the rule set. The other, the note `addke-responder`, said "the source"
+  where it now says RFC 9370. No verdict changes.
 - `assess` and `diff` showed a plain NIST category, such as `3`, for a key
   exchange whose post-quantum options a peer may leave out. They now say
   `3 if chosen`, as `fleet` already did. The JSON reports do not change.

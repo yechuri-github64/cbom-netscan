@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -133,8 +134,8 @@ func TestAssess_Stdin(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &r); err != nil {
 		t.Fatal(err)
 	}
-	if r.CBOM.File != "stdin" || len(r.Findings) != 6 {
-		t.Errorf("stdin report: file %q, %d findings; want stdin, 6", r.CBOM.File, len(r.Findings))
+	if r.CBOM.File != "stdin" || len(r.Findings) != 12 {
+		t.Errorf("stdin report: file %q, %d findings; want stdin, 12", r.CBOM.File, len(r.Findings))
 	}
 }
 
@@ -151,9 +152,9 @@ func TestAssess_Errors(t *testing.T) {
 		{[]string{"assess"}, "accepts 1 arg"},
 		{[]string{"assess", "a", "b"}, "accepts 1 arg"},
 		{[]string{"assess", "--list-rule-sets", "x"}, "unknown command"},
-		{[]string{"assess", "-r", "nope", assessCBOM}, `unknown rule set "nope"; built in: pqc, classical`},
+		{[]string{"assess", "-r", "nope", assessCBOM}, `unknown rule set "nope"; built in: pqc, classical, precaution`},
 		{[]string{"assess", "-r", "", assessCBOM}, "names no rule set"},
-		{[]string{"assess", "-f", "pdf", assessCBOM}, "markdown or json"},
+		{[]string{"assess", "-f", "pdf", assessCBOM}, "markdown, html, text or json"},
 		{[]string{"assess", "--max-size", "0", assessCBOM}, "--max-size"},
 		{[]string{"assess", backup}, "not a JSON CycloneDX BOM"},
 		{[]string{"assess", old}, `CycloneDX "1.5" is not supported`},
@@ -172,8 +173,9 @@ func TestAssess_ListRuleSets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(stdout, "pqc\tversion 4\t2026-12-28\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
-		!strings.Contains(stdout, "\nclassical\tversion 1\t2026-12-06\t9 rules\tClassical weaknesses\tsha256:") {
+	if !strings.HasPrefix(stdout, "pqc\tversion 5\t2026-12-29\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
+		!strings.Contains(stdout, "\nclassical\tversion 2\t2026-12-28\t10 rules\tClassical weaknesses\tsha256:") ||
+		!strings.Contains(stdout, "\nprecaution\tversion 1\t2026-12-28\t3 rules\tPrecautions\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}
 }
@@ -213,7 +215,7 @@ func TestAssess_DefaultsBesideLines(t *testing.T) {
 		t.Fatalf("%v\n%s", err, stderr)
 	}
 	for _, want := range []string{
-		"| FortiOS SSL VPN DTLS 1.0 | Not recorded | Classical only | — |",
+		"| FortiOS SSL VPN DTLS 1.0 | Not recorded; classical before TLS 1.3 | Classical only | — |",
 		"| 3; defaults (7.4) |",
 		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | vpn ssl settings/servercert | 3 |",
 		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | firmware defaults (7.4) | — |",
@@ -335,7 +337,7 @@ func TestAssess_WhatToChange(t *testing.T) {
 		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (line 3; defaults 7.4)",
 		"    set dtls-min-proto-ver dtls1-2",
 		"### No change suggested",
-		"| Change table `fortios-changes` | version 1",
+		"| Change table `fortios-changes` | version 2",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report lacks %q", want)
@@ -350,5 +352,125 @@ func TestAssess_WhatToChange(t *testing.T) {
 	}
 	if !strings.Contains(js, `"id": "sslvpn-dtls-min-1.2"`) || !strings.Contains(js, `"noChange": [`) {
 		t.Error("JSON report lacks the change or the noChange list")
+	}
+}
+
+// setLines does in a backup what pasted commands do: it replaces a setting, or
+// adds it, with its section when the backup has none. names are the entries
+// that TUNNEL and PHASE2 stand for.
+func setLines(t *testing.T, backup string, commands []string, names map[string]string) string {
+	t.Helper()
+	section, entry := "", ""
+	for _, line := range commands {
+		words := strings.Fields(line)
+		switch words[0] {
+		case "config":
+			section, entry = line+"\n", ""
+		case "edit":
+			entry = names[words[1]]
+			if entry == "" {
+				t.Fatalf("the test has no name for %q", line)
+			}
+		case "set":
+			before, rest, ok := strings.Cut(backup, section)
+			if !ok {
+				backup += section + line + "\nend\n"
+				continue
+			}
+			rest, after, _ := strings.Cut(rest, "\nend\n")
+			if entry != "" {
+				head, own, ok := strings.Cut(rest, `edit "`+entry+`"`+"\n")
+				if !ok {
+					t.Fatalf("the backup has no %s %q", section, entry)
+				}
+				before, rest = before+section+head+`edit "`+entry+`"`+"\n", own
+			} else {
+				before += section
+			}
+			old := regexp.MustCompile(`(?m)^ *set ` + regexp.QuoteMeta(words[1]) + ` .*$`).FindString(rest)
+			if old == "" {
+				rest = line + "\n" + rest
+			} else {
+				rest = strings.Replace(rest, old, line, 1)
+			}
+			backup = before + rest + "\nend\n" + after
+		}
+	}
+	return backup
+}
+
+// Doing what the report says takes away what it lists: after the commands of
+// its precautions a device has none left.
+func TestAssess_PrecautionsDoneAreGone(t *testing.T) {
+	type report struct {
+		Findings []struct {
+			RuleSet    string
+			Component  struct{ Name string }
+			Algorithms []string
+		}
+		Changes []struct {
+			ID, Group string
+			Commands  []struct{ Lines []string }
+		}
+	}
+	const ssh = "FortiOS admin SSH"
+	for _, c := range []struct {
+		version, groups string // groups of the SSL VPN, "" where there is no such setting
+		before          []string
+	}{
+		{"7.0.19", "", []string{"lab", "lab2", ssh}},
+		{"7.2.14", "", []string{"lab", "lab2", ssh}},
+		{"7.4.14", "", []string{"lab", "lab2", ssh}},
+		{"7.6.7", "P-256 X25519 FFDHE2048", []string{"lab", "lab2", "TLS 1.2", "TLS 1.3", ssh}},
+		{"8.0.3", "X25519-MLKEM768 X25519", []string{"lab", "lab2", "TLS 1.2", "TLS 1.3", ssh}},
+	} {
+		backup := "#config-version=FGVMH6-" + c.version + "-FW-build3704-260601:opmode=0:vdom=0:user=admin\n" +
+			"config vpn ipsec phase1-interface\n    edit \"lab\"\n        set interface \"port1\"\n        set ike-version 2\n" +
+			"        set proposal aes256-sha256\n        set dhgrp 19 14\n        set psksecret ENC SCRUBBED\n    next\nend\n" +
+			"config vpn ipsec phase2-interface\n    edit \"lab2\"\n        set phase1name \"lab\"\n        set proposal aes256gcm\n" +
+			"        set dhgrp 31\n    next\nend\n"
+		if c.groups != "" {
+			backup += "config vpn ssl settings\n    set servercert \"lab\"\n    set tls-groups " + c.groups + "\nend\n"
+		}
+		read := func(backup string) (r report, precautions []string) {
+			dir := t.TempDir()
+			in, cbom := filepath.Join(dir, "lab.conf"), filepath.Join(dir, "lab.cdx.json")
+			writeFile(t, in, backup)
+			if _, stderr, err := run(t, "fortios", in, "-o", cbom); err != nil {
+				t.Fatalf("%v\n%s\n%s", err, stderr, backup)
+			}
+			js, stderr, err := run(t, "assess", "-f", "json", cbom)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, stderr)
+			}
+			if err := json.Unmarshal([]byte(js), &r); err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range r.Findings {
+				if f.RuleSet == "precaution" {
+					precautions = append(precautions, f.Component.Name+": "+strings.Join(f.Algorithms, " "))
+				}
+			}
+			return r, precautions
+		}
+		first, before := read(backup)
+		for _, name := range c.before {
+			if !strings.Contains(strings.Join(before, "\n")+"\n", name+": ") {
+				t.Errorf("FortiOS %s: no precaution for %s in %q", c.version, name, before)
+			}
+		}
+		done := 0
+		for _, ch := range first.Changes {
+			if ch.Group == "precaution" {
+				if len(ch.Commands) != 1 {
+					t.Fatalf("FortiOS %s: %s has %d blocks of commands, want 1", c.version, ch.ID, len(ch.Commands))
+				}
+				backup = setLines(t, backup, ch.Commands[0].Lines, map[string]string{"TUNNEL": "lab", "PHASE2": "lab2"})
+				done++
+			}
+		}
+		if _, after := read(backup); done < 2 || len(after) != 0 {
+			t.Errorf("FortiOS %s: after %d changes %q is left; the backup is now\n%s", c.version, done, after, backup)
+		}
 	}
 }

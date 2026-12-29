@@ -565,6 +565,48 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/000000000000007e",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-P224",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "curve": "secp224r1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 126,
+            "symbol": "fixture/ECDSA-P224"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000007f",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-P256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "curve": "secp256r1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 127,
+            "symbol": "fixture/ECDSA-P256"
+          }
+        ]
+      }
     }
   ]
 }

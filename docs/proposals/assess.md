@@ -252,10 +252,21 @@ shape, warnings, location) no longer apply.
 | `sha1-mac` | deprecated | `HMAC-SHA1`, `PRF-HMAC-SHA1`, SSH `diffie-hellman-group14-sha1`, `diffie-hellman-group-exchange-sha1`, `diffie-hellman-group1-sha1` |
 | `ffc-below-2048` | disallowed | `key-agree` algorithms `MODP-*` and `FFDHE-*` with a `parameterSetIdentifier` below 2048; SSH `diffie-hellman-group1-sha1` |
 | `rsa-below-2048`, `dsa-below-2048` | disallowed | RSA and RSASSA-PSS keys, and DSA keys, with a `parameterSetIdentifier` below 2048 |
+| `ec-below-224` | disallowed | Elliptic curves below 224 bits, such as `secp192r1`, by the name of the curve (since version 2) |
 | `tls-1.0`, `tls-1.1`, `dtls-1.0` | disallowed | TLS protocol components of those versions; DTLS by `cbom-netscan:fortios:transport` = `dtls`, since CycloneDX 1.6 has no DTLS type |
 
 Two rules read a FortiOS property; the rule file names it, so a reader sees
 which rules depend on cbom-netscan's own output.
+
+**Added on 2026-12-28: the rule set `precaution`.** In December 2026 the NSA,
+the BSI, CERT-In and ANSSI advised to move from 256-bit elliptic curves to
+longer ones. The NSA also asks for at least 3072 bits in finite-field groups
+and RSA keys, and the BSI for longer keys in every classical public-key
+method. No practical attack on the shorter keys is public. So this is neither
+a weakness of today nor a post-quantum verdict, but a rule set of its own,
+marked as `advice` (§6.1). Reports show its findings after the weaknesses, in
+their own section, and its suggested changes last. Its rules match by use,
+because a CBOM also lists the X25519 that is only one half of X25519MLKEM768.
 
 ## 6. Rule sets as data (#32)
 
@@ -300,16 +311,23 @@ does the defaults tables.
 
 The matchers are the only rule logic in Go, each with its own tests:
 
-- `algorithm`: `oids`, `names`, `namePrefixes`, `primitives`, and
-  `sizeBelow` (compared with `parameterSetIdentifier`). The OID or the name
-  must be listed, and every other condition given must hold.
+- `algorithm`: `oids`, `names`, `namePrefixes`, `curves`, `primitives`, and
+  `sizeFrom` and `sizeBelow` (compared with `parameterSetIdentifier`). The
+  OID, the name or the curve must be listed, and every other condition given
+  must hold.
+- `uses`: the same conditions, on an algorithm that a protocol or certificate
+  uses by itself: a certificate's key, a key exchange option that is one
+  classical algorithm, or an SSH host-key algorithm. The Diffie-Hellman group
+  of an IPsec tunnel counts with or without ML-KEM rounds. The finding is on
+  the protocol or certificate, and names the algorithms.
 - `protocol`: `type` and `versions`.
 - `property`: a component property `name` whose value contains a `token`.
 
-A rule matches a component if any of its matchers does. The `pqc` file holds
-data only: the KEM and signature tables (name, OID, NIST category, the
-standard), the verdict IDs with labels and meanings, and the note texts with
-sources. Its verdict logic (§4) is code.
+A rule matches a component if any of its matchers does. A rule set with
+`"advice": true` holds advice, and reports do not call its findings weak. The
+`pqc` file holds data only: the KEM and signature tables (name, OID, NIST
+category, the standard), the verdict IDs with labels and meanings, and the
+note texts with sources. Its verdict logic (§4) is code.
 
 The loader refuses unknown fields, a rule without a source or a `checked`
 date, duplicate IDs and unknown statuses. Tests run it on the embedded

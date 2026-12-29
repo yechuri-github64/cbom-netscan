@@ -38,7 +38,8 @@ type ChangeSet struct {
 type Change struct {
 	ID string `json:"id"`
 	// Group orders the report: exposed-now (classical weaknesses, open to
-	// attack today) before post-quantum (traffic recorded today).
+	// attack today) before post-quantum (traffic recorded today) before
+	// precaution (longer keys, which agencies advise until then).
 	Group    string          `json:"group"`
 	Title    string          `json:"title"`
 	When     ChangeWhen      `json:"when"`
@@ -52,7 +53,7 @@ type Change struct {
 }
 
 // ChangeWhen selects what a change applies to: protocols by their pqc
-// verdict (KeyExchange), or the findings of classical rules (Findings).
+// verdict (KeyExchange), or the findings of rules (Findings).
 type ChangeWhen struct {
 	// Protocol is the protocol type, ike, tls or ssh; required with
 	// KeyExchange.
@@ -63,6 +64,9 @@ type ChangeWhen struct {
 	TLSVersions []string `json:"tlsVersions,omitempty"`
 	KeyExchange []string `json:"keyExchange,omitempty"`
 	Findings    []string `json:"findings,omitempty"`
+	// FindingOn, when given, narrows Findings to those on such components: a
+	// protocol type, or certificate.
+	FindingOn []string `json:"findingOn,omitempty"`
 	// FIPSCC is "on" or "off" when the change applies only in or only
 	// outside FIPS-CC mode.
 	FIPSCC string `json:"fipsCC,omitempty"`
@@ -79,23 +83,32 @@ type ChangeCommands struct {
 	Lines    []string        `json:"lines"`
 }
 
+// GroupPrecaution is the group of the changes that lengthen a key. Unlike the
+// others, such a change leaves the protocol's post-quantum verdict as it is.
+const GroupPrecaution = "precaution"
+
 // ChangeGroups are the groups, in report order.
-var ChangeGroups = []string{"exposed-now", "post-quantum"}
+var ChangeGroups = []string{"exposed-now", "post-quantum", GroupPrecaution}
+
+// findingComponents are the values of ChangeWhen.FindingOn.
+var findingComponents = []string{"ike", "ipsec", "tls", "ssh", "certificate"}
 
 // FortiOSChanges loads and validates the built-in FortiOS change table. The
-// finding IDs it names are checked against the built-in classical rule set.
+// finding IDs it names are checked against the built-in rule sets.
 func FortiOSChanges() (*ChangeSet, error) {
 	data, err := files.ReadFile("fortios-changes.json")
 	if err != nil {
 		return nil, err
 	}
-	cl, err := Get("classical")
+	sets, err := Builtin()
 	if err != nil {
 		return nil, err
 	}
 	var findings []string
-	for _, r := range cl.Rules {
-		findings = append(findings, r.ID)
+	for _, rs := range sets {
+		for _, r := range rs.Rules {
+			findings = append(findings, r.ID)
+		}
 	}
 	cs, err := ParseChanges(data, findings)
 	if err != nil {
@@ -174,6 +187,8 @@ func (c *Change) validate(date string, findings []string) error {
 		return fmt.Errorf("fipsCC %q is not on, off or empty", w.FIPSCC)
 	case w.EAP != "" && (w.EAP != "off" || w.Protocol != "ike"):
 		return fmt.Errorf("eap %q is not off for protocol ike, or empty", w.EAP)
+	case len(w.FindingOn) > 0 && len(w.Findings) == 0:
+		return errors.New("findingOn needs findings")
 	}
 	for _, v := range w.KeyExchange {
 		if !slices.Contains(KeyExchangeVerdicts, v) {
@@ -182,7 +197,12 @@ func (c *Change) validate(date string, findings []string) error {
 	}
 	for _, f := range w.Findings {
 		if !slices.Contains(findings, f) {
-			return fmt.Errorf("finding %q is not a classical rule", f)
+			return fmt.Errorf("finding %q is not a rule", f)
+		}
+	}
+	for _, on := range w.FindingOn {
+		if !slices.Contains(findingComponents, on) {
+			return fmt.Errorf("findingOn %q is not one of %s", on, strings.Join(findingComponents, ", "))
 		}
 	}
 	if err := validRanges(c.Firmware); err != nil {

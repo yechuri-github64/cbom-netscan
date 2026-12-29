@@ -35,17 +35,25 @@
   "ruleSets": [
     {
       "id": "pqc",
-      "version": 4,
-      "date": "2026-12-28",
+      "version": 5,
+      "date": "2026-12-29",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5"
+      "sha256": "e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14"
     },
     {
       "id": "classical",
-      "version": 1,
-      "date": "2026-12-06",
+      "version": 2,
+      "date": "2026-12-28",
       "title": "Classical weaknesses",
-      "sha256": "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a"
+      "sha256": "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721"
+    },
+    {
+      "id": "precaution",
+      "version": 1,
+      "date": "2026-12-28",
+      "title": "Precautions",
+      "advice": true,
+      "sha256": "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2"
     }
   ],
   "factTable": {
@@ -59,21 +67,22 @@
     {
       "id": "ipsec-mlkem-addke",
       "group": "post-quantum",
-      "title": "Require an ML-KEM-768 additional key exchange",
-      "change": "Add ML-KEM-768 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-768 in addke1, without NONE, makes the round required.",
+      "title": "Require an ML-KEM-1024 additional key exchange",
+      "change": "Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST's default, on both ends: the tunnel is hybrid with it too.",
       "commands": [
         {
           "lines": [
             "config vpn ipsec phase1-interface",
             "    edit TUNNEL",
-            "        set addke1 ml-kem-768",
+            "        set addke1 ml-kem-1024",
             "    next",
             "end",
+            "# if the peer does not have ML-KEM-1024: set addke1 ml-kem-768",
             "# for a policy-based tunnel: config vpn ipsec phase1"
           ]
         }
       ],
-      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-768 (IANA transform 36); a FortiGate peer needs FortiOS 7.6.1 or later. Change both ends together.",
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a FortiGate peer needs FortiOS 7.6.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Change both ends together, one tunnel first.",
       "affected": [
         {
           "name": "FortiOS IPsec phase1-interface root-sig (vdom root)",
@@ -87,10 +96,15 @@
       ],
       "sources": [
         "Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1",
-        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 36 is ML-KEM-768, numeric up to 7.6.6)",
-        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768 from 7.6.7)",
-        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
-        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (value ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
+        "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+        "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
+        "NIST FIPS 203, section 8",
+        "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200)",
+        "Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6)",
+        "Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7)",
+        "Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page)",
+        "Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs)"
       ]
     },
     {
@@ -190,6 +204,77 @@
         "RFC 10024, abstract",
         "Fortinet, FortiOS 7.6.7 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)"
       ]
+    },
+    {
+      "id": "admin-ssh-longer-keys",
+      "group": "precaution",
+      "title": "Offer only longer keys for admin SSH",
+      "change": "Offer SSH clients only the longer algorithms. The commands replace the whole lists, so leave out what you had removed on purpose. FortiOS 7.0 and 7.2 have no setting for the host-key algorithms. Where there is one, RSA stays in the list for clients without ECDSA; a backup does not say how long that key is.",
+      "commands": [
+        {
+          "lines": [
+            "config system ssh-config",
+            "    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521 diffie-hellman-group16-sha512 diffie-hellman-group18-sha512",
+            "    set ssh-hsk-algo ecdsa-sha2-nistp384 ecdsa-sha2-nistp521 rsa-sha2-256 rsa-sha2-512",
+            "end"
+          ]
+        }
+      ],
+      "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. One that remembers another host key of this device asks about the new one, or refuses it, until it is accepted. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "FortiOS admin SSH",
+          "bomRef": "crypto/25da7361c512f1e5",
+          "lines": {
+            "first": 16,
+            "last": 16
+          },
+          "defaults": "7.6"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange (the same text for ECDSA signatures)",
+        "Fortinet, FortiOS 7.2.8 CLI Reference, config system global, ssh-kex-algo (also in 7.0.14, 7.0.19 and 7.2.14; no ssh-hsk-algo in any of them)",
+        "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-kex-algo (the same options in 7.4.14, 7.6.0 and 7.6.9; 8.0.0 adds mlkem768x25519-sha256)",
+        "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-hsk-algo (the same options in 7.6.9 and 8.0.0)"
+      ]
+    },
+    {
+      "id": "certificate-longer-key",
+      "group": "precaution",
+      "title": "Give certificates a longer key when you renew them",
+      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. Where a service or a tunnel uses a certificate that came with the device, such as Fortinet_Factory, give it one of your own. The key of a CA certificate can only be changed by whoever runs the CA.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
+      "affected": [
+        {
+          "name": "FortiOS certificate local Fortinet_SSL_ECDSA256 (global)",
+          "bomRef": "crypto/cb7f734ca4ac5ba0",
+          "lines": {
+            "first": 48,
+            "last": 248
+          }
+        },
+        {
+          "name": "FortiOS certificate local Fortinet_SSL_ED25519 (global)",
+          "bomRef": "crypto/e21e5d2fdef68c63",
+          "lines": {
+            "first": 67,
+            "last": 254
+          }
+        },
+        {
+          "name": "FortiOS certificate local Fortinet_Factory (global)",
+          "bomRef": "crypto/5cd372d64b74f9f7",
+          "lines": {
+            "first": 25,
+            "last": 242
+          }
+        }
+      ],
+      "sources": [
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures"
+      ]
     }
   ],
   "noChange": [
@@ -199,7 +284,7 @@
     },
     {
       "name": "FortiOS admin SSH",
-      "reason": "no sourced change for this protocol on FortiOS 7.6.7 in this version"
+      "reason": "no sourced post-quantum change for this protocol on FortiOS 7.6.7 in this version"
     },
     {
       "name": "DSA-1024",
@@ -216,10 +301,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 1,
-    "date": "2026-12-26",
+    "version": 2,
+    "date": "2026-12-28",
     "title": "FortiOS changes",
-    "sha256": "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7"
+    "sha256": "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c"
   },
   "protocols": [
     {
@@ -735,6 +820,184 @@
         "NIST SP 800-131A Rev. 2, §9, Table 8 (SHA-1, digital signature generation)",
         "RFC 4253, §6.6 (ssh-rsa)",
         "RFC 8247, §3.2 (hash functions for IKEv2 digital signatures)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "component": {
+        "bomRef": "crypto/25da7361c512f1e5",
+        "name": "FortiOS admin SSH",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "curve25519-sha256@libssh.org",
+        "ecdh-sha2-nistp256",
+        "ssh-ed25519",
+        "ecdsa-sha2-nistp256"
+      ],
+      "occurrences": [
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 16,
+          "symbol": "system ssh-config/ssh-hsk-algo"
+        }
+      ],
+      "defaults": "7.6",
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "CERT-In Advisory CIAD-2026-0063, the same section",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "component": {
+        "bomRef": "crypto/cb7f734ca4ac5ba0",
+        "name": "FortiOS certificate local Fortinet_SSL_ECDSA256 (global)",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "ECDSA-P256"
+      ],
+      "occurrences": [
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 48,
+          "symbol": "vpn certificate local/Fortinet_SSL_ECDSA256/certificate",
+          "context": "global"
+        },
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 188,
+          "symbol": "vpn certificate local/Fortinet_SSL_ECDSA256/range",
+          "context": "vdom root"
+        },
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 248,
+          "symbol": "vpn certificate local/Fortinet_SSL_ECDSA256/range",
+          "context": "vdom branch"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "CERT-In Advisory CIAD-2026-0063, the same section",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "component": {
+        "bomRef": "crypto/e21e5d2fdef68c63",
+        "name": "FortiOS certificate local Fortinet_SSL_ED25519 (global)",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "Ed25519"
+      ],
+      "occurrences": [
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 67,
+          "symbol": "vpn certificate local/Fortinet_SSL_ED25519/certificate",
+          "context": "global"
+        },
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 194,
+          "symbol": "vpn certificate local/Fortinet_SSL_ED25519/range",
+          "context": "vdom root"
+        },
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 254,
+          "symbol": "vpn certificate local/Fortinet_SSL_ED25519/range",
+          "context": "vdom branch"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "CERT-In Advisory CIAD-2026-0063, the same section",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ffc-below-3072",
+      "status": "precaution",
+      "summary": "Finite-field Diffie-Hellman group below 3072 bits",
+      "component": {
+        "bomRef": "crypto/25da7361c512f1e5",
+        "name": "FortiOS admin SSH",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "diffie-hellman-group14-sha256"
+      ],
+      "occurrences": [],
+      "defaults": "7.6",
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526)",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "rsa-below-3072",
+      "status": "precaution",
+      "summary": "RSA key below 3072 bits",
+      "component": {
+        "bomRef": "crypto/5cd372d64b74f9f7",
+        "name": "FortiOS certificate local Fortinet_Factory (global)",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "RSA-2048"
+      ],
+      "occurrences": [
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 25,
+          "symbol": "vpn certificate local/Fortinet_Factory/certificate",
+          "context": "global"
+        },
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 182,
+          "symbol": "vpn certificate local/Fortinet_Factory/range",
+          "context": "vdom root"
+        },
+        {
+          "location": "vdom-global-refs-7.6.conf",
+          "line": 242,
+          "symbol": "vpn certificate local/Fortinet_Factory/range",
+          "context": "vdom branch"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
       ]
     }
   ],

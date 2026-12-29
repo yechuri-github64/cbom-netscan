@@ -1,0 +1,243 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 contributors to cbom-netscan
+SPDX-License-Identifier: Apache-2.0
+
+The page html.go fills in. It has no script and loads nothing. Every value
+is plain text, escaped by html/template; class names come only from html.go.
+*/ -}}
+{{define "icon"}}<svg class="icon {{.}}" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end -}}
+{{define "list"}}<ul class="places">{{range .First}}<li>{{.}}</li>{{end}}</ul>
+{{- if .Rest}}<details><summary>{{len .Rest}} more</summary><ul class="places">{{range .Rest}}<li>{{.}}</li>{{end}}</ul></details>{{end}}{{end -}}
+{{define "notes"}}{{if .}}<small>{{range $i, $n := .}}{{if $i}}, {{end}}<a href="#note-{{$n}}">note {{$n}}</a>{{end}}</small>{{end}}{{end -}}
+{{define "codes"}}{{range $i, $s := .}}{{if $i}}, {{end}}<code>{{$s}}</code>{{end}}{{end -}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src '{{.StyleHash}}'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>{{.File}}: cryptography check</title>
+<style>{{.Style}}</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+<symbol id="i-bad" viewBox="0 0 16 16"><path class="fill" d="M8 1.2 15.4 14.4H.6z"/><path class="cut" d="M8 6v4.2M8 12v.6"/></symbol>
+<symbol id="i-warn" viewBox="0 0 16 16"><circle class="ring" cx="8" cy="8" r="6.2"/><path class="fill" d="M8 1.8a6.2 6.2 0 0 0 0 12.4z"/></symbol>
+<symbol id="i-good" viewBox="0 0 16 16"><circle class="fill" cx="8" cy="8" r="7"/><path class="cut" d="m4.8 8.3 2.2 2.2 4.3-4.7"/></symbol>
+<symbol id="i-none" viewBox="0 0 16 16"><circle class="ring dash" cx="8" cy="8" r="6.2"/></symbol>
+</svg>
+
+<header>
+<h1>{{.File}}</h1>
+<p>{{with .Device}}{{.}}{{end}}{{if and .Device .Checked}}, {{end}}{{with .Checked}}checked {{.}}{{end}}</p>
+<p class="private">Confidential: this page lists the device's weak spots.</p>
+</header>
+
+<main>
+{{- with .Answer}}
+<section class="answer" id="answer">
+<h2>{{.Summary}}</h2>
+<p>Traffic recorded today can be decrypted later if a large quantum computer can break its key exchange. This page says what the configuration allows, not what a peer negotiates.</p>
+{{- if .Verdicts}}
+<svg class="bar" role="img" aria-label="{{.Bar}}">{{range .Verdicts}}<rect class="{{.Class}}" x="{{.X}}" y="-4" width="{{.Width}}" height="20"/>{{end}}</svg>
+<ul class="verdicts">
+{{- range .Verdicts}}
+<li>{{template "icon" .Class}}<b>{{.Count}}</b><span><strong>{{.Label}}.</strong> {{.Meaning}}</span></li>
+{{- end}}
+</ul>
+{{- end}}
+</section>
+{{- end}}
+
+<nav aria-label="On this page"><ul>
+{{- with .Answer}}{{if .Rows}}<li><a href="#tunnels">Tunnels and services</a> {{len .Rows}}</li>{{end}}{{end}}
+{{- range $i, $w := .Weak}}<li><a href="#weak-{{$i}}">{{.Title}}</a> {{len .Rows}}</li>{{end}}
+{{- with .Changes}}<li><a href="#changes">What to change</a> {{.Count}}</li>{{end}}
+{{- if .Coverage}}<li><a href="#read">What was read</a></li>{{end}}
+{{- with .Warnings}}<li><a href="#warnings">Warnings</a> {{len .}}</li>{{end}}
+<li><a href="#details">Meanings and sources</a></li>
+</ul></nav>
+
+{{- with .Answer}}{{if .Rows}}
+<section id="tunnels">
+<h2>VPN tunnels and services</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Name</th><th scope="col">Key exchange</th><th scope="col">What a peer can choose</th><th scope="col">Authentication</th><th scope="col">Config lines</th></tr></thead>
+<tbody>
+{{- range .Rows}}
+<tr>
+<th scope="row"><span class="own">{{.Name}}</span>{{with .Kind}}<small>{{.}}</small>{{end}}</th>
+<td data-label="Key exchange"><span class="verdict">{{template "icon" .Class}}{{.Verdict}}</span>
+{{- with .From}}<small>from phase 1 {{.}}</small>{{end}}
+{{- with .Category}}<small>NIST category {{.}}</small>{{end}}
+{{- template "notes" .Notes}}</td>
+<td data-label="What a peer can choose" class="options">{{.Options}}{{with .Groups}}<small>{{.}}</small>{{end}}</td>
+<td data-label="Authentication" class="auth">{{.Auth}}
+{{- with .AuthDetail}}<small>{{.}}</small>{{end}}
+{{- with .Local}}<small>This device: {{.}}</small>{{end}}
+{{- with .Remote}}<small>Peer: {{.}}</small>{{end}}
+{{- template "notes" .AuthNotes}}</td>
+<td data-label="Config lines" class="lines">{{.Lines}}{{with .Defaults}}<small>{{.}} defaults</small>{{end}}</td>
+</tr>
+{{- end}}
+</tbody>
+</table></div>
+{{- with .IfChosen}}
+<p class="quiet">A NIST category with "if chosen" {{.}}</p>
+{{- end}}
+{{- if .Notes}}
+<h3>Notes</h3>
+<ol class="notes">
+{{- range .Notes}}
+<li id="note-{{.N}}">{{.Text}}</li>
+{{- end}}
+</ol>
+{{- end}}
+</section>
+{{- end}}{{end}}
+
+{{- range $i, $w := .Weak}}
+<section id="weak-{{$i}}">
+<h2>{{.Title}}</h2>
+<p>{{.Summary}}</p>
+{{- if .Rows}}
+<div class="scroll"><table>
+<thead><tr><th scope="col">Found</th>{{if .Statuses}}<th scope="col">Status</th>{{end}}<th scope="col">Where</th></tr></thead>
+<tbody>
+{{- range .Rows}}
+<tr>
+<th scope="row"><span class="own">{{.Name}}</span>{{with .Summary}}<small>{{.}}</small>{{end}}</th>
+{{- if .Status}}
+<td data-label="Status"><span class="verdict">{{template "icon" .Class}}{{.Status}}</span></td>
+{{- end}}
+<td data-label="Where">{{template "list" .Where}}</td>
+</tr>
+{{- end}}
+</tbody>
+</table></div>
+{{- range .Statuses}}
+<p class="quiet"><b>{{.Label}}</b>: {{.Text}}</p>
+{{- end}}
+{{- end}}
+</section>
+{{- end}}
+
+{{- with .Changes}}
+<section id="changes">
+<h2>What to change</h2>
+{{- if or .Groups .NoChange}}
+<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access.{{with .Replace}} {{.}}{{end}}</p>
+{{- else}}
+<p>Nothing: no protocol or finding calls for a change.</p>
+{{- end}}
+{{- range .Groups}}
+<h3>{{.Title}}</h3>
+{{- range .List}}
+<article>
+<h4>{{.N}}. {{.Title}}</h4>
+<p>{{.Text}}</p>
+<dl>
+<div><dt>Applies to</dt><dd>{{template "list" .Affected}}</dd></div>
+<div><dt>Needs</dt><dd>{{.Needs}}</dd></div>
+</dl>
+{{- range .Commands}}
+{{- with .Firmware}}
+<p class="on">On FortiOS {{.}}:</p>
+{{- end}}
+<pre tabindex="0"><code>{{.Lines}}</code></pre>
+{{- end}}
+{{- with .Sources}}
+<details><summary>Sources</summary><p>{{.}}.</p></details>
+{{- end}}
+</article>
+{{- end}}
+{{- end}}
+{{- if .NoChange}}
+<h3>No change suggested</h3>
+<ul>
+{{- range .NoChange}}
+<li><b>{{range $i, $n := .Names.First}}{{if $i}}, {{end}}{{$n}}{{end}}</b>{{with .Names.Rest}} and {{len .}} more{{end}}: {{.Reason}}.
+{{- with .Names.Rest}}<details><summary>The other {{len .}}</summary><ul class="places">{{range .}}<li>{{.}}</li>{{end}}</ul></details>{{end}}</li>
+{{- end}}
+</ul>
+{{- end}}
+</section>
+{{- end}}
+
+{{- with .Coverage}}
+<section id="read">
+<h2>What was read</h2>
+<dl>
+<div><dt>Found</dt><dd>{{.Counts}}</dd></div>
+{{- if .Recorded}}
+<div><dt>Read</dt><dd>{{if .Read}}{{template "codes" .Read}}{{else}}None of the sections this version reads.{{end}}</dd></div>
+<div><dt>Not read</dt><dd>{{if .NotRead}}{{template "codes" .NotRead}}. This version does not read the cryptography in {{if eq (len .NotRead) 1}}this section{{else}}these sections{{end}} yet, so this page leaves it out.{{else}}No section this version knows to hold cryptography was skipped.{{end}}</dd></div>
+{{- if .NameOnly}}
+<div><dt>Not assessed</dt><dd>{{template "codes" .NameOnly}}. Cryptographic settings here, such as TLS options or credentials, are noted by section name only.</dd></div>
+{{- end}}
+{{- else}}
+<div><dt>Sections</dt><dd>The CBOM does not record which configuration sections were read, so what it leaves out is unknown.</dd></div>
+{{- end}}
+</dl>
+</section>
+{{- end}}
+
+{{- if .Warnings}}
+<section id="warnings">
+<h2>Warnings</h2>
+<ul>
+{{- range .Warnings}}
+<li>{{.}}</li>
+{{- end}}
+</ul>
+</section>
+{{- end}}
+
+<section id="details">
+<h2>Meanings and sources</h2>
+{{- range .Meanings}}
+<details><summary>{{.Title}}: what each verdict means</summary>
+<dl>
+{{- range .List}}
+<div><dt>{{.Label}}</dt><dd>{{.Text}}</dd></div>
+{{- end}}
+</dl></details>
+{{- end}}
+{{- if .NotJudged}}
+<details><summary>What this page does not judge</summary>
+{{- range .NotJudged}}
+<h3>{{.Title}}</h3>
+<ul>
+{{- range .List}}
+<li>{{.}}</li>
+{{- end}}
+</ul>
+{{- end}}</details>
+{{- end}}
+{{- range .Sources}}
+<details class="long"><summary>Sources: {{.Title}}</summary>
+<ul>
+{{- range .List}}
+<li>{{.About}}
+{{- range .Cites}}
+<blockquote>"{{.Quote}}"<cite><a href="{{.URL}}" rel="noreferrer noopener">{{.Cite}}</a>, checked {{.Checked}}</cite></blockquote>
+{{- end}}</li>
+{{- end}}
+</ul></details>
+{{- end}}
+<details><summary>Input, tool and rule versions</summary>
+<dl>
+{{- range .About}}
+<div><dt>{{.Label}}</dt><dd>{{.Value}}{{with .Hash}}<small>SHA-256 <code>{{.}}</code></small>{{end}}</dd></div>
+{{- end}}
+</dl></details>
+</section>
+</main>
+
+<footer>
+<p>Made on your own machine by <a href="https://github.com/yechuri-github64/cbom-netscan" rel="noreferrer noopener">cbom-netscan</a>{{with .Version}} {{.}}{{end}}, which connects to nothing. It applies the rules listed here and nothing more: it is not a compliance verdict, and a setting that no rule matches is not thereby strong.</p>
+</footer>
+</body>
+</html>

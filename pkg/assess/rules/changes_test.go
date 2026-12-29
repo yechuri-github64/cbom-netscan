@@ -5,6 +5,7 @@
 package rules
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -13,6 +14,7 @@ import (
 // does for rule sets: an edit without a version bump fails here.
 var pinnedChanges = map[int]string{
 	1: "9f5dfd5502d26d015d1df08dfa014df87af56405c5735f5be5de2165aaad55b7",
+	2: "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -40,7 +42,7 @@ func TestFortiOSChanges(t *testing.T) {
 		// IKEv2 alone would drop the protection a strong preshared key gives
 		// in IKEv1, so no command sets it without a post-quantum option.
 		if c.ID == "ipsec-ikev2" {
-			for v, want := range map[string]string{"7.0.14": "set ppk require", "7.4.12": "set ppk require", "7.6.0": "set ppk require", "7.6.1": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "7.6.9": "set addke1 ml-kem-768", "8.0.3": "set addke1 ml-kem-768"} {
+			for v, want := range map[string]string{"7.0.14": "set ppk require", "7.4.12": "set ppk require", "7.6.0": "set ppk require", "7.6.1": "set addke1 37", "7.6.7": "set addke1 ml-kem-1024", "7.6.9": "set addke1 ml-kem-1024", "8.0.3": "set addke1 ml-kem-1024"} {
 				cmds := c.CommandsFor(v)
 				if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
 					t.Errorf("ipsec-ikev2 CommandsFor(%s) = %v, want one block with %q", v, cmds, want)
@@ -58,7 +60,7 @@ func TestFortiOSChanges(t *testing.T) {
 		if c.ID != "ipsec-mlkem-addke" {
 			continue
 		}
-		for v, want := range map[string]string{"7.6.1": "set addke1 36", "7.6.6": "set addke1 36", "7.6.7": "set addke1 ml-kem-768", "8.0.0": "set addke1 ml-kem-768", "7.6.9": "set addke1 ml-kem-768", "8.0.3": "set addke1 ml-kem-768"} {
+		for v, want := range map[string]string{"7.6.1": "set addke1 37", "7.6.6": "set addke1 37", "7.6.7": "set addke1 ml-kem-1024", "8.0.0": "set addke1 ml-kem-1024", "7.6.9": "set addke1 ml-kem-1024", "8.0.3": "set addke1 ml-kem-1024"} {
 			cmds := c.CommandsFor(v)
 			if len(cmds) != 1 || !strings.Contains(strings.Join(cmds[0].Lines, "\n"), want) {
 				t.Errorf("CommandsFor(%s) = %v, want one block with %q", v, cmds, want)
@@ -69,6 +71,74 @@ func TestFortiOSChanges(t *testing.T) {
 		}
 		if c.Applies("7.6.0") || c.Applies("7.4.12") || !c.Applies("7.6.1") || c.Applies("") {
 			t.Error("ipsec-mlkem-addke applies from 7.6.1 only, never on an unknown firmware")
+		}
+	}
+}
+
+// A change names its findings by rule ID alone, so no two rule sets share one.
+// The precaution group has the changes for rules that only advise, and no
+// other group has one: a key that no attack breaks must not be listed among
+// what is exposed now.
+func TestPrecautionChanges(t *testing.T) {
+	sets, err := Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	advice := map[string]bool{}
+	for _, rs := range sets {
+		if rs.Advice != (rs.ID == "precaution") {
+			t.Errorf("rule set %s has advice = %v", rs.ID, rs.Advice)
+		}
+		for _, r := range rs.Rules {
+			if _, twice := advice[r.ID]; twice {
+				t.Errorf("rule %s is in two rule sets", r.ID)
+			}
+			advice[r.ID] = rs.Advice
+		}
+	}
+	cs, err := FortiOSChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What the rules advise to replace, as FortiOS writes it: none of it may
+	// be left in a command that is to replace it.
+	short := []string{"14", "19", "23", "24", "27", "28", "31", "X25519", "P-256", "P256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256",
+		"diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256", "ecdsa-sha2-nistp256", "ssh-ed25519"}
+	covered, checked := map[string]bool{}, 0
+	for _, c := range cs.Changes {
+		if c.Group == GroupPrecaution && len(c.When.Findings) == 0 {
+			t.Errorf("%s is a precaution for no rule", c.ID)
+		}
+		for _, f := range c.When.Findings {
+			covered[f] = true
+			if advice[f] != (c.Group == GroupPrecaution) {
+				t.Errorf("%s in group %s is for rule %s", c.ID, c.Group, f)
+			}
+		}
+		if c.Group != GroupPrecaution {
+			continue
+		}
+		for _, cmd := range c.Commands {
+			for _, line := range cmd.Lines {
+				words := strings.Fields(line)
+				if len(words) < 3 || words[0] != "set" {
+					continue
+				}
+				checked++
+				for _, w := range words[2:] {
+					if slices.Contains(short, w) {
+						t.Errorf("%s leaves %s in %q", c.ID, w, line)
+					}
+				}
+			}
+		}
+	}
+	if checked < 6 {
+		t.Errorf("checked %d set commands, want those of every precaution", checked)
+	}
+	for id, a := range advice {
+		if a && !covered[id] {
+			t.Errorf("no change says what to do about %s", id)
 		}
 	}
 }
@@ -97,10 +167,12 @@ func TestParseChangesRefuses(t *testing.T) {
 		{"no needs", `"needs": "N."`, `"needs": ""`, "required"},
 		{"both selectors", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "keyExchange": ["classical"], "protocol": "tls"`, "exactly one"},
 		{"no selector", `"findings": ["dtls-1.0"], `, ``, "exactly one"},
-		{"unknown finding", `["dtls-1.0"]`, `["dtls-9"]`, "not a classical rule"},
+		{"unknown finding", `["dtls-1.0"]`, `["dtls-9"]`, "is not a rule"},
 		{"unknown verdict", `"findings": ["dtls-1.0"]`, `"keyExchange": ["broken"], "protocol": "tls"`, "not a pqc verdict"},
 		{"verdict without protocol", `"findings": ["dtls-1.0"]`, `"keyExchange": ["classical"]`, "protocol"},
 		{"unknown service", `"service": "ssl-vpn-tls"`, `"service": "web"`, "service"},
+		{"finding on something unknown", `"findings": ["dtls-1.0"]`, `"findings": ["dtls-1.0"], "findingOn": ["vpn"]`, "findingOn"},
+		{"finding on, without findings", `"findings": ["dtls-1.0"], "service"`, `"keyExchange": ["classical"], "protocol": "tls", "findingOn": ["tls"], "service"`, "findingOn needs findings"},
 		{"bad FIPS-CC", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "fipsCC": "yes"`, "fipsCC"},
 		{"EAP on another protocol", `"service": "ssl-vpn-tls"`, `"service": "ssl-vpn-tls", "eap": "off"`, "eap"},
 		{"range across branches", `"to": "7.4.14"`, `"to": "7.6.1"`, "crosses release branches"},

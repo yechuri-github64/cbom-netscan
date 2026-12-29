@@ -94,16 +94,21 @@ type RuleSetInfo struct {
 	Version int    `json:"version"`
 	Date    string `json:"date"`
 	Title   string `json:"title"`
-	SHA256  string `json:"sha256"`
+	// Advice marks a rule set whose findings are precautions, not weaknesses.
+	Advice bool   `json:"advice,omitempty"`
+	SHA256 string `json:"sha256"`
 }
 
 // Finding is one component that matches one rule.
 type Finding struct {
-	RuleSet     string       `json:"ruleSet"`
-	Rule        string       `json:"rule"`
-	Status      string       `json:"status"`
-	Summary     string       `json:"summary"`
-	Component   ComponentRef `json:"component"`
+	RuleSet   string       `json:"ruleSet"`
+	Rule      string       `json:"rule"`
+	Status    string       `json:"status"`
+	Summary   string       `json:"summary"`
+	Component ComponentRef `json:"component"`
+	// Algorithms are the ones the component matched for, when it matched
+	// because it uses them; Occurrences are then where it sets them.
+	Algorithms  []string     `json:"algorithms,omitempty"`
 	Occurrences []Occurrence `json:"occurrences"`
 	// Defaults names the firmware defaults table some of the component's
 	// values come from, such as "7.4", next to any configuration lines.
@@ -111,6 +116,15 @@ type Finding struct {
 	Sources  []string `json:"sources"` // the rule's citations
 
 	comp *Component // the component in the CBOM
+}
+
+// Protocol is the type of the protocol a finding is on, such as "ike", or ""
+// when it is on something else.
+func (f *Finding) Protocol() string {
+	if f.comp == nil {
+		return ""
+	}
+	return f.comp.ProtoType
 }
 
 // ComponentRef identifies a CBOM component in a finding.
@@ -158,8 +172,9 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 		}
 		return strings.Compare(a.Ref, b.Ref)
 	})
+	uses := newUsage(c)
 	for _, rs := range sets {
-		r.RuleSets = append(r.RuleSets, RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, SHA256: rs.SHA256})
+		r.RuleSets = append(r.RuleSets, RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, Advice: rs.Advice, SHA256: rs.SHA256})
 		if rs.PQC != nil {
 			facts, err := rules.FortiOSFacts()
 			if err != nil {
@@ -180,10 +195,11 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 				cites = append(cites, s.Cite)
 			}
 			for _, comp := range comps {
-				if !rule.Matches(comp.subject()) {
+				used := uses.matching(rule, comp)
+				if len(used) == 0 && !rule.Matches(comp.subject()) {
 					continue
 				}
-				r.Findings = append(r.Findings, Finding{
+				f := Finding{
 					RuleSet:     rs.ID,
 					Rule:        rule.ID,
 					Status:      rule.Status,
@@ -193,7 +209,11 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 					Defaults:    defaultsTable(comp),
 					Sources:     cites,
 					comp:        comp,
-				})
+				}
+				if len(used) > 0 {
+					f.describe(comp, used)
+				}
+				r.Findings = append(r.Findings, f)
 			}
 		}
 	}

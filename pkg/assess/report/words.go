@@ -1,0 +1,337 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package report
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess"
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+)
+
+// words writes the phrases the Markdown, HTML and text reports share, so all
+// say the same. They differ only in how a name from the CBOM (text) and a text
+// of a rule set (plain) are written, in the prefix a name loses, and in the
+// dash of a line range.
+type words struct {
+	text, plain func(string) string
+	drop, dash  string
+}
+
+var (
+	md = words{text: text, plain: plain, dash: "–"}
+	// The HTML template escapes for HTML; a name only has to be visible. The
+	// page is about one device, so "FortiOS " is not repeated in every name.
+	web = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "–"}
+	// A terminal may not show a character outside ASCII, so the text report
+	// writes none of its own.
+	term = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "-"}
+)
+
+func asIs(s string) string { return s }
+
+// visible writes the characters a terminal or browser could act on (controls,
+// ESC, bidirectional overrides) and invalid UTF-8 as Go escapes such as \x1b
+// or \u202e, so they show instead of acting. Other text is unchanged.
+func visible(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == utf8.RuneError && size == 1:
+			fmt.Fprintf(&b, `\x%02x`, s[i])
+		case unicode.IsPrint(r):
+			b.WriteRune(r)
+		default:
+			q := strconv.QuoteRuneToASCII(r)
+			b.WriteString(q[1 : len(q)-1])
+		}
+		i += size
+	}
+	return b.String()
+}
+
+// placeholders are the words in capitals that the change table's commands
+// have in place of a value only the reader knows, and what to put there.
+var placeholders = [][2]string{
+	{"TUNNEL", "the tunnel's name"},
+	{"PHASE2", "the name of each of its phase 2s"},
+	{"USER", "each user's name"},
+	{"SECRET", "a secret you choose"},
+}
+
+// replaceText says what to put in place of the placeholders in the commands
+// of a report's changes. It names those the commands have and no others, and
+// is empty when they have none.
+func replaceText(changes []assess.ChangeResult) string {
+	used := map[string]bool{}
+	for _, c := range changes {
+		for _, cmd := range c.Commands {
+			for _, word := range strings.Fields(strings.Join(cmd.Lines, "\n")) {
+				used[word] = true
+			}
+		}
+	}
+	var parts []string
+	for _, p := range placeholders {
+		if used[p[0]] {
+			parts = append(parts, p[0]+" with "+p[1])
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "In the commands, replace " + listed(parts) + "."
+}
+
+// listed joins the items of a sentence, as "a, b and c".
+func listed(items []string) string {
+	last := len(items) - 1
+	if last < 1 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:last], ", ") + " and " + items[last]
+}
+
+// unnamed stands for a component whose name is empty.
+const unnamed = "(unnamed)"
+
+// name is a component's name as inline text, or unnamed.
+func (w words) name(s string) string {
+	if s = strings.TrimSpace(s); s == "" {
+		return unnamed
+	}
+	return w.text(strings.TrimPrefix(s, w.drop))
+}
+
+// affected names a protocol or component a change applies to, with its
+// configuration lines, such as "FortiOS SSL VPN DTLS 1.0 (line 8999;
+// defaults 7.4)".
+func (w words) affected(a assess.Affected) string {
+	var parts []string
+	switch {
+	case a.Lines != nil && a.Lines.First == a.Lines.Last:
+		parts = append(parts, fmt.Sprintf("line %d", a.Lines.First))
+	case a.Lines != nil:
+		parts = append(parts, fmt.Sprintf("lines %d%s%d", a.Lines.First, w.dash, a.Lines.Last))
+	}
+	if a.Defaults != "" {
+		parts = append(parts, "defaults "+w.text(a.Defaults))
+	}
+	if len(parts) == 0 {
+		return w.name(a.Name)
+	}
+	return w.name(a.Name) + " (" + strings.Join(parts, "; ") + ")"
+}
+
+// device describes the device the CBOM records, such as "FortiOS 7.6.7
+// build 3704 on FGVMH6, multi-VDOM", or "" when it records none.
+func (w words) device(d *assess.Device) string {
+	if d == nil {
+		return ""
+	}
+	var s string
+	if d.Firmware != "" {
+		s = "FortiOS " + w.text(d.Firmware)
+		if d.Build != "" {
+			s += " build " + w.text(d.Build)
+		}
+	}
+	if d.Model != "" {
+		if s != "" {
+			s += " on "
+		}
+		s += w.text(d.Model)
+	}
+	switch d.VDOMMode {
+	case "single", "multi":
+		if s != "" {
+			s += ", "
+		}
+		s += d.VDOMMode + "-VDOM"
+	}
+	return s
+}
+
+// where says where an occurrence is: its symbol, or else its location, with
+// its context.
+func (w words) where(o assess.Occurrence) string {
+	where := w.text(o.Symbol)
+	if where == "" {
+		where = w.text(o.Location)
+	}
+	if o.Context != "" {
+		where += " (" + w.text(o.Context) + ")"
+	}
+	return where
+}
+
+// algorithms names what a component uses by itself, the Diffie-Hellman groups
+// of a tunnel also by number, such as "DH group 19 (ECP-256)".
+func (w words) algorithms(f assess.Finding) string {
+	names := w.join(f.Algorithms, ", ")
+	if on := f.Protocol(); on == "ike" || on == "ipsec" {
+		if groups := groupNumbers(f.Algorithms); groups != "" {
+			return groups + " (" + names + ")"
+		}
+	}
+	return names
+}
+
+// use says in one line what uses an algorithm by itself and where, such as
+// "IPsec phase1-interface to-cloud: DH group 19 (ECP-256), line 41".
+func (w words) use(f assess.Finding) string {
+	parts := []string{w.name(f.Component.Name) + ": " + w.algorithms(f)}
+	var lines []string
+	seen := map[string]bool{}
+	add := func(list *[]string, s string) {
+		if !seen[s] {
+			seen[s] = true
+			*list = append(*list, s)
+		}
+	}
+	for _, o := range f.Occurrences {
+		if o.Line > 0 {
+			add(&lines, strconv.Itoa(o.Line))
+		} else {
+			add(&parts, w.where(o))
+		}
+	}
+	if len(lines) > 0 {
+		parts = append(parts, plural(len(lines), "line ", "lines ")+strings.Join(lines, ", "))
+	}
+	if f.Defaults != "" {
+		parts = append(parts, "firmware defaults ("+w.text(f.Defaults)+")")
+	}
+	return strings.Join(parts, ", ")
+}
+
+// kex describes the key exchange options as recorded.
+func (w words) kex(p assess.ProtocolResult) string {
+	k := p.KeyExchange
+	if k.OfferedSource == "firmware-fact" {
+		return "At least " + w.join(k.Offered, ", ") + ", and classical groups (no setting chooses them)"
+	}
+	if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
+		return "No key exchange of its own (no PFS)"
+	}
+	if len(k.Offered) == 0 {
+		if k.Reason != "" {
+			return "Not recorded: " + w.text(k.Reason)
+		}
+		if p.Type == "tls" && k.Verdict == rules.VerdictClassical {
+			// TLS 1.2 and below: classical whatever the groups are.
+			return "Not recorded; classical before TLS 1.3"
+		}
+		return "Not recorded"
+	}
+	sep := ", "
+	if len(k.Rounds) > 0 {
+		sep = " or "
+	}
+	s := w.join(k.Offered, sep)
+	for _, round := range k.Rounds {
+		var choices []string
+		for _, c := range round {
+			if c != model.KexNone {
+				choices = append(choices, c)
+			}
+		}
+		s += ", then " + w.join(choices, " or ")
+		if slices.Contains(round, model.KexNone) {
+			s += " (optional)"
+		}
+	}
+	switch k.PPK {
+	case "required":
+		s += "; a post-quantum preshared key is required"
+	case "optional":
+		s += "; a post-quantum preshared key is optional"
+	case "not-applied":
+		s += "; a post-quantum preshared key is set but not applied"
+	}
+	if k.Verdict == rules.VerdictUnknown && k.Reason != "" {
+		s += " (" + w.text(k.Reason) + ")"
+	}
+	return s
+}
+
+// auth gives the authentication verdict and what it rests on. An IKE
+// tunnel's verdict is the weaker of its two directions, each shown after it.
+func (w words) auth(p assess.ProtocolResult) string {
+	a := p.Authentication
+	s := w.plain(a.Label)
+	if p.FromPhase1 != "" || p.Type == "ipsec" {
+		s += ", from phase 1"
+	}
+	if a.Local != nil && a.Remote != nil {
+		return s + ". This device: " + w.side(*a.Local) + ". Peer: " + w.side(*a.Remote)
+	}
+	return s + w.authDetail(a)
+}
+
+// side gives one direction's verdict and what it rests on.
+func (w words) side(a assess.AuthResult) string {
+	return w.plain(a.Label) + w.authDetail(a)
+}
+
+// authDetail is what a verdict rests on, after a colon, or "".
+func (w words) authDetail(a assess.AuthResult) string {
+	s := ""
+	switch {
+	case a.Verdict == rules.VerdictPSK:
+		// The key's component name repeats the protocol's; the label says it all.
+	case len(a.Algorithms) > 0:
+		s += ": " + w.join(a.Algorithms, ", ")
+		if len(a.Certificates) > 0 {
+			s += " (" + w.join(a.Certificates, ", ") + ")"
+		}
+		if a.NISTCategory > 0 {
+			s += fmt.Sprintf(", category %d", a.NISTCategory)
+		}
+		// The algorithms are those of the certificates found; the reason
+		// names the ones that are not in the backup.
+		if a.Reason != "" && slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
+			s += "; " + w.text(a.Reason)
+		}
+	case a.Reason != "":
+		s += ": " + w.text(a.Reason)
+	}
+	return s
+}
+
+// lines is a protocol's configuration lines, then the defaults table its
+// other values come from, such as "151–157; defaults (7.4)", or a dash.
+func (w words) lines(p assess.ProtocolResult) string {
+	var parts []string
+	switch {
+	case p.Lines != nil && p.Lines.First == p.Lines.Last:
+		parts = append(parts, strconv.Itoa(p.Lines.First))
+	case p.Lines != nil:
+		parts = append(parts, fmt.Sprintf("%d%s%d", p.Lines.First, w.dash, p.Lines.Last))
+	}
+	if p.Defaults != "" {
+		parts = append(parts, "defaults ("+w.text(p.Defaults)+")")
+	}
+	if len(parts) == 0 {
+		return "—"
+	}
+	return strings.Join(parts, "; ")
+}
+
+// join is a list of names in one line.
+func (w words) join(ss []string, sep string) string {
+	out := make([]string, len(ss))
+	for i, s := range ss {
+		out[i] = w.text(s)
+	}
+	return strings.Join(out, sep)
+}

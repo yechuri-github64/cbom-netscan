@@ -58,6 +58,8 @@ func TestClassicalFixtures(t *testing.T) {
 		"MODP-1024":                          {"ffc-below-2048"},
 		"MODP-1536":                          {"ffc-below-2048"},
 		"diffie-hellman-group1-sha1":         {"ffc-below-2048", "sha1-mac"},
+		"ECDSA-P192":                         {"ec-below-224"},
+		"ECDH on a 160-bit curve":            {"ec-below-224"},
 		"RSA-1024":                           {"rsa-below-2048"},
 		"RSASSA-PSS-1024":                    {"rsa-below-2048"},
 		"RSA key named by another tool":      {"rsa-below-2048"},

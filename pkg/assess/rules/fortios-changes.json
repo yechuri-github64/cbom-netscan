@@ -1,10 +1,32 @@
 {
   "id": "fortios-changes",
-  "version": 4,
+  "version": 5,
   "date": "2026-12-29",
   "title": "FortiOS changes",
   "about": "Changes that remove what a report finds on a FortiGate, each limited to the firmware its settings exist on, with the setting to change, what else must support it, and its sources. They are suggestions to review, not commands to paste: a change that a peer or client does not support cuts the connection it protects.",
   "changes": [
+    {
+      "id": "ipsec-aggressive-mode",
+      "group": "exposed-now",
+      "title": "Stop using IKEv1 aggressive mode with a preshared key",
+      "when": {"findings": ["ikev1-aggressive-psk"], "findingOn": ["ike"]},
+      "change": "In aggressive mode the answering gateway sends a hash made from the preshared key, unencrypted and before the other end has proved who it is. Whoever has that hash can try keys offline until one fits. Only a long random key withstands this, and a backup does not show whether yours is one. IKEv2 has no aggressive mode, so the better fix is to move the tunnel to IKEv2: that change is further down. If the tunnel has to stay on IKEv1 for now, set main mode. Either way, set a new random key, because a hash of the old one may already have been recorded.",
+      "commands": [{"lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set mode main", "        set psksecret SECRET", "    next", "end", "# SECRET: a new random key with at least 128 bits of entropy, the same on both peers", "# with peertype dialup, each user's password is a preshared key: change it as well", "# for a policy-based tunnel: config vpn ipsec phase1"]}],
+      "needs": "The peer, or every client of a dial-up tunnel, gets main mode and the new key too; the tunnel is down while the two ends differ. With a preshared key, main mode cannot check a peer ID, and it works for only one dial-up tunnel per interface address. Move a tunnel that needs more, such as one with peertype one or dialup, to IKEv2 instead. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "CERT/CC, Vulnerability Note 857035", "url": "https://www.kb.cert.org/vuls/id/857035", "quote": "It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Mode, Aggressive (the same in 7.0.14, 7.2.8, 7.4.14 and 8.0.3)", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/790613/phase-1-configuration", "quote": "the phase 1 parameters are exchanged in a single message with unencrypted authentication information.", "checked": "2026-12-29"},
+        {"cite": "RFC 2409, The Internet Key Exchange (IKE), section 5 (aggressive mode; the responder is the first to prove itself)", "url": "https://www.rfc-editor.org/rfc/rfc2409.html#section-5", "quote": "In addition the second message authenticates the responder.", "checked": "2026-12-29"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 3.9 (main and aggressive mode)", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "With IKEv2, there is no choice of exchange methods, so this no longer needs to be explicitly configured.", "checked": "2026-12-29"},
+        {"cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)", "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data", "quote": "The use of Main Mode is mandatory. No other mode is acceptable.", "checked": "2026-12-29"},
+        {"cite": "NIST SP 800-77 Rev. 1, section 3.3.4", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "A good PSK is pseudorandomly created and has at least 128 bits of entropy.", "checked": "2026-12-29"},
+        {"cite": "RFC 7296, Internet Key Exchange Protocol Version 2 (IKEv2), section 2.15 (the same holds for a preshared key in IKEv2)", "url": "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.15", "quote": "The pre-shared key needs to contain as much unpredictability as the strongest key being negotiated.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 CLI Reference, config vpn ipsec phase1-interface, mode (options main and aggressive, default main)", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ID protection mode used to establish a secure channel.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Mode", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/790613/phase-1-configuration", "quote": "When the remote VPN peer has a dynamic IP address and is authenticated by a pre-shared key, you must select Aggressive mode if there is more than one dialup phase 1 configuration for the interface IP address.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Peer Options, Specific peer ID (peertype one)", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/790613/phase-1-configuration", "quote": "This option is only available when Aggressive Mode is enabled.", "checked": "2026-12-29"},
+        {"cite": "Fortinet Community, Technical Tip: IPsec remote access VPN with peer type set to 'dialup'", "url": "https://community.fortinet.com/fortigate-3/technical-tip-ipsec-remote-access-vpn-with-peer-type-set-to-dialup-221204", "quote": "FortiClient connection will use the user password as pre-shared key and username as Local ID.", "checked": "2026-12-29"}
+      ]
+    },
     {
       "id": "sslvpn-dtls-min-1.2",
       "group": "exposed-now",

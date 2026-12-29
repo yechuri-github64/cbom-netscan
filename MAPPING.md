@@ -228,6 +228,7 @@ Other configuration properties:
 | `fortios:psksecret-remote` = `present`; `fortios:psksecret-remote:form`, `fortios:psksecret-remote:line` | IPsec phase1; its remote pre-shared key component | The same for the remote key; `psksecret-remote:unused` when the peer does not use it (§4.6) |
 | `fortios:eap`, `fortios:peer-ca` | IPsec phase1 | `enable` when the peer authenticates with EAP; the name of the CA the peer's certificate must chain to (§4.6) |
 | `fortios:childless-ike` = `enable` | IPsec phase1, except IKEv1 | `childless-ike` is enabled (RFC 6023), so the first child SA may use its phase 2's own key exchange. `assess` notes it and keeps the phase 1's verdict ([docs/verdicts.md](docs/verdicts.md) §2). Absent otherwise; the documented default is `disable` |
+| `fortios:mode:value` (with `:source`, `:line`) | IPsec phase1, except IKEv2 | `main` or `aggressive`: how IKEv1 sets up its phase 1. IKEv2 has no such mode, so nothing is recorded there. The documented default is `main`. On an algorithm, `fortios:mode` is the cipher mode (above) |
 | `fortios:ppk:value` | IPsec phase1 | RFC 8784 PPK mode: `disable`, `allow`, or `require` |
 | `fortios:ppk-secret` = `present`/`absent`, `fortios:ppk-secret:unused`; `fortios:ppk-secret:form`, `fortios:ppk-secret:line` | IPsec phase1; its post-quantum preshared key component | Whether a PPK is set, and its form, never its value; `ppk-secret:unused` when `ppk` is not `allow` or `require` |
 | `fortios:certificate-kind` | certificates | `local`, `ca`, or `remote` |

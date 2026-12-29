@@ -285,6 +285,48 @@ func TestIPsecChanges(t *testing.T) {
 	}
 }
 
+// The change for IKEv1 aggressive mode with a preshared key comes first, and
+// the move to IKEv2 that its text points to follows for the same tunnel, on
+// every firmware. A tunnel in main mode, or with certificates, has only the
+// second.
+func TestAggressiveModeChange(t *testing.T) {
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, firmware := range []string{"", "6.4.9", "7.0.5", "7.0.14", "7.2.14", "7.4.12", "7.6.0", "7.6.6", "7.6.9", "8.0.3"} {
+		meta := map[string]string{}
+		if firmware != "" {
+			meta["cbom-netscan:fortios:firmware"] = firmware
+		}
+		for _, c := range []struct{ version, mode, auth, want string }{
+			{"1", "aggressive", "psk", "ipsec-aggressive-mode ipsec-ikev2"},
+			{"1", "main", "psk", "ipsec-ikev2"},
+			{"1", "aggressive", "signature", "ipsec-ikev2"},
+			{"1", "", "psk", "ipsec-ikev2"},
+		} {
+			props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-384", "cbom-netscan:fortios:authmethod:value": c.auth}
+			if c.mode != "" {
+				props["cbom-netscan:fortios:mode:value"] = c.mode
+			}
+			r := Run(protocolsCBOM(t, meta, map[string]any{"name": "tunnel", "ref": "f", "type": "ike", "version": c.version, "props": props}), sets, Meta{})
+			var got []string
+			for _, ch := range r.Changes {
+				got = append(got, ch.ID)
+				if len(ch.Affected) != 1 || ch.Affected[0].Name != "tunnel" {
+					t.Errorf("FortiOS %q, %+v: %s is for %+v, want the tunnel", firmware, c, ch.ID, ch.Affected)
+				}
+				if ch.ID == "ipsec-aggressive-mode" && (ch.Group != rules.GroupExposed || len(ch.Commands) != 1 || !strings.Contains(strings.Join(ch.Commands[0].Lines, "\n"), "set mode main\n        set psksecret SECRET\n")) {
+					t.Errorf("FortiOS %q: group %s, commands %+v", firmware, ch.Group, ch.Commands)
+				}
+			}
+			if strings.Join(got, " ") != c.want {
+				t.Errorf("FortiOS %q, %+v: changes %q, want %q", firmware, c, got, c.want)
+			}
+		}
+	}
+}
+
 // Every protocol that is not post-quantum or hybrid is either changed or
 // listed without a change, whatever its bom-ref: missing and shared bom-refs
 // must not hide one protocol behind another. A phase 2 is left out only when

@@ -83,6 +83,10 @@ func TestClassicalFixtures(t *testing.T) {
 		"IKE 1":                              {"ikev1"},
 		"IKE 1.0":                            {"ikev1"},
 		"IKE IKEv1":                          {"ikev1"},
+		"IKE 1 in aggressive mode with a preshared key":         {"ikev1", "ikev1-aggressive-psk"},
+		"IKE 1 in main mode with a preshared key":               {"ikev1"},
+		"IKE 1 in aggressive mode with a certificate":           {"ikev1"},
+		"IKE 1 in aggressive mode, authentication not recorded": {"ikev1"},
 	}
 	r := Run(readFile(t, "testdata/classical/match.cdx.json"), []*rules.RuleSet{rs}, Meta{})
 	got := findings(r)
@@ -133,13 +137,13 @@ func TestRunOrderAndContent(t *testing.T) {
 		}
 	}
 	f := r.Findings[0]
-	if f.Rule != "tls-1.0" || f.Status != "disallowed" || f.Summary != "TLS 1.0" || f.RuleSet != "classical" {
+	if f.Rule != "ikev1-aggressive-psk" || f.Status != "disallowed" || f.Summary != "IKEv1 aggressive mode with a preshared key" || f.RuleSet != "classical" {
 		t.Errorf("first finding = %+v", f)
 	}
 	if len(f.Occurrences) != 1 || f.Occurrences[0].Context != "vdom root" || f.Occurrences[0].Line == 0 {
 		t.Errorf("occurrences = %+v", f.Occurrences)
 	}
-	if len(f.Sources) != 1 || f.Sources[0] != "RFC 8996, §4" {
+	if len(f.Sources) != 3 || f.Sources[2] != "NIST SP 800-77 Rev. 1, §7.2.6" {
 		t.Errorf("sources = %q", f.Sources)
 	}
 	if r.ReportFormat != ReportFormat || r.Tool.Version != "v" || r.CBOM.File != "m.json" || r.CBOM.Generator != "hand-made 1" ||

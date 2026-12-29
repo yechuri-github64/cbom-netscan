@@ -300,12 +300,13 @@ Three rule sets are built in, and all apply by default:
   IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
   does not say which options a peer can choose, or contradicts itself, the
   verdict is unknown, never a guess.
-- `classical` flags TLS 1.0 and 1.1, DTLS 1.0, DES, 3DES, finite-field
-  Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves
-  below 224 bits, MD5, and SHA-1 in signatures (all disallowed), and IKEv1 and
-  SHA-1 in HMAC, PRFs and key exchange (deprecated). All tunnels with IKEv1
-  are one entry in the HTML and text reports, and a finding each in the
-  Markdown and JSON reports.
+- `classical` flags IKEv1 aggressive mode with a preshared key, TLS 1.0 and
+  1.1, DTLS 1.0, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA
+  keys below 2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in
+  signatures (all disallowed), and IKEv1 and SHA-1 in HMAC, PRFs and key
+  exchange (deprecated). In the HTML and text reports, all tunnels with IKEv1
+  are one entry, and so are all in aggressive mode; the Markdown and JSON
+  reports have a finding for each tunnel.
 - `precaution` lists keys that no practical public attack breaks, but that
   security agencies advise to replace with longer ones until post-quantum
   cryptography takes over: elliptic curves of 224 to 383 bits, such as
@@ -335,8 +336,9 @@ setting to change with the commands for the device's firmware, the tunnels,
 services and certificates to change with their configuration lines, what else
 must support the change, and its sources. The changes come in this order:
 
-1. **Exposed now:** what is weak today and no longer allowed, such as DES,
-   3DES, Diffie-Hellman groups 1, 2 and 5, and TLS 1.0.
+1. **Exposed now:** what is weak today and no longer allowed, such as IKEv1
+   aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
+   and 5, and TLS 1.0.
 2. **Post-quantum key exchange:** what keeps traffic recorded today safe from
    a quantum computer. Moving a tunnel from IKEv1 to IKEv2 is part of it.
 3. **Outdated:** what the standards have given up, or soon will, although no

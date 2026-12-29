@@ -39,10 +39,10 @@
     },
     {
       "id": "classical",
-      "version": 3,
+      "version": 4,
       "date": "2026-12-29",
       "title": "Classical weaknesses",
-      "sha256": "a0f9b6bc77ce8d0b5d93ee6e973ae8e6ca66722a2930a37b3068b1a8301f0e3a"
+      "sha256": "e9cdc2d93e28a273ae61459628325fac8ae3293597b14872ea828980bb13a1ce"
     },
     {
       "id": "precaution",
@@ -157,10 +157,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 4,
+    "version": 5,
     "date": "2026-12-29",
     "title": "FortiOS changes",
-    "sha256": "0bc5e183fc13c2f48f943438636c4774308ddbca859c681f9243dc98ee0f3618"
+    "sha256": "883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70"
   },
   "protocols": [
     {

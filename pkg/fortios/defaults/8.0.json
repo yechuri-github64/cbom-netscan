@@ -97,6 +97,12 @@
         "source": "CLI-8.0.1 p2411–2443 via research notes §3.3; RN-8.0.0 bug 1115026; the same in 8.0.0 (CLI HTML, verified 2026-12-07), and in 8.0.2 and 8.0.3 (CLI PDF, verified 2026-12-26)",
         "note": "RN-8.0.0: new CLI tunnels default to IKEv2, but upgrading does not change the IKE version, so an omitted ike-version on a unit upgraded from 7.x may still be IKEv1."
       },
+      "mode": {
+        "value": [
+          "main"
+        ],
+        "source": "CLI HTML 8.0.0 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-29; the same in 8.0.1–8.0.3 (CLI PDF, verified 2026-12-29)"
+      },
       "proposal": {
         "undocumented": true,
         "source": "research notes §3.3, §8.4: the CLI reference gives no default; the same in 8.0.0 (CLI HTML, verified 2026-12-07), and in 8.0.2 and 8.0.3 (CLI PDF, verified 2026-12-26)"
@@ -162,6 +168,12 @@
         ],
         "source": "CLI-8.0.1 p2411–2443 via research notes §3.3; RN-8.0.0 bug 1115026 The policy-based table has the same fields (research notes §3.3).; the same in 8.0.0 (CLI HTML, verified 2026-12-07), and in 8.0.2 and 8.0.3 (CLI PDF, verified 2026-12-26)",
         "note": "RN-8.0.0: new CLI tunnels default to IKEv2, but upgrading does not change the IKE version, so an omitted ike-version on a unit upgraded from 7.x may still be IKEv1."
+      },
+      "mode": {
+        "value": [
+          "main"
+        ],
+        "source": "CLI HTML 8.0.0 574570212/config-vpn-ipsec-phase1, verified 2026-12-29; the same in 8.0.1–8.0.3 (CLI PDF, verified 2026-12-29)"
       },
       "proposal": {
         "undocumented": true,

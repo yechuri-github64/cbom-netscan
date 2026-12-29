@@ -716,6 +716,69 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000085",
+      "type": "cryptographic-asset",
+      "name": "IKE 2 with an aggressive mode token",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 133,
+            "symbol": "fixture/IKE 2 with an aggressive mode token",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000086",
+      "type": "cryptographic-asset",
+      "name": "IKE without a version in aggressive mode",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 134,
+            "symbol": "fixture/IKE without a version in aggressive mode",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
     }
   ]
 }

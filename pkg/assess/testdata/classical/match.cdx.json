@@ -733,6 +733,130 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000022",
+      "type": "cryptographic-asset",
+      "name": "IKE 1 in aggressive mode with a preshared key",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 34,
+            "symbol": "fixture/IKE 1 in aggressive mode with a preshared key",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000023",
+      "type": "cryptographic-asset",
+      "name": "IKE 1 in main mode with a preshared key",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "main"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 35,
+            "symbol": "fixture/IKE 1 in main mode with a preshared key",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000024",
+      "type": "cryptographic-asset",
+      "name": "IKE 1 in aggressive mode with a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "signature"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 36,
+            "symbol": "fixture/IKE 1 in aggressive mode with a certificate",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000025",
+      "type": "cryptographic-asset",
+      "name": "IKE 1 in aggressive mode, authentication not recorded",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 37,
+            "symbol": "fixture/IKE 1 in aggressive mode, authentication not recorded",
+            "additionalContext": "vdom root"
+          }
+        ]
+      }
     }
   ]
 }

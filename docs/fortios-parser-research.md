@@ -177,7 +177,7 @@ Pages: phase1-interface CLI-7.4.12 p2239–2265, CLI-7.6.3 p2187–2219, CLI-7.6
 | rsa-signature-format | pkcs1, pss | pkcs1 | algorithmProperties.padding=`pkcs1v15` / `other`(PSS) |
 | rsa-signature-hash-override | enable/disable | disable | props |
 | keylife | 120–172800 s | 86400 | props |
-| mode | main, aggressive | main | props (IKEv1) |
+| mode | main, aggressive | main (all versions of the defaults tables: CLI HTML 7.0.14 to 8.0.0 and CLI PDF 8.0.1 to 8.0.3, both tables, checked 2026-12-29) | props `mode` (IKEv1). AG-7.0.14 to AG-8.0.3, page 790613, checked 2026-12-29: "This option is only available when IKEv1 is selected."; aggressive mode sends "unencrypted authentication information", and `peertype one` needs it |
 | peertype | any, one, dialup, peer, peergrp | peer | — |
 | localid-type | auto, fqdn, user-fqdn, keyid, address, asn1dn | auto | — |
 | cert-trust-store | local, ems | local | — |

@@ -38,7 +38,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   protected than its verdict says. The verdict does not change, because one
   configuration does not show what the peer does. `fortios` records the
   setting as `cbom-netscan:fortios:childless-ike`, so a CBOM made before
-  this version does not give the note. The rule set `pqc` is now version 4.
+  this version does not give the note. The rule set `pqc` is now version 5.
 
 ### Changed
 
@@ -61,6 +61,14 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 - `assess` listed a TLS or DTLS version under "No change suggested" although
   a suggested change removes it.
+- `assess` explained the placeholder `SECRET` in every report, also when no
+  command had it. It now explains the placeholders that the commands have.
+- `assess` showed "Not recorded" for the options of TLS 1.2 and older next to
+  the verdict "Classical only", without the reason. It now adds that TLS is
+  always classical before version 1.3.
+- Two texts of the rule set `pqc` were unclear. One named an old version of
+  the rule set. The other, the note `addke-responder`, said "the source"
+  where it now says RFC 9370. No verdict changes.
 - `assess` and `diff` showed a plain NIST category, such as `3`, for a key
   exchange whose post-quantum options a peer may leave out. They now say
   `3 if chosen`, as `fleet` already did. The JSON reports do not change.

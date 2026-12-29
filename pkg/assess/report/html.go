@@ -151,6 +151,7 @@ func newHTMLList(all []string) htmlList {
 
 type htmlChanges struct {
 	Count    int
+	Replace  string // what to put in place of the commands' placeholders
 	Groups   []htmlGroup
 	NoChange []htmlNoChange
 }
@@ -332,10 +333,7 @@ func Found(r *assess.Report) string {
 	if r.ChangeTable != nil {
 		parts = append(parts, count(len(r.Changes), "suggested change", "suggested changes"))
 	}
-	if n := len(parts); n > 1 {
-		return strings.Join(parts[:n-1], ", ") + " and " + parts[n-1]
-	}
-	return strings.Join(parts, "")
+	return listed(parts)
 }
 
 // htmlTime is an RFC 3339 time as people write it, or s when it is not one.
@@ -658,7 +656,7 @@ func (p *htmlPage) changes(r *assess.Report) {
 	if r.ChangeTable == nil {
 		return
 	}
-	c := &htmlChanges{}
+	c := &htmlChanges{Replace: replaceText(r.Changes)}
 	p.Changes = c
 	n := 0
 	for _, group := range rules.ChangeGroups {

@@ -33,10 +33,10 @@
   "ruleSets": [
     {
       "id": "pqc",
-      "version": 4,
-      "date": "2026-12-28",
+      "version": 5,
+      "date": "2026-12-29",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5"
+      "sha256": "e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14"
     },
     {
       "id": "classical",
@@ -51,7 +51,7 @@
       "date": "2026-12-28",
       "title": "Precautions",
       "advice": true,
-      "sha256": "3cbf30d0e4afb1360c20386e2b037e613a1bac06826672377d85935fcb1fe15f"
+      "sha256": "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2"
     }
   ],
   "factTable": {
@@ -794,7 +794,7 @@
         "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
         "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
         "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
-        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02)"
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
       ]
     },
     {
@@ -822,7 +822,7 @@
         "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
         "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
         "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
-        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02)"
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
       ]
     },
     {

@@ -285,7 +285,11 @@ func (t *textWriter) changes(c *htmlChanges) {
 		t.para(0, "Nothing: no protocol or finding calls for a change.")
 		return
 	}
-	t.para(0, "These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access. In the commands, TUNNEL stands for the tunnel's name and SECRET for a secret you choose.")
+	intro := "These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access."
+	if c.Replace != "" {
+		intro += " " + c.Replace
+	}
+	t.para(0, intro)
 	for _, g := range c.Groups {
 		t.line("")
 		t.para(0, strings.ToUpper(g.Title))

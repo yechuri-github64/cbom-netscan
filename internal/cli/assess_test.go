@@ -173,7 +173,7 @@ func TestAssess_ListRuleSets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(stdout, "pqc\tversion 4\t2026-12-28\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
+	if !strings.HasPrefix(stdout, "pqc\tversion 5\t2026-12-29\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
 		!strings.Contains(stdout, "\nclassical\tversion 2\t2026-12-28\t10 rules\tClassical weaknesses\tsha256:") ||
 		!strings.Contains(stdout, "\nprecaution\tversion 1\t2026-12-28\t3 rules\tPrecautions\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
@@ -215,7 +215,7 @@ func TestAssess_DefaultsBesideLines(t *testing.T) {
 		t.Fatalf("%v\n%s", err, stderr)
 	}
 	for _, want := range []string{
-		"| FortiOS SSL VPN DTLS 1.0 | Not recorded | Classical only | — |",
+		"| FortiOS SSL VPN DTLS 1.0 | Not recorded; classical before TLS 1.3 | Classical only | — |",
 		"| 3; defaults (7.4) |",
 		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | vpn ssl settings/servercert | 3 |",
 		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | firmware defaults (7.4) | — |",

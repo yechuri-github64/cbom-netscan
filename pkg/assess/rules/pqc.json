@@ -1,13 +1,13 @@
 {
   "id": "pqc",
-  "version": 4,
-  "date": "2026-12-28",
+  "version": 5,
+  "date": "2026-12-29",
   "title": "Post-quantum key exchange and authentication",
   "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.",
   "notJudged": [
     "Symmetric ciphers and hashes, for quantum risk.",
     "What a peer actually negotiates: the CBOM records the configuration.",
-    "Post-quantum algorithms other than ML-KEM, ML-DSA and SLH-DSA, such as pre-hash ML-DSA (HashML-DSA, FIPS 204), the stateful hash-based signatures LMS and XMSS (NIST SP 800-208), and composite signatures: version 2 does not count them, so they give a note or an unknown verdict.",
+    "Post-quantum algorithms other than ML-KEM, ML-DSA and SLH-DSA, such as pre-hash ML-DSA (HashML-DSA, FIPS 204), the stateful hash-based signatures LMS and XMSS (NIST SP 800-208), and composite signatures: this rule set does not count them, so they give a note or an unknown verdict.",
     "Whether a pre-shared key or a post-quantum preshared key is strong: the CBOM does not show keys.",
     "Compliance with a framework such as CNSA 2.0 or NIST IR 8547."
   ],
@@ -700,7 +700,7 @@
       },
       {
         "id": "addke-responder",
-        "text": "The device requires the additional key exchange when it proposes it: a round without NONE must be negotiated. The source covers only that direction. Whether the device also refuses, as a responder, a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.",
+        "text": "As the initiator, the device requires the additional key exchange: RFC 9370 makes the peer choose one of the algorithms offered, and NONE is not among them. As the responder, whether it refuses a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.",
         "sources": [
           {
             "cite": "RFC 9370, §2.2.1",

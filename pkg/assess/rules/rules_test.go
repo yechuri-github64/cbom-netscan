@@ -5,6 +5,7 @@
 package rules
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -20,13 +21,14 @@ var pinned = map[string]map[int]string{
 		2: "af3957aa409d91de0017c55c3e883d5dded79c9581427400936fbdac0a4e8440",
 		3: "0ed49d1783b35058223feec2c5584f78ce75fad4f8e016580c50f7ce1ba50a71",
 		4: "29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5",
+		5: "e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14",
 	},
 	"classical": {
 		1: "3666bf100a25bf0a6f446d21d5fd93468180f1aaf3ad8eba534d4ec8a83da49a",
 		2: "092453f9840811f7b90d08ce4e77dc1bec5fc54a261d8ebaa42aca7a55808721",
 	},
 	"precaution": {
-		1: "3cbf30d0e4afb1360c20386e2b037e613a1bac06826672377d85935fcb1fe15f",
+		1: "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2",
 	},
 }
 
@@ -53,6 +55,21 @@ func TestBuiltin(t *testing.T) {
 	}
 	if _, err := Get("nope"); err == nil || !strings.Contains(err.Error(), "built in: pqc, classical, precaution") {
 		t.Errorf("Get(nope) = %v, want an error naming the built-in rule sets", err)
+	}
+}
+
+// A rule set's texts do not name its version: the number would be wrong after
+// the next change, and every report gives the version itself.
+func TestTextsNameNoRuleSetVersion(t *testing.T) {
+	number := regexp.MustCompile(`version \d+[^.\d].{0,40}`) // not "version 8.0.0"
+	for _, id := range IDs {
+		data, err := files.ReadFile(id + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range number.FindAllString(string(data), -1) {
+			t.Errorf("%s.json has %q; write \"this rule set\"", id, text)
+		}
 	}
 }
 

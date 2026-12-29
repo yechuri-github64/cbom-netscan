@@ -271,6 +271,25 @@ func checkSafe(t *testing.T, page string, sets []*rules.RuleSet) {
 	}
 }
 
+// Every class on a page has a rule in the style sheet, so nothing meant to
+// look different is plain by mistake.
+func TestHTMLStylesEveryClass(t *testing.T) {
+	styled := map[string]bool{}
+	for _, m := range regexp.MustCompile(`\.([a-z][a-z-]*)`).FindAllStringSubmatch(htmlStyle, -1) {
+		styled[m[1]] = true
+	}
+	classes := regexp.MustCompile(`\sclass="([^"]*)"`)
+	htmlPages(t, func(t *testing.T, _ *assess.Report, _ []*rules.RuleSet, page string) {
+		for _, m := range classes.FindAllStringSubmatch(page, -1) {
+			for _, class := range strings.Fields(m[1]) {
+				if !styled[class] {
+					t.Errorf("the style sheet has no rule for the class %q", class)
+				}
+			}
+		}
+	})
+}
+
 func TestHTMLHasOnlyItsOwnMarkup(t *testing.T) {
 	htmlPages(t, func(t *testing.T, _ *assess.Report, sets []*rules.RuleSet, page string) { checkSafe(t, page, sets) })
 }

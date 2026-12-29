@@ -20,8 +20,8 @@ A quantum computer could break it: no option uses a NIST post-quantum algorithm.
   to-cloud             Phase 1: ECP-256, MODP-2048 (DH groups 19,    lines 37-41
                        14)
   to-cloud-p2          Phase 2 of to-cloud: MODP-2048 (DH group 14)  lines 72-73
-  admin HTTPS TLS 1.1  Not recorded                                  line 8
-  admin HTTPS TLS 1.2  Not recorded                                  line 8
+  admin HTTPS TLS 1.1  Not recorded; classical before TLS 1.3        line 8
+  admin HTTPS TLS 1.2  Not recorded; classical before TLS 1.3        line 8
   admin SSH            diffie-hellman-group14-sha256,                defaults
                        diffie-hellman-group16-sha512,
                        diffie-hellman-group18-sha512,
@@ -73,11 +73,10 @@ or may not pick; only Post-quantum and Hybrid promise their category.
 [3] Admin HTTPS negotiates the hybrid group X25519MLKEM768 automatically with
     clients that support it, and still accepts clients that do not; no setting
     chooses the groups.
-[4] The device requires the additional key exchange when it proposes it: a round
-    without NONE must be negotiated. The source covers only that direction.
-    Whether the device also refuses, as a responder, a peer that offers no
-    additional key exchange depends on the implementation, which the CBOM does
-    not show.
+[4] As the initiator, the device requires the additional key exchange: RFC 9370
+    makes the peer choose one of the algorithms offered, and NONE is not among
+    them. As the responder, whether it refuses a peer that offers no additional
+    key exchange depends on the implementation, which the CBOM does not show.
 
 
 CLASSICAL WEAKNESSES (5)
@@ -134,8 +133,8 @@ WHAT TO CHANGE (6)
 ------------------
 These are suggestions to review, not a script to paste: a change that a peer or
 client does not support cuts the connection it protects. Make changes in a
-maintenance window, with console or out-of-band access. In the commands, TUNNEL
-stands for the tunnel's name and SECRET for a secret you choose.
+maintenance window, with console or out-of-band access. In the commands, replace
+TUNNEL with the tunnel's name and PHASE2 with the name of each of its phase 2s.
 
 EXPOSED NOW
 

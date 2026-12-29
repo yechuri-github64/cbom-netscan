@@ -59,6 +59,48 @@ func visible(s string) string {
 	return b.String()
 }
 
+// placeholders are the words in capitals that the change table's commands
+// have in place of a value only the reader knows, and what to put there.
+var placeholders = [][2]string{
+	{"TUNNEL", "the tunnel's name"},
+	{"PHASE2", "the name of each of its phase 2s"},
+	{"USER", "each user's name"},
+	{"SECRET", "a secret you choose"},
+}
+
+// replaceText says what to put in place of the placeholders in the commands
+// of a report's changes. It names those the commands have and no others, and
+// is empty when they have none.
+func replaceText(changes []assess.ChangeResult) string {
+	used := map[string]bool{}
+	for _, c := range changes {
+		for _, cmd := range c.Commands {
+			for _, word := range strings.Fields(strings.Join(cmd.Lines, "\n")) {
+				used[word] = true
+			}
+		}
+	}
+	var parts []string
+	for _, p := range placeholders {
+		if used[p[0]] {
+			parts = append(parts, p[0]+" with "+p[1])
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "In the commands, replace " + listed(parts) + "."
+}
+
+// listed joins the items of a sentence, as "a, b and c".
+func listed(items []string) string {
+	last := len(items) - 1
+	if last < 1 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:last], ", ") + " and " + items[last]
+}
+
 // unnamed stands for a component whose name is empty.
 const unnamed = "(unnamed)"
 
@@ -184,6 +226,10 @@ func (w words) kex(p assess.ProtocolResult) string {
 	if len(k.Offered) == 0 {
 		if k.Reason != "" {
 			return "Not recorded: " + w.text(k.Reason)
+		}
+		if p.Type == "tls" && k.Verdict == rules.VerdictClassical {
+			// TLS 1.2 and below: classical whatever the groups are.
+			return "Not recorded; classical before TLS 1.3"
 		}
 		return "Not recorded"
 	}

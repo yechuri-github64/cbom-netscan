@@ -126,8 +126,10 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 	w("Changes that remove what this report finds, from the change table `%s` version %d.\n", idOnly(r.ChangeTable.ID), r.ChangeTable.Version)
 	w("Each is a suggestion to review, not a script to paste: a change that a peer\n")
 	w("or client does not support cuts the connection it protects. Make changes in a\n")
-	w("maintenance window, with console or out-of-band access. In the commands,\n")
-	w("TUNNEL stands for the tunnel's name and SECRET for a secret you choose.\n")
+	w("maintenance window, with console or out-of-band access.\n")
+	if s := replaceText(r.Changes); s != "" {
+		w("%s\n", s)
+	}
 	n := 0
 	for _, group := range rules.ChangeGroups {
 		first := true
@@ -181,10 +183,7 @@ func sectionList(names []string) string {
 	for i, n := range names {
 		out[i] = section(n)
 	}
-	if len(out) == 1 {
-		return out[0]
-	}
-	return strings.Join(out[:len(out)-1], ", ") + " and " + out[len(out)-1]
+	return listed(out)
 }
 
 // section puts a section name such as "firewall ssl-ssh-profile" in a code

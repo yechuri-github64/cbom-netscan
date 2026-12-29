@@ -128,7 +128,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 <section id="changes">
 <h2>What to change</h2>
 {{- if or .Groups .NoChange}}
-<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access. In the commands, <code>TUNNEL</code> stands for the tunnel's name and <code>SECRET</code> for a secret you choose.</p>
+<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access.{{with .Replace}} {{.}}{{end}}</p>
 {{- else}}
 <p>Nothing: no protocol or finding calls for a change.</p>
 {{- end}}
@@ -218,7 +218,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 {{- end}}
 {{- range .Sources}}
 <details class="long"><summary>Sources: {{.Title}}</summary>
-<ul class="sources">
+<ul>
 {{- range .List}}
 <li>{{.About}}
 {{- range .Cites}}
@@ -228,7 +228,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 </ul></details>
 {{- end}}
 <details><summary>Input, tool and rule versions</summary>
-<dl class="about">
+<dl>
 {{- range .About}}
 <div><dt>{{.Label}}</dt><dd>{{.Value}}{{with .Hash}}<small>SHA-256 <code>{{.}}</code></small>{{end}}</dd></div>
 {{- end}}

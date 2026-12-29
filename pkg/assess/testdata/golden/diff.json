@@ -26,10 +26,10 @@
   },
   "ruleSet": {
     "id": "pqc",
-    "version": 4,
-    "date": "2026-12-28",
+    "version": 5,
+    "date": "2026-12-29",
     "title": "Post-quantum key exchange and authentication",
-    "sha256": "29f51f15bc635353ad71bf5933c39bd33381f69752a257ede6382d82c1a47fd5"
+    "sha256": "e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14"
   },
   "common": 57,
   "verdictChanges": [

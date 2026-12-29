@@ -64,6 +64,7 @@ var (
 	proposalRE = regexp.MustCompile(`^[a-z0-9]{2,24}(-[a-z0-9]{2,12})?$`)
 
 	specIKEVersion = field.Spec{Known: set("1", "2")}
+	specIKEMode    = field.Spec{Known: set("main", "aggressive")}
 	specP1Proposal = field.Spec{Known: phase1Proposals(), Pattern: proposalRE}
 	specP2Proposal = field.Spec{Known: phase2Proposals(), Pattern: proposalRE}
 	specDHGroup    = field.Spec{Known: keys(dhGroups), Pattern: regexp.MustCompile(`^[0-9]{1,4}$`)}

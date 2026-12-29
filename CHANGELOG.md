@@ -9,15 +9,19 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
-- Reports now also list IKEv1, DES and MD5 as weak. The rule set `classical`
-  is version 3, with the new rules `ikev1`, `des`, `md5-mac` and
-  `md5-signature`.
-- Suggested changes, with commands, for the weaknesses that had none: DES,
-  3DES, Diffie-Hellman groups 1, 2 and 5, MD5 and SHA-1, in IPsec tunnels and
-  in admin SSH. For a certificate with a short key, or with an MD5 or SHA-1
-  signature, the report says what to replace it with. Each change names the
-  tunnels, services and certificates it is for, with their configuration
-  lines.
+- Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode
+  with a preshared key, which lets an attacker try keys offline. The rule set
+  `classical` is version 4, with the new rules `ikev1`,
+  `ikev1-aggressive-psk`, `des`, `md5-mac` and `md5-signature`.
+- Suggested changes, with commands, for the weaknesses that had none: IKEv1
+  aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
+  and 5, MD5 and SHA-1, in IPsec tunnels and in admin SSH. For a certificate
+  with a short key, or with an MD5 or SHA-1 signature, the report says what to
+  replace it with. Each change names the tunnels, services and certificates it
+  is for, with their configuration lines.
+- The CBOM records whether an IKEv1 tunnel uses main or aggressive mode, as
+  `cbom-netscan:fortios:mode:value`. A CBOM made with an earlier version does
+  not have it: make a new one from the backup to have the mode checked.
 - "What to change" has a new group, "Outdated", for what the standards have
   given up, or soon will, although no practical attack on it is known, such
   as MD5 and SHA-1 in HMAC. It comes after the post-quantum changes. In the
@@ -26,8 +30,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 ### Changed
 
 - The HTML and text reports list all tunnels with IKEv1 in one entry, which
-  counts as one weak setting. The same goes for tunnels that allow signatures
-  with SHA-1. The Markdown and JSON reports have a finding for each tunnel.
+  counts as one weak setting. The same goes for tunnels in aggressive mode, and
+  for tunnels that allow signatures with SHA-1. The Markdown and JSON reports
+  have a finding for each tunnel.
 - A finding on one setting of a tunnel, such as its IKE version, gives the
   line of that setting, or says that the value is the firmware's default. It
   gave all lines of the tunnel before.
@@ -39,7 +44,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   "No change suggested".
 - The commands for Diffie-Hellman group 20 are for phase 1, for phase 2 or for
   both, whichever the change is for.
-- The change table `fortios-changes` is now version 4.
+- The change table `fortios-changes` is now version 5.
 
 ## [0.8.0] - 2026-12-29
 

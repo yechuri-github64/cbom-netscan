@@ -168,6 +168,14 @@ func TestIPsecDefaultsByVersion(t *testing.T) {
 			t.Errorf("%s %s / %s: resolved field still carries ByVersion", tc.version, tc.section, tc.field)
 		}
 	}
+	// IKEv1 tunnels use main mode by default in every table.
+	for _, v := range []string{"7.0.14", "7.2.8", "7.4.4", "7.6.0", "8.0.3"} {
+		for _, section := range []string{"vpn ipsec phase1-interface", "vpn ipsec phase1"} {
+			if f, ok := defaults.ForVersion(v).Field(section, "mode"); !ok || strings.Join(f.Value, " ") != "main" {
+				t.Errorf("%s %s / mode = %q (present %v), want main", v, section, f.Value, ok)
+			}
+		}
+	}
 	// DTLS settings are documented up to 7.6.2 and not from 7.6.3.
 	for v, want := range map[string]string{"7.0.19": "enable", "7.2.14": "enable", "7.4.12": "enable", "7.6.2": "enable", "7.6.3": "", "7.6.9": "", "8.0.3": ""} {
 		f, ok := defaults.ForVersion(v).Field("vpn ssl settings", "dtls-tunnel")

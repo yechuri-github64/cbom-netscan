@@ -619,7 +619,7 @@ func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
 	if !strings.Contains(page, "<summary>35 more</summary>") {
 		t.Error("the page does not fold the long list of tunnels")
 	}
-	const count = "4 of the 14 rules match, in 5 findings."
+	const count = "4 of the 15 rules match, in 5 findings."
 	if !strings.Contains(oneLine(pageText(page)), count) {
 		t.Errorf("the page lacks %q", count)
 	}
@@ -629,7 +629,7 @@ func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
 			t.Errorf("the text lacks %q", want)
 		}
 	}
-	const inMarkdown = "**4 of the 14 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
+	const inMarkdown = "**4 of the 15 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
 	if md := string(Markdown(r, sets)); !strings.Contains(md, inMarkdown) || strings.Count(md, "| `ikev1` | deprecated | ") != 41 {
 		t.Errorf("the Markdown report lacks %q or one of the 41 tunnels", inMarkdown)
 	}
@@ -669,7 +669,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	page := render(t, r, sets, Backup{File: "fw.conf"})
 	checkSafe(t, page, sets)
 	text := pageText(page)
-	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 14 rules matches.", "Nothing found: none of the 3 rules matches."} {
+	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 15 rules matches.", "Nothing found: none of the 3 rules matches."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the page lacks %q", want)
 		}

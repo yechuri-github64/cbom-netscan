@@ -285,6 +285,18 @@
           "value": "1"
         },
         {
+          "name": "cbom-netscan:fortios:mode:default-source",
+          "value": "CLI HTML 7.6.0–7.6.9 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-29"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "main"
+        },
+        {
           "name": "cbom-netscan:fortios:ppk:default-source",
           "value": "CLI HTML 7.6.7 305883427/config-vpn-ipsec-phase1-interface, verified 2026-10-14; research notes §3.3 (RFC 8784, default disable); the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
         },

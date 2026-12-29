@@ -101,6 +101,12 @@
         ],
         "source": "CLI HTML 7.2.8–7.2.14 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07"
       },
+      "mode": {
+        "value": [
+          "main"
+        ],
+        "source": "CLI HTML 7.2.8–7.2.14 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-29"
+      },
       "proposal": {
         "undocumented": true,
         "source": "CLI HTML 7.2.8–7.2.14 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-07: the CLI reference gives no default (research notes §3.3, §8.4)"
@@ -136,6 +142,12 @@
           "1"
         ],
         "source": "CLI HTML 7.2.8–7.2.14 574570212/config-vpn-ipsec-phase1, verified 2026-12-07"
+      },
+      "mode": {
+        "value": [
+          "main"
+        ],
+        "source": "CLI HTML 7.2.8–7.2.14 574570212/config-vpn-ipsec-phase1, verified 2026-12-29"
       },
       "proposal": {
         "undocumented": true,

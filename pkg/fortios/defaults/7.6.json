@@ -101,6 +101,12 @@
         ],
         "source": "CLI-7.6.3–7.6.7 via research notes §3.3; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
       },
+      "mode": {
+        "value": [
+          "main"
+        ],
+        "source": "CLI HTML 7.6.0–7.6.9 305883427/config-vpn-ipsec-phase1-interface, verified 2026-12-29"
+      },
       "proposal": {
         "undocumented": true,
         "source": "research notes §3.3, §8.4: the CLI reference gives no default; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
@@ -202,6 +208,12 @@
           "1"
         ],
         "source": "CLI-7.6.3–7.6.7 via research notes §3.3 The policy-based table has the same fields (research notes §3.3).; the same in 7.6.0–7.6.2 and 7.6.8 (CLI HTML, verified 2026-12-07), and in 7.6.9 (CLI HTML, verified 2026-12-26)"
+      },
+      "mode": {
+        "value": [
+          "main"
+        ],
+        "source": "CLI HTML 7.6.0–7.6.9 574570212/config-vpn-ipsec-phase1, verified 2026-12-29"
       },
       "proposal": {
         "undocumented": true,

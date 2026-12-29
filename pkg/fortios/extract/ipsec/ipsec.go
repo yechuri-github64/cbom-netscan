@@ -472,6 +472,11 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 	if len(ver.Tokens) == 1 {
 		a.Proto.Version = ver.Tokens[0]
 	}
+	// IKEv1 only: IKEv2 has no main or aggressive mode. Where the version is
+	// unknown, the tunnel may be IKEv1.
+	if a.Proto.Version != "2" {
+		x.r.Record(a, x.resolve(en, "mode", specIKEMode), true)
+	}
 
 	var rs refs
 	x.proposals(prop, true, &rs)

@@ -18,6 +18,7 @@ var pinnedChanges = map[int]string{
 	2: "9b322a9d09bb0152d15d32a4fdd0d3fb0d9f056cc041fd1b2a4d905bf587484c",
 	3: "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab",
 	4: "0bc5e183fc13c2f48f943438636c4774308ddbca859c681f9243dc98ee0f3618",
+	5: "883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70",
 }
 
 func TestFortiOSChanges(t *testing.T) {
@@ -108,9 +109,13 @@ func TestFindingChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	// What the rules are about, as FortiOS writes it.
-	weak := regexp.MustCompile(`^(1|2|5|22|(3?des|.*-3?des)(-.*)?|.*md5.*|.*sha1(-.*)?|ssh-rsa|tls-?v?1-[01]|dtls1-0)$`)
+	weak := regexp.MustCompile(`^(1|2|5|22|(3?des|.*-3?des)(-.*)?|.*md5.*|.*sha1(-.*)?|ssh-rsa|tls-?v?1-[01]|dtls1-0|aggressive)$`)
 	short := []string{"14", "19", "23", "24", "27", "28", "31", "X25519", "P-256", "P256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256",
 		"diffie-hellman-group14-sha256", "ecdsa-sha2-nistp256", "ssh-ed25519"}
+	// Anyone who can reach the gateway can ask for the hash, so it is first.
+	if cs.Changes[0].ID != "ipsec-aggressive-mode" {
+		t.Errorf("the first change is %s, want ipsec-aggressive-mode", cs.Changes[0].ID)
+	}
 	covered, checked := map[string]bool{}, map[string]int{}
 	listed := map[string]string{} // by finding and component, the change that lists it
 	// In the order of a report.

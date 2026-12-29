@@ -1,9 +1,9 @@
 {
   "id": "classical",
-  "version": 3,
+  "version": 4,
   "date": "2026-12-29",
   "title": "Classical weaknesses",
-  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
+  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1 and its aggressive mode with a preshared key, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
   "statuses": {
     "disallowed": "The source says it is no longer to be used to apply protection.",
     "deprecated": "The source still allows it, but says to move away from it."
@@ -11,11 +11,50 @@
   "notJudged": [
     "Quantum risk: that is the pqc rule set.",
     "Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.",
+    "IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.",
     "Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.",
     "What a peer actually negotiates: the CBOM records the configuration.",
-    "The aggressive mode of IKEv1, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules."
+    "IKEv1 aggressive mode with certificates, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules."
   ],
   "rules": [
+    {
+      "id": "ikev1-aggressive-psk",
+      "status": "disallowed",
+      "summary": "IKEv1 aggressive mode with a preshared key",
+      "match": [
+        {
+          "protocol": {
+            "type": "ike",
+            "versions": ["1"],
+            "properties": [
+              { "name": "cbom-netscan:fortios:mode:value", "token": "aggressive" },
+              { "name": "cbom-netscan:fortios:authmethod:value", "token": "psk" }
+            ],
+            "settings": ["mode"]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)",
+          "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data",
+          "quote": "The use of Main Mode is mandatory. No other mode is acceptable.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "CERT/CC, Vulnerability Note 857035",
+          "url": "https://www.kb.cert.org/vuls/id/857035",
+          "quote": "It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §7.2.6",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode.",
+          "checked": "2026-12-29"
+        }
+      ]
+    },
     {
       "id": "tls-1.0",
       "status": "disallowed",
@@ -369,6 +408,12 @@
           "cite": "NIST SP 800-77 Rev. 1, §7.2.6",
           "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
           "quote": "IKEv2 should be used instead of IKEv1 where possible.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)",
+          "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data",
+          "quote": "IKEv1 has been formally deprecated by the IETF (RFC 9395) and moved to Historic status, so the NCSC strongly advises that IKEv1, and this legacy profile, should no longer be used.",
           "checked": "2026-12-29"
         }
       ]

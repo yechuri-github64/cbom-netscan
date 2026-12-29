@@ -209,7 +209,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </ul>
 </section>
 
-<nav aria-label="On this page"><ul><li><a href="#tunnels">Tunnels and services</a> 12</li><li><a href="#weak-0">Classical weaknesses</a> 6</li><li><a href="#weak-1">Precautions</a> 2</li><li><a href="#changes">What to change</a> 8</li><li><a href="#read">What was read</a></li>
+<nav aria-label="On this page"><ul><li><a href="#tunnels">Tunnels and services</a> 12</li><li><a href="#weak-0">Classical weaknesses</a> 7</li><li><a href="#weak-1">Precautions</a> 2</li><li><a href="#changes">What to change</a> 9</li><li><a href="#read">What was read</a></li>
 <li><a href="#details">Meanings and sources</a></li>
 </ul></nav>
 <section id="tunnels">
@@ -222,14 +222,14 @@ footer p { font-size: .875rem; color: var(--soft); }
 <td data-label="Key exchange"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>Classical only</span><small><a href="#note-1">note 1</a></small></td>
 <td data-label="What a peer can choose" class="options">MODP-1024<small>DH group 2</small></td>
 <td data-label="Authentication" class="auth">Pre-shared key</td>
-<td data-label="Config lines" class="lines">49–50<small>7.6 defaults</small></td>
+<td data-label="Config lines" class="lines">47–51<small>7.6 defaults</small></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">partner-acme-p2</span><small>IPsec phase2-interface</small></th>
 <td data-label="Key exchange"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>Classical only</span><small>from phase 1 partner-acme</small><small><a href="#note-1">note 1</a></small></td>
 <td data-label="What a peer can choose" class="options">No key exchange of its own (no PFS)</td>
 <td data-label="Authentication" class="auth">Pre-shared key</td>
-<td data-label="Config lines" class="lines">79–80<small>7.6 defaults</small></td>
+<td data-label="Config lines" class="lines">80–81<small>7.6 defaults</small></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">to-cloud</span><small>IPsec phase1-interface</small></th>
@@ -243,7 +243,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 <td data-label="Key exchange"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>Classical only</span><small>from phase 1 to-cloud</small></td>
 <td data-label="What a peer can choose" class="options">MODP-2048<small>DH group 14</small></td>
 <td data-label="Authentication" class="auth">Pre-shared key</td>
-<td data-label="Config lines" class="lines">72–73<small>7.6 defaults</small></td>
+<td data-label="Config lines" class="lines">73–74<small>7.6 defaults</small></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">admin HTTPS TLS 1.1</span></th>
@@ -278,7 +278,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 <td data-label="Key exchange"><span class="verdict"><svg class="icon warn" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-warn"/></svg>Post-quantum optional</span><small>from phase 1 to-dc2</small><small>NIST category 3 if chosen</small></td>
 <td data-label="What a peer can choose" class="options">ECP-384<small>DH group 20</small></td>
 <td data-label="Authentication" class="auth">Pre-shared key</td>
-<td data-label="Config lines" class="lines">65–66<small>7.6 defaults</small></td>
+<td data-label="Config lines" class="lines">66–67<small>7.6 defaults</small></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">admin HTTPS TLS 1.3</span></th>
@@ -299,7 +299,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 <td data-label="Key exchange"><span class="verdict"><svg class="icon good" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-good"/></svg>Hybrid</span><small>from phase 1 to-dc1</small><small>NIST category 3</small><small><a href="#note-4">note 4</a></small></td>
 <td data-label="What a peer can choose" class="options">ECP-384<small>DH group 20</small></td>
 <td data-label="Authentication" class="auth">Pre-shared key</td>
-<td data-label="Config lines" class="lines">58–59<small>7.6 defaults</small></td>
+<td data-label="Config lines" class="lines">59–60<small>7.6 defaults</small></td>
 </tr>
 </tbody>
 </table></div>
@@ -314,10 +314,15 @@ footer p { font-size: .875rem; color: var(--soft); }
 </section>
 <section id="weak-0">
 <h2>Classical weaknesses</h2>
-<p>Weak today, with no quantum computer needed. 5 of the 14 rules match, in 6 findings.</p>
+<p>Weak today, with no quantum computer needed. 6 of the 15 rules match, in 7 findings.</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found</th><th scope="col">Status</th><th scope="col">Where</th></tr></thead>
 <tbody>
+<tr>
+<th scope="row"><span class="own">IKEv1 aggressive mode with a preshared key</span><small>1 tunnel</small></th>
+<td data-label="Status"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>disallowed</span></td>
+<td data-label="Where"><ul class="places"><li>IPsec phase1-interface partner-acme, line 47</li></ul></td>
+</tr>
 <tr>
 <th scope="row"><span class="own">admin HTTPS TLS 1.1</span><small>TLS 1.1</small></th>
 <td data-label="Status"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>disallowed</span></td>
@@ -326,22 +331,22 @@ footer p { font-size: .875rem; color: var(--soft); }
 <tr>
 <th scope="row"><span class="own">3DES-CBC</span><small>3DES (TDEA)</small></th>
 <td data-label="Status"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>disallowed</span></td>
-<td data-label="Where"><ul class="places"><li>line 49: vpn ipsec phase1-interface/partner-acme/proposal</li><li>line 79: vpn ipsec phase2-interface/partner-acme-p2/proposal</li></ul></td>
+<td data-label="Where"><ul class="places"><li>line 50: vpn ipsec phase1-interface/partner-acme/proposal</li><li>line 80: vpn ipsec phase2-interface/partner-acme-p2/proposal</li></ul></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">MODP-1024</span><small>Finite-field Diffie-Hellman group below 2048 bits</small></th>
 <td data-label="Status"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>disallowed</span></td>
-<td data-label="Where"><ul class="places"><li>line 50: vpn ipsec phase1-interface/partner-acme/dhgrp</li></ul></td>
+<td data-label="Where"><ul class="places"><li>line 51: vpn ipsec phase1-interface/partner-acme/dhgrp</li></ul></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">HMAC-SHA1</span><small>SHA-1 in HMAC, PRF or key exchange</small></th>
 <td data-label="Status"><span class="verdict"><svg class="icon warn" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-warn"/></svg>deprecated</span></td>
-<td data-label="Where"><ul class="places"><li>line 49: vpn ipsec phase1-interface/partner-acme/proposal</li><li>line 79: vpn ipsec phase2-interface/partner-acme-p2/proposal</li></ul></td>
+<td data-label="Where"><ul class="places"><li>line 50: vpn ipsec phase1-interface/partner-acme/proposal</li><li>line 80: vpn ipsec phase2-interface/partner-acme-p2/proposal</li></ul></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">PRF-HMAC-SHA1</span><small>SHA-1 in HMAC, PRF or key exchange</small></th>
 <td data-label="Status"><span class="verdict"><svg class="icon warn" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-warn"/></svg>deprecated</span></td>
-<td data-label="Where"><ul class="places"><li>line 49: vpn ipsec phase1-interface/partner-acme/proposal</li></ul></td>
+<td data-label="Where"><ul class="places"><li>line 50: vpn ipsec phase1-interface/partner-acme/proposal</li></ul></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">IKEv1</span><small>1 tunnel</small></th>
@@ -365,17 +370,35 @@ footer p { font-size: .875rem; color: var(--soft); }
 </tr>
 <tr>
 <th scope="row"><span class="own">Finite-field Diffie-Hellman group below 3072 bits</span></th>
-<td data-label="Where"><ul class="places"><li>IPsec phase1-interface to-cloud: DH group 14 (MODP-2048), line 41</li><li>IPsec phase1-interface to-dc2: DH group 14 (MODP-2048), line 30</li><li>IPsec phase2-interface to-cloud-p2: DH group 14 (MODP-2048), line 73</li><li>admin SSH: diffie-hellman-group14-sha256, firmware defaults (7.6)</li></ul></td>
+<td data-label="Where"><ul class="places"><li>IPsec phase1-interface to-cloud: DH group 14 (MODP-2048), line 41</li><li>IPsec phase1-interface to-dc2: DH group 14 (MODP-2048), line 30</li><li>IPsec phase2-interface to-cloud-p2: DH group 14 (MODP-2048), line 74</li><li>admin SSH: diffie-hellman-group14-sha256, firmware defaults (7.6)</li></ul></td>
 </tr>
 </tbody>
 </table></div>
 </section>
 <section id="changes">
 <h2>What to change</h2>
-<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access. In the commands, replace TUNNEL with the tunnel&#39;s name and PHASE2 with the phase 2&#39;s name.</p>
+<p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access. In the commands, replace TUNNEL with the tunnel&#39;s name, PHASE2 with the phase 2&#39;s name and SECRET with a secret you choose.</p>
 <h3>Exposed now</h3>
 <article>
-<h4>1. Allow only TLS 1.2 and 1.3 for admin HTTPS</h4>
+<h4>1. Stop using IKEv1 aggressive mode with a preshared key</h4>
+<p>In aggressive mode the answering gateway sends a hash made from the preshared key, unencrypted and before the other end has proved who it is. Whoever has that hash can try keys offline until one fits. Only a long random key withstands this, and a backup does not show whether yours is one. IKEv2 has no aggressive mode, so the better fix is to move the tunnel to IKEv2: that change is further down. If the tunnel has to stay on IKEv1 for now, set main mode. Either way, set a new random key, because a hash of the old one may already have been recorded.</p>
+<dl>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 47)</li></ul></dd></div>
+<div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, gets main mode and the new key too; the tunnel is down while the two ends differ. With a preshared key, main mode cannot check a peer ID, and it works for only one dial-up tunnel per interface address. Move a tunnel that needs more, such as one with peertype one or dialup, to IKEv2 instead. If the same tunnel also gets another change from this report, make them in one maintenance window.</dd></div>
+</dl>
+<pre tabindex="0"><code>config vpn ipsec phase1-interface
+    edit TUNNEL
+        set mode main
+        set psksecret SECRET
+    next
+end
+# SECRET: a new random key with at least 128 bits of entropy, the same on both peers
+# with peertype dialup, each user&#39;s password is a preshared key: change it as well
+# for a policy-based tunnel: config vpn ipsec phase1</code></pre>
+<details><summary>Sources</summary><p>CERT/CC, Vulnerability Note 857035; Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Mode, Aggressive (the same in 7.0.14, 7.2.8, 7.4.14 and 8.0.3); RFC 2409, The Internet Key Exchange (IKE), section 5 (aggressive mode; the responder is the first to prove itself); NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 3.9 (main and aggressive mode); NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1); NIST SP 800-77 Rev. 1, section 3.3.4; RFC 7296, Internet Key Exchange Protocol Version 2 (IKEv2), section 2.15 (the same holds for a preshared key in IKEv2); Fortinet, FortiOS 7.6.9 CLI Reference, config vpn ipsec phase1-interface, mode (options main and aggressive, default main); Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Mode; Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Peer Options, Specific peer ID (peertype one); Fortinet Community, Technical Tip: IPsec remote access VPN with peer type set to &#39;dialup&#39;.</p></details>
+</article>
+<article>
+<h4>2. Allow only TLS 1.2 and 1.3 for admin HTTPS</h4>
 <p>Remove TLS 1.0 and 1.1 from the versions allowed for web administration.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>admin HTTPS TLS 1.1 (line 8; defaults 7.6)</li></ul></dd></div>
@@ -387,10 +410,10 @@ end</code></pre>
 <details><summary>Sources</summary><p>Fortinet, FortiOS 7.4.12 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3).</p></details>
 </article>
 <article>
-<h4>2. Replace 3DES in IPsec proposals</h4>
+<h4>3. Replace 3DES in IPsec proposals</h4>
 <p>NIST has not allowed 3DES for encryption since the end of 2023. Set AES-256 with SHA-256, a proposal from FortiOS&#39;s own default lists for IKEv1 and IKEv2. The command replaces the whole list: a proposal with 3des left in it is one a peer can still pick. To keep other proposals, name them in the command too, but none with des, 3des, md5 or sha1.</p>
 <dl>
-<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 49)</li><li>IPsec phase2-interface partner-acme-p2 (line 79)</li></ul></dd></div>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 50)</li><li>IPsec phase2-interface partner-acme-p2 (line 80)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.</dd></div>
 </dl>
 <pre tabindex="0"><code>config vpn ipsec phase1-interface
@@ -410,10 +433,10 @@ end
 <details><summary>Sources</summary><p>NIST SP 800-131A Rev. 2, section 2, Table 1; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv2 phase 1, on 3DES; Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase1-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references); Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references).</p></details>
 </article>
 <article>
-<h4>3. Use Diffie-Hellman group 20 instead of groups 1, 2 and 5</h4>
+<h4>4. Use Diffie-Hellman group 20 instead of groups 1, 2 and 5</h4>
 <p>Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Set only group 20 (NIST P-384), FortiOS&#39;s own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. If the peer does not have group 20, set the longest group that both ends have, and at least group 14 (2048 bits).</p>
 <dl>
-<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 50)</li></ul></dd></div>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (line 51)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, has group 20. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.</dd></div>
 </dl>
 <pre tabindex="0"><code>config vpn ipsec phase1-interface
@@ -426,10 +449,10 @@ end
 </article>
 <h3>Post-quantum key exchange</h3>
 <article>
-<h4>4. Move the tunnel to IKEv2</h4>
+<h4>5. Move the tunnel to IKEv2</h4>
 <p>The IETF has deprecated IKEv1. Move the tunnel to IKEv2 and, in the same change, add ML-KEM-1024 (ML-KEM-768 if the peer does not have it) or, on firmware without ML-KEM, a post-quantum preshared key. FortiOS has both for IKEv2 only. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does.</p>
 <dl>
-<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (lines 49–50; defaults 7.6)</li></ul></dd></div>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface partner-acme (lines 47–51; defaults 7.6)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. For ML-KEM-1024, keep IKE fragmentation enabled on both ends, as it is by default in FortiOS. Users who sign in with XAuth need EAP in IKEv2, and before FortiOS 8.0.0 a post-quantum preshared key is not applied to a tunnel with EAP.</dd></div>
 </dl>
 <pre tabindex="0"><code>config vpn ipsec phase1-interface
@@ -443,7 +466,7 @@ end
 <details><summary>Sources</summary><p>RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.4.12 CLI Reference, config vpn ipsec phase1-interface, ike-version (options 1 and 2, default 1); RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Fortinet, FortiOS 7.6 SSL VPN to IPsec VPN Migration, IKEv1 or IKEv2; Fortinet, FortiOS 8.0.1 Administration Guide, Post-Quantum Preshared Key support.</p></details>
 </article>
 <article>
-<h4>5. Require an ML-KEM-1024 additional key exchange</h4>
+<h4>6. Require an ML-KEM-1024 additional key exchange</h4>
 <p>Add ML-KEM-1024 as a required additional key exchange (RFC 9370) after the classical one, so the tunnel is hybrid. Listing only ML-KEM-1024 in addke1, without NONE, makes the round required. ML-KEM-1024 is the highest of the three ML-KEM levels. If the peer does not have it, use ML-KEM-768, NIST&#39;s default, on both ends: the tunnel is hybrid with it too.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface to-cloud (lines 37–41; defaults 7.6)</li><li>IPsec phase1-interface to-dc2 (lines 26–31; defaults 7.6)</li></ul></dd></div>
@@ -459,7 +482,7 @@ end
 <details><summary>Sources</summary><p>Fortinet, FortiOS 7.6 New Features, Enhancing security with Post-Quantum Cryptography for IPsec key exchange 7.6.1; Cryptography Incident Review Group, Initial Assessment of Anthropic&#39;s Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); NIST FIPS 203, section 8; NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, fragmentation (default enable; the same in 7.6.6, 7.6.9 and 8.0.0 to 8.0.3) and fragmentation-mtu (default 1200); Fortinet, FortiOS 7.6.1 CLI Reference, config vpn ipsec phase1-interface, addke1 (value 37 is ML-KEM-1024 and 36 ML-KEM-768, numeric up to 7.6.6); Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768 from 7.6.7); Fortinet, FortiOS 8.0.0 CLI Reference, config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the 8.0.1 CLI Reference address serves this 8.0.0 page); Fortinet, FortiOS 8.0.3 CLI Reference (PDF), config vpn ipsec phase1-interface, addke1 (values ml-kem-1024 and ml-kem-768; the same in the 8.0.1 and 8.0.2 PDFs).</p></details>
 </article>
 <article>
-<h4>6. Allow only TLS 1.3 for admin HTTPS</h4>
+<h4>7. Allow only TLS 1.3 for admin HTTPS</h4>
 <p>TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>admin HTTPS TLS 1.2 (line 8; defaults 7.6)</li></ul></dd></div>
@@ -472,10 +495,10 @@ end</code></pre>
 </article>
 <h3>As a precaution</h3>
 <article>
-<h4>7. Use Diffie-Hellman group 20 in phase 1 and phase 2</h4>
+<h4>8. Use Diffie-Hellman group 20 in phase 1 and phase 2</h4>
 <p>Set only Diffie-Hellman group 20 (NIST P-384), FortiOS&#39;s own default since 7.6.5. The command replaces the whole list: a smaller group left in it is one a peer can still pick. Group 21 (P-521) is longer still, if both ends have it. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.</p>
 <dl>
-<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface to-cloud (line 41)</li><li>IPsec phase1-interface to-dc2 (line 30)</li><li>IPsec phase2-interface to-cloud-p2 (line 73)</li></ul></dd></div>
+<div><dt>Applies to</dt><dd><ul class="places"><li>IPsec phase1-interface to-cloud (line 41)</li><li>IPsec phase1-interface to-dc2 (line 30)</li><li>IPsec phase2-interface to-cloud-p2 (line 74)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The peer, or every client of a dial-up tunnel, has group 20. Change both ends together, one tunnel first; the tunnel is down while they differ.</dd></div>
 </dl>
 <pre tabindex="0"><code>config vpn ipsec phase1-interface
@@ -493,7 +516,7 @@ end
 <details><summary>Sources</summary><p>NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange; ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase1-interface, dhgrp (default 20; 14 up to 7.6.4; option 20 also in the 7.0.14, 7.2.8 and 7.4.4 references); Fortinet, FortiOS 7.6.5 CLI Reference, config vpn ipsec phase2-interface, dhgrp (default 20; 14 up to 7.6.4).</p></details>
 </article>
 <article>
-<h4>8. Offer only longer keys for admin SSH</h4>
+<h4>9. Offer only longer keys for admin SSH</h4>
 <p>Offer SSH clients only the longer algorithms. The commands replace the whole lists, so leave out what you had removed on purpose. FortiOS 7.0 and 7.2 have no setting for the host-key algorithms. Where there is one, RSA stays in the list for clients without ECDSA; a backup does not say how long that key is.</p>
 <dl>
 <div><dt>Applies to</dt><dd><ul class="places"><li>admin SSH (defaults 7.6)</li></ul></dd></div>
@@ -553,9 +576,10 @@ end</code></pre>
 <ul>
 <li>Quantum risk: that is the pqc rule set.</li>
 <li>Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.</li>
+<li>IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.</li>
 <li>Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.</li>
 <li>What a peer actually negotiates: the CBOM records the configuration.</li>
-<li>The aggressive mode of IKEv1, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.</li>
+<li>IKEv1 aggressive mode with certificates, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.</li>
 </ul>
 <h3>Precautions</h3>
 <ul>
@@ -605,6 +629,10 @@ end</code></pre>
 </ul></details>
 <details class="long"><summary>Sources: Classical weaknesses</summary>
 <ul>
+<li>IKEv1 aggressive mode with a preshared key (disallowed)
+<blockquote>"The use of Main Mode is mandatory. No other mode is acceptable."<cite><a href="https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data" rel="noreferrer noopener">NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks."<cite><a href="https://www.kb.cert.org/vuls/id/857035" rel="noreferrer noopener">CERT/CC, Vulnerability Note 857035</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote></li>
 <li>TLS 1.0 (disallowed)
 <blockquote>"TLS 1.0 MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8996#section-4" rel="noreferrer noopener">RFC 8996, §4</a>, checked 2026-12-06</cite></blockquote></li>
 <li>TLS 1.1 (disallowed)
@@ -645,7 +673,8 @@ end</code></pre>
 <blockquote>"The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented."<cite><a href="https://www.rfc-editor.org/rfc/rfc9142#section-3.4" rel="noreferrer noopener">RFC 9142, §3.4</a>, checked 2026-12-06</cite></blockquote></li>
 <li>IKEv1 (deprecated)
 <blockquote>"As IKEv1 is deprecated, systems running IKEv1 should be upgraded and reconfigured to run IKEv2."<cite><a href="https://www.rfc-editor.org/rfc/rfc9395#section-3" rel="noreferrer noopener">RFC 9395, §3</a>, checked 2026-12-29</cite></blockquote>
-<blockquote>"IKEv2 should be used instead of IKEv1 where possible."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote></li>
+<blockquote>"IKEv2 should be used instead of IKEv1 where possible."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"IKEv1 has been formally deprecated by the IETF (RFC 9395) and moved to Historic status, so the NCSC strongly advises that IKEv1, and this legacy profile, should no longer be used."<cite><a href="https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data" rel="noreferrer noopener">NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)</a>, checked 2026-12-29</cite></blockquote></li>
 </ul></details>
 <details class="long"><summary>Sources: Precautions</summary>
 <ul>
@@ -666,11 +695,11 @@ end</code></pre>
 </ul></details>
 <details><summary>Input, tool and rule versions</summary>
 <dl>
-<div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>895eced6d2a6de5fcf61e0a15d75714baeda1210c9a2fc525023cfaae05478c2</code></small></dd></div>
+<div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>5a6b03ad81fe72532f4a5b568c9ccf37f55f0999e135f35b9af5e149dc220b25</code></small></dd></div>
 <div><dt>Rule set pqc</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14</code></small></dd></div>
-<div><dt>Rule set classical</dt><dd>version 3 (2026-12-29)<small>SHA-256 <code>a0f9b6bc77ce8d0b5d93ee6e973ae8e6ca66722a2930a37b3068b1a8301f0e3a</code></small></dd></div>
+<div><dt>Rule set classical</dt><dd>version 4 (2026-12-29)<small>SHA-256 <code>e9cdc2d93e28a273ae61459628325fac8ae3293597b14872ea828980bb13a1ce</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
-<div><dt>Change table fortios-changes</dt><dd>version 4 (2026-12-29)<small>SHA-256 <code>0bc5e183fc13c2f48f943438636c4774308ddbca859c681f9243dc98ee0f3618</code></small></dd></div>
+<div><dt>Change table fortios-changes</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>
 <div><dt>Tool</dt><dd>cbom-netscan</dd></div>
 </dl></details>

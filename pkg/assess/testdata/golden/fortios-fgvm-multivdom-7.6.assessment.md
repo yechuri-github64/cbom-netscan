@@ -8,7 +8,7 @@
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
-| Rule set `classical` | version 4 (2026-12-29), SHA-256 `e9cdc2d93e28a273ae61459628325fac8ae3293597b14872ea828980bb13a1ce` |
+| Rule set `classical` | version 5 (2026-12-30), SHA-256 `9fa3abf2e44f1882bae019977e08fbe3949c6925497aa5379389a48333eb6a71` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
 | Change table `fortios-changes` | version 5 (2026-12-29), SHA-256 `883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
@@ -78,11 +78,11 @@ Authentication verdicts:
 - Note `childless-ike`: RFC 6023, §3: "A supporting initiator MAY send the modified IKE_AUTH request, described in Section 5, if the notification was included in the IKE_SA_INIT response. The initiator MUST NOT send the modified IKE_AUTH request if the notification was not present." Checked 2026-12-28, <https://www.rfc-editor.org/rfc/rfc6023#section-3>. RFC 9370, §2.2.4: "If the initiator includes any ADDKE Transform Types in the SA payload (along with Transform Type 4), and if the responder agrees to perform additional key exchanges, then the additional key exchanges are performed in a series of new IKE_FOLLOWUP_KE exchanges that follow the CREATE_CHILD_SA exchange." Checked 2026-12-28, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.4>. Fortinet, FortiOS 7.6.7 CLI Reference, config vpn ipsec phase1-interface, childless-ike (options enable and disable, default disable): "Enable/disable childless IKEv2 initiation (RFC 6023)." Checked 2026-12-28, <https://docs.fortinet.com/document/fortigate/7.6.7/cli-reference/305883427/config-vpn-ipsec-phase1-interface>.
 - Note `cert-not-in-backup`: Fortinet, FortiOS 7.6.3 Administration Guide, Regenerate default certificates: "The FortiGate includes default certificates that are generated the first time that the FortiGate is booted up." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/663527/regenerate-default-certificates>. Fortinet, FortiOS 7.6.3 Administration Guide, Using the default certificate for HTTPS administrative access: "In FortiOS, go to System > Certificates and double-click Fortinet_GUI_Server to view the Certificate Details." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/499047/using-the-default-certificate-for-https-administrative-access>. Fortinet, FortiOS 7.6.3 Administration Guide, Certificates: "The certificates feature is hidden by default in FortiOS. In the GUI, go to System > Feature Visibility and enable Certificates." Checked 2026-12-17, <https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/430005/certificates>.
 
-## Classical weaknesses (`classical` version 4)
+## Classical weaknesses (`classical` version 5)
 
 Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1 and its aggressive mode with a preshared key, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.
 
-**6 of the 15 rules match (4 `disallowed`, 2 `deprecated`), in 7 findings.**
+**6 of the 16 rules match (4 `disallowed`, 2 `deprecated`), in 7 findings.**
 
 | Rule | Status | Found | Where | Line | Source |
 |---|---|---|---|---|---|
@@ -97,9 +97,10 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 
 Statuses: **disallowed**: The source says it is no longer to be used to apply protection. **deprecated**: The source still allows it, but says to move away from it.
 
-### Rules and sources (`classical` version 4, 2026-12-29)
+### Rules and sources (`classical` version 5, 2026-12-30)
 
 - `ikev1-aggressive-psk` (disallowed): IKEv1 aggressive mode with a preshared key. NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1): "The use of Main Mode is mandatory. No other mode is acceptable." Checked 2026-12-29, <https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data>. CERT/CC, Vulnerability Note 857035: "It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks." Checked 2026-12-29, <https://www.kb.cert.org/vuls/id/857035>. NIST SP 800-77 Rev. 1, §7.2.6: "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode." Checked 2026-12-29, <https://doi.org/10.6028/NIST.SP.800-77r1>.
+- `ikev1-auto-psk` (disallowed): IKEv1 with a preshared key in exchange mode auto, which also accepts aggressive mode. NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1): "The use of Main Mode is mandatory. No other mode is acceptable." Checked 2026-12-29, <https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data>. Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway: "When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode." Checked 2026-12-30, <https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway>. CERT/CC, Vulnerability Note 857035: "It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks." Checked 2026-12-29, <https://www.kb.cert.org/vuls/id/857035>. NIST SP 800-77 Rev. 1, §7.2.6: "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode." Checked 2026-12-29, <https://doi.org/10.6028/NIST.SP.800-77r1>.
 - `tls-1.0` (disallowed): TLS 1.0. RFC 8996, §4: "TLS 1.0 MUST NOT be used." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8996#section-4>.
 - `tls-1.1` (disallowed): TLS 1.1. RFC 8996, §5: "TLS 1.1 MUST NOT be used." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8996#section-5>.
 - `dtls-1.0` (disallowed): DTLS 1.0. RFC 8996, §6: "Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347] [RFC6347]." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8996#section-6>.
@@ -329,8 +330,8 @@ end
 - Quantum risk: that is the pqc rule set.
 - Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.
 - IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.
-- Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.
-- IKEv1 aggressive mode with certificates, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.
+- Cipher suites the CBOM does not list, such as TLS 1.2 suites that a firewall's configuration does not record.
+- IKEv1 aggressive mode with certificates, IPsec without encryption (null, or AH alone) or without integrity, RC4 in TLS and SSH, and Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.
 - Shorter keys: those are in the classical rule set.
 - Keys whose length the CBOM does not record, such as RSA host keys of SSH, the group an SSH server picks in diffie-hellman-group-exchange, and TLS groups that the firmware chooses by itself.
 - The key that signed a certificate, unless the certificate of that key is in the CBOM too.

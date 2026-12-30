@@ -175,7 +175,7 @@ func TestAssess_ListRuleSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(stdout, "pqc\tversion 5\t2026-12-29\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
-		!strings.Contains(stdout, "\nclassical\tversion 4\t2026-12-29\t15 rules\tClassical weaknesses\tsha256:") ||
+		!strings.Contains(stdout, "\nclassical\tversion 5\t2026-12-30\t16 rules\tClassical weaknesses\tsha256:") ||
 		!strings.Contains(stdout, "\nprecaution\tversion 1\t2026-12-28\t3 rules\tPrecautions\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}

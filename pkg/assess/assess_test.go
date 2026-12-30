@@ -87,6 +87,11 @@ func TestClassicalFixtures(t *testing.T) {
 		"IKE 1 in main mode with a preshared key":               {"ikev1"},
 		"IKE 1 in aggressive mode with a certificate":           {"ikev1"},
 		"IKE 1 in aggressive mode, authentication not recorded": {"ikev1"},
+		"PAN-OS, IKE 1 in aggressive mode with a preshared key": {"ikev1", "ikev1-aggressive-psk"},
+		"PAN-OS, IKE 1 in auto mode with a preshared key":       {"ikev1", "ikev1-auto-psk"},
+		"PAN-OS, IKE 1 in main mode with a preshared key":       {"ikev1"},
+		"PAN-OS, IKE 1 in aggressive mode with a certificate":   {"ikev1"},
+		"PAN-OS, IKE 1 in auto mode with a certificate":         {"ikev1"},
 	}
 	r := Run(readFile(t, "testdata/classical/match.cdx.json"), []*rules.RuleSet{rs}, Meta{})
 	got := findings(r)

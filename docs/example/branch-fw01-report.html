@@ -314,7 +314,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </section>
 <section id="weak-0">
 <h2>Classical weaknesses</h2>
-<p>Weak today, with no quantum computer needed. 6 of the 15 rules match, in 7 findings.</p>
+<p>Weak today, with no quantum computer needed. 6 of the 16 rules match, in 7 findings.</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found</th><th scope="col">Status</th><th scope="col">Where</th></tr></thead>
 <tbody>
@@ -577,9 +577,9 @@ end</code></pre>
 <li>Quantum risk: that is the pqc rule set.</li>
 <li>Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.</li>
 <li>IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.</li>
-<li>Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.</li>
+<li>Cipher suites the CBOM does not list, such as TLS 1.2 suites that a firewall&#39;s configuration does not record.</li>
 <li>What a peer actually negotiates: the CBOM records the configuration.</li>
-<li>IKEv1 aggressive mode with certificates, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.</li>
+<li>IKEv1 aggressive mode with certificates, IPsec without encryption (null, or AH alone) or without integrity, RC4 in TLS and SSH, and Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.</li>
 </ul>
 <h3>Precautions</h3>
 <ul>
@@ -631,6 +631,11 @@ end</code></pre>
 <ul>
 <li>IKEv1 aggressive mode with a preshared key (disallowed)
 <blockquote>"The use of Main Mode is mandatory. No other mode is acceptable."<cite><a href="https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data" rel="noreferrer noopener">NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks."<cite><a href="https://www.kb.cert.org/vuls/id/857035" rel="noreferrer noopener">CERT/CC, Vulnerability Note 857035</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote></li>
+<li>IKEv1 with a preshared key in exchange mode auto, which also accepts aggressive mode (disallowed)
+<blockquote>"The use of Main Mode is mandatory. No other mode is acceptable."<cite><a href="https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data" rel="noreferrer noopener">NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)</a>, checked 2026-12-29</cite></blockquote>
+<blockquote>"When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode."<cite><a href="https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway" rel="noreferrer noopener">Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway</a>, checked 2026-12-30</cite></blockquote>
 <blockquote>"It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks."<cite><a href="https://www.kb.cert.org/vuls/id/857035" rel="noreferrer noopener">CERT/CC, Vulnerability Note 857035</a>, checked 2026-12-29</cite></blockquote>
 <blockquote>"If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote></li>
 <li>TLS 1.0 (disallowed)
@@ -697,7 +702,7 @@ end</code></pre>
 <dl>
 <div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>5a6b03ad81fe72532f4a5b568c9ccf37f55f0999e135f35b9af5e149dc220b25</code></small></dd></div>
 <div><dt>Rule set pqc</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14</code></small></dd></div>
-<div><dt>Rule set classical</dt><dd>version 4 (2026-12-29)<small>SHA-256 <code>e9cdc2d93e28a273ae61459628325fac8ae3293597b14872ea828980bb13a1ce</code></small></dd></div>
+<div><dt>Rule set classical</dt><dd>version 5 (2026-12-30)<small>SHA-256 <code>9fa3abf2e44f1882bae019977e08fbe3949c6925497aa5379389a48333eb6a71</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
 <div><dt>Change table fortios-changes</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>

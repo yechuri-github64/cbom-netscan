@@ -300,13 +300,14 @@ Three rule sets are built in, and all apply by default:
   IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
   does not say which options a peer can choose, or contradicts itself, the
   verdict is unknown, never a guess.
-- `classical` flags IKEv1 aggressive mode with a preshared key, TLS 1.0 and
-  1.1, DTLS 1.0, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA
-  keys below 2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in
-  signatures (all disallowed), and IKEv1 and SHA-1 in HMAC, PRFs and key
-  exchange (deprecated). In the HTML and text reports, all tunnels with IKEv1
-  are one entry, and so are all in aggressive mode; the Markdown and JSON
-  reports have a finding for each tunnel.
+- `classical` flags IKEv1 with a preshared key in aggressive mode, or in
+  PAN-OS's mode auto, which accepts aggressive mode too; TLS 1.0 and 1.1, DTLS
+  1.0, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below
+  2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in signatures (all
+  disallowed); and IKEv1 and SHA-1 in HMAC, PRFs and key exchange
+  (deprecated). In the HTML and text reports, all tunnels with IKEv1 are one
+  entry, and so are all in aggressive mode; the Markdown and JSON reports have
+  a finding for each tunnel.
 - `precaution` lists keys that no practical public attack breaks, but that
   security agencies advise to replace with longer ones until post-quantum
   cryptography takes over: elliptic curves of 224 to 383 bits, such as

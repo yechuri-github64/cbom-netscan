@@ -11,8 +11,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 - Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode
   with a preshared key, which lets an attacker try keys offline. The rule set
-  `classical` is version 4, with the new rules `ikev1`,
-  `ikev1-aggressive-psk`, `des`, `md5-mac` and `md5-signature`.
+  `classical` is version 5, with the new rules `ikev1`,
+  `ikev1-aggressive-psk`, `ikev1-auto-psk` (for PAN-OS, whose mode auto accepts
+  aggressive mode too), `des`, `md5-mac` and `md5-signature`.
 - Suggested changes, with commands, for the weaknesses that had none: IKEv1
   aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
   and 5, MD5 and SHA-1, in IPsec tunnels and in admin SSH. For a certificate

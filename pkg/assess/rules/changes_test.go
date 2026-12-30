@@ -5,6 +5,7 @@
 package rules
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strings"
@@ -84,8 +85,8 @@ func TestFortiOSChanges(t *testing.T) {
 // listed as exposed now, not what it still allows, and not a key that no
 // attack breaks. Two rules are exceptions: MD5 in HMAC is ruled out although
 // no practical attack on it is known, and the way out of IKEv1 is the change
-// that adds a post-quantum key exchange. Every rule has a change, and no
-// command sets what its change is to replace.
+// that adds a post-quantum key exchange. Every rule that FortiOS can meet has
+// a change, and no command sets what its change is to replace.
 func TestFindingChanges(t *testing.T) {
 	sets, err := Builtin()
 	if err != nil {
@@ -99,6 +100,9 @@ func TestFindingChanges(t *testing.T) {
 		for _, r := range rs.Rules {
 			if _, twice := group[r.ID]; twice {
 				t.Errorf("rule %s is in two rule sets", r.ID)
+			}
+			if !appliesTo(r, "fortios") {
+				continue
 			}
 			group[r.ID] = map[string]string{"disallowed": GroupExposed, "deprecated": GroupOutdated, "precaution": GroupPrecaution}[r.Status]
 		}
@@ -170,6 +174,37 @@ func TestFindingChanges(t *testing.T) {
 	for id, g := range group {
 		if g == "" || !covered[id] {
 			t.Errorf("no change says what to do about %s (group %q)", id, g)
+		}
+	}
+}
+
+// appliesTo reports whether a rule can match what the CBOM of a system
+// records: a condition on a property of another system never holds.
+func appliesTo(r Rule, system string) bool {
+	return slices.ContainsFunc(r.Match, func(m Matcher) bool {
+		return m.Protocol == nil || !slices.ContainsFunc(m.Protocol.Properties, func(p PropertyMatch) bool {
+			return !p.Not && !strings.HasPrefix(p.Name, "cbom-netscan:"+system+":")
+		})
+	})
+}
+
+func TestAppliesTo(t *testing.T) {
+	want := map[string]string{"ikev1-auto-psk": "panos", "dtls-1.0": "fortios"}
+	sets, err := Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rs := range sets {
+		for _, r := range rs.Rules {
+			got := ""
+			for _, system := range []string{"fortios", "panos"} {
+				if appliesTo(r, system) {
+					got += system
+				}
+			}
+			if got != cmp.Or(want[r.ID], "fortiospanos") {
+				t.Errorf("rule %s applies to %q", r.ID, got)
+			}
 		}
 	}
 }

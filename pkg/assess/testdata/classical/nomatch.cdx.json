@@ -779,6 +779,67 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000087",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 2 with an auto mode token",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 135,
+            "symbol": "fixture/PAN-OS, IKE 2 with an auto mode token"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000088",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE without a version in auto mode",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 136,
+            "symbol": "fixture/PAN-OS, IKE without a version in auto mode"
+          }
+        ]
+      }
     }
   ]
 }

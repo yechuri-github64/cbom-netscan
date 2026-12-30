@@ -81,7 +81,7 @@ or may not pick; only Post-quantum and Hybrid promise their category.
 
 CLASSICAL WEAKNESSES (7)
 ------------------------
-Weak today, with no quantum computer needed. 6 of the 15 rules match, in 7
+Weak today, with no quantum computer needed. 6 of the 16 rules match, in 7
 findings.
 
   IKEv1 aggressive mode with a preshared key: DISALLOWED

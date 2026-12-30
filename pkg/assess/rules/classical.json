@@ -1,7 +1,7 @@
 {
   "id": "classical",
-  "version": 4,
-  "date": "2026-12-29",
+  "version": 5,
+  "date": "2026-12-30",
   "title": "Classical weaknesses",
   "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1 and its aggressive mode with a preshared key, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
   "statuses": {
@@ -12,9 +12,9 @@
     "Quantum risk: that is the pqc rule set.",
     "Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.",
     "IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.",
-    "Cipher suites the CBOM does not list, such as TLS 1.2 suites a FortiOS backup does not record.",
+    "Cipher suites the CBOM does not list, such as TLS 1.2 suites that a firewall's configuration does not record.",
     "What a peer actually negotiates: the CBOM records the configuration.",
-    "IKEv1 aggressive mode with certificates, IPsec proposals without encryption or without integrity (null), and RC4, Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules."
+    "IKEv1 aggressive mode with certificates, IPsec without encryption (null, or AH alone) or without integrity, RC4 in TLS and SSH, and Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules."
   ],
   "rules": [
     {
@@ -32,6 +32,17 @@
             ],
             "settings": ["mode"]
           }
+        },
+        {
+          "protocol": {
+            "type": "ike",
+            "versions": ["1"],
+            "properties": [
+              { "name": "cbom-netscan:panos:exchange-mode:value", "token": "aggressive" },
+              { "name": "cbom-netscan:panos:authentication:value", "token": "pre-shared-key" }
+            ],
+            "settings": ["protocol ikev1 exchange-mode"]
+          }
         }
       ],
       "sources": [
@@ -40,6 +51,50 @@
           "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data",
           "quote": "The use of Main Mode is mandatory. No other mode is acceptable.",
           "checked": "2026-12-29"
+        },
+        {
+          "cite": "CERT/CC, Vulnerability Note 857035",
+          "url": "https://www.kb.cert.org/vuls/id/857035",
+          "quote": "It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §7.2.6",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode.",
+          "checked": "2026-12-29"
+        }
+      ]
+    },
+    {
+      "id": "ikev1-auto-psk",
+      "status": "disallowed",
+      "summary": "IKEv1 with a preshared key in exchange mode auto, which also accepts aggressive mode",
+      "match": [
+        {
+          "protocol": {
+            "type": "ike",
+            "versions": ["1"],
+            "properties": [
+              { "name": "cbom-netscan:panos:exchange-mode:value", "token": "auto" },
+              { "name": "cbom-netscan:panos:authentication:value", "token": "pre-shared-key" }
+            ],
+            "settings": ["protocol ikev1 exchange-mode"]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)",
+          "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data",
+          "quote": "The use of Main Mode is mandatory. No other mode is acceptable.",
+          "checked": "2026-12-29"
+        },
+        {
+          "cite": "Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway",
+          "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway",
+          "quote": "When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode.",
+          "checked": "2026-12-30"
         },
         {
           "cite": "CERT/CC, Vulnerability Note 857035",
@@ -395,7 +450,7 @@
       "status": "deprecated",
       "summary": "IKEv1",
       "match": [
-        { "protocol": { "type": "ike", "versions": ["1"], "settings": ["ike-version"] } }
+        { "protocol": { "type": "ike", "versions": ["1"], "settings": ["ike-version", "protocol version"] } }
       ],
       "sources": [
         {

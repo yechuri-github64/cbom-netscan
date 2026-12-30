@@ -857,6 +857,161 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000026",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 1 in aggressive mode with a preshared key",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 38,
+            "symbol": "fixture/PAN-OS, IKE 1 in aggressive mode with a preshared key"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000027",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 1 in auto mode with a preshared key",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 39,
+            "symbol": "fixture/PAN-OS, IKE 1 in auto mode with a preshared key"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000028",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 1 in main mode with a preshared key",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "main"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 40,
+            "symbol": "fixture/PAN-OS, IKE 1 in main mode with a preshared key"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000029",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 1 in aggressive mode with a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "certificate"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 41,
+            "symbol": "fixture/PAN-OS, IKE 1 in aggressive mode with a certificate"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000002a",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 1 in auto mode with a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "certificate"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 42,
+            "symbol": "fixture/PAN-OS, IKE 1 in auto mode with a certificate"
+          }
+        ]
+      }
     }
   ]
 }

@@ -248,7 +248,8 @@ shape, warnings, location) no longer apply.
 | Rule | Status | Matches |
 |---|---|---|
 | `ikev1` | deprecated | IKE protocol components of version 1 (since version 3) |
-| `ikev1-aggressive-psk` | disallowed | IKE protocol components of version 1 whose `cbom-netscan:fortios:mode:value` is `aggressive` and whose `cbom-netscan:fortios:authmethod:value` is `psk` (since version 4) |
+| `ikev1-aggressive-psk` | disallowed | IKE protocol components of version 1 whose `cbom-netscan:fortios:mode:value` is `aggressive` and whose `cbom-netscan:fortios:authmethod:value` is `psk` (since version 4), or whose `cbom-netscan:panos:exchange-mode:value` is `aggressive` and whose `cbom-netscan:panos:authentication:value` is `pre-shared-key` (since version 5) |
+| `ikev1-auto-psk` | disallowed | The same with the PAN-OS exchange mode `auto`, which accepts aggressive mode too (since version 5) |
 | `des` | disallowed | `DES-CBC` (OID 1.3.14.3.2.7) (since version 3) |
 | `tdea` | disallowed | `3DES-CBC` (OID 1.2.840.113549.3.7) |
 | `md5-signature` | disallowed | Signature algorithms with MD5 (`MD5-RSA`, by OID) (since version 3) |
@@ -260,8 +261,8 @@ shape, warnings, location) no longer apply.
 | `ec-below-224` | disallowed | Elliptic curves below 224 bits, such as `secp192r1`, by the name of the curve (since version 2) |
 | `tls-1.0`, `tls-1.1`, `dtls-1.0` | disallowed | TLS protocol components of those versions; DTLS by `cbom-netscan:fortios:transport` = `dtls`, since CycloneDX 1.6 has no DTLS type |
 
-Some rules read a FortiOS property; the rule file names it, so a reader sees
-which rules depend on cbom-netscan's own output.
+Some rules read a FortiOS or PAN-OS property; the rule file names it, so a
+reader sees which rules depend on cbom-netscan's own output.
 
 **Added on 2026-12-28: the rule set `precaution`.** In December 2026 the NSA,
 the BSI, CERT-In and ANSSI advised to move from 256-bit elliptic curves to

@@ -9,6 +9,7 @@ import (
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/defaults"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/field"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
 )
 
 // TestDefaultsUseKnownTokens fails if a defaults table, including its
@@ -75,16 +76,24 @@ func TestProposalsDecompose(t *testing.T) {
 	}
 }
 
-// TestCiphersHaveMode checks MAPPING.md's Mode row: every block cipher and
-// every AEAD cipher with a mode of operation records it. ChaCha20-Poly1305 is
-// the one cipher here a mode does not apply to, and NULL is not a cipher.
-func TestCiphersHaveMode(t *testing.T) {
-	for tok, c := range ciphers {
-		switch {
-		case c.a.Primitive == "block-cipher" && c.a.Mode == "":
-			t.Errorf("%s (%s): block cipher without a mode", tok, c.name)
-		case c.a.Primitive == "ae" && c.a.Mode == "" && tok != "chacha20poly1305":
-			t.Errorf("%s (%s): AEAD cipher without a mode", tok, c.name)
+// TestTokensHaveAlgorithms checks that package algo defines every algorithm
+// the token tables name.
+func TestTokensHaveAlgorithms(t *testing.T) {
+	names := map[string]bool{}
+	for _, m := range []map[string]string{ciphers, dhGroups, addkeAlgs} {
+		for _, name := range m {
+			names[name] = true
+		}
+	}
+	for tok, h := range hashes {
+		names[h.integ] = true
+		if tok != "null" { // NULL-PRF is never used
+			names[h.prf] = true
+		}
+	}
+	for name := range names {
+		if !algo.Known(name) {
+			t.Errorf("%s is not defined in package algo", name)
 		}
 	}
 }

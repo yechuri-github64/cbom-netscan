@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package algo holds algorithm rules shared by the FortiOS extractors.
+// Package algo defines the algorithms the extractors record, and the fields
+// that follow from an algorithm's name and kind. It is shared by all vendors'
+// extractors, so one algorithm is the same component wherever it is found.
 package algo
 
 import (

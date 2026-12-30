@@ -44,9 +44,9 @@ import (
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/defaults"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/certs"
-	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/field"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -261,30 +261,20 @@ func (r *refs) apply(p *model.Protocol, ikev2 bool) {
 	}
 }
 
-// algorithm adds (or reuses) the component for a and returns its bom-ref.
-// The bom-ref is fixed from the type and name, not from the first
-// evidence, so every tunnel gets the same ref for the same algorithm. A
-// configured value adds an evidence occurrence; a default adds none.
-func (x *extractor) algorithm(a alg, v field.Value) string {
-	alg := a.a
-	algo.Complete(a.name, &alg)
-	asset := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeAlgorithm, a.name),
-		Type:       model.AssetTypeAlgorithm,
-		Name:       a.name,
-		OID:        algo.OID(a.name),
-		Alg:        &alg,
-		Properties: map[string]string{},
-	}
-	for _, props := range []map[string]string{addkeProps[a.name], dhProps[a.name], modeProps[a.name]} {
+// algorithm adds (or reuses) the component of a named algorithm and returns
+// its bom-ref, which every tunnel using that algorithm shares. A configured
+// value adds an evidence occurrence; a default adds none.
+func (x *extractor) algorithm(name string, v field.Value) string {
+	a := algo.Component(name)
+	for _, props := range []map[string]string{addkeProps[name], dhProps[name], modeProps[name]} {
 		for k, v := range props {
-			asset.Properties[k] = v
+			a.Properties[k] = v
 		}
 	}
 	if v.Source == field.Configured {
-		asset.Evidence = []model.Evidence{x.r.Evidence(v)}
+		a.Evidence = []model.Evidence{x.r.Evidence(v)}
 	}
-	return x.inv.Add(asset).ID
+	return x.inv.Add(a).ID
 }
 
 // splitProposal returns the cipher and hash of a proposal token.
@@ -321,10 +311,10 @@ func (x *extractor) proposals(v field.Value, phase1 bool, rs *refs) {
 			continue
 		}
 		if !prfOnly {
-			rs.add(&rs.integ, x.algorithm(macAlg(h.integ), v))
+			rs.add(&rs.integ, x.algorithm(h.integ, v))
 		}
 		if phase1 {
-			rs.add(&rs.prf, x.algorithm(prfAlg(h.prf), v))
+			rs.add(&rs.prf, x.algorithm(h.prf, v))
 		}
 	}
 }
@@ -340,7 +330,7 @@ func (x *extractor) dhGroups(v field.Value, rs *refs) model.KexList {
 			continue
 		}
 		rs.add(&rs.ke, x.algorithm(g, v))
-		opts.Add(g.name)
+		opts.Add(g)
 	}
 	return opts
 }
@@ -392,7 +382,7 @@ func (x *extractor) addke(en entry, a *model.Asset, rs *refs, applies string) {
 			switch k, ok := addkeAlgs[tok]; {
 			case ok:
 				rs.add(&rs.ke, x.algorithm(k, v))
-				opts.Add(k.name)
+				opts.Add(k)
 			case addkeNone[tok]:
 				opts.Add(model.KexNone)
 			default:

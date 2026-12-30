@@ -9,7 +9,6 @@ import (
 	"strconv"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/field"
-	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
 // Option sets come from research notes §3.3-3.4 and the CLI HTML pages
@@ -76,38 +75,28 @@ var (
 	specCertName   = field.Spec{Pattern: regexp.MustCompile(`^[A-Za-z0-9 _.@-]{1,79}$`), Freeform: true}
 )
 
-// alg is a named algorithm component.
-type alg struct {
-	name string
-	a    model.Algorithm
-}
-
-// classicalNone is 0 classical bits: ESP NULL encryption (RFC 2410) and
-// NULL integrity provide none. It is a package var so algorithm structs can
-// take its address.
-var classicalNone = 0
-
-// The non-AEAD ciphers are CBC, as in every FortiOS proposal that pairs a
-// cipher with a separate hash: SEED-CBC is RFC 4196's IPsec SEED, and ARIA
+// ciphers names the algorithm of each proposal cipher (package algo defines
+// them). The non-AEAD ciphers are CBC, as in every FortiOS proposal that pairs
+// a cipher with a separate hash: SEED-CBC is RFC 4196's IPsec SEED, and ARIA
 // and SM4 (sm4-sm3, 8.0.1) are taken to be CBC the same way, since FortiOS
 // documents only the token ("aria128", "sm4"), not the mode.
-var ciphers = map[string]alg{
-	"des":              {"DES-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
-	"3des":             {"3DES-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
-	"aes128":           {"AES-128-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "128"}},
-	"aes192":           {"AES-192-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "192"}},
-	"aes256":           {"AES-256-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "256"}},
-	"aria128":          {"ARIA-128-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "128"}},
-	"aria192":          {"ARIA-192-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "192"}},
-	"aria256":          {"ARIA-256-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc", ParameterSetIdentifier: "256"}},
-	"seed":             {"SEED-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
-	"sm4":              {"SM4-CBC", model.Algorithm{Primitive: "block-cipher", Mode: "cbc"}},
-	"aes128gcm":        {"AES-128-GCM", model.Algorithm{Primitive: "ae", Mode: "gcm", ParameterSetIdentifier: "128"}},
-	"aes256gcm":        {"AES-256-GCM", model.Algorithm{Primitive: "ae", Mode: "gcm", ParameterSetIdentifier: "256"}},
-	"chacha20poly1305": {"ChaCha20-Poly1305", model.Algorithm{Primitive: "ae"}},
-	// Phase2-only: null-sha256 and similar. Primitive "other" so NULL is not
-	// mistaken for a block cipher; the name is distinct from NULL-MAC below.
-	"null": {"NULL", model.Algorithm{Primitive: "other", ClassicalSecurityLevel: &classicalNone}},
+var ciphers = map[string]string{
+	"des":              "DES-CBC",
+	"3des":             "3DES-CBC",
+	"aes128":           "AES-128-CBC",
+	"aes192":           "AES-192-CBC",
+	"aes256":           "AES-256-CBC",
+	"aria128":          "ARIA-128-CBC",
+	"aria192":          "ARIA-192-CBC",
+	"aria256":          "ARIA-256-CBC",
+	"seed":             "SEED-CBC",
+	"sm4":              "SM4-CBC",
+	"aes128gcm":        "AES-128-GCM",
+	"aes256gcm":        "AES-256-GCM",
+	"chacha20poly1305": "ChaCha20-Poly1305",
+	// Phase2-only: null-sha256 and similar. The name is distinct from
+	// NULL-MAC below.
+	"null": "NULL",
 }
 
 // modeProps mark the ciphers whose mode FortiOS does not state: the proposal
@@ -138,53 +127,31 @@ var hashes = map[string]struct{ integ, prf string }{
 	"null": {"NULL-MAC", "NULL-PRF"},
 }
 
-func macAlg(name string) alg {
-	a := model.Algorithm{Primitive: "mac"}
-	if name == "NULL-MAC" {
-		a.ClassicalSecurityLevel = &classicalNone
-	}
-	return alg{name, a}
-}
-func prfAlg(name string) alg { return alg{name, model.Algorithm{Primitive: "kdf"}} }
-
-var nist1, nist3, nist5 = 1, 3, 5
-
 // DH groups are named by algorithm (MODP-2048, ECP-384, X25519), not by IKE
 // group number, so a group that another protocol also uses is one component:
 // the SSH hybrid key exchange's X25519 is IKE group 31. The tunnel's
 // dhgrp:value property keeps the group numbers.
-func modp(bits string) alg {
-	return alg{"MODP-" + bits, model.Algorithm{Primitive: "key-agree", ParameterSetIdentifier: bits}}
-}
-
-func ecdh(label, curve string) alg {
-	return alg{label, model.Algorithm{Primitive: "key-agree", Curve: curve}}
-}
-
+//
 // dhGroups follows the IANA IKEv2 group registry as listed in research notes
 // §3.3 (Fortinet's docs only say "DH Group N").
-var dhGroups = map[string]alg{
-	"1":  modp("768"),
-	"2":  modp("1024"),
-	"5":  modp("1536"),
-	"14": modp("2048"),
-	"15": modp("3072"),
-	"16": modp("4096"),
-	"17": modp("6144"),
-	"18": modp("8192"),
-	"19": ecdh("ECP-256", "secp256r1"),
-	"20": ecdh("ECP-384", "secp384r1"),
-	"21": ecdh("ECP-521", "secp521r1"),
-	"27": ecdh("brainpoolP224r1", "brainpoolP224r1"),
-	"28": ecdh("brainpoolP256r1", "brainpoolP256r1"),
-	"29": ecdh("brainpoolP384r1", "brainpoolP384r1"),
-	"30": ecdh("brainpoolP512r1", "brainpoolP512r1"),
-	"31": ecdh("X25519", "x25519"),
-	"32": ecdh("X448", "x448"),
-}
-
-func kem(name, psi string, level *int) alg {
-	return alg{name, model.Algorithm{Primitive: "kem", ParameterSetIdentifier: psi, NISTQuantumLevel: level}}
+var dhGroups = map[string]string{
+	"1":  "MODP-768",
+	"2":  "MODP-1024",
+	"5":  "MODP-1536",
+	"14": "MODP-2048",
+	"15": "MODP-3072",
+	"16": "MODP-4096",
+	"17": "MODP-6144",
+	"18": "MODP-8192",
+	"19": "ECP-256",
+	"20": "ECP-384",
+	"21": "ECP-521",
+	"27": "brainpoolP224r1",
+	"28": "brainpoolP256r1",
+	"29": "brainpoolP384r1",
+	"30": "brainpoolP512r1",
+	"31": "X25519",
+	"32": "X448",
 }
 
 // privateUseFrom is the first IKEv2 transform ID reserved for private use:
@@ -198,50 +165,46 @@ const privateUseFrom = 1024
 // number), since the component is named by algorithm, not by number.
 var dhProps = func() map[string]map[string]string {
 	m := map[string]map[string]string{}
-	for num, g := range dhGroups {
-		m[g.name] = map[string]string{field.Prefix + "ike-transform-id": num}
+	for num, name := range dhGroups {
+		m[name] = map[string]string{field.Prefix + "ike-transform-id": num}
 	}
 	return m
 }()
 
 // addkeAlgs maps both addke spellings (numeric up to 7.6.6, named from 7.6.7,
-// research notes §3.3 and §8.2) to one algorithm. NIST levels are set only
-// for ML-KEM (FIPS 203); the other schemes are not NIST standards.
+// research notes §3.3 and §8.2) to one algorithm.
 // Built by a variable initializer, not init(), because specAddke depends
 // on it and package variables are initialized before init functions run.
 // addkeProps holds per-algorithm properties, keyed by component name: every
 // KEM's IKE transform ID, plus a private-use flag for IDs of 1024 and above.
 var addkeAlgs, addkeProps = buildAddke()
 
-func buildAddke() (map[string]alg, map[string]map[string]string) {
-	m := map[string]alg{}
+func buildAddke() (map[string]string, map[string]map[string]string) {
+	m := map[string]string{}
 	props := map[string]map[string]string{}
-	for _, e := range []struct {
-		num, named string
-		a          alg
-	}{
-		{"35", "ml-kem-512", kem("ML-KEM-512", "512", &nist1)},
-		{"36", "ml-kem-768", kem("ML-KEM-768", "768", &nist3)},
-		{"37", "ml-kem-1024", kem("ML-KEM-1024", "1024", &nist5)},
-		{"1080", "kyber512", kem("KYBER-512", "512", nil)},
-		{"1081", "kyber768", kem("KYBER-768", "768", nil)},
-		{"1082", "kyber1024", kem("KYBER-1024", "1024", nil)},
-		{"1083", "frodo-l1", kem("FRODO-L1", "L1", nil)},
-		{"1084", "frodo-l3", kem("FRODO-L3", "L3", nil)},
-		{"1085", "frodo-l5", kem("FRODO-L5", "L5", nil)},
-		{"1089", "bike-l1", kem("BIKE-L1", "L1", nil)},
-		{"1090", "bike-l3", kem("BIKE-L3", "L3", nil)},
-		{"1091", "bike-l5", kem("BIKE-L5", "L5", nil)},
-		{"1092", "hqc128", kem("HQC-128", "128", nil)},
-		{"1093", "hqc192", kem("HQC-192", "192", nil)},
-		{"1094", "hqc256", kem("HQC-256", "256", nil)},
+	for _, e := range []struct{ num, named, alg string }{
+		{"35", "ml-kem-512", "ML-KEM-512"},
+		{"36", "ml-kem-768", "ML-KEM-768"},
+		{"37", "ml-kem-1024", "ML-KEM-1024"},
+		{"1080", "kyber512", "KYBER-512"},
+		{"1081", "kyber768", "KYBER-768"},
+		{"1082", "kyber1024", "KYBER-1024"},
+		{"1083", "frodo-l1", "FRODO-L1"},
+		{"1084", "frodo-l3", "FRODO-L3"},
+		{"1085", "frodo-l5", "FRODO-L5"},
+		{"1089", "bike-l1", "BIKE-L1"},
+		{"1090", "bike-l3", "BIKE-L3"},
+		{"1091", "bike-l5", "BIKE-L5"},
+		{"1092", "hqc128", "HQC-128"},
+		{"1093", "hqc192", "HQC-192"},
+		{"1094", "hqc256", "HQC-256"},
 	} {
-		props[e.a.name] = map[string]string{field.Prefix + "ike-transform-id": e.num}
+		props[e.alg] = map[string]string{field.Prefix + "ike-transform-id": e.num}
 		if n, _ := strconv.Atoi(e.num); n >= privateUseFrom {
-			props[e.a.name][field.Prefix+"ike-transform-id:private-use"] = "true"
+			props[e.alg][field.Prefix+"ike-transform-id:private-use"] = "true"
 		}
-		m[e.num] = e.a
-		m[e.named] = e.a
+		m[e.num] = e.alg
+		m[e.named] = e.alg
 	}
 	return m, props
 }

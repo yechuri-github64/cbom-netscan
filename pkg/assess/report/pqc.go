@@ -105,16 +105,13 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	for _, x := range d.Basis {
 		w("- %s%s\n", plain(x.About), sourcesText(x.Sources))
 	}
-	for _, n := range d.Notes {
-		w("- Note `%s`:%s\n", n.ID, sourcesText(n.Sources))
-	}
-	// The firmware facts the verdicts above rest on, with their sources.
+	// The notes above, and the firmware facts the verdicts rest on.
 	for _, id := range noteOrder {
-		fid, ok := strings.CutPrefix(id, "fact:")
-		if !ok {
+		if n, ok := d.Note(id); ok {
+			w("- Note `%s`:%s\n", n.ID, sourcesText(n.Sources))
 			continue
 		}
-		if facts, f := rules.FindFact(fid); f != nil {
+		if facts, f := rules.FindFact(strings.TrimPrefix(id, "fact:")); f != nil {
 			w("- Firmware fact `%s` (`%s` version %d):%s\n", idOnly(f.ID), idOnly(facts.ID), facts.Version, sourcesText(f.Sources))
 		}
 	}

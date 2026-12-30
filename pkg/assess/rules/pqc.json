@@ -1,7 +1,7 @@
 {
   "id": "pqc",
-  "version": 5,
-  "date": "2026-12-29",
+  "version": 6,
+  "date": "2026-12-30",
   "title": "Post-quantum key exchange and authentication",
   "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.",
   "notJudged": [
@@ -588,7 +588,7 @@
       {
         "id": "classical",
         "label": "Classical",
-        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate must chain to."
+        "meaning": "At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate can chain to."
       },
       {
         "id": "psk",
@@ -711,6 +711,24 @@
         ]
       },
       {
+        "id": "addke-fallback",
+        "text": "The tunnel offers additional key exchanges with ML-KEM, but Palo Alto Networks documents that PAN-OS falls back when the peer does not support them. So they count as optional, although the configuration does not say so. On the firewall, the command show vpn ike-sa shows what a tunnel negotiated.",
+        "sources": [
+          {
+            "cite": "Palo Alto Networks, Quantum Security Administration, How RFC 9242 and RFC 9370 Resist Quantum Computing Threats",
+            "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/quantum-security-concepts/how-rfc-9242-and-rfc-9370-resist-quantum-computing-threats",
+            "quote": "IKEv2 backward compatibility allows fallback if the peer can’t support the RFCs.",
+            "checked": "2026-12-30"
+          },
+          {
+            "cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (from the output of show vpn ike-sa)",
+            "url": "https://github.com/PaloAltoNetworks/google-cloud-nsi-pqc/blob/6762a88f50e85cf2fc17807bf989f37f842ca791/README.md",
+            "quote": "PSK/DH20+PPK/AES256-GCM16/COMBINED/ML-KEM-768/ML-KEM-1024/NONE/NONE/NONE/NONE/NONE",
+            "checked": "2026-12-30"
+          }
+        ]
+      },
+      {
         "id": "childless-ike",
         "text": "The phase 1 has childless-ike enabled, and this phase 2 offers a stronger key exchange than the phase 1. With a peer that uses childless-ike too, the first child SA is negotiated in an exchange of its own, with this phase 2's key exchange; otherwise its keys come from the phase 1 alone. The configuration does not show what the peer does, so the verdict stays the phase 1's, and this phase 2 may be better protected than shown.",
         "sources": [
@@ -755,6 +773,24 @@
             "url": "https://docs.fortinet.com/document/fortigate/7.6.3/administration-guide/430005/certificates",
             "quote": "The certificates feature is hidden by default in FortiOS. In the GUI, go to System > Feature Visibility and enable Certificates.",
             "checked": "2026-12-17"
+          }
+        ]
+      },
+      {
+        "id": "cert-not-in-config",
+        "text": "The configuration names a certificate that is not in the backup, so its key is not known and the verdict rests on the other certificates, if there are any: Classical when one of them is classical, otherwise Unknown. On a firewall that Panorama manages, the running configuration does not have what Panorama pushes from a template. The command show config merged on the firewall gives both.",
+        "sources": [
+          {
+            "cite": "Palo Alto Networks, NGFW Administration, Save and Export Firewall Configurations",
+            "url": "https://docs.paloaltonetworks.com/ngfw/administration/firewall-administration/manage-configuration-backups/save-and-export-firewall-configurations",
+            "quote": "Besides the running configuration, the state information includes device group and template settings pushed from Panorama.",
+            "checked": "2026-12-30"
+          },
+          {
+            "cite": "Palo Alto Networks Knowledge Base, What are the CLI Commands to View Panorama Pushed Configurations from the Managed Device? (PAN-OS 7.1 and later)",
+            "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000CmAYCA0",
+            "quote": "To view templates pushed from Panorama, along with the local running config on the firewall: > show config merged",
+            "checked": "2026-12-30"
           }
         ]
       }

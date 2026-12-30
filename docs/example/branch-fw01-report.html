@@ -559,7 +559,7 @@ end</code></pre>
 <details><summary>Authentication: what each verdict means</summary>
 <dl>
 <div><dt>Post-quantum</dt><dd>Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer&#39;s own certificate is never in a configuration, so an IKE tunnel is not pq from one device&#39;s configuration.</dd></div>
-<div><dt>Classical</dt><dd>At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer&#39;s certificate must chain to.</dd></div>
+<div><dt>Classical</dt><dd>At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer&#39;s certificate can chain to.</dd></div>
 <div><dt>Pre-shared key</dt><dd>A pre-shared key: symmetric, so not broken by Shor&#39;s algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, the peer uses a pre-shared key that the configuration records, and this device a pre-shared key or a post-quantum certificate chain (the peer&#39;s side is never post-quantum from one configuration).</dd></div>
 <div><dt>Unknown</dt><dd>No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate&#39;s chain is not recorded; or, for IKE, the peer&#39;s side is not known, as for a peer certificate, which is never in a configuration, or EAP.</dd></div>
 </dl></details>
@@ -701,7 +701,7 @@ end</code></pre>
 <details><summary>Input, tool and rule versions</summary>
 <dl>
 <div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>5a6b03ad81fe72532f4a5b568c9ccf37f55f0999e135f35b9af5e149dc220b25</code></small></dd></div>
-<div><dt>Rule set pqc</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14</code></small></dd></div>
+<div><dt>Rule set pqc</dt><dd>version 6 (2026-12-30)<small>SHA-256 <code>860acf741aeff9196580f2ff950be5836565e0b4a51a9fc5e8330aa75fb436c8</code></small></dd></div>
 <div><dt>Rule set classical</dt><dd>version 5 (2026-12-30)<small>SHA-256 <code>61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
 <div><dt>Change table fortios-changes</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70</code></small></dd></div>

@@ -54,18 +54,50 @@ func TestPANOSCertificates(t *testing.T) {
 	const file = "../testdata/golden/panos-kyber-11.2.cdx.json"
 	const portal, name = "PAN-OS Authentication Portal TLS 1.2 (vsys vsys1)", "cbom-netscan:panos:certificate:"
 	for _, tc := range []struct {
-		name, protocol  string
-		edit            func(bom map[string]any)
-		verdict, reason string
+		name, protocol        string
+		edit                  func(bom map[string]any)
+		verdict, reason, note string
 	}{
-		{"in the file", portal, func(map[string]any) {}, "classical", ""},
-		{"another name", portal, func(bom map[string]any) { setProperty(component(t, bom, portal), name+"value", "other") }, "classical", `the certificate "other" it names (line 260) is not in the backup`},
-		{"not in the file", portal, func(bom map[string]any) { without(t, bom, "PAN-OS certificate portal (vsys vsys1)") }, "unknown", `the certificate "portal" it names (line 260) is not in the backup`},
-		{"none named", "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)", func(map[string]any) {}, "unknown", "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have"},
+		{"in the file", portal, func(map[string]any) {}, "classical", "", ""},
+		{"another name", portal, func(bom map[string]any) { setProperty(component(t, bom, portal), name+"value", "other") }, "classical", `the certificate "other" it names (line 260) is not in the backup`, "cert-not-in-config"},
+		{"not in the file", portal, func(bom map[string]any) { without(t, bom, "PAN-OS certificate portal (vsys vsys1)") }, "unknown", `the certificate "portal" it names (line 260) is not in the backup`, "cert-not-in-config"},
+		{"none named", "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)", func(map[string]any) {}, "unknown", "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have", ""},
 	} {
 		a := protocolNamed(t, Run(editedCBOM(t, file, tc.edit), []*rules.RuleSet{pqcRuleSet(t)}, Meta{}), tc.protocol).Authentication
-		if a.Verdict != tc.verdict || a.Reason != tc.reason {
-			t.Errorf("%s: %s, reason %q; want %s, %q", tc.name, a.Verdict, a.Reason, tc.verdict, tc.reason)
+		if a.Verdict != tc.verdict || a.Reason != tc.reason || strings.Join(a.Notes, " ") != tc.note {
+			t.Errorf("%s: %s, reason %q, notes %q; want %s, %q, %q", tc.name, a.Verdict, a.Reason, a.Notes, tc.verdict, tc.reason, tc.note)
+		}
+	}
+}
+
+// A PAN-OS gateway that offers ML-KEM falls back for a peer without it. The
+// report says so where that decides the verdict.
+func TestPANOSFallback(t *testing.T) {
+	const reason = "cbom-netscan:panos:ake:optional-reason"
+	for _, tc := range []struct {
+		name, round, ppk, reason string
+		want                     string
+	}{
+		{"offers ML-KEM", "ML-KEM-768 none", "", "it falls back", "pq-optional addke-fallback"},
+		{"offers ML-KEM and a preshared key", "ML-KEM-768 none", "optional", "it falls back", "pq-optional ppk addke-fallback"},
+		{"requires a preshared key", "ML-KEM-768 none", "required", "it falls back", "ppk ppk"},
+		{"requires ML-KEM", "ML-KEM-768", "", "", "hybrid addke-responder"},
+		{"offers a KEM that is no standard, and a preshared key", "BIKE-L3 none", "optional", "it falls back", "pq-optional other-kem ppk"},
+		{"offers ML-KEM, as another system", "ML-KEM-768 none", "", "", "pq-optional"},
+	} {
+		p := protoAsset("p", "ike", "ECP-384", "ECP-384", "ML-KEM-768", "BIKE-L3")
+		p["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = "2"
+		setProperty(p, model.PropKexAdditional(1), tc.round)
+		if tc.ppk != "" {
+			setProperty(p, model.PropKexPPK, tc.ppk)
+		}
+		if tc.reason != "" {
+			setProperty(p, reason, tc.reason)
+		}
+		c := assetsCBOM(t, "cbom-netscan", algAsset("ECP-384", "key-agree", "secp384r1", ""), algAsset("ML-KEM-768", "kem", "", ""), algAsset("BIKE-L3", "kem", "", ""), p)
+		k := protocolNamed(t, Run(c, []*rules.RuleSet{pqcRuleSet(t)}, Meta{}), "p").KeyExchange
+		if got := strings.Join(append([]string{k.Verdict}, k.Notes...), " "); got != tc.want {
+			t.Errorf("%s: %s, want %s", tc.name, got, tc.want)
 		}
 	}
 }

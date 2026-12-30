@@ -142,3 +142,20 @@ func TestReportsExplainPlaceholders(t *testing.T) {
 		t.Errorf("%d reports with placeholders and %d without; want some of each", with, without)
 	}
 }
+
+// Next to the algorithms of the certificates that are there, a report names those
+// that are not, on both systems.
+func TestAuthNamesMissingCertificates(t *testing.T) {
+	const missing = `the certificate "b" it names (line 7) is not in the backup`
+	a := assess.AuthResult{Verdict: rules.VerdictClassical, Label: "Classical", Algorithms: []string{"RSA-2048"}, Certificates: []string{"a"}, Reason: missing}
+	for note, want := range map[string]string{
+		"":                        "Classical: RSA-2048 (a)",
+		rules.NoteCertNotInBackup: "Classical: RSA-2048 (a); " + missing,
+		rules.NoteCertNotInConfig: "Classical: RSA-2048 (a); " + missing,
+	} {
+		a.Notes = []string{note}
+		if got := md.side(a); got != want {
+			t.Errorf("note %q: %q, want %q", note, got, want)
+		}
+	}
+}

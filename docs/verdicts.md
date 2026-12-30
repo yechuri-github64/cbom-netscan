@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
-This page holds the whole logic of the `pqc` rule set, `pqc` version 5
-(2026-12-29), on one page, so that people who know IKE, TLS and SSH can
+This page holds the whole logic of the `pqc` rule set, `pqc` version 6
+(2026-12-30), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -155,8 +155,10 @@ be better protected than shown, never worse.
 | `ppk-eap` | A PPK is set on a tunnel that uses EAP, before FortiOS 8.0.0: the firmware does not apply it, so it is not counted |
 | `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
 | `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
+| `addke-fallback` | The additional rounds of a PAN-OS gateway are optional although the configuration does not say so, because the firewall falls back for a peer without them (`cbom-netscan:panos:ake:optional-reason`), and the verdict is `pq-optional` |
 | `childless-ike` | A phase 2's own options have a post-quantum KEM and would give a better verdict than its phase 1's, and the phase 1 is IKEv2 with `cbom-netscan:fortios:childless-ike` = `enable` |
 | `cert-not-in-backup` | An authentication note: the configuration names a certificate the backup does not hold (§3), for example a default certificate the device generated on first boot. The note says where the device shows its key |
+| `cert-not-in-config` | The same for PAN-OS, where Panorama may have the certificate. The note names the command that gives both configurations |
 
 ## 3. Authentication
 

@@ -368,7 +368,7 @@ func (w words) authDetail(a assess.AuthResult) string {
 		}
 		// The algorithms are those of the certificates found; the reason
 		// names the ones that are not in the backup.
-		if a.Reason != "" && slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
+		if a.Reason != "" && (slices.Contains(a.Notes, rules.NoteCertNotInBackup) || slices.Contains(a.Notes, rules.NoteCertNotInConfig)) {
 			s += "; " + w.text(a.Reason)
 		}
 	case a.Reason != "":

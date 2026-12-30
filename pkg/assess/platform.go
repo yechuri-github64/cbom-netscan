@@ -29,6 +29,9 @@ type platform struct {
 	// named certificate and then the name that the setting has.
 	ownCertificates []string
 	certificate     string
+	// missingNote is the note on a certificate that the settings name and the
+	// configuration does not have.
+	missingNote string
 	// fallback is why no change makes a post-quantum key exchange that a
 	// protocol offers the only one that it accepts, or "".
 	fallback string
@@ -42,6 +45,7 @@ var fortiOS = &platform{
 	service:         fortiOSService,
 	ownCertificates: []string{"certificate", "servercert", "admin-server-cert"},
 	certificate:     "FortiOS certificate local ",
+	missingNote:     rules.NoteCertNotInBackup,
 }
 
 var panOS = &platform{
@@ -52,6 +56,7 @@ var panOS = &platform{
 	service:         panOSService,
 	ownCertificates: []string{"certificate"},
 	certificate:     "PAN-OS certificate ",
+	missingNote:     rules.NoteCertNotInConfig,
 	fallback:        "PAN-OS has no documented setting that makes it the only one",
 }
 

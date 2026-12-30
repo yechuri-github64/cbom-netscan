@@ -909,6 +909,10 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 	if needsEveryRound(k.Verdict) && mandatoryRound {
 		k.Notes = append(k.Notes, rules.NoteAddKEResponder)
 	}
+	// The rounds of a PAN-OS gateway are optional without saying so.
+	if c.ike && k.Verdict == rules.VerdictPQOptional && s.anyStd && panOS.property(c.p.Properties, "ake:optional-reason") != "" {
+		k.Notes = append(k.Notes, rules.NoteAddKEFallback)
+	}
 }
 
 // phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1s
@@ -1107,14 +1111,14 @@ func (r *pqcRun) computeAuth(p *Component) AuthResult {
 		missing, where := missingCertificates(p, certs)
 		if len(certs) == 0 {
 			if len(missing) > 0 {
-				return certsNotInBackup(missing, where)
+				return certsNotInBackup(p, missing, where)
 			}
 			if why := p.from.noCertificate(p); why != "" {
 				return unknown(why)
 			}
 			return none
 		}
-		return withMissing(r.certAuth(certs, nil), missing, where)
+		return withMissing(p, r.certAuth(certs, nil), missing, where)
 	case "ssh":
 		return r.sshAuth(p)
 	}
@@ -1148,17 +1152,17 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 	var a AuthResult
 	switch {
 	case len(certs) > 0:
-		a = withMissing(r.certAuth(certs, algs), missing, where)
+		a = withMissing(p, r.certAuth(certs, algs), missing, where)
 	case len(algs) > 0:
 		a = r.algAuth(algs, nil)
 		if a.Verdict == rules.VerdictPQ {
 			a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
 		}
-		a = withMissing(a, missing, where)
+		a = withMissing(p, a, missing, where)
 	case psk:
 		return AuthResult{Verdict: rules.VerdictPSK, Algorithms: []string{}}
 	case len(missing) > 0:
-		return certsNotInBackup(missing, where)
+		return certsNotInBackup(p, missing, where)
 	default:
 		return unknown("no authentication is recorded, for example a certificate that is not in the backup")
 	}
@@ -1302,11 +1306,11 @@ func scopeSuffix(name string) string {
 	}
 }
 
-// certsNotInBackup is the authentication of a protocol whose configured
+// certsNotInBackup is the authentication of a protocol p whose configured
 // certificates are all missing from the backup: unknown, naming them.
-func certsNotInBackup(missing []string, where string) AuthResult {
+func certsNotInBackup(p *Component, missing []string, where string) AuthResult {
 	return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: missingText(missing, where, ""),
-		Notes: []string{rules.NoteCertNotInBackup}}
+		Notes: []string{p.from.missingNote}}
 }
 
 // withMissing takes the verdict from the certificates found and adds the
@@ -1314,7 +1318,7 @@ func certsNotInBackup(missing []string, where string) AuthResult {
 // than unknown (post-quantum) becomes unknown; classical or unknown stays,
 // since a missing certificate cannot make it better. The reason names the
 // missing ones in either case.
-func withMissing(a AuthResult, missing []string, where string) AuthResult {
+func withMissing(p *Component, a AuthResult, missing []string, where string) AuthResult {
 	if len(missing) == 0 {
 		return a
 	}
@@ -1327,8 +1331,8 @@ func withMissing(a AuthResult, missing []string, where string) AuthResult {
 	default:
 		a.Reason = missingText(missing, where, "")
 	}
-	if !slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
-		a.Notes = append(a.Notes, rules.NoteCertNotInBackup)
+	if !slices.Contains(a.Notes, p.from.missingNote) {
+		a.Notes = append(a.Notes, p.from.missingNote)
 	}
 	return a
 }

@@ -31,19 +31,25 @@ const (
 	NotePPKEAP         = "ppk-eap"
 	NoteIKEv1PSK       = "ikev1-psk"
 	NoteAddKEResponder = "addke-responder"
+	// NoteAddKEFallback is on a PAN-OS tunnel whose additional key exchanges
+	// count as optional, because the firewall falls back without them.
+	NoteAddKEFallback = "addke-fallback"
 	// NoteChildlessIKE is a phase 2's note: its phase 1's verdict stands,
 	// but its own, better key exchange may be used from the start.
 	NoteChildlessIKE = "childless-ike"
 	// NoteCertNotInBackup is an authentication note: the configuration
 	// names a certificate the backup does not hold.
 	NoteCertNotInBackup = "cert-not-in-backup"
+	// NoteCertNotInConfig is the same for PAN-OS, where Panorama may have the
+	// certificate.
+	NoteCertNotInConfig = "cert-not-in-config"
 )
 
 // The IDs a key exchange verdict, an authentication verdict and a note take.
 var (
 	KeyExchangeVerdicts    = []string{VerdictPQ, VerdictHybrid, VerdictOtherPQ, VerdictPPK, VerdictPQOptional, VerdictClassical, VerdictUnknown}
 	AuthenticationVerdicts = []string{VerdictPQ, VerdictClassical, VerdictPSK, VerdictUnknown}
-	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NotePPKEAP, NoteIKEv1PSK, NoteAddKEResponder, NoteChildlessIKE, NoteCertNotInBackup}
+	PQCNotes               = []string{NoteMLKEMAlone, NoteLowestCategory, NoteOtherKEM, NotePPK, NotePPKEAP, NoteIKEv1PSK, NoteAddKEResponder, NoteAddKEFallback, NoteChildlessIKE, NoteCertNotInBackup, NoteCertNotInConfig}
 )
 
 // PQCData is the data of the pqc rule set. The verdict logic is code (package

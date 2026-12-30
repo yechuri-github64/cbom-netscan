@@ -15,7 +15,7 @@ import (
 // cannot say this on their own (MAPPING.md §4.5): a protocol references a
 // hybrid group and also its parts, and IKEv2 ke mixes DH alternatives with
 // RFC 9370 additional rounds. They are vendor-neutral, so a reader of the
-// CBOM (such as an assessment) needs no knowledge of FortiOS tokens.
+// CBOM (such as an assessment) needs no knowledge of a vendor's tokens.
 const (
 	// PropKexOptions lists the options by component name, space-separated,
 	// in configured order: TLS groups, SSH key exchange methods, IKE DH

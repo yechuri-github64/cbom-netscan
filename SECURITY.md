@@ -44,8 +44,9 @@ In scope:
 
 Out of scope:
 
-- vulnerabilities in FortiOS or other Fortinet products: report those to
-  [Fortinet PSIRT](https://www.fortiguard.com/psirt);
+- vulnerabilities in the firewalls themselves: report those to
+  [Fortinet PSIRT](https://www.fortiguard.com/psirt) or to
+  [Palo Alto Networks PSIRT](https://www.paloaltonetworks.com/security-disclosure);
 - findings that require a modified cbom-netscan binary or control of the
   machine it runs on;
 - the documented accepted risks in

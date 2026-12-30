@@ -53,6 +53,10 @@ applies.
 | 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
 | 12 | Otherwise | `classical` |
 
+For an `unknown` verdict in row 4, the report gives the reason that the CBOM
+has (`cbom-netscan:kex:unknown-reason`), such as a crypto profile that is not in
+the file.
+
 **A PPK with EAP (FortiOS).** Before version 8.0.0, FortiOS silently leaves
 the PPK out of an IKEv2 tunnel that uses EAP, even with `ppk require` (the
 source is note `ppk-eap`'s). For a tunnel with `cbom-netscan:fortios:eap` =
@@ -92,6 +96,16 @@ The report names the fact table's version and hash, each verdict that rests
 on a fact, and the fact's sources. Facts that hold together never disagree:
 the table's loader refuses two that could hold for the same service,
 firmware and FIPS-CC mode but say different things.
+
+**Firmware facts (PAN-OS TLS).** `pkg/assess/rules/panos-facts.json` has the
+facts for Palo Alto Networks firewalls, all of them `classical`: the web
+interface has no post-quantum group before PAN-OS 12.1.2, GlobalProtect before
+12.1.8, and the Authentication Portal before 12.2. The service comes from
+`cbom-netscan:panos:service`, and the release from
+`cbom-netscan:panos:firmware`. A file can name only the release branch, such as
+`11.2`; a fact then applies when it holds for every release of that branch. In
+later releases the service's SSL/TLS profile lists the groups that are switched
+on, and the rows above decide.
 
 **TLS of unknown version:** when a TLS version is neither 1.3 nor 1.2 or
 below (not recorded, or not readable), a verdict from rows 6 to 11 becomes
@@ -177,7 +191,7 @@ signature. Then:
 
 | # | Condition | Verdict |
 |---|---|---|
-| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property), the reason names it and where it is set, with note `cert-not-in-backup` | `unknown` |
+| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property, or a PAN-OS CBOM's `certificate`), the reason names it and where it is set, with note `cert-not-in-backup`, or `cert-not-in-config` for PAN-OS. A PAN-OS service without a profile uses a certificate that the file does not have, and the reason says so | `unknown` |
 | 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
 | 3 | Any algorithm is not recognised, including composite signatures, or ML-DSA or SLH-DSA recorded with a primitive other than `signature` | `unknown` |
 | 4 | The chain is incomplete: a certificate's key or signature algorithm is not recorded, an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
@@ -185,12 +199,13 @@ signature. Then:
 
 **Some named certificates missing.** When a protocol names several
 certificates and only some are in the backup, the verdict comes from those
-found, and the reason names the missing ones, with note `cert-not-in-backup`. A
+found, and the reason names the missing ones, with the same note. A
 missing certificate could have any key, so a `pq` verdict becomes `unknown`;
 `classical` or `unknown` stays, since a missing certificate cannot make it
-better. A FortiOS certificate component is matched to a configured name by
-its component name ("FortiOS certificate local NAME" and a scope suffix); a
-name that cannot be matched counts as missing, which errs towards `unknown`.
+better. A certificate component is matched to a configured name by its
+component name ("FortiOS certificate local NAME" or "PAN-OS certificate NAME",
+and a suffix for its VDOM or virtual system); a name that cannot be matched
+counts as missing, which errs towards `unknown`.
 
 A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
 algorithm, but its strength depends on the key, which the CBOM does not

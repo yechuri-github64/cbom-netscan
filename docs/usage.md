@@ -6,8 +6,9 @@ Every command of cbom-netscan, with its options. To start, see the
 
 | Command | What it does |
 |---|---|
-| [`check`](#check) | a FortiGate backup to a report for your browser, in one step |
+| [`check`](#check) | a firewall's backup to a report for your browser, in one step |
 | [`fortios`](#fortios) | a FortiGate backup to an inventory of its cryptography (a CBOM) |
+| [`panos`](#panos) | the configuration of a Palo Alto Networks firewall to a CBOM (beta) |
 | [`assess`](#assess) | a CBOM to a report: Markdown, HTML or JSON |
 | [`diff`](#diff) | what changed between two CBOMs of one device |
 | [`fleet`](#fleet) | one table for the CBOMs of many devices |
@@ -40,11 +41,23 @@ From a FortiOS standard configuration backup (the text file that starts with
   including post-quantum hybrids such as X25519MLKEM768, and the server
   certificate (`config vpn ssl settings`).
 
+From the configuration of a Palo Alto Networks firewall (PAN-OS, a beta), the
+XML file that it exports:
+
+- **IKE gateways and IPsec tunnels**: IKE version, ciphers, hashes and DH
+  groups of the crypto profiles they use, additional key exchanges (ML-KEM,
+  Kyber and others) and post-quantum preshared keys, and authentication by
+  preshared key or certificate.
+- **TLS**: versions, key exchange, post-quantum groups and the certificate of
+  the web interface, of GlobalProtect portals and gateways, and of the
+  Authentication Portal.
+- **SSH** to the firewall, and **certificates**, as above.
+
 Each algorithm is one component referenced by every protocol that uses it,
 with `nistQuantumSecurityLevel` set (0 for RSA, ECDH, ECDSA, …), so
 quantum-vulnerable crypto is easy to find. Every value says whether it was
 configured, is the documented default for that firmware, or is unknown.
-Multi-VDOM backups are supported.
+Backups with several VDOMs or virtual systems are supported.
 
 **Secrets never reach the output.** Pre-shared keys, `ENC` values, passwords,
 and private keys are reported as present (and in which form), never by
@@ -63,7 +76,7 @@ other standard, and it does not show what a device negotiates at run time.
 ## check
 
 ```text
-cbom-netscan check <backup.conf | -> [flags]
+cbom-netscan check <backup | -> [flags]
 
   -o, --output string   write the report to this file (- means stdout; default:
                         named after the backup, in the current folder)
@@ -74,7 +87,8 @@ cbom-netscan check <backup.conf | -> [flags]
                         as for fortios, below
 ```
 
-`check` is `fortios` and `assess` in one step. `check fw01.conf` writes
+`check` is `fortios` or [`panos`](#panos), and `assess`, in one step; it sees
+which maker's firewall the file is from. `check fw01.conf` writes
 `fw01-report.html` to the current folder, with mode `0600`, and prints the
 result in a few lines. It refuses to overwrite a file unless you add
 `--force`. The exit status is zero when the report is written, whatever it
@@ -257,6 +271,46 @@ rename over an existing file is not guaranteed atomic, it is best-effort.
 On every platform a failed write leaves the old file intact, and a symlink
 at the output path is replaced rather than followed.
 
+## panos
+
+```text
+cbom-netscan panos <config.xml | -> [flags]
+
+  -o, --output, --force, --reproducible, --max-size, --max-components,
+  --max-evidence
+                        as for fortios, above
+```
+
+`panos` does for a Palo Alto Networks firewall what `fortios` does for a
+FortiGate. **It is a beta:** it follows the documentation and was tested with
+published configuration files, but its results have not been compared with a
+running firewall yet. If you find something wrong or missing, please use the
+[feedback form](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml),
+without attaching a configuration.
+
+It reads the configuration as XML:
+
+- In the web interface, go to **Device > Setup > Operations** and choose
+  **Export named configuration snapshot**.
+- If a Panorama server manages the firewall, that file lacks the settings that
+  Panorama pushes. Use the output of the CLI command `show config merged`
+  instead, without the prompt and the command line before it.
+
+```sh
+cbom-netscan panos running-config.xml -o pa01.cdx.json
+cbom-netscan check running-config.xml            # or straight to the report
+```
+
+Set commands, a device state bundle and the configuration of a Panorama server
+are refused, with a message that says what to use instead.
+
+PAN-OS keeps algorithms in profiles. The CBOM shows them on the gateways,
+tunnels and services that use a profile, and leaves out profiles that nothing
+uses, and whatever is switched off. When a setting is not in the file, its
+default is only used if Palo Alto Networks documents it; otherwise it is
+reported as unknown. [MAPPING.md §10](../MAPPING.md#10-pan-os-beta) has the
+details, the warnings, and what is not read yet.
+
 ## assess
 
 ```text
@@ -332,10 +386,10 @@ finds. The report is as confidential as the CBOM: `-o` writes it with mode
 [pkg/assess/testdata/golden/](../pkg/assess/testdata/golden/), and the design is
 in [proposals/assess.md](proposals/assess.md).
 
-The report's "What to change" section gives, for what it finds, the FortiOS
-setting to change with the commands for the device's firmware, the tunnels,
-services and certificates to change with their configuration lines, what else
-must support the change, and its sources. The changes come in this order:
+The report's "What to change" section gives, for what it finds, the setting to
+change with the commands for the device's firmware, the tunnels, services and
+certificates to change with their configuration lines, what else must support
+the change, and its sources. The changes come in this order:
 
 1. **Exposed now:** what is weak today and no longer allowed, such as IKEv1
    aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
@@ -419,7 +473,11 @@ options, so a filter on the first does not count optional protection.
 
 ## Limitations
 
-- FortiOS configuration backups only; no other vendors yet.
+- FortiOS configuration backups and, as a beta, PAN-OS configurations; no other
+  vendors yet.
+- The results for PAN-OS follow the documentation of Palo Alto Networks and have
+  not been compared with a running firewall yet.
+  [MAPPING.md §10.6](../MAPPING.md#106-limitations) lists what is not read.
 - It reads the configuration and never scans a live device, so it shows
   what a device allows, not what a peer negotiates: a tunnel that offers
   post-quantum options can still end up classical with a peer that lacks

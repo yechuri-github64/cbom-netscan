@@ -9,6 +9,24 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
+- Palo Alto Networks firewalls (PAN-OS), as a **beta**. `check` sees by itself
+  which maker's firewall a file is from, and the new command `panos` writes a
+  CBOM from the XML configuration that such a firewall exports. The CBOM has
+  the IKE gateways and IPsec tunnels with the settings of their crypto
+  profiles, the TLS of the web interface, of GlobalProtect and of the
+  Authentication Portal, the SSH server, and the certificates. The reports
+  judge it by the same rules as a FortiGate, and suggest changes with the
+  commands for PAN-OS. All of it follows Palo Alto Networks' documentation,
+  which [docs/panos-parser-research.md](docs/panos-parser-research.md) quotes;
+  the results and the commands have not been tried on a running firewall yet.
+  The [usage guide](docs/usage.md#panos) says how to export the file, and
+  [MAPPING.md §10](MAPPING.md#10-pan-os-beta) what is read and what is not.
+- `assess` can judge a tunnel that may use any one of several phase 1s, such as
+  IKEv2 with a fallback to IKEv1: `cbom-netscan:ipsec:phase1` = `any` in the
+  CBOM. [docs/verdicts.md](docs/verdicts.md) has the rows for it. A FortiOS
+  tunnel has one phase 1.
+- When a CBOM says why the options of a key exchange are not known
+  (`cbom-netscan:kex:unknown-reason`), the reports give that reason.
 - Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode
   with a preshared key, which lets an attacker try keys offline. The rule set
   `classical` is version 5, with the new rules `ikev1`,
@@ -31,6 +49,17 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Changed
 
+- The rule set `pqc` is now version 6. Its new notes `addke-fallback` and
+  `cert-not-in-config` are for PAN-OS. No verdict changes for a FortiGate.
+- A finding about TLS 1.0, TLS 1.1 or DTLS 1.0 gives the line of the setting for
+  the lowest version. It gave every line of the service before.
+- A finding about an algorithm that comes from a default of the firmware says
+  which setting has that default. It said before that the CBOM has no location
+  for it.
+- A suggested change lists each of its sources once.
+- The Markdown report lists the sources of the notes that it has, not of all
+  notes of the rule set.
+- `fortios` says so when a file looks like the XML of a PAN-OS configuration.
 - The HTML and text reports list all tunnels with IKEv1 in one entry, which
   counts as one weak setting. The same goes for tunnels in aggressive mode, and
   for tunnels that allow signatures with SHA-1. The Markdown and JSON reports

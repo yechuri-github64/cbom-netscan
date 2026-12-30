@@ -15,8 +15,8 @@ const (
 	PropAuthRemote = "cbom-netscan:auth:remote"
 	// PropAuthRemoteRefs lists, space-separated, the bom-refs of what the
 	// CBOM holds about the peer's credential: the pre-shared key it uses, or
-	// the CA certificate its certificate must chain to. The peer's own
-	// certificate is never in a configuration.
+	// the CA certificates, any one of which its certificate must chain to.
+	// The peer's own certificate is never in a configuration.
 	PropAuthRemoteRefs = "cbom-netscan:auth:remote-refs"
 
 	AuthPSK       = "psk"

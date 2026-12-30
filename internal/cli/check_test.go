@@ -261,6 +261,85 @@ func TestCheck_MaskedPasswords(t *testing.T) {
 	}
 }
 
+// check sees by itself that a file is a PAN-OS configuration, and writes the
+// report of panos and assess.
+func TestCheck_PANOS(t *testing.T) {
+	for _, name := range []string{"branch-10.2", "kyber-11.2", "mlkem-12.1"} {
+		t.Run(name, func(t *testing.T) {
+			in := absolute(t, panosFixtures+name+".xml")
+			t.Chdir(t.TempDir())
+			stdout, stderr, err := run(t, "check", in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasPrefix(stdout, name+".xml: PAN-OS "+name[len(name)-4:]) || !strings.Contains(stdout, "Report: "+name+"-report.html\n") {
+				t.Errorf("stdout %q", stdout)
+			}
+			one, err := os.ReadFile(name + "-report.html")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, warnings, err := run(t, "panos", in, "-o", "fw.cdx.json")
+			if err != nil || warnings != stderr {
+				t.Errorf("err %v, warnings of panos:\n%s\nof check:\n%s", err, warnings, stderr)
+			}
+			two, _, err := run(t, "assess", "-f", "html", "fw.cdx.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, id := range []string{"answer", "tunnels", "changes", "read"} {
+				if a, b := section(string(one), id), section(two, id); a == "" || a != b {
+					t.Errorf("section %s differs between check and panos with assess", id)
+				}
+			}
+		})
+	}
+}
+
+// Which reader check gives a file to.
+func TestCheck_Maker(t *testing.T) {
+	const (
+		forti = "#config-version=FG100F-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\nconfig system global\nend\n"
+		pan   = `<config version="12.1.0"><devices><entry name="localhost.localdomain"/></devices></config>`
+	)
+	for _, c := range []struct{ content, headline string }{
+		{forti, "FortiOS 7.6.7"},
+		{"\uFEFF\n# a comment\n" + forti, "FortiOS 7.6.7"},
+		{pan, "PAN-OS 12.1"},
+		{"\uFEFF\r\n \t<?xml version=\"1.0\"?>\n" + pan, "PAN-OS 12.1"},
+		{`<response status="success"><result>` + pan + "</result></response>", "PAN-OS 12.1"},
+	} {
+		stdout, _, err := runStdin(t, c.content, "check", "-", "-o", filepath.Join(t.TempDir(), "r.html"))
+		if err != nil || !strings.HasPrefix(stdout, "stdin: "+c.headline) {
+			t.Errorf("%.40q: err %v, stdout %.60q; want %q", c.content, err, stdout, c.headline)
+		}
+	}
+	const neither = "stdin: fortios lexer: not a FortiOS config backup: unrecognised format; as a PAN-OS file: "
+	for content, want := range map[string]string{
+		"set network ike\n":    neither + "these are set commands, not XML; ",
+		"\x1f\x8b\x08\x00":     neither + "this is a compressed file, ",
+		"hostname router1\n":   neither + "this is not a PAN-OS configuration, ",
+		"<config><devices>":    "stdin: line 1: the file ends in the middle of the configuration",
+		"---\nconfig: x\n":     "stdin: fortios lexer: not a FortiOS config backup: looks like YAML",
+		"config system global": "stdin: fortios lexer: not a FortiOS config backup: config blocks without a #config-version= header",
+	} {
+		_, _, err := runStdin(t, content, "check", "-", "-o", "-")
+		if err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%q: err %v, want %q", content, err, want)
+		}
+		if err != nil && strings.HasPrefix(want, neither) != strings.Contains(err.Error(), "PAN-OS file") {
+			t.Errorf("%q: err %v", content, err)
+		}
+	}
+	// The option for headerless CLI output does not change that.
+	if _, _, err := runStdin(t, "hostname router1\n", "check", "--no-header", "-", "-o", "-"); err == nil || !strings.Contains(err.Error(), "as a PAN-OS file: ") {
+		t.Errorf("--no-header: err %v", err)
+	}
+	if _, _, err := runStdin(t, pan, "check", "--no-header", "-", "-o", "-"); err != nil {
+		t.Errorf("--no-header: err %v", err)
+	}
+}
+
 func TestCheck_Refusals(t *testing.T) {
 	example := absolute(t, exampleBackup)
 	t.Chdir(t.TempDir())
@@ -302,6 +381,7 @@ func TestReportName(t *testing.T) {
 	for in, want := range map[string]string{
 		"fw01.conf":              "fw01-report.html",
 		"backups/fw01.CONF":      "fw01-report.html",
+		"running-config.xml":     "running-config-report.html",
 		"fw01.txt":               "fw01-report.html",
 		"fw01_7-6_3704_20261228": "fw01_7-6_3704_20261228-report.html",
 		"fw01.example.com":       "fw01.example.com-report.html",

@@ -106,6 +106,14 @@ jobs:
       - name: fuzz tree
         run: go test -run='^$' -fuzz=FuzzParse -fuzztime=1000000x ./pkg/fortios/tree/
 
+      - name: fuzz PAN-OS tree
+        run: go test -run='^$' -fuzz=FuzzParse -fuzztime=500000x ./pkg/panos/tree/
+
+      # Without -fuzzminimizetime, Go spends up to a minute on making each
+      # input that reaches new code smaller.
+      - name: fuzz PAN-OS extractor
+        run: go test -run='^$' -fuzz=FuzzExtract -fuzztime=150000x -fuzzminimizetime=10x ./pkg/panos/extract/
+
       - name: fuzz certificate extractor
         run: go test -run='^$' -fuzz='^FuzzExtract$' -fuzztime=500000x ./pkg/fortios/extract/certs/
 

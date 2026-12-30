@@ -26,16 +26,7 @@ func fleetDevices(t *testing.T) ([]FleetDevice, *rules.RuleSet) {
 	}
 	var devs []FleetDevice
 	for _, name := range []string{"fortios-certs-sslvpn-7.6", "fortios-ipsec-multivdom-7.6", "fortios-fgvm-multivdom-7.6"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "golden", name+".cdx.json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		c, err := assess.Read(data)
-		if err != nil {
-			t.Fatal(err)
-		}
-		r := assess.Run(c, []*rules.RuleSet{rs}, assess.Meta{File: name + ".cdx.json", SHA256: strings.Repeat("ab", 32), ToolVersion: "test"})
-		devs = append(devs, NewFleetDevice("cboms/"+name+".cdx.json", c, r))
+		devs = append(devs, goldenDevice(t, rs, name))
 	}
 	devs = append(devs, FleetDevice{Name: "cboms/broken.cdx.json", Err: "unexpected end of JSON input"})
 	empty, err := assess.Read([]byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"components":[]}`))
@@ -44,6 +35,21 @@ func fleetDevices(t *testing.T) ([]FleetDevice, *rules.RuleSet) {
 	}
 	devs = append(devs, NewFleetDevice("cboms/sbom-not-cbom.cdx.json", empty, assess.Run(empty, []*rules.RuleSet{rs}, assess.Meta{})))
 	return devs, rs
+}
+
+// goldenDevice assesses a golden CBOM for a fleet.
+func goldenDevice(t *testing.T, rs *rules.RuleSet, name string) FleetDevice {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "golden", name+".cdx.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := assess.Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := assess.Run(c, []*rules.RuleSet{rs}, assess.Meta{File: name + ".cdx.json", SHA256: strings.Repeat("ab", 32), ToolVersion: "test"})
+	return NewFleetDevice("cboms/"+name+".cdx.json", c, r)
 }
 
 // The fleet summary of the golden CBOMs, in both formats.
@@ -133,6 +139,44 @@ func TestFleetNamesFacts(t *testing.T) {
 	for _, want := range []string{"| Fact table | `fortios-facts` version ", "| 3 if chosen | `" + fact + "` |", "- Firmware fact `" + fact + "`: "} {
 		if !strings.Contains(md, want) {
 			t.Errorf("summary lacks %q", want)
+		}
+	}
+}
+
+// A fleet can have the firewalls of several makers. The summary names the fact
+// table of each and explains the facts of both, and a row names its own.
+func TestFleetOfTwoMakers(t *testing.T) {
+	const forti, pan = "admin-https-tls-pq-optional", "admin-https-classical-before-1212"
+	devs, rs := fleetDevices(t)
+	devs = append(devs, goldenDevice(t, rs, "panos-kyber-11.2"), goldenDevice(t, rs, "panos-mlkem-12.1"))
+	recs, err := csv.NewReader(bytes.NewReader(FleetCSV(devs, rs))).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts := map[string]int{}
+	for _, r := range recs[1:] {
+		device, fact, table := r[0], r[18], r[20]
+		want := "fortios-facts version "
+		if strings.Contains(device, "panos-") {
+			want = "panos-facts version "
+		}
+		if r[5] != "not-read" && !strings.HasPrefix(table, want) {
+			t.Errorf("%s: fact_table %q, want %s", device, table, want)
+		}
+		if fact != "" {
+			facts[fact+" "+table[:strings.Index(table, " ")]]++
+		}
+	}
+	if len(facts) != 2 || facts[forti+" fortios-facts"] == 0 || facts[pan+" panos-facts"] == 0 {
+		t.Errorf("facts of the rows: %v", facts)
+	}
+	md := string(FleetMarkdown(devs, rs, FleetMeta{}))
+	for _, want := range []string{
+		"| Fact table | `fortios-facts` version ", "| Fact table | `panos-facts` version ",
+		"- Firmware fact `" + forti + "`: ", "- Firmware fact `" + pan + "`: ",
+	} {
+		if n := strings.Count(md, want); n != 1 {
+			t.Errorf("%q is in the summary %d times, want once", want, n)
 		}
 	}
 }

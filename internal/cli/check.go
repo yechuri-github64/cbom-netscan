@@ -5,6 +5,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -19,18 +20,23 @@ import (
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess"
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/report"
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/lexer"
 )
 
 func newCheckCmd(version string) *cobra.Command {
 	o := readOpts{version: version}
 	asText := false
 	cmd := &cobra.Command{
-		Use:   "check <backup.conf | ->",
-		Short: "Check a FortiGate backup and write a report for your browser or terminal",
-		Long: `Reads a FortiOS configuration backup and writes one HTML file to open in a
+		Use:   "check <backup | ->",
+		Short: "Check a firewall's backup and write a report for your browser or terminal",
+		Long: `Reads a firewall's configuration backup and writes one HTML file to open in a
 browser. It says which VPN tunnels and services a future quantum computer could
 break using traffic recorded today, which settings are weak now, and what to
 change, with the commands and the configuration lines.
+
+The backup is that of a FortiGate (FortiOS), or the exported XML configuration
+of a Palo Alto Networks firewall (PAN-OS, a beta); check sees which one it is.
+For how to export it, see the help of the fortios and panos commands.
 
 The report is written next to where you run the command: fw01.conf gives
 fw01-report.html. An existing file is only overwritten with --force. The page
@@ -42,8 +48,8 @@ Without a browser, --text prints the report in the terminal instead, 80
 characters wide, and writes no file unless -o names one. It gives the same
 verdicts and changes, without the sources.
 
-This is fortios and assess in one step. Use those two to keep the CBOM, or to
-get the report as Markdown or JSON. With - as the backup, it is read from
+This is fortios or panos, and assess, in one step. Use those to keep the CBOM,
+or to get the report as Markdown or JSON. With - as the backup, it is read from
 standard input; with -o -, the report is written to standard output.
 
 The exit status is zero when the report is written, whatever it finds. Things
@@ -51,6 +57,7 @@ that could not be read are warned about on stderr and listed in the report.`,
 		Example: `  cbom-netscan check fw01.conf                 # writes fw01-report.html
   cbom-netscan check fw01.conf -o today.html
   cbom-netscan check fw01.conf --text | less   # no browser needed
+  cbom-netscan check running-config.xml        # PAN-OS
   cbom-netscan check --no-header fw01.txt      # output of show full-configuration`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -78,12 +85,29 @@ func reportName(backup string) string {
 	}
 	ext := filepath.Ext(name)
 	switch strings.ToLower(ext) {
-	case ".conf", ".cfg", ".config", ".txt", ".log", ".bak":
+	case ".conf", ".cfg", ".config", ".xml", ".txt", ".log", ".bak":
 		if ext != name {
 			name = strings.TrimSuffix(name, ext)
 		}
 	}
 	return name + "-report.html"
+}
+
+// readAny is the reader for the backup of any firewall that cbom-netscan
+// supports. A PAN-OS configuration is XML; a FortiOS backup never starts with
+// "<".
+func readAny(data []byte, name string, o readOpts) (*contents, error) {
+	if bytes.HasPrefix(bytes.TrimLeft(bytes.TrimPrefix(data, []byte("\uFEFF")), " \t\r\n"), []byte("<")) {
+		return readPANOS(data, name, o)
+	}
+	c, err := readFortiOS(data, name, o)
+	if errors.Is(err, lexer.ErrUnrecognised) {
+		// readPANOS refuses it too, and says what to do with files that are
+		// often mistaken for a configuration.
+		_, panos := readPANOS(data, name, o)
+		err = fmt.Errorf("%w; as a PAN-OS file: %w", err, panos)
+	}
+	return c, err
 }
 
 func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText bool, o readOpts) error {
@@ -102,7 +126,7 @@ func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText b
 		}
 		sets = append(sets, rs)
 	}
-	b, err := buildCBOM(ctx, in, readFortiOS, o)
+	b, err := buildCBOM(ctx, in, readAny, o)
 	if err != nil {
 		return err
 	}

@@ -263,7 +263,7 @@ func same(t *testing.T, got, want string) {
 }
 
 // certificate is the PEM text of a test certificate, as a setting's text.
-func certificate(t *testing.T, name string) string {
+func certificate(t testing.TB, name string) string {
 	t.Helper()
 	data, err := os.ReadFile("../../fortios/extract/certs/testdata/" + name + ".pem")
 	if err != nil {

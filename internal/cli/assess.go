@@ -67,7 +67,7 @@ func newAssessCmd(version string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "assess <cbom.json | ->",
 		Short: "Check a CBOM against rule sets and write a report",
-		Long: `Reads a CycloneDX 1.6 CBOM, such as one written by "cbom-netscan fortios",
+		Long: `Reads a CycloneDX 1.6 CBOM, such as one that fortios or panos has written,
 checks it against built-in rule sets, and writes a report: Markdown for
 auditors (the default), one HTML file for a browser, text for a terminal, or
 JSON for tools. With - as the CBOM, it is read from standard input. To go from a

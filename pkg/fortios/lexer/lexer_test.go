@@ -9,6 +9,7 @@ package lexer_test
 // but contain no real device configuration or credentials.
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -468,6 +469,11 @@ func TestLexer_Reject(t *testing.T) {
 			wantMsg: "not a FortiOS config backup: config blocks without a #config-version= header, as in show full-configuration output, which needs --no-header",
 		},
 		{
+			name:    "xml",
+			input:   "\n<config version=\"12.1.0\">\n",
+			wantMsg: "not a FortiOS config backup: looks like XML, as a PAN-OS configuration is",
+		},
+		{
 			name:    "plain_text",
 			input:   "hello\nworld\n",
 			wantMsg: "not a FortiOS config backup: unrecognised format",
@@ -482,6 +488,9 @@ func TestLexer_Reject(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), tc.wantMsg) {
 				t.Errorf("error = %q, want substring %q", err.Error(), tc.wantMsg)
+			}
+			if got, want := errors.Is(err, lexer.ErrUnrecognised), tc.name == "plain_text"; got != want {
+				t.Errorf("error %q is ErrUnrecognised: %v, want %v", err, got, want)
 			}
 		})
 	}

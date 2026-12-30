@@ -1,0 +1,114 @@
+{
+  "id": "panos-facts",
+  "version": 1,
+  "date": "2026-12-30",
+  "title": "PAN-OS firmware facts",
+  "about": "Documented capabilities of PAN-OS releases that a configuration file does not show. A fact holds only for the releases it lists, each range within one release branch; outside them the answer stays unknown. A fact comes from a source that states the capability, not only the date a setting appeared.",
+  "facts": [
+    {
+      "id": "admin-https-classical-before-1212",
+      "services": ["admin-https-tls"],
+      "keyExchange": "classical",
+      "firmware": [
+        {"from": "6.1.0", "to": "6.1.x"},
+        {"from": "7.0.0", "to": "7.0.x"},
+        {"from": "7.1.0", "to": "7.1.x"},
+        {"from": "8.0.0", "to": "8.0.x"},
+        {"from": "8.1.0", "to": "8.1.x"},
+        {"from": "9.0.0", "to": "9.0.x"},
+        {"from": "9.1.0", "to": "9.1.x"},
+        {"from": "10.0.0", "to": "10.0.x"},
+        {"from": "10.1.0", "to": "10.1.x"},
+        {"from": "10.2.0", "to": "10.2.x"},
+        {"from": "11.0.0", "to": "11.0.x"},
+        {"from": "11.1.0", "to": "11.1.x"},
+        {"from": "11.2.0", "to": "11.2.x"},
+        {"from": "12.1.0", "to": "12.1.1"}
+      ],
+      "summary": "The web interface offers no post-quantum TLS key exchange before PAN-OS 12.1.2, where SSL/TLS service profiles first have it.",
+      "note": "A maintenance release of an older branch could still get the feature, so this fact is to be checked again on every update of this table. A file that lists post-quantum groups for such a release gives the verdict unknown, not classical.",
+      "sources": [
+        {
+          "cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile",
+          "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile",
+          "quote": "Starting in PAN-OS 12.1.2, you can enable post-quantum key exchange algorithms for TLSv1.3 sessions.",
+          "checked": "2026-12-30"
+        },
+        {
+          "cite": "Palo Alto Networks, PAN-OS 12.1 Release Notes, Certificate Management Features, Quantum-Resistant TLSv1.3 for the Management Plane (introduced in PAN-OS 12.1.2)",
+          "url": "https://docs.paloaltonetworks.com/ngfw/release-notes/12-1/features-introduced-in-pan-os/certificate-management-features",
+          "quote": "To defend against the quantum computing threat, PAN-OS® 12.1 now supports post-quantum cryptography (PQC) for administrative access to Next-Generation Firewalls (NGFWs) and Panorama®.",
+          "checked": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "id": "globalprotect-classical-before-1218",
+      "services": ["globalprotect-tls"],
+      "keyExchange": "classical",
+      "firmware": [
+        {"from": "6.1.0", "to": "6.1.x"},
+        {"from": "7.0.0", "to": "7.0.x"},
+        {"from": "7.1.0", "to": "7.1.x"},
+        {"from": "8.0.0", "to": "8.0.x"},
+        {"from": "8.1.0", "to": "8.1.x"},
+        {"from": "9.0.0", "to": "9.0.x"},
+        {"from": "9.1.0", "to": "9.1.x"},
+        {"from": "10.0.0", "to": "10.0.x"},
+        {"from": "10.1.0", "to": "10.1.x"},
+        {"from": "10.2.0", "to": "10.2.x"},
+        {"from": "11.0.0", "to": "11.0.x"},
+        {"from": "11.1.0", "to": "11.1.x"},
+        {"from": "11.2.0", "to": "11.2.x"},
+        {"from": "12.1.0", "to": "12.1.7"}
+      ],
+      "summary": "GlobalProtect portals and gateways offer no post-quantum TLS key exchange before PAN-OS 12.1.8, and need the GlobalProtect 6.4.1 Innovation app for it.",
+      "note": "A maintenance release of an older branch could still get the feature, so this fact is to be checked again on every update of this table. A file that lists post-quantum groups for such a release gives the verdict unknown, not classical.",
+      "sources": [
+        {
+          "cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components",
+          "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components",
+          "quote": "Post-quantum cryptography (PQC) requires GlobalProtect 6.4.1 Innovation and PAN-OS 12.1.8 or later, and TLSv1.3 or later.",
+          "checked": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "id": "auth-portal-classical-before-122",
+      "services": ["auth-portal-tls"],
+      "keyExchange": "classical",
+      "firmware": [
+        {"from": "6.1.0", "to": "6.1.x"},
+        {"from": "7.0.0", "to": "7.0.x"},
+        {"from": "7.1.0", "to": "7.1.x"},
+        {"from": "8.0.0", "to": "8.0.x"},
+        {"from": "8.1.0", "to": "8.1.x"},
+        {"from": "9.0.0", "to": "9.0.x"},
+        {"from": "9.1.0", "to": "9.1.x"},
+        {"from": "10.0.0", "to": "10.0.x"},
+        {"from": "10.1.0", "to": "10.1.x"},
+        {"from": "10.2.0", "to": "10.2.x"},
+        {"from": "11.0.0", "to": "11.0.x"},
+        {"from": "11.1.0", "to": "11.1.x"},
+        {"from": "11.2.0", "to": "11.2.x"},
+        {"from": "12.1.0", "to": "12.1.x"}
+      ],
+      "summary": "The Authentication Portal has no TLS 1.3, and so no post-quantum key exchange, before PAN-OS 12.2.",
+      "note": "A maintenance release of an older branch could still get the feature, so this fact is to be checked again on every update of this table.",
+      "sources": [
+        {
+          "cite": "Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal",
+          "url": "https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2",
+          "quote": "Authentication Portal now supports TLSv1.3 to ensure that redirected web traffic complies with modern security standards.",
+          "checked": "2026-12-30"
+        },
+        {
+          "cite": "Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal",
+          "url": "https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2",
+          "quote": "It is also a prerequisite for enabling post-quantum cryptography (PQC) and hybrid-PQC algorithms.",
+          "checked": "2026-12-30"
+        }
+      ]
+    }
+  ]
+}

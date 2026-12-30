@@ -10,48 +10,83 @@ import (
 	"testing"
 )
 
-// pinnedFacts records the fact table's SHA-256 per version, as pinned does
+// pinnedFacts records each fact table's SHA-256 per version, as pinned does
 // for rule sets: an edit without a version bump fails here. When you change
-// the table, bump its version and date, add the new hash, keep the old ones,
+// a table, bump its version and date, add the new hash, keep the old ones,
 // and note the change in the CHANGELOG.
-var pinnedFacts = map[int]string{
-	1: "fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299",
+var pinnedFacts = map[string]map[int]string{
+	"fortios-facts": {
+		1: "fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299",
+	},
+	"panos-facts": {
+		1: "480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc",
+	},
 }
 
-func TestFortiOSFacts(t *testing.T) {
-	fs, err := FortiOSFacts()
+func TestFactTables(t *testing.T) {
+	table := map[string]string{} // by fact: a report names a fact alone
+	for _, id := range factTables {
+		fs, err := builtinFacts(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch want := pinnedFacts[id][fs.Version]; {
+		case want == "":
+			t.Errorf("%s version %d has no pinned hash; pin %s", id, fs.Version, fs.SHA256)
+		case fs.SHA256 != want:
+			t.Errorf("%s.json changed (SHA-256 %s) but is still version %d; bump its version and date, and pin the new hash", id, fs.SHA256, fs.Version)
+		}
+		for i := range fs.Facts {
+			fact := &fs.Facts[i]
+			if other, ok := table[fact.ID]; ok {
+				t.Errorf("%s and %s both have a fact %s", other, id, fact.ID)
+			}
+			table[fact.ID] = id
+			if in, found := FindFact(fact.ID); found == nil || in.ID != id || found.Summary != fact.Summary {
+				t.Errorf("FindFact(%q) does not find the fact of %s", fact.ID, id)
+			}
+		}
+	}
+	if len(pinnedFacts) != len(factTables) {
+		t.Errorf("%d fact tables are pinned, and there are %d", len(pinnedFacts), len(factTables))
+	}
+	if in, found := FindFact("no-such-fact"); in != nil || found != nil {
+		t.Error("FindFact finds a fact that no table has")
+	}
+}
+
+// factCase is what the facts of a table say about one service.
+type factCase struct {
+	service, version, fipsCC string
+	want                     string // the key exchange, or "" when no fact holds
+}
+
+func checkFacts(t *testing.T, table func() (*FactSet, error), cases []factCase) {
+	t.Helper()
+	fs, err := table()
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, ok := pinnedFacts[fs.Version]
-	if !ok || want == "" {
-		t.Fatalf("fortios-facts version %d has no pinned hash; pin %s", fs.Version, fs.SHA256)
-	}
-	if fs.SHA256 != want {
-		t.Errorf("fortios-facts.json changed (SHA-256 %s) but is still version %d; bump its version and date, and pin the new hash", fs.SHA256, fs.Version)
+	for _, c := range cases {
+		var got []string
+		for i := range fs.Facts {
+			if fs.Facts[i].Holds(c.service, c.version, c.fipsCC) {
+				got = append(got, fs.Facts[i].KeyExchange)
+			}
+		}
+		switch {
+		case c.want == "" && len(got) != 0:
+			t.Errorf("%s %s fipsCC=%q: facts %v hold, want none", c.service, c.version, c.fipsCC, got)
+		case c.want != "" && (len(got) != 1 || got[0] != c.want):
+			t.Errorf("%s %s fipsCC=%q: got %v, want exactly [%s]", c.service, c.version, c.fipsCC, got, c.want)
+		}
 	}
 }
 
 // TestFortiOSFactsHold pins what the built-in table says, so a change to it
 // shows up as a test change too.
 func TestFortiOSFactsHold(t *testing.T) {
-	fs, err := FortiOSFacts()
-	if err != nil {
-		t.Fatal(err)
-	}
-	holds := func(service, version, fipsCC string) []string {
-		var ids []string
-		for i := range fs.Facts {
-			if fs.Facts[i].Holds(service, version, fipsCC) {
-				ids = append(ids, fs.Facts[i].KeyExchange)
-			}
-		}
-		return ids
-	}
-	cases := []struct {
-		service, version, fipsCC string
-		want                     string // the key exchange, or "" when no fact holds
-	}{
+	checkFacts(t, FortiOSFacts, []factCase{
 		// Before 7.6.5 neither service has a post-quantum option, in any
 		// FIPS-CC mode.
 		{"ssl-vpn-tls", "7.6.0", "", "classical"},
@@ -77,16 +112,40 @@ func TestFortiOSFactsHold(t *testing.T) {
 		{"admin-https-tls", "8.0.4", "off", ""},
 		{"admin-https-tls", "not a version", "off", ""},
 		{"admin-ssh", "7.6.4", "off", ""},
-	}
-	for _, c := range cases {
-		got := holds(c.service, c.version, c.fipsCC)
-		switch {
-		case c.want == "" && len(got) != 0:
-			t.Errorf("%s %s fipsCC=%q: facts %v hold, want none", c.service, c.version, c.fipsCC, got)
-		case c.want != "" && (len(got) != 1 || got[0] != c.want):
-			t.Errorf("%s %s fipsCC=%q: got %v, want exactly [%s]", c.service, c.version, c.fipsCC, got, c.want)
+	})
+}
+
+// Before the release that first has post-quantum groups, no PAN-OS service
+// offers any, whatever the FIPS-CC mode, which its file does not show. From
+// that release on, the profile decides.
+func TestPANOSFactsHold(t *testing.T) {
+	var cases []factCase
+	for _, branch := range []string{"6.1", "7.0", "7.1", "8.0", "8.1", "9.0", "9.1", "10.0", "10.1", "10.2", "11.0", "11.1", "11.2"} {
+		for _, version := range []string{branch, branch + ".0", branch + ".31", branch + ".4-h2"} {
+			for _, service := range []string{"admin-https-tls", "auth-portal-tls", "globalprotect-tls"} {
+				cases = append(cases, factCase{service, version, "", "classical"})
+			}
 		}
 	}
+	checkFacts(t, PANOSFacts, append(cases, []factCase{
+		{"admin-https-tls", "12.1.1", "", "classical"},
+		{"admin-https-tls", "12.1.1-h9", "", "classical"},
+		{"admin-https-tls", "12.1.2", "", ""},
+		{"auth-portal-tls", "12.1.1", "", "classical"},
+		{"auth-portal-tls", "12.1.11", "", "classical"},
+		{"auth-portal-tls", "12.1", "", "classical"},
+		{"auth-portal-tls", "12.2.0", "", ""},
+		{"globalprotect-tls", "12.1.2", "", "classical"},
+		{"globalprotect-tls", "12.1.7-h1", "", "classical"},
+		{"globalprotect-tls", "12.1.8", "", ""},
+		// Any release of the branch can be the one.
+		{"admin-https-tls", "12.1", "", ""},
+		{"globalprotect-tls", "12.1", "", ""},
+		{"admin-https-tls", "12.2.3", "", ""},
+		{"globalprotect-tls", "12.2.3", "", ""},
+		{"admin-https-tls", "", "", ""},
+		{"ssl-vpn-tls", "10.2.9", "", ""},
+	}...))
 }
 
 // validFacts is a minimal fact table that ParseFacts accepts; each case below

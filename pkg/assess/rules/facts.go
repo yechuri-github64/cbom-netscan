@@ -68,16 +68,19 @@ type FirmwareRange struct {
 }
 
 // FactServices are the services a fact can be about.
-var FactServices = []string{"ssl-vpn-tls", "admin-https-tls"}
+var FactServices = []string{"ssl-vpn-tls", "admin-https-tls", "globalprotect-tls", "auth-portal-tls"}
 
 // factKeyExchanges are the values of Fact.KeyExchange.
 var factKeyExchanges = []string{"classical", "pq-optional"}
 
 // factTables are the built-in fact tables, one for each operating system.
-var factTables = []string{"fortios-facts"}
+var factTables = []string{"fortios-facts", "panos-facts"}
 
 // FortiOSFacts loads and validates the built-in FortiOS fact table.
 func FortiOSFacts() (*FactSet, error) { return builtinFacts("fortios-facts") }
+
+// PANOSFacts loads and validates the built-in PAN-OS fact table.
+func PANOSFacts() (*FactSet, error) { return builtinFacts("panos-facts") }
 
 func builtinFacts(id string) (*FactSet, error) {
 	data, err := files.ReadFile(id + ".json")

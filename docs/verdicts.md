@@ -116,6 +116,27 @@ phase 2 records an RFC 9370 round or a KEM. With several phase 1s that
 agree, its category is the lowest of theirs and its notes are the first
 one's. Its authentication is its phase 1's.
 
+**A choice of phase 1s.** When a phase 2 records
+`cbom-netscan:ipsec:phase1` = `any`, any one of its phase 1s can create its
+keys, so they need not agree: IKEv2 with a fallback to IKEv1, or a tunnel
+with more than one gateway. Which one it is depends on the peer, or on an
+attacker who blocks the others. The rows above then apply to the options of
+all its phase 1s together, each option with the PPK of its own phase 1:
+
+| Its phase 1s | Verdict |
+|---|---|
+| One of them is `unknown` | `unknown` |
+| Every option has a NIST KEM | `pq` if at least one has no classical part, otherwise `hybrid` |
+| Every option has a post-quantum KEM | `other-pq` |
+| Every option has a post-quantum KEM or a required PPK | `ppk` |
+| Some option has a NIST KEM or a PPK | `pq-optional` |
+| Otherwise | `classical` |
+
+Its PPK shows as `required` only when every phase 1 requires one, and its
+notes are those of all. Its authentication is that of the weakest phase 1, in
+the order of §3. An RFC 9370 round or a KEM on it is a contradiction only when
+all its phase 1s are IKEv1.
+
 `childless-ike enable` on an IKEv2 phase 1 does not change that verdict. It
 lets the first child SA be made in an exchange of its own (RFC 6023), with
 the phase 2's own PFS groups and rounds, but only with a peer that does the
@@ -209,7 +230,8 @@ from the code. In the order of §2 they also check that:
 - weakening a PPK from `required` to `optional` to none never improves a
   verdict, and an optional PPK only turns `classical` into `pq-optional`;
 - the order in which options are listed does not change the result;
-- a phase 2 has its phase 1's verdict.
+- a phase 2 has its phase 1's verdict, and one with a choice of phase 1s has
+  the verdict that the oracle gives for all their options together.
 
 ## 5. Labels
 

@@ -192,7 +192,7 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 			write([]string{
 				d.Name, p.Name, d.Scopes[p.BOMRef], p.Type, p.Version,
 				p.KeyExchange.Verdict, p.KeyExchange.Label, category(guaranteedCategory(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory)), category(p.KeyExchange.NISTCategory),
-				strings.Join(p.KeyExchange.Notes, " "), p.FromPhase1, p.KeyExchange.Reason,
+				strings.Join(p.KeyExchange.Notes, " "), strings.Join(p.Phase1s(), " or "), p.KeyExchange.Reason,
 				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, lines,
 				d.Report.CBOM.SHA256, ruleSet,
 				strings.Join(p.KeyExchange.Facts, " "), strings.Join(p.Authentication.Notes, " "), factTable(d.Report),
@@ -431,8 +431,8 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 // from, and the reason for an unknown verdict.
 func fleetVerdict(p assess.ProtocolResult) string {
 	verdict := plain(p.KeyExchange.Label)
-	if p.FromPhase1 != "" {
-		verdict += ", from phase 1 " + text(p.FromPhase1)
+	if from := p.Phase1s(); len(from) > 0 {
+		verdict += ", from phase 1 " + md.join(from, " or ")
 	}
 	if p.KeyExchange.Verdict == rules.VerdictUnknown && p.KeyExchange.Reason != "" {
 		verdict += " (" + text(p.KeyExchange.Reason) + ")"

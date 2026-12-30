@@ -492,9 +492,12 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 		Auth:     a.Label,
 	}
 	row.Name, row.Kind = splitName(w, p.Name, p.Type)
-	if p.FromPhase1 != "" {
-		row.From, _ = splitName(w, p.FromPhase1, "ike") // always in the phase 2's own VDOM
+	var from []string
+	for _, name := range p.Phase1s() {
+		own, _ := splitName(w, name, "ike") // always in the phase 2's own VDOM
+		from = append(from, own)
 	}
+	row.From = strings.Join(from, " or ")
 	if a.Local != nil && a.Remote != nil {
 		// Both sides saying no more than the verdict need no lines of their own.
 		if l, r := w.side(*a.Local), w.side(*a.Remote); l != a.Label || r != a.Label {

@@ -58,8 +58,8 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 			auth += " (note " + strings.Join(am, ", ") + ")"
 		}
 		verdict := plain(p.KeyExchange.Label)
-		if p.FromPhase1 != "" {
-			verdict += ", from phase 1 " + text(p.FromPhase1)
+		if from := p.Phase1s(); len(from) > 0 {
+			verdict += ", from phase 1 " + md.join(from, " or ")
 		}
 		if len(marks) > 0 {
 			verdict += " (note " + strings.Join(marks, ", ") + ")"

@@ -34,15 +34,27 @@ type ProtocolResult struct {
 	KeyExchange    KexResult  `json:"keyExchange"`
 	Authentication AuthResult `json:"authentication"`
 	// FromPhase1 and FromPhase1Ref name the phase 1 whose verdict an IPsec
-	// phase 2 takes (§4.4), when it does.
-	FromPhase1    string     `json:"fromPhase1,omitempty"`
-	FromPhase1Ref string     `json:"fromPhase1Ref,omitempty"`
-	Lines         *LineRange `json:"lines,omitempty"`
+	// phase 2 takes (§4.4), when it does. Where any one of several can create
+	// its keys, OrPhase1 are the others, and the verdict is that of all.
+	FromPhase1    string         `json:"fromPhase1,omitempty"`
+	FromPhase1Ref string         `json:"fromPhase1Ref,omitempty"`
+	OrPhase1      []ComponentRef `json:"orPhase1,omitempty"`
+	Lines         *LineRange     `json:"lines,omitempty"`
 	// Defaults names the firmware defaults table the protocol's settings
 	// come from, when the CBOM records one and no line is configured.
 	Defaults string `json:"defaults,omitempty"`
 
 	comp *Component // the protocol's component in the CBOM
+}
+
+// Phase1s are the names of the phase 1s that an IPsec phase 2 takes its verdict
+// from; any one of them can create its keys.
+func (p *ProtocolResult) Phase1s() []string {
+	names := []string{p.FromPhase1}
+	for _, other := range p.OrPhase1 {
+		names = append(names, other.Name)
+	}
+	return slices.DeleteFunc(names, func(name string) bool { return name == "" })
 }
 
 // LineRange is the first and last configuration line of a protocol.
@@ -271,10 +283,14 @@ func runPQC(c *CBOM, rs *rules.RuleSet, on origin, facts *rules.FactSet) []Proto
 		}
 		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer, comp: comp}
 		if comp.ProtoType == "ipsec" {
-			var parent *Component
-			res.KeyExchange, res.Authentication, parent = r.phase2(comp)
-			if parent != nil {
-				res.FromPhase1, res.FromPhase1Ref = parent.Name, parent.Ref
+			var parents []*Component
+			res.KeyExchange, res.Authentication, parents = r.phase2(comp)
+			for i, parent := range parents {
+				if i == 0 {
+					res.FromPhase1, res.FromPhase1Ref = parent.Name, parent.Ref
+				} else {
+					res.OrPhase1 = append(res.OrPhase1, ComponentRef{BOMRef: parent.Ref, Name: parent.Name, Type: parent.AssetType})
+				}
 			}
 		} else {
 			res.KeyExchange, res.Authentication = r.kexFor(comp), r.authFor(comp)
@@ -892,29 +908,30 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 	if c.ike && c.ver == "1" && k.Verdict == rules.VerdictClassical && c.r.authFor(c.p).Verdict == rules.VerdictPSK {
 		k.Notes = append(k.Notes, rules.NoteIKEv1PSK)
 	}
-	if (k.Verdict == rules.VerdictHybrid || k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictOtherPQ) && mandatoryRound {
+	if needsEveryRound(k.Verdict) && mandatoryRound {
 		k.Notes = append(k.Notes, rules.NoteAddKEResponder)
 	}
 }
 
-// phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1
+// phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1s
 // it takes them from, if any. A phase 2 takes its phase 1's verdict. In
 // IKEv2 its first child SA is created in IKE_AUTH with keys from SK_d alone
 // (RFC 7296 §2.17), so its own PFS and additional rounds protect only later
 // child SAs. In IKEv1 its own PFS exchange is classical (RFC 9370 exists for
 // IKEv2 only), so it cannot raise the verdict; a KEM or round recorded on an
-// IKEv1 phase 2 is a contradiction. Several phase 1s must agree.
+// IKEv1 phase 2 is a contradiction. Several phase 1s must agree, unless the
+// CBOM says that any one of them can create the keys (anyOf).
 //
 // childless-ike (RFC 6023) can move the first child SA out of IKE_AUTH, into
 // an exchange that uses the phase 2's own key exchange. That takes a peer
 // that does it too, which one configuration does not show, so it is noted
 // and never raises the verdict.
-func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
+func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, []*Component) {
 	unknownAuth := func(reason string) AuthResult {
 		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}
 	own := r.kexFor(p)
-	fail := func(reason string, auth AuthResult) (KexResult, AuthResult, *Component) {
+	fail := func(reason string, auth AuthResult) (KexResult, AuthResult, []*Component) {
 		own.Verdict, own.Reason, own.NISTCategory, own.Notes = rules.VerdictUnknown, reason, 0, []string{}
 		return own, auth, nil
 	}
@@ -930,18 +947,25 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 	if len(parents) == 0 {
 		return fail("the phase 1 is not in the CBOM", unknownAuth("the phase 1 is not in the CBOM"))
 	}
+	choice := len(parents) > 1 && p.Properties[model.PropIPsecPhase1] == model.AnyPhase1
+	if choice {
+		slices.SortStableFunc(parents, func(a, b *Component) int { return strings.Compare(a.Name, b.Name) })
+	}
 	parent := parents[0]
 	p1, auth := r.kexFor(parent), r.authFor(parent)
-	for _, other := range parents[1:] {
-		o := r.kexFor(other)
-		if oa := r.authFor(other); ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || oa.Verdict != auth.Verdict || !sameSides(oa, auth) {
-			return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
+	if choice {
+		p1, auth = r.anyOf(parents)
+	} else {
+		for _, other := range parents[1:] {
+			o := r.kexFor(other)
+			if oa := r.authFor(other); ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || oa.Verdict != auth.Verdict || !sameSides(oa, auth) {
+				return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
+			}
+			p1.NISTCategory = lowerCategory(p1.NISTCategory, o.NISTCategory)
 		}
-		if o.NISTCategory != 0 && (p1.NISTCategory == 0 || o.NISTCategory < p1.NISTCategory) {
-			p1.NISTCategory = o.NISTCategory
-		}
+		parents = parents[:1]
 	}
-	if ikeVersion(parent.ProtoVer) == "1" {
+	if !slices.ContainsFunc(parents, func(c *Component) bool { return ikeVersion(c.ProtoVer) != "1" }) {
 		hasKEM := slices.ContainsFunc(own.Options, func(o KexOption) bool { return o.Class != ClassClassical && o.Class != ClassUnrecognised })
 		if len(own.Rounds) > 0 || hasKEM {
 			return fail("an IKEv1 phase 2 records an RFC 9370 round or a KEM, which IKEv1 does not have", auth)
@@ -951,7 +975,93 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 		p1.Notes = append(slices.Clone(p1.Notes), rules.NoteChildlessIKE)
 	}
 	p1.Offered, p1.Rounds, p1.Options, p1.noOwn = own.Offered, own.Rounds, own.Options, own.noOwn
-	return p1, auth, parent
+	return p1, auth, parents
+}
+
+// anyOf gives the verdicts of a phase 2 whose keys any one of several phase 1s
+// can create (model.PropIPsecPhase1): IKEv2 with a fallback to IKEv1, or more
+// than one gateway. Which one it is depends on the peer, or on an attacker who
+// blocks the others. So its options are those of all of them, its key exchange
+// verdict is the one that a single phase 1 with all these options would have,
+// and its authentication is that of the weakest.
+func (r *pqcRun) anyOf(phase1s []*Component) (KexResult, AuthResult) {
+	auth := r.authFor(phase1s[0])
+	for _, c := range phase1s[1:] {
+		if a := r.authFor(c); authRank[a.Verdict] < authRank[auth.Verdict] {
+			auth = a
+		}
+	}
+	// KeyExchangeVerdicts runs from the best verdict to classical, then unknown.
+	rank := func(verdict string) int { return slices.Index(rules.KeyExchangeVerdicts, verdict) }
+	k := KexResult{Verdict: rules.VerdictPQ, Notes: []string{}}
+	alone := false // some option has a NIST KEM and no classical exchange
+	ppks := map[string]bool{}
+	for _, c := range phase1s {
+		p := r.kexFor(c)
+		if p.Verdict == rules.VerdictUnknown {
+			return KexResult{Verdict: rules.VerdictUnknown, Notes: []string{},
+				Reason: "any one of its phase 1s can create its keys, and that of " + clip(c.Name, 80) + " is unknown: " + p.Reason}, auth
+		}
+		if rank(p.Verdict) > rank(k.Verdict) {
+			k.Verdict = p.Verdict
+		}
+		alone = alone || p.Verdict == rules.VerdictPQ
+		category := p.NISTCategory
+		if p.Verdict == rules.VerdictOtherPQ { // some of its options may still have one
+			for _, o := range p.Options {
+				category = lowerCategory(category, o.NISTCategory)
+			}
+		}
+		k.NISTCategory = lowerCategory(k.NISTCategory, category)
+		k.PPK = p.PPK
+		ppks[p.PPK] = true
+		for _, n := range p.Notes {
+			if !slices.Contains(k.Notes, n) {
+				k.Notes = append(k.Notes, n)
+			}
+		}
+	}
+	someKey := ppks["required"] || ppks["optional"]
+	switch {
+	case len(ppks) == 1:
+	case ppks[model.KexUnknown]:
+		k.PPK = model.KexUnknown
+	case someKey:
+		k.PPK = "optional"
+	default:
+		k.PPK = ppkNotApplied
+	}
+	switch k.Verdict {
+	case rules.VerdictHybrid:
+		if alone {
+			k.Verdict = rules.VerdictPQ
+		}
+	case rules.VerdictOtherPQ:
+		k.NISTCategory = 0
+	case rules.VerdictPQOptional, rules.VerdictClassical:
+		k.Verdict = rules.VerdictClassical
+		if k.NISTCategory > 0 || someKey {
+			k.Verdict = rules.VerdictPQOptional
+		}
+	}
+	if !needsEveryRound(k.Verdict) {
+		k.Notes = slices.DeleteFunc(k.Notes, func(n string) bool { return n == rules.NoteAddKEResponder })
+	}
+	return k, auth
+}
+
+// needsEveryRound reports whether a verdict rests on the additional key
+// exchanges of every connection.
+func needsEveryRound(verdict string) bool {
+	return verdict == rules.VerdictHybrid || verdict == rules.VerdictPQ || verdict == rules.VerdictOtherPQ
+}
+
+// lowerCategory is the lower one of two NIST categories, of which 0 is none.
+func lowerCategory(a, b int) int {
+	if a == 0 || b == 0 {
+		return max(a, b)
+	}
+	return min(a, b)
 }
 
 // childlessMayHelp reports whether a phase 2 may be better protected than
@@ -1242,14 +1352,16 @@ func missingText(missing []string, where, tail string) string {
 	return what + " " + verb + " not in the backup" + tail
 }
 
+// authRank orders the authentication verdicts, the weakest first.
+var authRank = map[string]int{rules.VerdictClassical: 0, rules.VerdictUnknown: 1, rules.VerdictPSK: 2, rules.VerdictPQ: 3}
+
 // combineSides gives an IKE tunnel's verdict from its two directions. RFC
 // 7296 §2.15 lets each side authenticate with its own method and keys; since
 // impersonating either side is enough, the weaker holds: classical, then
 // unknown, then psk, then pq. The peer's side is never pq.
 func combineSides(local, remote AuthResult) AuthResult {
-	rank := map[string]int{rules.VerdictClassical: 0, rules.VerdictUnknown: 1, rules.VerdictPSK: 2, rules.VerdictPQ: 3}
 	out := local
-	if rank[remote.Verdict] < rank[local.Verdict] {
+	if authRank[remote.Verdict] < authRank[local.Verdict] {
 		out = remote
 		out.Method = ""
 	}

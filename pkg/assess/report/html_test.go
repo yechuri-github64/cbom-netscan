@@ -28,7 +28,7 @@ func htmlPages(t *testing.T, check func(t *testing.T, r *assess.Report, sets []*
 	if err != nil {
 		t.Fatal(err)
 	}
-	cboms, err := filepath.Glob("../../testdata/golden/fortios-*.cdx.json")
+	cboms, err := filepath.Glob("../../testdata/golden/*os-*.cdx.json")
 	if err != nil || len(cboms) == 0 {
 		t.Fatalf("no golden CBOMs: %v", err)
 	}
@@ -219,12 +219,14 @@ func checkSafe(t *testing.T, page string, sets []*rules.RuleSet) {
 			}
 		}
 	}
-	facts, err := rules.FortiOSFacts()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range facts.Facts {
-		add(f.Sources)
+	for _, table := range []func() (*rules.FactSet, error){rules.FortiOSFacts, rules.PANOSFacts} {
+		facts, err := table()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range facts.Facts {
+			add(f.Sources)
+		}
 	}
 	styles := styleElement.FindAllStringSubmatch(page, -1)
 	if len(styles) != 1 || styles[0][1] != htmlStyle {

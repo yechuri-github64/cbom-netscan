@@ -5,6 +5,7 @@
 package assess
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -379,7 +380,7 @@ func (r *pqcRun) directAlgorithms(p *Component) []*Component {
 // contributes, looking only among the protocol's direct references.
 func (r *pqcRun) resolve(p *Component, name string) piece {
 	if name == model.KexUnknown {
-		return piece{unrec: true, names: []string{name}, why: "an option is not recognised by the tool that made the CBOM"}
+		return piece{unrec: true, names: []string{name}, why: whyUnknown(p, "an option is not recognised by the tool that made the CBOM")}
 	}
 	idx, ok := r.names[p]
 	if !ok {
@@ -393,6 +394,12 @@ func (r *pqcRun) resolve(p *Component, name string) piece {
 		return r.classify(found[0], 0)
 	}
 	return piece{unrec: true, names: []string{clip(name, 80)}, why: fmt.Sprintf("option %s matches %d of the protocol's references, not one", clip(name, 80), len(idx[name]))}
+}
+
+// whyUnknown is why a protocol's key exchange options are not known: what the
+// CBOM says (model.PropKexUnknownReason), or else otherwise.
+func whyUnknown(p *Component, otherwise string) string {
+	return cmp.Or(clip(strings.TrimSpace(p.Properties[model.PropKexUnknownReason]), 200), otherwise)
 }
 
 // kexFor computes, once per protocol, its own key exchange verdict.
@@ -737,7 +744,7 @@ func (c *kexCalc) referencedPieces() ([]piece, KexResult, bool) {
 		// cbom-netscan records kex:options wherever it knows them. (A CBOM
 		// with any cbom-netscan property counts as its own, so additional
 		// rounds without options always end here.)
-		return nil, c.unknown("the CBOM does not record the key exchange options"), true
+		return nil, c.unknown(whyUnknown(c.p, "the CBOM does not record the key exchange options")), true
 	case hasPQ:
 		return nil, c.unknown("the CBOM lists post-quantum or hybrid key exchange but not which options a peer can choose (no cbom-netscan:kex:options)"), true
 	case unclear:
@@ -1102,6 +1109,9 @@ func (r *pqcRun) computeAuth(p *Component) AuthResult {
 			if len(missing) > 0 {
 				return certsNotInBackup(missing, where)
 			}
+			if why := p.from.noCertificate(p); why != "" {
+				return unknown(why)
+			}
 			return none
 		}
 		return withMissing(r.certAuth(certs, nil), missing, where)
@@ -1274,8 +1284,8 @@ func missingCertificates(p *Component, certs []*Component) (missing []string, wh
 }
 
 // scopeSuffix returns the trailing " (...)" groups of a certificate
-// component's name that cbom-netscan adds: a scope such as " (global)" or
-// " (vdom branch)", and " (line N)" for a split duplicate.
+// component's name that cbom-netscan adds: a scope such as " (global)",
+// " (vdom branch)" or " (vsys vsys2)", and " (line N)" for a split duplicate.
 func scopeSuffix(name string) string {
 	out := ""
 	for {
@@ -1284,7 +1294,7 @@ func scopeSuffix(name string) string {
 			return out
 		}
 		inner := name[i+2 : len(name)-1]
-		if inner != "global" && !strings.HasPrefix(inner, "vdom ") && !strings.HasPrefix(inner, "line ") {
+		if inner != "global" && !slices.ContainsFunc([]string{"vdom ", "vsys ", "line "}, func(s string) bool { return strings.HasPrefix(inner, s) }) {
 			return out
 		}
 		out = name[i:] + out

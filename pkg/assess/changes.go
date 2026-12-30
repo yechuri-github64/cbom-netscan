@@ -328,6 +328,13 @@ func matchTarget(w rules.ChangeWhen, rule string, comp *Component) bool {
 // a built-in certificate that nothing uses always by its own name.
 func noChanges(r *Report, on origin, done handled, targets []target, firmware, fipsCC string) []NoChange {
 	otherDevice := "the change table covers " + r.OS + " only, and the CBOM does not say that this comes from a " + r.OS + " device"
+	if on.platform == nil {
+		var names []string
+		for _, p := range platforms {
+			names = append(names, p.os)
+		}
+		otherDevice = "there are changes for " + strings.Join(names, " and ") + " only, and the CBOM does not say that this comes from such a device"
+	}
 	out := []NoChange{}
 	authOpen := false
 	for i, p := range r.Protocols {
@@ -363,6 +370,8 @@ func noChanges(r *Report, on origin, done handled, targets []target, firmware, f
 				why = "the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required"
 			case firmware == "":
 				why = "the CBOM does not record the firmware, which decides what can be changed"
+			case offersKEM(k) && on.fallback != "":
+				why = "a post-quantum key exchange is offered already, and " + on.fallback
 			default:
 				why = "no sourced post-quantum change for this verdict on " + on.os + " " + firmware + " in this version"
 			}

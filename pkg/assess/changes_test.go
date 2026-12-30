@@ -368,11 +368,11 @@ func TestChangesLeaveNothingOut(t *testing.T) {
 	}
 }
 
-// The commands are for FortiOS, so another device's protocols get none, with
-// the reason; and the report says changes [], not null. A FortiOS tunnel in a
-// CBOM without device metadata, such as a merged one, still gets its change,
-// however the CBOM writes the IKE version.
-func TestChangesOnlyForFortiOS(t *testing.T) {
+// The commands are for FortiOS and PAN-OS, so another device's protocols get
+// none, with the reason; and the report says changes [], not null. A FortiOS
+// tunnel in a CBOM without device metadata, such as a merged one, still gets its
+// change, however the CBOM writes the IKE version.
+func TestChangesOnlyForKnownDevices(t *testing.T) {
 	sets, err := rules.Builtin()
 	if err != nil {
 		t.Fatal(err)
@@ -391,13 +391,38 @@ func TestChangesOnlyForFortiOS(t *testing.T) {
 	for _, n := range r.NoChange {
 		if strings.HasPrefix(n.Name, "other vendor") {
 			reasons++
-			if !strings.Contains(n.Reason, "the change table covers FortiOS only") {
+			if !strings.Contains(n.Reason, "there are changes for FortiOS and PAN-OS only, and the CBOM does not say that this comes from such a device") {
 				t.Errorf("%s: reason %q", n.Name, n.Reason)
 			}
 		}
 	}
 	if reasons != 4 { // two protocols, each with a finding
 		t.Errorf("no change for %+v, want both protocols, and the findings IKEv1 and TLS 1.0", r.NoChange)
+	}
+
+	// Next to a known device's protocol, the reason names that device's system.
+	tunnel := func(name, property string) map[string]any {
+		return map[string]any{"name": name, "ref": name, "type": "ike", "version": "1", "props": map[string]string{property: "y", "cbom-netscan:kex:options": "ECP-256"}}
+	}
+	fromFortiOS, fromPANOS, unnamed := tunnel("FortiOS", "cbom-netscan:fortios:x"), tunnel("PAN-OS", "cbom-netscan:panos:x"), tunnel("unnamed", "x")
+	for _, pair := range [][2]map[string]any{{fromFortiOS, unnamed}, {fromPANOS, unnamed}, {fromFortiOS, fromPANOS}, {fromPANOS, fromFortiOS}} {
+		r := Run(protocolsCBOM(t, nil, pair[0], pair[1]), sets, Meta{})
+		known, foreign := pair[0]["name"].(string), pair[1]["name"].(string)
+		why := "the change table covers " + known + " only, and the CBOM does not say that this comes from a " + known + " device"
+		var got []NoChange
+		for _, n := range r.NoChange {
+			if n.Name == foreign {
+				got = append(got, n)
+			}
+		}
+		if want := []NoChange{{foreign, why}, {foreign, "finding ikev1: " + why}}; !slices.Equal(got, want) {
+			t.Errorf("%s next to %s: without a change %+v, want %+v", foreign, known, got, want)
+		}
+		for _, ch := range r.Changes {
+			if len(ch.Affected) != 1 || ch.Affected[0].Name != known {
+				t.Errorf("%s next to %s: the change %s is for %+v", foreign, known, ch.ID, ch.Affected)
+			}
+		}
 	}
 
 	// By the verdict, by the finding, or by both, it is one change.

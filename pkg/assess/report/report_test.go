@@ -29,7 +29,7 @@ func TestGoldenReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cboms, err := filepath.Glob("../../testdata/golden/fortios-*.cdx.json")
+	cboms, err := filepath.Glob("../../testdata/golden/*os-*.cdx.json")
 	if err != nil || len(cboms) == 0 {
 		t.Fatalf("no golden CBOMs: %v", err)
 	}

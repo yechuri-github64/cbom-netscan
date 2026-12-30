@@ -5,6 +5,7 @@
 package assess
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
@@ -28,6 +29,9 @@ type platform struct {
 	// named certificate and then the name that the setting has.
 	ownCertificates []string
 	certificate     string
+	// fallback is why no change makes a post-quantum key exchange that a
+	// protocol offers the only one that it accepts, or "".
+	fallback string
 }
 
 var fortiOS = &platform{
@@ -40,8 +44,19 @@ var fortiOS = &platform{
 	certificate:     "FortiOS certificate local ",
 }
 
+var panOS = &platform{
+	os:              "PAN-OS",
+	prefix:          "cbom-netscan:panos:",
+	facts:           rules.PANOSFacts,
+	changes:         rules.PANOSChanges,
+	service:         panOSService,
+	ownCertificates: []string{"certificate"},
+	certificate:     "PAN-OS certificate ",
+	fallback:        "PAN-OS has no documented setting that makes it the only one",
+}
+
 // platforms are the operating systems that cbom-netscan reads.
-var platforms = []*platform{fortiOS}
+var platforms = []*platform{fortiOS, panOS}
 
 // platformWith returns the platform whose extractor recorded properties, or nil
 // when they have none of an extractor.
@@ -70,6 +85,20 @@ func (p *platform) lookup(props map[string]string, name string) (string, bool) {
 func (p *platform) property(props map[string]string, name string) string {
 	v, _ := p.lookup(props, name)
 	return v
+}
+
+// noCertificate is why the settings name no certificate for a protocol, where a
+// platform's extractor recorded that, or "".
+func (p *platform) noCertificate(comp *Component) string {
+	if p == nil {
+		return ""
+	}
+	for _, setting := range p.ownCertificates {
+		if why := p.property(comp.Properties, setting+":unknown-reason"); why != "" {
+			return clip(why, 200)
+		}
+	}
+	return ""
 }
 
 // origin is the platform of the device that a CBOM describes; it is nil when
@@ -117,6 +146,14 @@ func serviceOf(comp *Component) string {
 // values come from, or "" when every value is configured or unknown.
 func defaultsTable(comp *Component) string {
 	return comp.from.property(comp.Properties, "defaults-table")
+}
+
+// panOSService is the TLS service that the extractor for PAN-OS records.
+func panOSService(comp *Component) string {
+	if s := comp.from.property(comp.Properties, "service"); slices.Contains(rules.FactServices, s) {
+		return s
+	}
+	return ""
 }
 
 // fortiOSService tells the TLS services of FortiOS apart by the settings that a

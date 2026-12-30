@@ -1,0 +1,78 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package extract
+
+// What PAN-OS uses for a setting that the file leaves out, from Palo Alto
+// Networks' documents. docs/panos-parser-research.md §3 quotes them, with
+// their addresses.
+const (
+	docGatewayHelp  = "PAN-OS web interface help, IKE Gateway Advanced Options Tab"
+	docGatewaySpec  = "PaloAltoNetworks/pan-os-codegen, specs/network/ike-gateway.yaml"
+	docTunnelSpec   = "PaloAltoNetworks/pan-os-codegen, specs/network/tunnels/ipsec.yaml"
+	docIPsecSpec    = "PaloAltoNetworks/pan-os-codegen, specs/objects/profiles/ipsec-crypto-profile.yaml"
+	docTLSSpec      = "PaloAltoNetworks/pan-os-codegen, specs/objects/profiles/ssl-tls-service.yaml"
+	docIKEVersion   = "PAN-OS 11.2 release notes, Changes to Default Behavior"
+	docSSHProfile   = "PAN-OS CLI quick start, Refresh SSH Keys and Configure Key Options for Management Interface Connection"
+	docSSHSupported = "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+	docTLSGuide     = "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
+	docTLSMode      = "PAN-OS 11.0 new features, TLSv1.3 Support for Management Access"
+	docPortal       = "Palo Alto Networks administration guide, Configure Authentication Portal"
+)
+
+var (
+	defaultExchangeMode   = fallback{[]string{"auto"}, docGatewaySpec}
+	defaultIKEProfile     = fallback{[]string{"default"}, docGatewaySpec}
+	defaultIPsecProfile   = fallback{[]string{"default"}, docTunnelSpec}
+	defaultPFSGroup       = fallback{[]string{"group2"}, docIPsecSpec}
+	defaultPQSwitch       = fallback{[]string{no}, docGatewayHelp} // pq-ppk and pq-kem
+	defaultPPKMode        = fallback{[]string{"preferred"}, docGatewayHelp}
+	defaultTLSMin         = fallback{[]string{"tls1-0"}, docTLSSpec}
+	defaultTLSMax         = fallback{[]string{newest}, docTLSSpec}
+	defaultTLSKeyExchange = fallback{[]string{yes}, docTLSGuide} // RSA, DHE and ECDHE
+	defaultPortal         = fallback{[]string{yes}, docPortal}
+	defaultHostKey        = fallback{[]string{"RSA 2048"}, docSSHProfile}
+)
+
+// defaultIKEVersion depends on the release.
+func (x *extractor) defaultIKEVersion() fallback {
+	switch {
+	case x.release.before(11, 2):
+		return fallback{[]string{"ikev1"}, docIKEVersion}
+	case x.release.from(11, 2):
+		return fallback{[]string{"ikev2"}, docIKEVersion}
+	}
+	return fallback{source: "the default is IKEv1 before PAN-OS 11.2 and IKEv2 from 11.2, and the file does not say its release"}
+}
+
+// sshDefaults are what the SSH server offers without an SSH service profile,
+// or for a list that the profile leaves out: everything the release supports.
+var sshDefaults = func() map[string]sshLists {
+	old := sshLists{
+		ciphers: []string{"aes128-ctr", "aes192-ctr", "aes256-ctr", "aes128-gcm", "aes256-gcm", "chacha20-poly1305"},
+		kex: []string{"curve25519-sha256", "diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256",
+			"diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
+			"ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521"},
+		macs: []string{"umac-64", "umac-128", "hmac-sha1", "hmac-sha2-256", "hmac-sha2-512"},
+	}
+	recent := sshLists{
+		ciphers: old.ciphers,
+		kex: []string{"curve25519-sha256", "diffie-hellman-group14-sha1", "diffie-hellman-group14-sha256",
+			"diffie-hellman-group14-sha384", "diffie-hellman-group16-sha512", "diffie-hellman-group-exchange-sha256",
+			"ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521"},
+		macs: []string{"umac-64", "umac-128", "hmac-sha1", "hmac-sha2-256", "hmac-sha2-384", "hmac-sha2-512"},
+	}
+	return map[string]sshLists{"10.2": old, "11.1": recent, "11.2": recent, "12.1": recent, "12.2": recent}
+}()
+
+type sshLists struct{ ciphers, kex, macs []string }
+
+// sshDefault is the default for one of the lists.
+func (x *extractor) sshDefault(list func(sshLists) []string) fallback {
+	d, ok := sshDefaults[x.cfg.Branch()]
+	if !ok {
+		return fallback{source: "every algorithm that the release supports, but no list is published for this release"}
+	}
+	return fallback{list(d), docSSHSupported}
+}

@@ -1,0 +1,107 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package extract_test
+
+import (
+	"testing"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+)
+
+const (
+	useSSH = "deviceconfig system ssh mgmt server-profile = s"
+	server = "deviceconfig system ssh profiles mgmt-profiles server-profiles/s/"
+)
+
+// TestSSHDefaults: without a profile the server offers what the release
+// supports, as far as Palo Alto Networks publishes it.
+func TestSSHDefaults(t *testing.T) {
+	r := run(t, firewall("10.2.9", gatewayKey, ikev2, useProfile, strong))
+	r.warnings()
+	same(t, r.protocols("PAN-OS admin SSH"), `
+		PAN-OS admin SSH: ssh
+		refs: curve25519-sha256, diffie-hellman-group14-sha1, diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group-exchange-sha256, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, AES-128-CTR, AES-192-CTR, AES-256-CTR, AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 (OpenSSH), UMAC-64, UMAC-128, HMAC-SHA1, HMAC-SHA256, HMAC-SHA512, RSA-2048
+		options: curve25519-sha256 diffie-hellman-group14-sha1 diffie-hellman-group14-sha256 diffie-hellman-group16-sha512 diffie-hellman-group-exchange-sha256 ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521`)
+	r.props("PAN-OS admin SSH", map[string]string{"kex:source": "default", "ciphers:source": "default", "mac:source": "default",
+		"default-hostkey:value": "RSA 2048", "default-hostkey:source": "default", "server-profile:source": ""})
+
+	for _, release := range []string{"11.1.4", "11.2.7", "12.1.7", "12.2.3"} {
+		r := run(t, firewall(release, gatewayKey, ikev2, useProfile, strong))
+		if !r.has("diffie-hellman-group14-sha384") || !r.has("HMAC-SHA384") {
+			t.Errorf("%s: the default lacks the algorithms that this release added", release)
+		}
+	}
+	for _, release := range []string{"", "9.1", "10.1.6", "11.0"} {
+		r := run(t, firewall(release, gatewayKey, ikev2, useProfile, strong))
+		same(t, r.protocols("PAN-OS admin SSH"), `
+			PAN-OS admin SSH: ssh
+			refs: RSA-2048`)
+		r.props("PAN-OS admin SSH", map[string]string{"kex:source": "unknown", "ciphers:source": "unknown", "mac:source": "unknown"})
+	}
+}
+
+// TestSSHProfile: what the profile sets, and the defaults for the rest.
+func TestSSHProfile(t *testing.T) {
+	r := run(t, firewall("12.1.7", useSSH,
+		server+"ciphers = [ aes256-gcm aes128-cbc ]", server+"kex = [ ecdh-sha2-nistp384 ]", server+"mac = [ hmac-sha2-512 hmac-sha1 ]",
+		server+"default-hostkey key-type ECDSA = 384"))
+	r.warnings()
+	same(t, r.protocols("PAN-OS admin SSH"), `
+		PAN-OS admin SSH: ssh
+		refs: ecdh-sha2-nistp384, AES-256-GCM, AES-128-CBC, HMAC-SHA512, HMAC-SHA1, ecdsa-sha2-nistp384
+		options: ecdh-sha2-nistp384`)
+	r.props("PAN-OS admin SSH", map[string]string{"server-profile:value": "s", "ciphers:value": "aes256-gcm aes128-cbc", "ciphers:source": "configured",
+		"default-hostkey:value": "ECDSA 384", "default-hostkey:source": "configured"})
+
+	t.Run("a list that is left out", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", useSSH, server+"kex = [ ecdh-sha2-nistp521 ]"))
+		r.props("PAN-OS admin SSH", map[string]string{"kex:value": "ecdh-sha2-nistp521", "mac:source": "default", "ciphers:source": "default", "default-hostkey:source": "default"})
+	})
+	t.Run("a profile that is not used", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", server+"kex = [ ecdh-sha2-nistp521 ]"))
+		r.warnings()
+		r.props("PAN-OS admin SSH", map[string]string{"kex:source": "default", "server-profile:source": ""})
+	})
+	t.Run("a profile that is not in the file", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", useSSH, gatewayKey, ikev2, useProfile, strong))
+		r.warnings("unknown-profile")
+		r.props("PAN-OS admin SSH", map[string]string{"server-profile:value": "s", "kex:source": "unknown", "ciphers:source": "unknown", "mac:source": "unknown",
+			"kex:unknown-reason": "the SSH service profile is not in the file", "default-hostkey:source": "unknown"})
+	})
+	t.Run("options that are not documented", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", useSSH, server+"kex = [ mlkem768x25519-sha256 ]", server+"ciphers = [ aes256-ctr ]", server+"mac = [ hmac-sha2-256 ]"))
+		r.warnings("unknown-token")
+		a := r.asset("PAN-OS admin SSH")
+		if got := a.Properties[model.PropKexOptions]; got != "mlkem768x25519-sha256" {
+			t.Errorf("options = %q", got)
+		}
+		if got := r.asset("mlkem768x25519-sha256").Alg.Primitive; got != "unknown" {
+			t.Errorf("primitive = %q, want unknown", got)
+		}
+	})
+}
+
+// TestSSHHostKeys: the default host key type of the profile.
+func TestSSHHostKeys(t *testing.T) {
+	const kex = server + "kex = [ ecdh-sha2-nistp384 ]\n" + server + "ciphers = [ aes256-ctr ]\n" + server + "mac = [ hmac-sha2-256 ]\n"
+	for _, tc := range []struct{ setting, value, want string }{
+		{"RSA = 3072", "RSA 3072", "RSA-3072"},
+		{"ECDSA = 256", "ECDSA 256", "ecdsa-sha2-nistp256"},
+		{"all", "ECDSA 256, ECDSA 384, ECDSA 521, RSA 2048, RSA 3072, RSA 4096",
+			"ecdsa-sha2-nistp256, ecdsa-sha2-nistp384, ecdsa-sha2-nistp521, RSA-2048, RSA-3072, RSA-4096"},
+	} {
+		r := run(t, firewall("12.1.7", useSSH, kex+server+"default-hostkey key-type "+tc.setting))
+		r.warnings()
+		r.props("PAN-OS admin SSH", map[string]string{"default-hostkey:value": tc.value, "default-hostkey:source": "configured"})
+		same(t, r.protocols("PAN-OS admin SSH"), `
+			PAN-OS admin SSH: ssh
+			refs: ecdh-sha2-nistp384, AES-256-CTR, HMAC-SHA256, `+tc.want+`
+			options: ecdh-sha2-nistp384`)
+	}
+	// An RSA host key and a certificate's RSA key are one component.
+	r := run(t, firewall("12.1.7", "shared certificate/web/public-key = "+certificate(t, "vpn-rsa")))
+	r.warnings()
+	r.asset("RSA-2048")
+}

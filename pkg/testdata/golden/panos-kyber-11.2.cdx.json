@@ -1,0 +1,3133 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:a70a860f-36c6-5514-9989-76e37bf98780",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-10-11T00:00:00Z",
+    "lifecycles": [
+      {
+        "phase": "operations"
+      }
+    ],
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "cbom-netscan",
+          "version": "test"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "cbom-netscan:panos:firmware",
+        "value": "11.2.7"
+      },
+      {
+        "name": "cbom-netscan:panos:managed-by-panorama",
+        "value": "yes"
+      },
+      {
+        "name": "cbom-netscan:panos:sections-inventoried",
+        "value": "certificate, ssl-tls-service-profile, captive-portal, deviceconfig system ssl-tls-service-profile, network ike crypto-profiles, network ike gateway, network tunnel ipsec"
+      },
+      {
+        "name": "cbom-netscan:panos:sections-not-inventoried",
+        "value": "network tunnel ipsec manual-key"
+      }
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "crypto/b44e972502dbdc0c",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys1)",
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECDHE DHE"
+        },
+        {
+          "name": "cbom-netscan:panos:auth-algo-sha1:line",
+          "value": "265"
+        },
+        {
+          "name": "cbom-netscan:panos:auth-algo-sha1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:auth-algo-sha1:value",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:line",
+          "value": "260"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:value",
+          "value": "portal"
+        },
+        {
+          "name": "cbom-netscan:panos:cipher-suites",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:line",
+          "value": "270"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:enc-algo-3des:line",
+          "value": "264"
+        },
+        {
+          "name": "cbom-netscan:panos:enc-algo-3des:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:enc-algo-3des:value",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-dhe:default-source",
+          "value": "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-dhe:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-dhe:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-ecdhe:default-source",
+          "value": "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-ecdhe:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-ecdhe:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-rsa:default-source",
+          "value": "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-rsa:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-rsa:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:line",
+          "value": "263"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:value",
+          "value": "max"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:line",
+          "value": "262"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:value",
+          "value": "tls1-2"
+        },
+        {
+          "name": "cbom-netscan:panos:service",
+          "value": "auth-portal-tls"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:line",
+          "value": "274"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:value",
+          "value": "portal"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 260,
+            "symbol": "vsys/vsys1/ssl-tls-service-profile/portal/certificate",
+            "additionalContext": "SSL/TLS service profile portal"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 262,
+            "symbol": "vsys/vsys1/ssl-tls-service-profile/portal/protocol-settings min-version",
+            "additionalContext": "SSL/TLS service profile portal"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 263,
+            "symbol": "vsys/vsys1/ssl-tls-service-profile/portal/protocol-settings max-version",
+            "additionalContext": "SSL/TLS service profile portal"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 264,
+            "symbol": "vsys/vsys1/ssl-tls-service-profile/portal/protocol-settings enc-algo-3des",
+            "additionalContext": "SSL/TLS service profile portal"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 265,
+            "symbol": "vsys/vsys1/ssl-tls-service-profile/portal/protocol-settings auth-algo-sha1",
+            "additionalContext": "SSL/TLS service profile portal"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 270,
+            "symbol": "vsys/vsys1/captive-portal enable-captive-portal"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 274,
+            "symbol": "vsys/vsys1/captive-portal ssl-tls-service-profile"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2",
+          "cryptoRefArray": [
+            "crypto/18e077d775eab8a9",
+            "crypto/084ce656c4d7dcf5",
+            "crypto/8491682613851e92"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/71b8f3aab547d619",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:certificate:source",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:unknown-reason",
+          "value": "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have"
+        },
+        {
+          "name": "cbom-netscan:panos:cipher-suites",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:line",
+          "value": "280"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:default-source",
+          "value": "Palo Alto Networks administration guide, Configure Authentication Portal"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:value",
+          "value": "tls1-2"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:default-source",
+          "value": "Palo Alto Networks administration guide, Configure Authentication Portal"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:value",
+          "value": "tls1-2"
+        },
+        {
+          "name": "cbom-netscan:panos:service",
+          "value": "auth-portal-tls"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 280,
+            "symbol": "vsys/vsys2/captive-portal enable-captive-portal"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2"
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/c82b4346ae42300d",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway any-peer",
+      "properties": [
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/539ca84dc78a86ba"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "KYBER-768 none"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-2",
+          "value": "BIKE-L3 HQC-192 none"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:line",
+          "value": "70"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:value",
+          "value": "kyber-768"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:line",
+          "value": "73"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:value",
+          "value": "bike-L3 hqc-192"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:optional-reason",
+          "value": "pq-kem negotiation-mode is preferred"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "157"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "63"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group20"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "66"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-256-gcm"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:line",
+          "value": "60"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:value",
+          "value": "non-auth"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:line",
+          "value": "167"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:value",
+          "value": "quantum"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:line",
+          "value": "169"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-negotiation-mode:line",
+          "value": "170"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-negotiation-mode:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-negotiation-mode:value",
+          "value": "preferred"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:default-source",
+          "value": "PAN-OS web interface help, IKE Gateway Advanced Options Tab"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:value",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key",
+          "value": "present"
+        },
+        {
+          "name": "cbom-netscan:panos:version:line",
+          "value": "162"
+        },
+        {
+          "name": "cbom-netscan:panos:version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:version:value",
+          "value": "ikev2-preferred"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 60,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/hash",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 63,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 66,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/encryption",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 70,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 73,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 74,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 157,
+            "symbol": "network ike gateway/any-peer/authentication pre-shared-key"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 162,
+            "symbol": "network ike gateway/any-peer/protocol version"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 167,
+            "symbol": "network ike gateway/any-peer/protocol ikev2 ike-crypto-profile"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 169,
+            "symbol": "network ike gateway/any-peer/protocol ikev2 pq-kem enable"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 170,
+            "symbol": "network ike gateway/any-peer/protocol ikev2 pq-kem negotiation-mode"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/23e617a2530aec6e"
+            ],
+            "prf": [
+              "crypto/800c70bb11750d99"
+            ],
+            "ke": [
+              "crypto/e8ce1ad7b8ae2ddb",
+              "crypto/32d4a441e0d7de79",
+              "crypto/91dbd7d3ed0f47d9",
+              "crypto/4cbbfd7d6656cac0"
+            ],
+            "auth": [
+              "crypto/539ca84dc78a86ba"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/b5530b73716c7924",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway any-peer (IKEv1 fallback)",
+      "properties": [
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/539ca84dc78a86ba"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-1024"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "157"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "55"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group2"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "48"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-128-cbc 3des"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:line",
+          "value": "164"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "main"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:line",
+          "value": "52"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:value",
+          "value": "sha1"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:default-source",
+          "value": "PaloAltoNetworks/pan-os-codegen, specs/network/ike-gateway.yaml"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:value",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key",
+          "value": "present"
+        },
+        {
+          "name": "cbom-netscan:panos:version:line",
+          "value": "162"
+        },
+        {
+          "name": "cbom-netscan:panos:version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:version:value",
+          "value": "ikev2-preferred"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 48,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/encryption",
+            "additionalContext": "IKE crypto profile default"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 49,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/encryption",
+            "additionalContext": "IKE crypto profile default"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 52,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/hash",
+            "additionalContext": "IKE crypto profile default"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 55,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/dh-group",
+            "additionalContext": "IKE crypto profile default"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 157,
+            "symbol": "network ike gateway/any-peer/authentication pre-shared-key"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 162,
+            "symbol": "network ike gateway/any-peer/protocol version"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 164,
+            "symbol": "network ike gateway/any-peer/protocol ikev1 exchange-mode"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1",
+          "cryptoRefArray": [
+            "crypto/8290816c74303bf0",
+            "crypto/77db69a5a54580a4",
+            "crypto/5ae0f98695adb35b",
+            "crypto/7e07673ffa3ea6af",
+            "crypto/4c69ca45bf032059",
+            "crypto/539ca84dc78a86ba"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/9b32e35c744cb1e4",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway data-centre",
+      "properties": [
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/feee09fc96255378"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "KYBER-768"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-2",
+          "value": "BIKE-L3 HQC-192"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:line",
+          "value": "70"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:value",
+          "value": "kyber-768"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:line",
+          "value": "73"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:value",
+          "value": "bike-L3 hqc-192"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "117"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "63"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group20"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "66"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-256-gcm"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:line",
+          "value": "60"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:value",
+          "value": "non-auth"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:line",
+          "value": "124"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:value",
+          "value": "quantum"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:line",
+          "value": "129"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-negotiation-mode:line",
+          "value": "130"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-negotiation-mode:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-negotiation-mode:value",
+          "value": "mandatory"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:default-source",
+          "value": "PAN-OS web interface help, IKE Gateway Advanced Options Tab"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:value",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key",
+          "value": "present"
+        },
+        {
+          "name": "cbom-netscan:panos:version:line",
+          "value": "122"
+        },
+        {
+          "name": "cbom-netscan:panos:version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:version:value",
+          "value": "ikev2"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 60,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/hash",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 63,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 66,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/encryption",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 70,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 73,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 74,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 117,
+            "symbol": "network ike gateway/data-centre/authentication pre-shared-key"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 122,
+            "symbol": "network ike gateway/data-centre/protocol version"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 124,
+            "symbol": "network ike gateway/data-centre/protocol ikev2 ike-crypto-profile"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 129,
+            "symbol": "network ike gateway/data-centre/protocol ikev2 pq-kem enable"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 130,
+            "symbol": "network ike gateway/data-centre/protocol ikev2 pq-kem negotiation-mode"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/23e617a2530aec6e"
+            ],
+            "prf": [
+              "crypto/800c70bb11750d99"
+            ],
+            "ke": [
+              "crypto/e8ce1ad7b8ae2ddb",
+              "crypto/32d4a441e0d7de79",
+              "crypto/91dbd7d3ed0f47d9",
+              "crypto/4cbbfd7d6656cac0"
+            ],
+            "auth": [
+              "crypto/feee09fc96255378"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/e9589991d85ecabc",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway not-switched-on",
+      "properties": [
+        {
+          "name": "cbom-netscan:auth:remote",
+          "value": "psk"
+        },
+        {
+          "name": "cbom-netscan:auth:remote-refs",
+          "value": "crypto/d2aa0d4e2c1b0590"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:line",
+          "value": "70"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:value",
+          "value": "kyber-768"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:line",
+          "value": "73"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-2:value",
+          "value": "bike-L3 hqc-192"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used-reason",
+          "value": "pq-kem is not enabled on the gateway"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "141"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "63"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group20"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "66"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-256-gcm"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:line",
+          "value": "60"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:hash:value",
+          "value": "non-auth"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:line",
+          "value": "148"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-crypto-profile:value",
+          "value": "quantum"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:default-source",
+          "value": "PAN-OS web interface help, IKE Gateway Advanced Options Tab"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-kem-enable:value",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:default-source",
+          "value": "PAN-OS web interface help, IKE Gateway Advanced Options Tab"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:pq-ppk-enabled:value",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key",
+          "value": "present"
+        },
+        {
+          "name": "cbom-netscan:panos:version:line",
+          "value": "146"
+        },
+        {
+          "name": "cbom-netscan:panos:version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:version:value",
+          "value": "ikev2"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 60,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/hash",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 63,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 66,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/encryption",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 70,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 73,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 74,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 141,
+            "symbol": "network ike gateway/not-switched-on/authentication pre-shared-key"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 146,
+            "symbol": "network ike gateway/not-switched-on/protocol version"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 148,
+            "symbol": "network ike gateway/not-switched-on/protocol ikev2 ike-crypto-profile"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/23e617a2530aec6e"
+            ],
+            "prf": [
+              "crypto/800c70bb11750d99"
+            ],
+            "ke": [
+              "crypto/e8ce1ad7b8ae2ddb"
+            ],
+            "auth": [
+              "crypto/d2aa0d4e2c1b0590"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/b1e119df67b0daea",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IPsec tunnel any-peer",
+      "properties": [
+        {
+          "name": "cbom-netscan:ipsec:phase1",
+          "value": "any"
+        },
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "KYBER-768 none"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:line",
+          "value": "105"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:value",
+          "value": "kyber-768"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:optional-reason",
+          "value": "a phase 1 of the tunnel cannot use them: they need IKEv2, and this is IKEv1"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "98"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "none"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "107"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group20"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "101"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-256-gcm"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:line",
+          "value": "203"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:value",
+          "value": "any-peer"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:line",
+          "value": "205"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:value",
+          "value": "quantum"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:line",
+          "value": "96"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "esp"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 96,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 98,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp authentication",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 101,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp encryption",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 105,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 107,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 203,
+            "symbol": "network tunnel ipsec/any-peer/auto-key ike-gateway/any-peer"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 205,
+            "symbol": "network tunnel ipsec/any-peer/auto-key ipsec-crypto-profile"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/23e617a2530aec6e"
+            ],
+            "ke": [
+              "crypto/e8ce1ad7b8ae2ddb",
+              "crypto/32d4a441e0d7de79"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/68571c0b133ec363",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IPsec tunnel data-centre",
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:additional-1",
+          "value": "KYBER-768"
+        },
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:line",
+          "value": "105"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:value",
+          "value": "kyber-768"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "98"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "none"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "107"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group20"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "101"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-256-gcm"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:line",
+          "value": "185"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:value",
+          "value": "data-centre"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:line",
+          "value": "187"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:value",
+          "value": "quantum"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:line",
+          "value": "96"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "esp"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 96,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 98,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp authentication",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 101,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp encryption",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 105,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 107,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 185,
+            "symbol": "network tunnel ipsec/data-centre/auto-key ike-gateway/data-centre"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 187,
+            "symbol": "network tunnel ipsec/data-centre/auto-key ipsec-crypto-profile"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/23e617a2530aec6e"
+            ],
+            "ke": [
+              "crypto/e8ce1ad7b8ae2ddb",
+              "crypto/32d4a441e0d7de79"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/a386bc57fe3898c6",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IPsec tunnel not-switched-on",
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECP-384"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:line",
+          "value": "105"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ake-1:value",
+          "value": "kyber-768"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used",
+          "value": "no"
+        },
+        {
+          "name": "cbom-netscan:panos:ake:used-reason",
+          "value": "pq-kem is not enabled on the gateway"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:line",
+          "value": "98"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "none"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:line",
+          "value": "107"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:dh-group:value",
+          "value": "group20"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:line",
+          "value": "101"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:encryption:value",
+          "value": "aes-256-gcm"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:line",
+          "value": "194"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ike-gateway:value",
+          "value": "not-switched-on"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:line",
+          "value": "196"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-crypto-profile:value",
+          "value": "quantum"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:line",
+          "value": "96"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "esp"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 96,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 98,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp authentication",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 101,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp encryption",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 105,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 107,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IPsec crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 194,
+            "symbol": "network tunnel ipsec/not-switched-on/auto-key ike-gateway/not-switched-on"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 196,
+            "symbol": "network tunnel ipsec/not-switched-on/auto-key ipsec-crypto-profile"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "crypto/23e617a2530aec6e"
+            ],
+            "ke": [
+              "crypto/e8ce1ad7b8ae2ddb"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/b575d1f05bcd6fcf",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS admin HTTPS TLS 1.3",
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "ECDHE DHE"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:line",
+          "value": "36"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:value",
+          "value": "portal"
+        },
+        {
+          "name": "cbom-netscan:panos:cipher-suites",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-dhe:default-source",
+          "value": "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-dhe:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-dhe:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-ecdhe:default-source",
+          "value": "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-ecdhe:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:keyxchg-algo-ecdhe:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:line",
+          "value": "34"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:value",
+          "value": "tls1-3"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:line",
+          "value": "33"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:value",
+          "value": "tls1-3"
+        },
+        {
+          "name": "cbom-netscan:panos:service",
+          "value": "admin-https-tls"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:line",
+          "value": "226"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:value",
+          "value": "management"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 33,
+            "symbol": "shared ssl-tls-service-profile/management/protocol-settings min-version",
+            "additionalContext": "SSL/TLS service profile management"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 34,
+            "symbol": "shared ssl-tls-service-profile/management/protocol-settings max-version",
+            "additionalContext": "SSL/TLS service profile management"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 36,
+            "symbol": "shared ssl-tls-service-profile/management/certificate",
+            "additionalContext": "SSL/TLS service profile management"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 226,
+            "symbol": "deviceconfig system ssl-tls-service-profile"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cryptoRefArray": [
+            "crypto/d231ba808682dc2a",
+            "crypto/084ce656c4d7dcf5",
+            "crypto/8491682613851e92"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/bda1e7ab41122d7c",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS admin SSH",
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "curve25519-sha256 diffie-hellman-group14-sha1 diffie-hellman-group14-sha256 diffie-hellman-group14-sha384 diffie-hellman-group16-sha512 diffie-hellman-group-exchange-sha256 ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521"
+        },
+        {
+          "name": "cbom-netscan:panos:ciphers:default-source",
+          "value": "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+        },
+        {
+          "name": "cbom-netscan:panos:ciphers:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:ciphers:value",
+          "value": "aes128-ctr aes192-ctr aes256-ctr aes128-gcm aes256-gcm chacha20-poly1305"
+        },
+        {
+          "name": "cbom-netscan:panos:default-hostkey:default-source",
+          "value": "PAN-OS CLI quick start, Refresh SSH Keys and Configure Key Options for Management Interface Connection"
+        },
+        {
+          "name": "cbom-netscan:panos:default-hostkey:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:default-hostkey:value",
+          "value": "RSA 2048"
+        },
+        {
+          "name": "cbom-netscan:panos:defaults-table",
+          "value": "11.2"
+        },
+        {
+          "name": "cbom-netscan:panos:kex:default-source",
+          "value": "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+        },
+        {
+          "name": "cbom-netscan:panos:kex:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:kex:value",
+          "value": "curve25519-sha256 diffie-hellman-group14-sha1 diffie-hellman-group14-sha256 diffie-hellman-group14-sha384 diffie-hellman-group16-sha512 diffie-hellman-group-exchange-sha256 ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521"
+        },
+        {
+          "name": "cbom-netscan:panos:mac:default-source",
+          "value": "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+        },
+        {
+          "name": "cbom-netscan:panos:mac:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:mac:value",
+          "value": "umac-64 umac-128 hmac-sha1 hmac-sha2-256 hmac-sha2-384 hmac-sha2-512"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cryptoRefArray": [
+            "crypto/fb65de1e501c3a85",
+            "crypto/e6e636b62d0e644b",
+            "crypto/89500a5025371442",
+            "crypto/a7af3ab2774e7a8c",
+            "crypto/534060fd0ea8540e",
+            "crypto/76faedf91f88ae34",
+            "crypto/e1209155da42c06d",
+            "crypto/a1618bff840d6ff8",
+            "crypto/93ef95143fc805eb",
+            "crypto/059f0aaf0fdf1bc8",
+            "crypto/79d6b71553827e1a",
+            "crypto/43a768dbc7fb95bb",
+            "crypto/b5ba800a338c2567",
+            "crypto/23e617a2530aec6e",
+            "crypto/7ff499bb9fea75c3",
+            "crypto/b211b2274cd3065b",
+            "crypto/87d6095bc878e77a",
+            "crypto/5ae0f98695adb35b",
+            "crypto/c4b2ac61732c1dbe",
+            "crypto/f48ef75bbfdb1f2e",
+            "crypto/73ebdd2ee0b41a0f",
+            "crypto/a791ed94ecfe872a"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/77db69a5a54580a4",
+      "type": "cryptographic-asset",
+      "name": "3DES-CBC",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 49,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/encryption",
+            "additionalContext": "IKE crypto profile default"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 112
+        },
+        "oid": "1.2.840.113549.3.7"
+      }
+    },
+    {
+      "bom-ref": "crypto/8290816c74303bf0",
+      "type": "cryptographic-asset",
+      "name": "AES-128-CBC",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 48,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/encryption",
+            "additionalContext": "IKE crypto profile default"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "128",
+          "mode": "cbc",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 128
+        },
+        "oid": "2.16.840.1.101.3.4.1.2"
+      }
+    },
+    {
+      "bom-ref": "crypto/059f0aaf0fdf1bc8",
+      "type": "cryptographic-asset",
+      "name": "AES-128-CTR",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "128",
+          "mode": "ctr",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 128
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/b5ba800a338c2567",
+      "type": "cryptographic-asset",
+      "name": "AES-128-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "128",
+          "mode": "gcm",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 128
+        },
+        "oid": "2.16.840.1.101.3.4.1.6"
+      }
+    },
+    {
+      "bom-ref": "crypto/79d6b71553827e1a",
+      "type": "cryptographic-asset",
+      "name": "AES-192-CTR",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "192",
+          "mode": "ctr",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 192
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/43a768dbc7fb95bb",
+      "type": "cryptographic-asset",
+      "name": "AES-256-CTR",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "parameterSetIdentifier": "256",
+          "mode": "ctr",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/23e617a2530aec6e",
+      "type": "cryptographic-asset",
+      "name": "AES-256-GCM",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 66,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/encryption",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 101,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/esp encryption",
+            "additionalContext": "IPsec crypto profile quantum"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "256",
+          "mode": "gcm",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256
+        },
+        "oid": "2.16.840.1.101.3.4.1.46"
+      }
+    },
+    {
+      "bom-ref": "crypto/91dbd7d3ed0f47d9",
+      "type": "cryptographic-asset",
+      "name": "BIKE-L3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 73,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "L3",
+          "cryptoFunctions": [
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/7ff499bb9fea75c3",
+      "type": "cryptographic-asset",
+      "name": "ChaCha20-Poly1305 (OpenSSH)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/8491682613851e92",
+      "type": "cryptographic-asset",
+      "name": "DHE",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/084ce656c4d7dcf5",
+      "type": "cryptographic-asset",
+      "name": "ECDHE",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/fc06ee2b12e9d575",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-P256",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 240,
+            "symbol": "vsys/vsys1/certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "curve": "secp256r1",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.2.1"
+      }
+    },
+    {
+      "bom-ref": "crypto/626db6c75b13e9e0",
+      "type": "cryptographic-asset",
+      "name": "ECDSA-SHA384",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 8,
+            "symbol": "shared certificate/portal/public-key"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 240,
+            "symbol": "vsys/vsys1/certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.10045.4.3.3"
+      }
+    },
+    {
+      "bom-ref": "crypto/e8ce1ad7b8ae2ddb",
+      "type": "cryptographic-asset",
+      "name": "ECP-384",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:ike-transform-id",
+          "value": "20"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 63,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 107,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/dh-group",
+            "additionalContext": "IPsec crypto profile quantum"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "secp384r1",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.3.132.0.34"
+      }
+    },
+    {
+      "bom-ref": "crypto/5ae0f98695adb35b",
+      "type": "cryptographic-asset",
+      "name": "HMAC-SHA1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 52,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/hash",
+            "additionalContext": "IKE crypto profile default"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "classicalSecurityLevel": 128
+        },
+        "oid": "1.2.840.113549.2.7"
+      }
+    },
+    {
+      "bom-ref": "crypto/c4b2ac61732c1dbe",
+      "type": "cryptographic-asset",
+      "name": "HMAC-SHA256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "classicalSecurityLevel": 256
+        },
+        "oid": "1.2.840.113549.2.9"
+      }
+    },
+    {
+      "bom-ref": "crypto/f48ef75bbfdb1f2e",
+      "type": "cryptographic-asset",
+      "name": "HMAC-SHA384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "classicalSecurityLevel": 256
+        },
+        "oid": "1.2.840.113549.2.10"
+      }
+    },
+    {
+      "bom-ref": "crypto/73ebdd2ee0b41a0f",
+      "type": "cryptographic-asset",
+      "name": "HMAC-SHA512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag"
+          ],
+          "classicalSecurityLevel": 256
+        },
+        "oid": "1.2.840.113549.2.11"
+      }
+    },
+    {
+      "bom-ref": "crypto/4cbbfd7d6656cac0",
+      "type": "cryptographic-asset",
+      "name": "HQC-192",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 74,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-2",
+            "additionalContext": "IKE crypto profile quantum"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "192",
+          "cryptoFunctions": [
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/32d4a441e0d7de79",
+      "type": "cryptographic-asset",
+      "name": "KYBER-768",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 70,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IKE crypto profile quantum"
+          },
+          {
+            "location": "kyber-11.2.xml",
+            "line": 105,
+            "symbol": "network ike crypto-profiles ipsec-crypto-profiles/quantum/ake ake-1",
+            "additionalContext": "IPsec crypto profile quantum"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "parameterSetIdentifier": "768",
+          "cryptoFunctions": [
+            "encapsulate",
+            "decapsulate"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/4c69ca45bf032059",
+      "type": "cryptographic-asset",
+      "name": "MODP-1024",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:ike-transform-id",
+          "value": "2"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 55,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/dh-group",
+            "additionalContext": "IKE crypto profile default"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "1024",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 80,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/7e07673ffa3ea6af",
+      "type": "cryptographic-asset",
+      "name": "PRF-HMAC-SHA1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 52,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/default/hash",
+            "additionalContext": "IKE crypto profile default"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/800c70bb11750d99",
+      "type": "cryptographic-asset",
+      "name": "PRF-HMAC-SHA384",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 60,
+            "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/hash",
+            "additionalContext": "IKE crypto profile quantum"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 256
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/a791ed94ecfe872a",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 8,
+            "symbol": "shared certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      }
+    },
+    {
+      "bom-ref": "crypto/87d6095bc878e77a",
+      "type": "cryptographic-asset",
+      "name": "UMAC-128",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/b211b2274cd3065b",
+      "type": "cryptographic-asset",
+      "name": "UMAC-64",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag"
+          ]
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/fb65de1e501c3a85",
+      "type": "cryptographic-asset",
+      "name": "curve25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "x25519",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/76faedf91f88ae34",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group-exchange-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/e6e636b62d0e644b",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group14-sha1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/89500a5025371442",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group14-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/a7af3ab2774e7a8c",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group14-sha384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/534060fd0ea8540e",
+      "type": "cryptographic-asset",
+      "name": "diffie-hellman-group16-sha512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "4096",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/e1209155da42c06d",
+      "type": "cryptographic-asset",
+      "name": "ecdh-sha2-nistp256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "secp256r1",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/a1618bff840d6ff8",
+      "type": "cryptographic-asset",
+      "name": "ecdh-sha2-nistp384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "secp384r1",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/93ef95143fc805eb",
+      "type": "cryptographic-asset",
+      "name": "ecdh-sha2-nistp521",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "curve": "secp521r1",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 0
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/d231ba808682dc2a",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS certificate portal",
+      "properties": [
+        {
+          "name": "cbom-netscan:cert:cabf-applicability",
+          "value": "informational: the CA/Browser Forum limit binds only publicly trusted TLS server certificates; internal VPN certificates are not bound by it"
+        },
+        {
+          "name": "cbom-netscan:cert:cabf-max-days",
+          "value": "200 (notBefore on or after 2026-03-15; Baseline Requirements §6.3.2)"
+        },
+        {
+          "name": "cbom-netscan:cert:exceeds-cabf-max",
+          "value": "false"
+        },
+        {
+          "name": "cbom-netscan:cert:expired",
+          "value": "false"
+        },
+        {
+          "name": "cbom-netscan:cert:expiry-checked-at",
+          "value": "2026-10-11T00:00:00Z"
+        },
+        {
+          "name": "cbom-netscan:cert:is-ca",
+          "value": "false"
+        },
+        {
+          "name": "cbom-netscan:cert:serial",
+          "value": "2"
+        },
+        {
+          "name": "cbom-netscan:cert:sha256",
+          "value": "1a5e45f4330587f4a342d1e2b6c3464c518bde307da67f30ebb308190c780652"
+        },
+        {
+          "name": "cbom-netscan:cert:validity-days",
+          "value": "121"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 8,
+            "symbol": "shared certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=vpn.example.com,O=Example Lab",
+          "issuerName": "CN=Example Lab Root CA,O=Example Lab",
+          "notValidBefore": "2026-10-01T00:00:00Z",
+          "notValidAfter": "2027-01-29T00:00:00Z",
+          "signatureAlgorithmRef": "crypto/626db6c75b13e9e0",
+          "subjectPublicKeyRef": "crypto/a818b9ca29670ca3",
+          "certificateFormat": "X.509",
+          "certificateExtension": "pem"
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/18e077d775eab8a9",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS certificate portal (vsys vsys1)",
+      "properties": [
+        {
+          "name": "cbom-netscan:cert:cabf-applicability",
+          "value": "informational: the CA/Browser Forum limit binds only publicly trusted TLS server certificates; internal VPN certificates are not bound by it"
+        },
+        {
+          "name": "cbom-netscan:cert:cabf-max-days",
+          "value": "200 (notBefore on or after 2026-03-15; Baseline Requirements §6.3.2)"
+        },
+        {
+          "name": "cbom-netscan:cert:exceeds-cabf-max",
+          "value": "false"
+        },
+        {
+          "name": "cbom-netscan:cert:expired",
+          "value": "false"
+        },
+        {
+          "name": "cbom-netscan:cert:expiry-checked-at",
+          "value": "2026-10-11T00:00:00Z"
+        },
+        {
+          "name": "cbom-netscan:cert:is-ca",
+          "value": "false"
+        },
+        {
+          "name": "cbom-netscan:cert:serial",
+          "value": "3"
+        },
+        {
+          "name": "cbom-netscan:cert:sha256",
+          "value": "fe8ac1bdb260244c6b76e8d8531ff89a4881cbd3cd89b3f0bb22d76d5cae8fc3"
+        },
+        {
+          "name": "cbom-netscan:cert:validity-days",
+          "value": "181"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 240,
+            "symbol": "vsys/vsys1/certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=gw.example.net,O=Example Lab",
+          "issuerName": "CN=Example Lab Root CA,O=Example Lab",
+          "notValidBefore": "2026-09-15T00:00:00Z",
+          "notValidAfter": "2027-03-14T00:00:00Z",
+          "signatureAlgorithmRef": "crypto/626db6c75b13e9e0",
+          "subjectPublicKeyRef": "crypto/3792642a323a62bf",
+          "certificateFormat": "X.509",
+          "certificateExtension": "pem"
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/539ca84dc78a86ba",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway any-peer pre-shared key",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:pre-shared-key:form",
+          "value": "encrypted"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key:line",
+          "value": "158"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 158,
+            "symbol": "network ike gateway/any-peer/authentication pre-shared-key key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key"
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/feee09fc96255378",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway data-centre pre-shared key",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:pre-shared-key:form",
+          "value": "encrypted"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key:line",
+          "value": "118"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 118,
+            "symbol": "network ike gateway/data-centre/authentication pre-shared-key key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key"
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/d2aa0d4e2c1b0590",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS IKE gateway not-switched-on pre-shared key",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:pre-shared-key:form",
+          "value": "encrypted"
+        },
+        {
+          "name": "cbom-netscan:panos:pre-shared-key:line",
+          "value": "142"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 142,
+            "symbol": "network ike gateway/not-switched-on/authentication pre-shared-key key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key"
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/a8696433f0ed664f",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS certificate portal (vsys vsys1) private key",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:private-key",
+          "value": "present"
+        },
+        {
+          "name": "cbom-netscan:panos:private-key:form",
+          "value": "encrypted"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 255,
+            "symbol": "vsys/vsys1/certificate/portal/private-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/fc06ee2b12e9d575",
+          "size": 256
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/3792642a323a62bf",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS certificate portal (vsys vsys1) public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 240,
+            "symbol": "vsys/vsys1/certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "id": "spki-sha256:ce7f303b9e07539e46183f90c16461178e2192c85fe076345851aa77b24c1968",
+          "algorithmRef": "crypto/fc06ee2b12e9d575",
+          "size": 256
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/891041a3c97ddae8",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS certificate portal private key",
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:private-key",
+          "value": "present"
+        },
+        {
+          "name": "cbom-netscan:panos:private-key:form",
+          "value": "encrypted"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 27,
+            "symbol": "shared certificate/portal/private-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/a791ed94ecfe872a",
+          "size": 2048
+        }
+      }
+    },
+    {
+      "bom-ref": "crypto/a818b9ca29670ca3",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS certificate portal public key",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 8,
+            "symbol": "shared certificate/portal/public-key"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "id": "spki-sha256:a81101e3af74af177bb2ba0a7e9282d68abff31941a72a7d58615c46c37e948f",
+          "algorithmRef": "crypto/a791ed94ecfe872a",
+          "size": 2048
+        }
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/68571c0b133ec363",
+      "dependsOn": [
+        "crypto/9b32e35c744cb1e4"
+      ]
+    },
+    {
+      "ref": "crypto/a386bc57fe3898c6",
+      "dependsOn": [
+        "crypto/e9589991d85ecabc"
+      ]
+    },
+    {
+      "ref": "crypto/b1e119df67b0daea",
+      "dependsOn": [
+        "crypto/b5530b73716c7924",
+        "crypto/c82b4346ae42300d"
+      ]
+    },
+    {
+      "ref": "crypto/b44e972502dbdc0c",
+      "dependsOn": [
+        "crypto/18e077d775eab8a9"
+      ]
+    },
+    {
+      "ref": "crypto/b575d1f05bcd6fcf",
+      "dependsOn": [
+        "crypto/d231ba808682dc2a"
+      ]
+    }
+  ]
+}

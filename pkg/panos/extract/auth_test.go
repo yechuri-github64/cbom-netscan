@@ -1,0 +1,178 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package extract_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+)
+
+const (
+	useCertificate = "network ike gateway/gw/authentication certificate local-certificate name = own"
+	useIssuers     = "network ike gateway/gw/authentication certificate certificate-profile = peers"
+)
+
+// TestCertificateAuthentication: the gateway signs with the key of its own
+// certificate; the certificate profile says who may have issued the peer's.
+func TestCertificateAuthentication(t *testing.T) {
+	const gw = "PAN-OS IKE gateway gw"
+	own := "shared certificate/own/public-key = " + certificate(t, "gw-ecdsa")
+	root := "shared certificate/root/public-key = " + certificate(t, "lab-root-ca")
+	old := "shared certificate/old/public-key = " + certificate(t, "old-expired")
+	const algorithms = `
+		PAN-OS IKE gateway gw: ike 2
+		encr: AES-256-GCM
+		prf: PRF-HMAC-SHA384
+		ke: ECP-384`
+
+	for _, tc := range []struct {
+		name     string
+		settings []string
+		want     string
+		warnings []string
+	}{
+		{"one issuer", []string{own, root, useIssuers, "shared certificate-profile/peers/CA/root"}, algorithms + `
+			auth: ECDSA-P256
+			options: ECP-384
+			peer: signature (PAN-OS certificate root)
+			depends on: PAN-OS certificate own`, nil},
+		{"two issuers", []string{own, root, old, useIssuers, "shared certificate-profile/peers/CA/root", "shared certificate-profile/peers/CA/old"}, algorithms + `
+			auth: ECDSA-P256
+			options: ECP-384
+			peer: signature (PAN-OS certificate root, PAN-OS certificate old)
+			depends on: PAN-OS certificate own`, []string{"cert-expired"}},
+		{"the profile is not in the file", []string{own, root, useIssuers}, algorithms + `
+			auth: ECDSA-P256
+			options: ECP-384
+			peer: signature
+			depends on: PAN-OS certificate own`, []string{"unknown-profile"}},
+		{"an issuer is not in the file", []string{own, useIssuers, "shared certificate-profile/peers/CA/root"}, algorithms + `
+			auth: ECDSA-P256
+			options: ECP-384
+			peer: signature
+			depends on: PAN-OS certificate own`, []string{"unknown-certificate"}},
+		{"the certificate is not in the file", nil, algorithms + `
+			options: ECP-384
+			peer: signature`, []string{"unknown-certificate"}},
+		{"the certificate cannot be read", []string{"shared certificate/own/public-key = no certificate"}, algorithms + `
+			options: ECP-384
+			peer: signature
+			depends on: PAN-OS certificate own`, []string{"cert-unparseable"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := run(t, firewall("12.1.7", append(tc.settings, ikev2, useProfile, strong, useCertificate)...))
+			same(t, r.protocols("PAN-OS IKE"), tc.want)
+			r.props(gw, map[string]string{"authentication:value": "certificate", "certificate:value": "own", "pre-shared-key": ""})
+			r.warnings(tc.warnings...)
+		})
+	}
+}
+
+// TestPreSharedKey: how the key is stored in the file.
+func TestPreSharedKey(t *testing.T) {
+	const (
+		gw   = "PAN-OS IKE gateway gw"
+		path = "network ike gateway/gw/authentication pre-shared-key key"
+	)
+	for _, tc := range []struct {
+		name, setting string
+		form          string // of the key, "" when there is none
+		warnings      []string
+	}{
+		{"encrypted", path + " = " + encrypted, "encrypted", nil},
+		{"masked", path + " = ********", "masked", nil},
+		{"plain text", path + " = " + secret, "plaintext", []string{"plaintext-psk"}},
+		{"empty", path, "", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := run(t, firewall("12.1.7", ikev2, useProfile, strong, tc.setting))
+			r.warnings(tc.warnings...)
+			a := r.asset(gw)
+			if got := a.Properties[model.PropAuthRemote]; got != "psk" {
+				t.Errorf("peer = %q, want psk", got)
+			}
+			if tc.form == "" {
+				r.props(gw, map[string]string{"authentication:value": "pre-shared-key", "pre-shared-key": "absent"})
+				if r.has(gw + " pre-shared key") {
+					t.Error("there is a component for a key that the file does not have")
+				}
+				return
+			}
+			r.props(gw, map[string]string{"authentication:value": "pre-shared-key", "pre-shared-key": "present"})
+			r.props(gw+" pre-shared key", map[string]string{"pre-shared-key:form": tc.form})
+			for _, w := range r.inv.Warnings {
+				if strings.Contains(w.Message, secret) {
+					t.Errorf("a warning shows the key: %s", w.Message)
+				}
+			}
+		})
+	}
+}
+
+// TestNoAuthentication: a gateway with no method, or two, has an unknown one.
+func TestNoAuthentication(t *testing.T) {
+	for name, settings := range map[string][]string{
+		"none": nil,
+		"both": {gatewayKey, useCertificate, "shared certificate/own/public-key = " + certificate(t, "gw-ecdsa")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := run(t, firewall("12.1.7", append(settings, ikev2, useProfile, strong)...))
+			same(t, r.protocols("PAN-OS IKE"), `
+				PAN-OS IKE gateway gw: ike 2
+				encr: AES-256-GCM
+				prf: PRF-HMAC-SHA384
+				ke: ECP-384
+				options: ECP-384
+				peer: unknown`)
+			r.props("PAN-OS IKE gateway gw", map[string]string{"authentication:source": "unknown", "authentication:value": ""})
+		})
+	}
+}
+
+// TestCertificates: every certificate is in the inventory with its key.
+func TestCertificates(t *testing.T) {
+	r := run(t, firewall("12.1.7",
+		"shared certificate/web/public-key = "+certificate(t, "vpn-rsa"),
+		"shared certificate/web/private-key = "+encrypted,
+		"shared certificate/root/public-key = "+certificate(t, "lab-root-ca"),
+		"shared certificate/open/public-key = "+certificate(t, "gw-ecdsa"),
+		"shared certificate/open/private-key = -----BEGIN RSA PRIVATE KEY-----\\n"+secret+"\\n-----END RSA PRIVATE KEY-----",
+		"shared certificate/odd/public-key = "+certificate(t, "gw-ecdsa"),
+		"shared certificate/odd/private-key = "+secret,
+		"shared certificate/pending/private-key = "+encrypted,
+	))
+	r.warnings("plaintext-private-key", "plaintext-private-key", "cert-unparseable")
+	for name, form := range map[string]string{"web": "encrypted", "open": "plaintext-pem", "odd": "plaintext", "pending": "encrypted"} {
+		r.props("PAN-OS certificate "+name+" private key", map[string]string{"private-key": "present", "private-key:form": form})
+	}
+	if r.has("PAN-OS certificate root private key") {
+		t.Error("there is a component for a private key that the file does not have")
+	}
+	if got := r.names(r.asset("PAN-OS certificate web").Cert.SubjectPublicKeyRef); got != "PAN-OS certificate web public key" {
+		t.Errorf("the public key of web is %q", got)
+	}
+}
+
+// TestCertificatesOfVirtualSystems: two virtual systems can use one name.
+func TestCertificatesOfVirtualSystems(t *testing.T) {
+	r := run(t, firewall("12.1.7",
+		"shared certificate/web/public-key = "+certificate(t, "vpn-rsa"),
+		"vsys/vsys1/certificate/web/public-key = "+certificate(t, "gw-ecdsa"),
+		"vsys/vsys2/certificate/web/public-key = "+certificate(t, "lab-root-ca"),
+	))
+	r.warnings()
+	for name, key := range map[string]string{
+		"PAN-OS certificate web":              "RSA-2048",
+		"PAN-OS certificate web (vsys vsys1)": "ECDSA-P256",
+		"PAN-OS certificate web (vsys vsys2)": "ECDSA-P384",
+	} {
+		public := r.asset(r.names(r.asset(name).Cert.SubjectPublicKeyRef))
+		if got := r.names(public.Mat.AlgorithmRef); got != key {
+			t.Errorf("%s has a key for %s, want %s", name, got, key)
+		}
+	}
+}

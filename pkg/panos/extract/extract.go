@@ -1,0 +1,204 @@
+// Copyright 2026 contributors to cbom-netscan
+//
+// SPDX-License-Identifier: Apache-2.0
+
+// Package extract turns a PAN-OS configuration into components of the crypto
+// inventory:
+//
+//	PAN-OS IKE gateway NAME       IKE; a second one, (IKEv1 fallback), when the gateway may use both versions
+//	PAN-OS IPsec tunnel NAME      ESP or AH, depending on the tunnel's gateways
+//	PAN-OS admin HTTPS TLS 1.2    TLS, one for each version, of the web interface, of each GlobalProtect
+//	                              portal and gateway, and of the Authentication Portal
+//	PAN-OS admin SSH              the SSH server of the command line
+//	PAN-OS certificate NAME       certificates with their keys (package certinfo)
+//
+// They show what is configured, not what peers negotiate. The names of
+// elements, their options and their defaults are documented by Palo Alto
+// Networks; docs/panos-parser-research.md cites the pages.
+//
+// The algorithms of a gateway or a service are in a profile that it names. A
+// component records the settings of its profiles like its own, and the
+// evidence context names the profile that a line belongs to. A profile that
+// nothing uses is left out: every firewall has built-in ones with weak
+// algorithms, such as "default".
+//
+// A gateway or tunnel that is disabled is not part of the inventory. It is
+// listed in the metadata, with a warning.
+package extract
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/certinfo"
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+	"github.com/yechuri-github64/cbom-netscan/pkg/panos/tree"
+)
+
+// Extract adds the cryptography of cfg to inv. It returns the metadata
+// properties of the CBOM: the release, and which parts of the configuration
+// the inventory covers. location is the file's name, for evidence. now is the
+// reference time for expired certificates; if it is zero, expiry is recorded
+// as not evaluated.
+func Extract(cfg *tree.Config, location string, now time.Time, inv *model.Inventory) map[string]string {
+	x := &extractor{
+		cfg: cfg, loc: location, inv: inv, release: releaseOf(cfg),
+		gateways:      map[string]gateway{},
+		certs:         map[*tree.Node]certinfo.Refs{},
+		ikeProfiles:   map[string]*ikeProfile{},
+		ipsecProfiles: map[string]*ipsecProfile{},
+		tlsProfiles:   map[*tree.Node]*tlsProfile{},
+	}
+	x.certificates(now)
+	for _, n := range cfg.Device("network/ike/gateway/*") {
+		x.gateway(n)
+	}
+	for _, n := range cfg.Device("network/tunnel/ipsec/*") {
+		x.tunnel(n)
+	}
+	x.tls()
+	x.ssh()
+	return x.metadata()
+}
+
+type extractor struct {
+	cfg     *tree.Config
+	loc     string
+	inv     *model.Inventory
+	release release
+
+	certs    map[*tree.Node]certinfo.Refs // by certificate entry
+	gateways map[string]gateway           // by name
+
+	// Profiles that something uses. Each is read once, so that a warning
+	// about it is given once.
+	ikeProfiles   map[string]*ikeProfile
+	ipsecProfiles map[string]*ipsecProfile
+	tlsProfiles   map[*tree.Node]*tlsProfile
+
+	disabled []string // what is left out because it is switched off
+}
+
+func (x *extractor) warn(code, message string, at model.Evidence) {
+	x.inv.AddWarning(model.Warning{Code: code, Message: message, Ev: at})
+}
+
+// at is the evidence for an element. profile names the profile it belongs to,
+// or is empty for a component's own setting.
+func (x *extractor) at(n *tree.Node, profile string) model.Evidence {
+	return model.Evidence{Location: x.loc, Line: n.Line, Symbol: n.Path, Context: profile}
+}
+
+// protocol is a new protocol component. line is where its entry starts, or 0.
+func (x *extractor) protocol(name, kind, version string, line int) *model.Asset {
+	return &model.Asset{
+		Type:       model.AssetTypeProtocol,
+		Name:       name,
+		Line:       line,
+		Proto:      &model.Protocol{Type: kind, Version: version},
+		Properties: map[string]string{prefix + "view": "configured"},
+	}
+}
+
+// algorithm adds the component of a named algorithm for the value it, and
+// returns its bom-ref, followed by those of the algorithms that it combines.
+// Everything that uses an algorithm refers to one component, whose evidence
+// lists all the places. A default adds no place.
+func (x *extractor) algorithm(name string, it item) []string {
+	refs := []string{""}
+	for _, part := range algo.Parts(name) {
+		refs = append(refs, x.algorithm(part, it)...)
+	}
+	a := algo.Component(name)
+	a.DependsOn = slices.Clone(refs[1:])
+	refs[0] = x.addAlgorithm(a, it)
+	return refs
+}
+
+func (x *extractor) addAlgorithm(a *model.Asset, it item) string {
+	if it.at.Line > 0 {
+		a.Evidence = []model.Evidence{it.at}
+	}
+	return x.inv.Add(a).ID
+}
+
+// refs collects the algorithm references of one protocol component, in order
+// and without duplicates.
+type refs struct {
+	encr, integ, prf, ke, auth []string
+}
+
+func add(slot *[]string, ids ...string) {
+	for _, id := range ids {
+		if !slices.Contains(*slot, id) {
+			*slot = append(*slot, id)
+		}
+	}
+}
+
+// apply writes the references to p: into the slots of the IKEv2 transform
+// types when ikev2 is set, otherwise into one list.
+func (r *refs) apply(p *model.Protocol, ikev2 bool) {
+	if ikev2 {
+		p.IKEEncr, p.IKEInteg, p.IKEPRF, p.IKEKE, p.IKEAuth = r.encr, r.integ, r.prf, r.ke, r.auth
+		return
+	}
+	for _, slot := range [][]string{r.encr, r.integ, r.prf, r.ke, r.auth} {
+		add(&p.Refs, slot...)
+	}
+}
+
+// release is the PAN-OS release family of the file, such as 11.2. Without one
+// (known is false), neither before nor from holds.
+type release struct {
+	major, minor int
+	known        bool
+}
+
+func releaseOf(cfg *tree.Config) release {
+	a, b, _ := strings.Cut(cfg.Branch(), ".")
+	major, err1 := strconv.Atoi(a)
+	minor, err2 := strconv.Atoi(b)
+	return release{major, minor, err1 == nil && err2 == nil}
+}
+
+func (r release) before(major, minor int) bool {
+	return r.known && (r.major < major || r.major == major && r.minor < minor)
+}
+
+func (r release) from(major, minor int) bool { return r.known && !r.before(major, minor) }
+
+// find returns the entry of a table that a setting names, and the virtual
+// system it belongs to, which is nil for a shared one. A setting of a virtual
+// system can name one of its own or a shared one. Any other setting names a
+// shared one; if there is none, one of a virtual system is taken.
+func (x *extractor) find(table, name string, vsys *tree.Node) (n, owner *tree.Node) {
+	owners := append([]*tree.Node{nil}, x.cfg.Vsys()...)
+	if vsys != nil {
+		owners = []*tree.Node{vsys, nil}
+	}
+	for _, owner := range owners {
+		entries := owner.Entries(table)
+		if owner == nil {
+			entries = x.cfg.Find("shared/" + table + "/*")
+		}
+		if n := lastNamed(entries, name); n != nil {
+			return n, owner
+		}
+	}
+	return nil, nil
+}
+
+// lastNamed returns the entry of this name, or nil. When the file has several,
+// it is the last one, as for a repeated setting; the reader has warned.
+func lastNamed(entries []*tree.Node, name string) *tree.Node {
+	for _, e := range slices.Backward(entries) {
+		if e.Entry == name {
+			return e
+		}
+	}
+	return nil
+}

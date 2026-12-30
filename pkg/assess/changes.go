@@ -283,10 +283,18 @@ func matchProtocol(w rules.ChangeWhen, p ProtocolResult) bool {
 		return false
 	case w.IKEVersion != "" && ikeVersion(p.Version) != w.IKEVersion:
 		return false
-	case len(w.TLSVersions) > 0 && !slices.Contains(w.TLSVersions, p.Version):
+	case len(w.TLSVersions) > 0 && !slices.Contains(w.TLSVersions, cmp.Or(p.Version, rules.VersionUnknown)):
+		return false
+	case w.KEM == "none" && offersKEM(p.KeyExchange):
 		return false
 	}
 	return true
+}
+
+// offersKEM reports whether a key exchange has an option with a post-quantum KEM
+// that is a NIST standard.
+func offersKEM(k KexResult) bool {
+	return slices.ContainsFunc(k.Options, func(o KexOption) bool { return o.Class == ClassPQ || o.Class == ClassHybrid })
 }
 
 // kindOf is what the change table calls a component: a protocol by its type,

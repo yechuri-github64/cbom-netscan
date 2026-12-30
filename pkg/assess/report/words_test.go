@@ -16,22 +16,25 @@ import (
 
 // Every word in capitals in a command of the change table is a placeholder
 // that a report explains, and the list has no other.
-func TestPlaceholdersAreThoseOfTheChangeTable(t *testing.T) {
-	cs, err := rules.FortiOSChanges()
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestPlaceholdersAreThoseOfTheChangeTables(t *testing.T) {
 	capitals := regexp.MustCompile(`^[A-Z][A-Z0-9]+$`) // not P-384 or X25519-MLKEM768
 	var inTable, known []string
-	for _, c := range cs.Changes {
-		for _, cmd := range c.Commands {
-			for _, line := range cmd.Lines {
-				if strings.HasPrefix(line, "#") {
-					continue
-				}
-				for _, word := range strings.Fields(line) {
-					if capitals.MatchString(word) {
-						inTable = append(inTable, word)
+	for _, table := range []func() (*rules.ChangeSet, error){rules.FortiOSChanges, rules.PANOSChanges} {
+		cs, err := table()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cs.Changes {
+			for _, cmd := range c.Commands {
+				for _, line := range cmd.Lines {
+					if strings.HasPrefix(line, "#") {
+						continue
+					}
+					for _, word := range strings.Fields(line) {
+						// ECDSA is an option of PAN-OS.
+						if capitals.MatchString(word) && word != "ECDSA" {
+							inTable = append(inTable, word)
+						}
 					}
 				}
 			}
@@ -69,6 +72,41 @@ func TestReplaceText(t *testing.T) {
 		if got := replaceText(tc.changes); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+// Each format gives the note of a change table once, and only with changes.
+func TestReportsGiveTheNoteOfTheTable(t *testing.T) {
+	const note = "What holds for all | of the commands."
+	n := 0
+	htmlPages(t, func(t *testing.T, r *assess.Report, sets []*rules.RuleSet, _ string) {
+		if len(r.Changes) == 0 || r.ChangeTable.Note != "" {
+			return
+		}
+		n++
+		some := *r
+		table := *r.ChangeTable
+		table.Note = note
+		some.ChangeTable = &table
+		none := some
+		none.Changes = nil
+		for _, tc := range []struct {
+			r    *assess.Report
+			want int
+		}{{&some, 1}, {&none, 0}, {r, 0}} {
+			for format, text := range map[string]string{
+				"HTML":     pageText(render(t, tc.r, sets, Backup{})),
+				"Markdown": strings.ReplaceAll(string(Markdown(tc.r, sets)), `\|`, "|"),
+				"text":     string(Text(tc.r, sets, Backup{})),
+			} {
+				if got := strings.Count(oneLine(text), note); got != tc.want {
+					t.Errorf("%s has the note %d times, want %d", format, got, tc.want)
+				}
+			}
+		}
+	})
+	if n == 0 {
+		t.Error("no report without a note of its own")
 	}
 }
 

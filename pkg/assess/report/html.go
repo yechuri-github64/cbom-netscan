@@ -154,6 +154,7 @@ func newHTMLList(all []string) htmlList {
 type htmlChanges struct {
 	Count    int
 	Replace  string // what to put in place of the commands' placeholders
+	Note     string // what the change table says about all its commands
 	Groups   []htmlGroup
 	NoChange []htmlNoChange
 }
@@ -681,6 +682,9 @@ func (p *htmlPage) changes(r *assess.Report) {
 		return
 	}
 	c := &htmlChanges{Replace: replaceText(r.Changes)}
+	if len(r.Changes) > 0 {
+		c.Note = r.ChangeTable.Note
+	}
 	p.Changes = c
 	n := 0
 	for _, group := range rules.ChangeGroups {

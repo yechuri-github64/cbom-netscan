@@ -21,11 +21,14 @@ import (
 // else must support it, and its sources. Like a rule set it has an integer
 // version and a date, and any change to it bumps the version.
 type ChangeSet struct {
-	ID      string   `json:"id"`
-	Version int      `json:"version"`
-	Date    string   `json:"date"` // YYYY-MM-DD
-	Title   string   `json:"title"`
-	About   string   `json:"about"`
+	ID      string `json:"id"`
+	Version int    `json:"version"`
+	Date    string `json:"date"` // YYYY-MM-DD
+	Title   string `json:"title"`
+	About   string `json:"about"`
+	// Note says what holds for the commands of every change, such as how to
+	// enter them. A report gives it once.
+	Note    string   `json:"note,omitempty"`
 	Changes []Change `json:"changes"`
 
 	// SHA256 is the hex SHA-256 of the file.
@@ -60,18 +63,23 @@ type Change struct {
 
 // ChangeWhen selects what a change applies to: protocols by their pqc
 // verdict (KeyExchange), the findings of rules (Findings), or either. Protocol,
-// IKEVersion, TLSVersions and EAP narrow KeyExchange, FindingOn narrows
+// IKEVersion, TLSVersions, KEM and EAP narrow KeyExchange, FindingOn narrows
 // Findings, and Service and FIPSCC narrow both.
 type ChangeWhen struct {
 	// Protocol is the protocol type, ike, tls or ssh; required with
 	// KeyExchange.
 	Protocol string `json:"protocol,omitempty"`
-	// Service is the FortiOS TLS service, ssl-vpn-tls or admin-https-tls.
-	Service     string   `json:"service,omitempty"`
-	IKEVersion  string   `json:"ikeVersion,omitempty"`
+	// Service is a TLS service, one of FactServices.
+	Service    string `json:"service,omitempty"`
+	IKEVersion string `json:"ikeVersion,omitempty"`
+	// TLSVersions are the versions, "1.0" to "1.3"; "unknown" is for a
+	// service whose versions the CBOM does not say.
 	TLSVersions []string `json:"tlsVersions,omitempty"`
 	KeyExchange []string `json:"keyExchange,omitempty"`
-	Findings    []string `json:"findings,omitempty"`
+	// KEM is "none" when the change adds a post-quantum key exchange, so that
+	// it does nothing for a protocol that offers a standard one already.
+	KEM      string   `json:"kem,omitempty"`
+	Findings []string `json:"findings,omitempty"`
 	// FindingOn, when given, narrows Findings to such components: a protocol
 	// type, or certificate. The finding is on the component itself or on an
 	// algorithm it uses.
@@ -112,8 +120,18 @@ var ChangeGroups = []string{GroupExposed, GroupPostQuantum, GroupOutdated, Group
 // ChangeCommands.On.
 var findingComponents = []string{"ike", "ipsec", "tls", "ssh", "certificate"}
 
+// VersionUnknown stands in ChangeWhen.TLSVersions for a version that the CBOM
+// does not say.
+const VersionUnknown = "unknown"
+
+// changeTLSVersions are the values of ChangeWhen.TLSVersions.
+var changeTLSVersions = []string{"1.0", "1.1", "1.2", "1.3", VersionUnknown}
+
 // FortiOSChanges loads and validates the built-in FortiOS change table.
 func FortiOSChanges() (*ChangeSet, error) { return builtinChanges("fortios-changes") }
+
+// PANOSChanges loads and validates the built-in PAN-OS change table.
+func PANOSChanges() (*ChangeSet, error) { return builtinChanges("panos-changes") }
 
 // builtinChanges loads and validates a built-in change table. The finding IDs
 // it names are checked against the built-in rule sets.
@@ -167,7 +185,7 @@ func ParseChanges(data []byte, findings []string) (*ChangeSet, error) {
 	case len(cs.Changes) == 0:
 		return nil, errors.New("no changes")
 	}
-	for _, t := range []string{cs.Title, cs.About} {
+	for _, t := range []string{cs.Title, cs.About, cs.Note} {
 		if err := plainText(t); err != nil {
 			return nil, fmt.Errorf("text %q: %w", t, err)
 		}
@@ -201,12 +219,14 @@ func (c *Change) validate(date string, findings []string) error {
 		return errors.New("when needs keyExchange or findings")
 	case len(w.KeyExchange) > 0 && !slices.Contains([]string{"ike", "tls", "ssh"}, w.Protocol):
 		return fmt.Errorf("protocol %q is not ike, tls or ssh", w.Protocol)
-	case len(w.KeyExchange) == 0 && (w.Protocol != "" || w.IKEVersion != "" || len(w.TLSVersions) > 0 || w.EAP != ""):
-		return errors.New("protocol, ikeVersion, tlsVersions and eap need keyExchange")
+	case len(w.KeyExchange) == 0 && (w.Protocol != "" || w.IKEVersion != "" || len(w.TLSVersions) > 0 || w.KEM != "" || w.EAP != ""):
+		return errors.New("protocol, ikeVersion, tlsVersions, kem and eap need keyExchange")
 	case w.Service != "" && !slices.Contains(FactServices, w.Service):
 		return fmt.Errorf("service %q is not one of %s", w.Service, strings.Join(FactServices, ", "))
 	case w.IKEVersion != "" && w.IKEVersion != "1" && w.IKEVersion != "2":
 		return fmt.Errorf("ikeVersion %q is not 1 or 2", w.IKEVersion)
+	case w.KEM != "" && w.KEM != "none":
+		return fmt.Errorf("kem %q is not none or empty", w.KEM)
 	case w.FIPSCC != "" && w.FIPSCC != "on" && w.FIPSCC != "off":
 		return fmt.Errorf("fipsCC %q is not on, off or empty", w.FIPSCC)
 	case w.EAP != "" && (w.EAP != "off" || w.Protocol != "ike"):
@@ -219,6 +239,11 @@ func (c *Change) validate(date string, findings []string) error {
 	for _, v := range w.KeyExchange {
 		if !slices.Contains(KeyExchangeVerdicts, v) {
 			return fmt.Errorf("keyExchange %q is not a pqc verdict", v)
+		}
+	}
+	for _, v := range w.TLSVersions {
+		if !slices.Contains(changeTLSVersions, v) {
+			return fmt.Errorf("tlsVersions %q is not one of %s", v, strings.Join(changeTLSVersions, ", "))
 		}
 	}
 	for _, f := range w.Findings {

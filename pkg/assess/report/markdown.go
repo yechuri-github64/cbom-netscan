@@ -131,6 +131,9 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 	if s := replaceText(r.Changes); s != "" {
 		w("%s\n", s)
 	}
+	if len(r.Changes) > 0 && r.ChangeTable.Note != "" {
+		w("\n%s\n", plain(r.ChangeTable.Note))
+	}
 	n := 0
 	for _, group := range rules.ChangeGroups {
 		first := true

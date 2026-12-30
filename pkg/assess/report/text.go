@@ -295,6 +295,10 @@ func (t *textWriter) changes(c *htmlChanges, os string) {
 		intro += " " + c.Replace
 	}
 	t.para(0, intro)
+	if c.Note != "" {
+		t.line("")
+		t.para(0, c.Note)
+	}
 	for _, g := range c.Groups {
 		t.line("")
 		t.para(0, strings.ToUpper(g.Title))

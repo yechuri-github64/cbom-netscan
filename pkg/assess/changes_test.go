@@ -631,6 +631,54 @@ func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
 	}
 }
 
+// A change that adds ML-KEM is not for a tunnel that offers it already, whatever
+// its verdict, and one for a TLS service whose versions are unknown is for no
+// other.
+func TestChangeConditions(t *testing.T) {
+	version := func(a map[string]any, v string) map[string]any {
+		a["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = v
+		return a
+	}
+	tunnel := func(name, kem string) map[string]any {
+		a := protoAsset(name, "ike", "ECP-384", "ECP-384")
+		if kem != "" {
+			a = protoAsset(name, "ike", "ECP-384", "ECP-384", kem)
+			a["properties"] = append(a["properties"].([]any), map[string]any{"name": model.PropKexAdditional(1), "value": kem + " none"})
+		}
+		return version(a, "2")
+	}
+	c := assetsCBOM(t, "cbom-netscan", algAsset("ECP-384", "key-agree", "secp384r1", ""), algAsset("ML-KEM-1024", "kem", "", "1024"), algAsset("Kyber768", "kem", "", "768"),
+		tunnel("optional", "ML-KEM-1024"), tunnel("plain", ""), tunnel("other", "Kyber768"),
+		version(protoAsset("newest", "tls", ""), "1.3"), version(protoAsset("older", "tls", ""), "1.2"), protoAsset("some", "tls", ""))
+	pqc, err := rules.Get("pqc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Run(c, []*rules.RuleSet{pqc}, Meta{})
+	for i, class := range map[int]string{2: ClassHybrid, 3: ClassOtherKEM, 4: ClassClassical} {
+		if p := r.Protocols[i]; p.KeyExchange.Options[0].Class != class {
+			t.Fatalf("%s has the options %+v, want %s", p.Name, p.KeyExchange.Options, class)
+		}
+	}
+	set := &rules.ChangeSet{Changes: []rules.Change{
+		{ID: "all", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "ike", KeyExchange: rules.KeyExchangeVerdicts}},
+		{ID: "add", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "ike", KeyExchange: rules.KeyExchangeVerdicts, KEM: "none"}},
+		{ID: "unknown", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "tls", KeyExchange: rules.KeyExchangeVerdicts, TLSVersions: []string{rules.VersionUnknown}}},
+		{ID: "tls-1.3", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "tls", KeyExchange: rules.KeyExchangeVerdicts, TLSVersions: []string{"1.3"}}},
+	}}
+	r.Changes, _ = changesFor(c, r, origin{fortiOS, true}, set)
+	var got []string
+	for _, ch := range r.Changes {
+		for _, a := range ch.Affected {
+			got = append(got, ch.ID+" "+a.Name)
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"add other", "add plain", "all optional", "all other", "all plain", "tls-1.3 newest", "unknown some"}; !slices.Equal(got, want) {
+		t.Errorf("changes for %q, want %q", got, want)
+	}
+}
+
 // Taking SHA-1 out of a tunnel's signature hashes leaves its key exchange as
 // it is, so a tunnel without a post-quantum change is still listed as such.
 func TestSignatureHashIsNotKeyExchange(t *testing.T) {

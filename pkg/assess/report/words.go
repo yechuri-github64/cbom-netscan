@@ -67,12 +67,16 @@ func visible(s string) string {
 	return b.String()
 }
 
-// placeholders are the words in capitals that the change table's commands
+// placeholders are the words in capitals that the commands of the change tables
 // have in place of a value only the reader knows, and what to put there.
 var placeholders = [][2]string{
 	{"TUNNEL", "the tunnel's name"},
 	{"PHASE2", "the phase 2's name"},
 	{"USER", "each user's name"},
+	{"GATEWAY", "the IKE gateway's name"},
+	{"PROFILE", "the profile's name"},
+	{"CERTIFICATE", "the certificate's name"},
+	{"KEYID", "a name you choose for the key"},
 	{"SECRET", "a secret you choose"},
 }
 

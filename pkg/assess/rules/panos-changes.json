@@ -1,0 +1,520 @@
+{
+  "id": "panos-changes",
+  "version": 1,
+  "date": "2026-12-30",
+  "title": "PAN-OS changes",
+  "about": "Changes that remove what a report finds on a Palo Alto Networks firewall, each with the setting to change, what else must support it, and its sources; a change or a command that only some releases have is limited to those. They are suggestions to review, not commands to paste: a change that a peer or client does not support cuts the connection it protects. The commands come from Palo Alto Networks' own documents and have not been tried on a firewall yet.",
+  "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
+  "changes": [
+    {
+      "id": "ipsec-aggressive-mode",
+      "group": "exposed-now",
+      "title": "Stop using IKEv1 aggressive mode with a preshared key",
+      "when": {"findings": ["ikev1-aggressive-psk", "ikev1-auto-psk"], "findingOn": ["ike"]},
+      "change": "In aggressive mode the answering gateway sends a hash made from the preshared key, unencrypted and before the other end has proved who it is. Whoever has that hash can try keys offline until one fits. Exchange mode auto, which is PAN-OS's default, answers in aggressive mode too when it is asked to. Only a long random key withstands this, and the file does not show whether yours is one. IKEv2 has no aggressive mode, so the better fix is to move the tunnel to IKEv2: that change is further down. If the tunnel has to stay on IKEv1 for now, set main mode. Either way, set a new random key, because a hash of the old one may already have been recorded.",
+      "commands": [{"lines": ["set network ike gateway GATEWAY protocol ikev1 exchange-mode main", "set network ike gateway GATEWAY authentication pre-shared-key key SECRET", "# SECRET: a new random key with at least 128 bits of entropy, the same on both peers"]}],
+      "needs": "The peer gets main mode and the new key too; the tunnel is down while the two ends differ. With a preshared key, main mode can tell peers apart only by their IP address, so it may not work for a peer whose address changes. Move such a tunnel to IKEv2 instead. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "CERT/CC, Vulnerability Note 857035", "url": "https://www.kb.cert.org/vuls/id/857035", "quote": "It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway", "quote": "When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Web Interface Help, IKE Gateway Advanced Options Tab, Exchange Mode (the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/help/11-2/network/network-network-profiles/network-network-profiles-ike-gateways/ike-gateway-advanced-options-tab", "quote": "In auto mode (default), the device can accept both main mode and aggressive mode negotiation requests", "checked": "2026-12-30"},
+        {"cite": "RFC 2409, The Internet Key Exchange (IKE), section 5 (aggressive mode; the responder is the first to prove itself)", "url": "https://www.rfc-editor.org/rfc/rfc2409.html#section-5", "quote": "In addition the second message authenticates the responder.", "checked": "2026-12-29"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 3.9 (main and aggressive mode)", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "With IKEv2, there is no choice of exchange methods, so this no longer needs to be explicitly configured.", "checked": "2026-12-29"},
+        {"cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)", "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data", "quote": "The use of Main Mode is mandatory. No other mode is acceptable.", "checked": "2026-12-29"},
+        {"cite": "NIST SP 800-77 Rev. 1, section 3.3.4", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "A good PSK is pseudorandomly created and has at least 128 bits of entropy.", "checked": "2026-12-29"},
+        {"cite": "RFC 7296, Internet Key Exchange Protocol Version 2 (IKEv2), section 2.15 (the same holds for a preshared key in IKEv2)", "url": "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.15", "quote": "The pre-shared key needs to contain as much unpredictability as the strongest key being negotiated.", "checked": "2026-12-29"},
+        {"cite": "RFC 2409, section 5.4 (preshared keys)", "url": "https://www.rfc-editor.org/rfc/rfc2409.html#section-5.4", "quote": "When using pre-shared key authentication with Main Mode the key can only be identified by the IP address of the peers", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (exchange-mode auto, main or aggressive; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol ikev1 exchange-mode", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-https-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 or later for admin HTTPS",
+      "when": {"findings": ["tls-1.0", "tls-1.1"], "service": "admin-https-tls"},
+      "change": "Raise the lowest TLS version in the SSL/TLS service profile of the web interface to 1.2. Up to PAN-OS 11.0, a web interface without such a profile accepts TLS 1.0 and 1.1 as well, so give it one.",
+      "commands": [
+        {"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2", "# only if the web interface has no profile yet, so that PROFILE is a new one:", "set shared ssl-tls-service-profile PROFILE certificate CERTIFICATE", "set deviceconfig system ssl-tls-service-profile PROFILE", "# CERTIFICATE: a server certificate on the firewall, not a CA certificate"]},
+        {"firmware": [{"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}], "lines": ["# only if tls-mode is mixed-mode, which allows every TLS version; TLS 1.3 is then the only one left:", "set deviceconfig system tls-mode tlsv1.3-only"]}
+      ],
+      "needs": "The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Under Protocol Settings, define the range of TLS versions the service can use.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol-settings min-version", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access", "url": "https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-new-features/management-features/tlsv13-support-for-administrative-access", "quote": "(Default) exclude_tlsv1.3 disables TLSv1.3 support, allowing web management interface connections secured by either TLSv1.0, TLSv1.1, or TLSv1.2.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access", "url": "https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-new-features/management-features/tlsv13-support-for-administrative-access", "quote": "This mode is the default configuration for PAN-OS 11.0 and maintains the functionality of previous releases.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access", "url": "https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-new-features/management-features/tlsv13-support-for-administrative-access", "quote": "In exclude_tlsv1.3 mode, configure an SSL/TLS service profile to specify a certificate and restrict TLS protocol versions and cipher suites.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access", "url": "https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-new-features/management-features/tlsv13-support-for-administrative-access", "quote": "mixed-mode allows web management interface connections secured by any TLS protocol version (TLSv1.0-TLSv1.3).", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.1 Configure CLI Command Hierarchy, deviceconfig system (tls-mode tlsv1.3-only, mixed-mode or exclude-tlsv1.3)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-1-configure-cli-command-hierarchy", "quote": "deviceconfig system tls-mode", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Use only signed certificates, not CA certificates, in SSL/TLS service profiles.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "globalprotect-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 or later for GlobalProtect",
+      "when": {"findings": ["tls-1.0", "tls-1.1"], "service": "globalprotect-tls"},
+      "change": "Raise the lowest TLS version in the SSL/TLS service profiles of the GlobalProtect portals and gateways to 1.2.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "Every GlobalProtect app, and every browser that opens the portal, supports TLS 1.2 or later.",
+      "sources": [
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Under Protocol Settings, define the range of TLS versions the service can use.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol-settings min-version", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "auth-portal-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 or later for the Authentication Portal",
+      "when": {"findings": ["tls-1.0", "tls-1.1"], "service": "auth-portal-tls"},
+      "change": "Raise the lowest TLS version in the SSL/TLS service profile of the Authentication Portal to 1.2.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "The browsers of the users who sign in at the portal support TLS 1.2 or later.",
+      "sources": [
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Under Protocol Settings, define the range of TLS versions the service can use.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol-settings min-version", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-des",
+      "group": "exposed-now",
+      "title": "Replace DES in the IKE and IPSec crypto profiles",
+      "when": {"findings": ["des"], "findingOn": ["ike", "ipsec"]},
+      "change": "DES can be broken by trying every key, with off-the-shelf hardware, so it protects nothing. Add AES-256 to the profile, then delete des: an entry left in the list is one a peer can still pick. If the list has an AES entry that the peer has too, the delete is enough.",
+      "commands": [
+        {"on": ["ike"], "lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE encryption aes-256-cbc", "delete network ike crypto-profiles ike-crypto-profiles PROFILE encryption des"]},
+        {"on": ["ipsec"], "lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc", "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption des"]}
+      ],
+      "needs": "The peer has AES-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 8247, section 2.1, on DES in IKEv2", "url": "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.1", "quote": "ENCR_DES can be brute-forced using off-the-shelf hardware. It provides no meaningful security whatsoever and, therefore, MUST NOT be implemented.", "checked": "2026-12-29"},
+        {"cite": "RFC 8221, section 5, table row, on DES in ESP", "url": "https://www.rfc-editor.org/rfc/rfc8221.html#section-5", "quote": "| ENCR_DES                | MUST NOT   | No      | [RFC2405]      |", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "For the encryption algorithm, use AES; DES and 3DES are weak and vulnerable.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "the peers negotiate the strongest supported group or algorithm to establish the tunnel.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "esp encryption [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-3des",
+      "group": "exposed-now",
+      "title": "Replace 3DES in the IKE and IPSec crypto profiles",
+      "when": {"findings": ["tdea"], "findingOn": ["ike", "ipsec"]},
+      "change": "NIST has not allowed 3DES for encryption since the end of 2023. Add AES-256 to the profile, then delete 3des: an entry left in the list is one a peer can still pick. If the list has an AES entry that the peer has too, the delete is enough.",
+      "commands": [
+        {"on": ["ike"], "lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE encryption aes-256-cbc", "delete network ike crypto-profiles ike-crypto-profiles PROFILE encryption 3des"]},
+        {"on": ["ipsec"], "lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc", "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption 3des"]}
+      ],
+      "needs": "The peer has AES-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "NIST SP 800-131A Rev. 2, section 2, Table 1", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance.", "checked": "2026-12-06"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "For the encryption algorithm, use AES; DES and 3DES are weak and vulnerable.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "For the encryption algorithm, use AES; 3DES is weak and vulnerable.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "the peers negotiate the strongest supported group or algorithm to establish the tunnel.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "esp encryption [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-small-groups",
+      "group": "exposed-now",
+      "title": "Use Diffie-Hellman group 20 instead of groups 1, 2 and 5",
+      "when": {"findings": ["ffc-below-2048"], "findingOn": ["ike", "ipsec"]},
+      "alsoRemoves": ["ec-below-384", "ffc-below-3072"],
+      "change": "Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Use group 20 (NIST P-384). In an IKE crypto profile, add it and then delete every smaller group: one left in the list is one a peer can still pick. If the peer does not have group 20, use the longest group that both ends have, and at least group 14 (2048 bits).",
+      "commands": [
+        {"on": ["ike"], "lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group20", "delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group2", "# the same delete for group1, group5, group14 and group19, if the list has them"]},
+        {"on": ["ipsec"], "lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE dh-group group20"]}
+      ],
+      "needs": "The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, but only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "NIST SP 800-131A Rev. 2, section 5, Table 4", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "The use of schemes that support a security strength less than 112 bits is disallowed, i.e., when using FIPS 186-type domain parameters where len(p) < 2048 or len(q) < 224.", "checked": "2026-12-06"},
+        {"cite": "RFC 8247, section 2.4, on group 2", "url": "https://www.rfc-editor.org/rfc/rfc8247#section-2.4", "quote": "It is known to be weak against sufficiently funded attackers using commercially available mass-computing resources, so its security margin is considered too narrow.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns-with-rfc-9242-and-rfc-9370-hybrid-keys", "quote": "DH Group 20 or higher, AES-256-GCM, and refresh the keys more frequently using the key lifetime.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "aes-128-gcm (requires IKEv2 and DH Group set to group19)", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "Mismatched PFS configurations will cause tunnel failures, though not immediately.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ike-crypto-profiles (dh-group, a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "dh-group [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "tls-replace-3des",
+      "group": "exposed-now",
+      "title": "Switch 3DES off in the SSL/TLS service profile",
+      "when": {"findings": ["tdea"], "findingOn": ["tls"]},
+      "change": "NIST has not allowed 3DES for encryption since the end of 2023, and the profile allows it by name. PAN-OS has this setting up to release 11.1 only.",
+      "commands": [{"firmware": [{"from": "7.0.0", "to": "7.0.x"}, {"from": "7.1.0", "to": "7.1.x"}, {"from": "8.0.0", "to": "8.0.x"}, {"from": "8.1.0", "to": "8.1.x"}, {"from": "9.0.0", "to": "9.0.x"}, {"from": "9.1.0", "to": "9.1.x"}, {"from": "10.0.0", "to": "10.0.x"}, {"from": "10.1.0", "to": "10.1.x"}, {"from": "10.2.0", "to": "10.2.x"}, {"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}], "lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings enc-algo-3des no", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "Every client of the service has a cipher suite with AES.",
+      "sources": [
+        {"cite": "NIST SP 800-131A Rev. 2, section 2, Table 1", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance.", "checked": "2026-12-06"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.1 Configure CLI Command Hierarchy, shared ssl-tls-service-profile (yes or no; not in 11.2, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-1-configure-cli-command-hierarchy", "quote": "protocol-settings enc-algo-3des", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "certificate-replace-weak",
+      "group": "exposed-now",
+      "title": "Replace certificates with a short key, or with an MD5 or SHA-1 signature",
+      "when": {"findings": ["rsa-below-2048", "dsa-below-2048", "ec-below-224", "md5-signature", "sha1-signature"], "findingOn": ["certificate"]},
+      "alsoRemoves": ["ec-below-384", "rsa-below-3072"],
+      "change": "Create a new key, as ECDSA P-384 or as RSA with 3072 bits or more, have the certificate signed with SHA-256 or a longer hash, and use it wherever the old one is used. A root CA certificate that is listed only for its signature can stay: whoever trusts it knows the certificate itself and does not rely on that signature.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA. A CA certificate can only be replaced by whoever runs the CA.",
+      "sources": [
+        {"cite": "NIST SP 800-131A Rev. 2, section 3, Table 2", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "RSA: The length of the modulus n shall be 2048 bits or more to meet the minimum security-strength requirement of 112 bits for Federal Government use.", "checked": "2026-12-06"},
+        {"cite": "NIST SP 800-131A Rev. 2, section 9, Table 8 (SHA-1, digital signature generation)", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "Disallowed, except where specifically allowed by NIST protocol-specific guidance.", "checked": "2026-12-06"},
+        {"cite": "RFC 6151, section 2, on MD5 in signatures", "url": "https://www.rfc-editor.org/rfc/rfc6151.html#section-2", "quote": "MD5 is no longer acceptable where collision resistance is required such as digital signatures.", "checked": "2026-12-29"},
+        {"cite": "Google Security Blog, Gradually sunsetting SHA-1 (2014-09-05), on root certificates", "url": "https://security.googleblog.com/2014/09/gradually-sunsetting-sha-1.html", "quote": "SHA-1-based signatures for trusted root certificates are not a problem because TLS clients trust them by their identity, rather than by the signature of their hash.", "checked": "2026-12-29"}
+      ]
+    },
+    {
+      "id": "ipsec-ikev2",
+      "group": "post-quantum",
+      "title": "Move the tunnel to IKEv2",
+      "when": {"protocol": "ike", "ikeVersion": "1", "keyExchange": ["classical", "pq-optional", "unknown"], "findings": ["ikev1"], "findingOn": ["ike"]},
+      "change": "The IETF has deprecated IKEv1. Move the tunnel to IKEv2 only and, in the same change, add ML-KEM (PAN-OS 12.1 and later) or a post-quantum preshared key (PAN-OS 11.1 and later). PAN-OS has both for IKEv2 only, and before 11.1 it has neither: upgrade first. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does. IKEv2 preferred mode still falls back to IKEv1, so set IKEv2 only there too. On PAN-OS 11.1, set the post-quantum preshared key in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.",
+      "commands": [
+        {"firmware": [{"from": "11.2.0", "to": "11.2.x"}], "lines": ["set network ike gateway GATEWAY protocol ikev2 pq-ppk enabled yes", "set network ike gateway GATEWAY protocol ikev2 pq-ppk negotiation-mode mandatory", "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID key SECRET", "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes", "set network ike gateway GATEWAY protocol version ikev2", "# SECRET: at least 64 random hexadecimal characters (256 bits), the same on both peers", "# KEYID: up to 31 characters, the same on both peers", "# only if the gateway has no IKE crypto profile for IKEv2 yet, so that IKEv2 would use the one called default:", "set network ike gateway GATEWAY protocol ikev2 ike-crypto-profile PROFILE", "# PROFILE: then the one that the gateway has for IKEv1"]},
+        {"firmware": [{"from": "12.1.0", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}], "lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE ake ake-1 [ ml-kem-1024 ml-kem-768 ]", "set network ike gateway GATEWAY protocol ikev2 pq-kem enable yes", "set network ike gateway GATEWAY protocol ikev2 ikev2-fragment enable yes", "set network ike gateway GATEWAY protocol version ikev2", "# PROFILE: the IKE crypto profile that the gateway has for IKEv2", "# only if the gateway has no IKE crypto profile for IKEv2 yet, so that IKEv2 would use the one called default:", "set network ike gateway GATEWAY protocol ikev2 ike-crypto-profile PROFILE", "# PROFILE: then the one that the gateway has for IKEv1"]}
+      ],
+      "needs": "The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. With ML-KEM, IKEv2 fragmentation has to be on at both ends, because its messages are larger than one packet.",
+      "sources": [
+        {"cite": "RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3", "url": "https://www.rfc-editor.org/rfc/rfc9395.html#section-3", "quote": "As IKEv1 is deprecated, systems running IKEv1 should be upgraded and reconfigured to run IKEv2.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/quantum-security-concepts/best-practices-for-resisting-post-quantum-attacks", "quote": "Don't use IKEv1. IKEv1 is considered to be a weak protocol and does not support post-quantum VPNs.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns-with-rfc-9242-and-rfc-9370-hybrid-keys", "quote": "In IKEv2 preferred mode, if the peer does not support IKEv2, the firewall falls back to IKEv1.", "checked": "2026-12-30"},
+        {"cite": "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1", "url": "https://www.rfc-editor.org/rfc/rfc8784.html", "quote": "IKEv1 [RFC2409], when used with strong preshared keys, is not vulnerable to quantum attacks because those keys are one of the inputs to the key derivation function.", "checked": "2026-12-26"},
+        {"cite": "RFC 8784, section 2", "url": "https://www.rfc-editor.org/rfc/rfc8784.html", "quote": "This PPK is independent of the preshared key (if any) that the IKEv2 protocol uses to perform authentication (because the preshared key in IKEv2 is not used for any key derivation and thus doesn't protect against quantum computers).", "checked": "2026-12-26"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "Otherwise, the default profile is used.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "Specify a PPK Secret that is at least 64 characters (32 bytes, or 256 bits of entropy) in length to create a strong key.", "checked": "2026-12-30"},
+        {"cite": "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)", "url": "https://cirg.org/statements/1/", "quote": "We recommend that those adopting the current NIST standards choose the highest security level each application can support.", "checked": "2026-12-28"},
+        {"cite": "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)", "url": "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063", "quote": "Recommended for VPN and remote access, service-to-service mTLS, partner links and Post-Quantum (PQ) gateways in front of legacy systems, where both endpoints support it.", "checked": "2026-12-28"},
+        {"cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)", "url": "https://github.com/PaloAltoNetworks/google-cloud-nsi-pqc/blob/6762a88f50e85cf2fc17807bf989f37f842ca791/README.md", "quote": "protocol ikev2 pq-kem enable yes", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-changes/new-set-commands-12-1", "quote": "ml-kem-1024", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-changes/new-set-commands-11-2", "quote": "protocol ikev2 pq-ppk", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol version", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-mlkem",
+      "group": "post-quantum",
+      "title": "Add an ML-KEM key exchange to the tunnel",
+      "when": {"protocol": "ike", "ikeVersion": "2", "keyExchange": ["classical", "pq-optional", "other-pq", "ppk"], "kem": "none"},
+      "firmware": [{"from": "12.1.0", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "Add ML-KEM-1024 as an additional key exchange (RFC 9370) after the classical one. ML-KEM-1024 is the highest of the three ML-KEM levels; ML-KEM-768, NIST's default, comes second for a peer that does not have it. The gateway uses the round only when it is enabled there too. PAN-OS falls back to a classical exchange with a peer that supports none of this, so the next report says Post-quantum optional, and a mandatory post-quantum preshared key closes that gap. The command show vpn ike-sa, outside configuration mode, shows what a tunnel really uses.",
+      "commands": [{"lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE ake ake-1 [ ml-kem-1024 ml-kem-768 ]", "set network ike gateway GATEWAY protocol ikev2 pq-kem enable yes", "set network ike gateway GATEWAY protocol ikev2 ikev2-fragment enable yes", "# if ake-1 has an older algorithm, such as kyber-768, delete it once both ends have ML-KEM:", "# delete network ike crypto-profiles ike-crypto-profiles PROFILE ake ake-1 kyber-768", "# if the profile has ake enabled no: set network ike crypto-profiles ike-crypto-profiles PROFILE ake enabled yes"]}],
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a Palo Alto Networks peer needs PAN-OS 12.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so IKEv2 fragmentation has to be on at both ends. The IPSec crypto profile can have such a round too, with one algorithm: both ends need the same one, or the rekey fails.",
+      "sources": [
+        {"cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)", "url": "https://github.com/PaloAltoNetworks/google-cloud-nsi-pqc/blob/6762a88f50e85cf2fc17807bf989f37f842ca791/README.md", "quote": "protocol ikev2 pq-kem enable yes", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)", "url": "https://github.com/PaloAltoNetworks/google-cloud-nsi-pqc/blob/6762a88f50e85cf2fc17807bf989f37f842ca791/README.md", "quote": "protocol ikev2 ikev2-fragment enable yes", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns-with-rfc-9242-and-rfc-9370-hybrid-keys", "quote": "If you want to negotiate the strongest PQC that both sides can support, place the highest security level PQC at the top of the list in each Additional Key Exchange Round.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns-with-rfc-9242-and-rfc-9370-hybrid-keys", "quote": "IKEv2 Fragmentation should be enabled when using PQC KEMs as the key sizes and data payloads are larger.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns-with-rfc-9242-and-rfc-9370-hybrid-keys", "quote": "Both sides of the IPSec tunnel must be configured with the same PQC and security strength level in each Additional Key Exchange Round. If there is a mismatch, the re-key operation fails.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, How RFC 9242 and RFC 9370 Resist Quantum Computing Threats", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/quantum-security-concepts/how-rfc-9242-and-rfc-9370-resist-quantum-computing-threats", "quote": "IKEv2 backward compatibility allows fallback if the peer can't support the RFCs.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-changes/new-set-commands-12-1", "quote": "ml-kem-1024", "checked": "2026-12-30"},
+        {"cite": "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)", "url": "https://cirg.org/statements/1/", "quote": "We recommend that those adopting the current NIST standards choose the highest security level each application can support.", "checked": "2026-12-28"},
+        {"cite": "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)", "url": "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063", "quote": "Recommended for VPN and remote access, service-to-service mTLS, partner links and Post-Quantum (PQ) gateways in front of legacy systems, where both endpoints support it.", "checked": "2026-12-28"},
+        {"cite": "NIST FIPS 203, section 8", "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf", "quote": "NIST recommends using ML-KEM-768 as the default parameter set, as it provides a large security margin at a reasonable performance cost.", "checked": "2026-12-28"},
+        {"cite": "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)", "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf", "quote": "Sizes (in bytes) of keys and ciphertexts of ML-KEM", "checked": "2026-12-28"},
+        {"cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)", "url": "https://github.com/PaloAltoNetworks/google-cloud-nsi-pqc/blob/6762a88f50e85cf2fc17807bf989f37f842ca791/README.md", "quote": "show vpn ike-sa", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-ppk",
+      "group": "post-quantum",
+      "title": "Require a post-quantum preshared key",
+      "when": {"protocol": "ike", "ikeVersion": "2", "keyExchange": ["classical", "pq-optional", "other-pq"]},
+      "firmware": [{"from": "11.1.0", "to": "11.1.x"}, {"from": "11.2.0", "to": "11.2.x"}, {"from": "12.1.0", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses a peer without it, so nothing falls back to a classical exchange. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.",
+      "commands": [{"firmware": [{"from": "11.2.0", "to": "11.2.x"}, {"from": "12.1.0", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}], "lines": ["set network ike gateway GATEWAY protocol ikev2 pq-ppk enabled yes", "set network ike gateway GATEWAY protocol ikev2 pq-ppk negotiation-mode mandatory", "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID key SECRET", "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes", "# SECRET: at least 64 random hexadecimal characters (256 bits), the same on both peers", "# KEYID: up to 31 characters, the same on both peers"]}],
+      "needs": "The peer supports RFC 8784 and has the same KeyID and secret, both active. Negotiation mode preferred lets you try this first, but it falls back to a classical exchange, so change it to mandatory once both ends have the key. PAN-OS does not show the secret again later, so store it safely. Gateways for peers with changing addresses that share a local address must all have the same settings here.",
+      "sources": [
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/quantum-security-concepts/best-practices-for-resisting-post-quantum-attacks", "quote": "Using Mandatory mode ensures that the VPN resists post-quantum attacks and attackers can't harvest the data now and decrypt it later using a CRQC running Shor's algorithm.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "If the peer doesn't support RFC 8784, the firewall falls back to a classical key exchange for the connection.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "If the responding peer doesn't support RFC 8784, the firewall aborts the connection.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "Specify a PPK Secret that is at least 64 characters (32 bytes, or 256 bits of entropy) in length to create a strong key.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "Specify a unique PPK KeyID of up to 31 characters.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "Both IKEv2 peers must have the same active Key IDs and associated pre-shared secrets to bring up the post-quantum VPN connection.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "The PPK secret is not displayed in cleartext, so if you don't store it now, you can't retrieve it later.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns", "quote": "Enable the same mode for dynamic peer IKE gateways on the same local IP address.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-changes/new-set-commands-11-2", "quote": "protocol ikev2 pq-ppk", "checked": "2026-12-30"},
+        {"cite": "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 6", "url": "https://www.rfc-editor.org/rfc/rfc8784.html", "quote": "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks.", "checked": "2026-12-17"},
+        {"cite": "RFC 8784, section 6", "url": "https://www.rfc-editor.org/rfc/rfc8784.html", "quote": "An attacker with a quantum computer that can decrypt the initial IKE SA has access to all the information exchanged over it, such as identities of the peers, configuration parameters, and all negotiated IPsec SA information (including traffic selectors), with the exception of the cryptographic keys used by the IPsec SAs, which are protected by the PPK.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "ipsec-upgrade-12.1",
+      "group": "post-quantum",
+      "title": "Upgrade to PAN-OS 12.1 or later for ML-KEM in IPsec",
+      "when": {"protocol": "ike", "ikeVersion": "2", "keyExchange": ["classical", "pq-optional", "other-pq", "ppk"]},
+      "firmware": [{"from": "6.1.0", "to": "6.1.x"}, {"from": "7.0.0", "to": "7.0.x"}, {"from": "7.1.0", "to": "7.1.x"}, {"from": "8.0.0", "to": "8.0.x"}, {"from": "8.1.0", "to": "8.1.x"}, {"from": "9.0.0", "to": "9.0.x"}, {"from": "9.1.0", "to": "9.1.x"}, {"from": "10.0.0", "to": "10.0.x"}, {"from": "10.1.0", "to": "10.1.x"}, {"from": "10.2.0", "to": "10.2.x"}, {"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}, {"from": "11.2.0", "to": "11.2.x"}],
+      "change": "PAN-OS has the key exchange ML-KEM (FIPS 203) in its IKE crypto profiles from release 12.1. Release 11.2 has only its draft, Kyber, which is a different algorithm and does not work with a peer that has ML-KEM. After the upgrade, the next report gives the commands.",
+      "needs": "An upgrade path for the model. Until then, a mandatory post-quantum preshared key protects the tunnel; it needs PAN-OS 11.1 or later.",
+      "sources": [
+        {"cite": "Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-changes/new-set-commands-12-1", "quote": "ml-kem-1024", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, New Set Commands in PAN-OS 11.2, ike-crypto-profiles and ipsec-crypto-profiles (kyber-512, kyber-768 and kyber-1024, without ml-kem)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-changes/new-set-commands-11-2", "quote": "kyber-1024", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-https-upgrade-12.1.2",
+      "group": "post-quantum",
+      "title": "Upgrade to PAN-OS 12.1.2 or later for post-quantum admin HTTPS",
+      "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["1.2", "1.3", "unknown"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "6.1.0", "to": "6.1.x"}, {"from": "7.0.0", "to": "7.0.x"}, {"from": "7.1.0", "to": "7.1.x"}, {"from": "8.0.0", "to": "8.0.x"}, {"from": "8.1.0", "to": "8.1.x"}, {"from": "9.0.0", "to": "9.0.x"}, {"from": "9.1.0", "to": "9.1.x"}, {"from": "10.0.0", "to": "10.0.x"}, {"from": "10.1.0", "to": "10.1.x"}, {"from": "10.2.0", "to": "10.2.x"}, {"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}, {"from": "11.2.0", "to": "11.2.x"}, {"from": "12.1.0", "to": "12.1.1"}],
+      "change": "From PAN-OS 12.1.2, an SSL/TLS service profile can have post-quantum groups, for TLS 1.3 only. After the upgrade, the next report gives the commands.",
+      "needs": "An upgrade path for the model. Browsers without post-quantum groups still connect, with a classical exchange.",
+      "sources": [
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Starting in PAN-OS 12.1.2, you can enable post-quantum key exchange algorithms for TLSv1.3 sessions.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Release Notes, Certificate Management Features, Quantum-Resistant TLSv1.3 for the Management Plane (introduced in PAN-OS 12.1.2)", "url": "https://docs.paloaltonetworks.com/ngfw/release-notes/12-1/features-introduced-in-pan-os/certificate-management-features", "quote": "The NGFW or Panorama ensures interoperability by automatically negotiating a supported classical algorithm if a web browser doesn't support PQC.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "globalprotect-upgrade-12.1.8",
+      "group": "post-quantum",
+      "title": "Upgrade to PAN-OS 12.1.8 or later for post-quantum GlobalProtect",
+      "when": {"protocol": "tls", "service": "globalprotect-tls", "tlsVersions": ["1.2", "1.3", "unknown"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "6.1.0", "to": "6.1.x"}, {"from": "7.0.0", "to": "7.0.x"}, {"from": "7.1.0", "to": "7.1.x"}, {"from": "8.0.0", "to": "8.0.x"}, {"from": "8.1.0", "to": "8.1.x"}, {"from": "9.0.0", "to": "9.0.x"}, {"from": "9.1.0", "to": "9.1.x"}, {"from": "10.0.0", "to": "10.0.x"}, {"from": "10.1.0", "to": "10.1.x"}, {"from": "10.2.0", "to": "10.2.x"}, {"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}, {"from": "11.2.0", "to": "11.2.x"}, {"from": "12.1.0", "to": "12.1.7"}],
+      "change": "From PAN-OS 12.1.8, GlobalProtect portals and gateways can have a post-quantum group, for TLS 1.3 only. After the upgrade, the next report gives the commands.",
+      "needs": "An upgrade path for the model, and the GlobalProtect 6.4.1 Innovation app on the devices of the users; Palo Alto Networks gives access to that release on request.",
+      "sources": [
+        {"cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components", "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components", "quote": "Post-quantum cryptography (PQC) requires GlobalProtect 6.4.1 Innovation and PAN-OS 12.1.8 or later, and TLSv1.3 or later.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components", "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components", "quote": "For access to the GlobalProtect 6.4.1 Innovation release, reach out to your Palo Alto Network account team.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "auth-portal-upgrade-12.2",
+      "group": "post-quantum",
+      "title": "Upgrade to PAN-OS 12.2 or later for a post-quantum Authentication Portal",
+      "when": {"protocol": "tls", "service": "auth-portal-tls", "tlsVersions": ["1.2", "1.3", "unknown"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "6.1.0", "to": "6.1.x"}, {"from": "7.0.0", "to": "7.0.x"}, {"from": "7.1.0", "to": "7.1.x"}, {"from": "8.0.0", "to": "8.0.x"}, {"from": "8.1.0", "to": "8.1.x"}, {"from": "9.0.0", "to": "9.0.x"}, {"from": "9.1.0", "to": "9.1.x"}, {"from": "10.0.0", "to": "10.0.x"}, {"from": "10.1.0", "to": "10.1.x"}, {"from": "10.2.0", "to": "10.2.x"}, {"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}, {"from": "11.2.0", "to": "11.2.x"}, {"from": "12.1.0", "to": "12.1.x"}],
+      "change": "The Authentication Portal has TLS 1.3 from PAN-OS 12.2, and only TLS 1.3 has post-quantum groups. After the upgrade, the next report gives the commands.",
+      "needs": "An upgrade path for the model.",
+      "sources": [
+        {"cite": "Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal", "url": "https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2", "quote": "Authentication Portal now supports TLSv1.3 to ensure that redirected web traffic complies with modern security standards.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal", "url": "https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2", "quote": "It is also a prerequisite for enabling post-quantum cryptography (PQC) and hybrid-PQC algorithms.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-https-own-profile",
+      "group": "post-quantum",
+      "title": "Give the web interface an SSL/TLS service profile of its own",
+      "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["unknown"], "keyExchange": ["unknown"]},
+      "firmware": [{"from": "12.1.2", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "Without a profile, the web interface uses a predefined certificate, and what else it accepts is not documented, so this report cannot judge it. With a profile you choose: TLS 1.3 only, as Palo Alto Networks recommends, and the hybrid groups X25519MLKEM768 and SecP384r1MLKEM1024.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE certificate CERTIFICATE", "set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-p384-mlkem1024 yes", "set deviceconfig system ssl-tls-service-profile PROFILE", "# PROFILE: a name for the new profile", "# CERTIFICATE: a server certificate on the firewall, not a CA certificate"]}],
+      "needs": "The browsers and tools used for administration support TLS 1.3 and trust the certificate; those without a hybrid group still connect, with a classical exchange. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Web Interface Help, Device, Setup, Management, SSL/TLS Service Profile (the same in 10.1)", "url": "https://docs.paloaltonetworks.com/ngfw/help/11-2/device/device-setup-management", "quote": "If you select none (default), the firewall or Panorama uses a predefined certificate.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Web Interface Help, Device, Setup, Management, SSL/TLS Service Profile (the same in 10.1)", "url": "https://docs.paloaltonetworks.com/ngfw/help/11-2/device/device-setup-management", "quote": "For better security, assign an SSL/TLS Service profile.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Web Interface Help, Device, Certificate Management, SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/help/12-1/device/device-certificate-management-ssltls-service-profile", "quote": "If you can, set the Min Version and Max Version to TLSv1.3.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Use only signed certificates, not CA certificates, in SSL/TLS service profiles.", "checked": "2026-12-30"},
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-p384-mlkem1024", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Release Notes, Certificate Management Features, Quantum-Resistant TLSv1.3 for the Management Plane (introduced in PAN-OS 12.1.2)", "url": "https://docs.paloaltonetworks.com/ngfw/release-notes/12-1/features-introduced-in-pan-os/certificate-management-features", "quote": "The NGFW or Panorama ensures interoperability by automatically negotiating a supported classical algorithm if a web browser doesn't support PQC.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-https-mlkem",
+      "group": "post-quantum",
+      "title": "Turn on the hybrid groups for admin HTTPS",
+      "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["1.3"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "12.1.2", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "Turn on the hybrid groups X25519MLKEM768 and SecP384r1MLKEM1024 in the SSL/TLS service profile of the web interface.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-p384-mlkem1024 yes"]}],
+      "needs": "Browsers that support one of these groups use it; others still connect, with a classical exchange.",
+      "sources": [
+        {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "Starting in PAN-OS 12.1.2, you can enable post-quantum key exchange algorithms for TLSv1.3 sessions.", "checked": "2026-12-30"},
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-p384-mlkem1024", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Release Notes, Certificate Management Features, Quantum-Resistant TLSv1.3 for the Management Plane (introduced in PAN-OS 12.1.2)", "url": "https://docs.paloaltonetworks.com/ngfw/release-notes/12-1/features-introduced-in-pan-os/certificate-management-features", "quote": "The NGFW or Panorama ensures interoperability by automatically negotiating a supported classical algorithm if a web browser doesn't support PQC.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "globalprotect-mlkem",
+      "group": "post-quantum",
+      "title": "Turn on the hybrid group for GlobalProtect",
+      "when": {"protocol": "tls", "service": "globalprotect-tls", "tlsVersions": ["1.3"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "12.1.8", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "Turn on the hybrid group X25519MLKEM768 in the SSL/TLS service profiles of the GlobalProtect portals and gateways. It is the group that Palo Alto Networks names for GlobalProtect.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "The GlobalProtect 6.4.1 Innovation app on the devices of the users; Palo Alto Networks gives access to that release on request.",
+      "sources": [
+        {"cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components", "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components", "quote": "Post-quantum cryptography (PQC) requires GlobalProtect 6.4.1 Innovation and PAN-OS 12.1.8 or later, and TLSv1.3 or later.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components", "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components", "quote": "select X25519_MLKEM768 as the PQC supported group.", "checked": "2026-12-30"},
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components", "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components", "quote": "For access to the GlobalProtect 6.4.1 Innovation release, reach out to your Palo Alto Network account team.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "auth-portal-mlkem",
+      "group": "post-quantum",
+      "title": "Turn on the hybrid groups for the Authentication Portal",
+      "when": {"protocol": "tls", "service": "auth-portal-tls", "tlsVersions": ["1.3"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "12.2.0", "to": "12.2.x"}],
+      "change": "Turn on the hybrid groups X25519MLKEM768 and SecP384r1MLKEM1024 in the SSL/TLS service profile of the Authentication Portal.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-p384-mlkem1024 yes", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "Browsers that support one of these groups use it. Keep ECDHE on in the profile for the others.",
+      "sources": [
+        {"cite": "Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal", "url": "https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2", "quote": "You can apply an SSL/TLS service profile that supports TLSv1.3 or PQC-TLSv1.3 to your Authentication Portal configuration.", "checked": "2026-12-30"},
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-p384-mlkem1024", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-https-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 for admin HTTPS",
+      "when": {"protocol": "tls", "service": "admin-https-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "12.1.2", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers used for administration support TLS 1.3, allow only it, as Palo Alto Networks recommends.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes"]}],
+      "needs": "The browsers and tools used for administration support TLS 1.3. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Web Interface Help, Device, Certificate Management, SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/help/12-1/device/device-certificate-management-ssltls-service-profile", "quote": "If you can, set the Min Version and Max Version to TLSv1.3.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (min-version and max-version, tls1-0 to tls1-3)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "protocol-settings min-version", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "globalprotect-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 for GlobalProtect",
+      "when": {"protocol": "tls", "service": "globalprotect-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "12.1.8", "to": "12.1.x"}, {"from": "12.2.0", "to": "12.2.x"}],
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once every GlobalProtect app supports TLS 1.3, allow only it, as Palo Alto Networks recommends.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "Every GlobalProtect app, and every browser that opens the portal, supports TLS 1.3; those that do not can no longer connect. The firewall is not in FIPS-CC mode, in which GlobalProtect has no TLS 1.3.",
+      "sources": [
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Web Interface Help, Device, Certificate Management, SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/help/12-1/device/device-certificate-management-ssltls-service-profile", "quote": "If you can, set the Min Version and Max Version to TLSv1.3.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (min-version and max-version, tls1-0 to tls1-3)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "protocol-settings min-version", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components", "url": "https://docs.paloaltonetworks.com/globalprotect/administration/get-started/enable-ssl-between-globalprotect-components/deploy-server-certificates-to-the-globalprotect-components", "quote": "TLSv1.3 isn't supported in FIPS-CC mode", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "auth-portal-tls-1.3-only",
+      "group": "post-quantum",
+      "title": "Allow only TLS 1.3 for the Authentication Portal",
+      "when": {"protocol": "tls", "service": "auth-portal-tls", "tlsVersions": ["1.2"], "keyExchange": ["classical"]},
+      "firmware": [{"from": "12.2.0", "to": "12.2.x"}],
+      "change": "TLS 1.2 has no post-quantum key exchange: the hybrid groups are defined for TLS 1.3 only. Once the browsers of the users support TLS 1.3, allow only it, as Palo Alto Networks recommends. A portal without an SSL/TLS service profile of its own needs one for this.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-3", "set shared ssl-tls-service-profile PROFILE protocol-settings post-quantum-cryptography keyxchg-algo-x25519-mlkem768 yes", "# only if the portal has no profile yet, so that PROFILE is a new one:", "set shared ssl-tls-service-profile PROFILE certificate CERTIFICATE", "set captive-portal ssl-tls-service-profile PROFILE", "# CERTIFICATE: a server certificate on the firewall, not a CA certificate", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared", "# and with several virtual systems: set vsys vsys1 captive-portal ssl-tls-service-profile PROFILE"]}],
+      "needs": "The browsers of the users who sign in at the portal support TLS 1.3; those that do not can no longer open it.",
+      "sources": [
+        {"cite": "RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3, abstract", "url": "https://www.rfc-editor.org/rfc/rfc10024.html", "quote": "This document defines three hybrid key agreement mechanisms for TLS 1.3 -- X25519MLKEM768, SecP256r1MLKEM768, and SecP384r1MLKEM1024 -- that combine the post-quantum ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism) with an ECDHE (Ephemeral Elliptic Curve Diffie-Hellman) exchange.", "checked": "2026-12-17"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.2 Web Interface Help, Device, User Identification, Authentication Portal Settings", "url": "https://docs.paloaltonetworks.com/ngfw/help/12-2/user-identification/device-user-identification-captive-portal-settings", "quote": "In the SSL/TLS service profile, set the Min Version and Max Version to TLSv1.3 for the strongest protection against SSL/TLS vulnerabilities.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (min-version and max-version, tls1-0 to tls1-3)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "protocol-settings min-version", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.1 Configure CLI Command Hierarchy, ssl-tls-service-profile, protocol-settings (yes or no)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-12-1-configure-cli-command-hierarchy", "quote": "post-quantum-cryptography keyxchg-algo-x25519-mlkem768", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 12.2 Web Interface Help, Device, User Identification, Authentication Portal Settings", "url": "https://docs.paloaltonetworks.com/ngfw/help/12-2/user-identification/device-user-identification-captive-portal-settings", "quote": "If you select None, the firewall negotiates TLSv1.2 or TLSv1.3 and uses its local default certificate for SSL/TLS connections.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, captive-portal", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "captive-portal ssl-tls-service-profile", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-md5-sha1",
+      "group": "outdated",
+      "title": "Replace MD5 or SHA-1 in the IKE and IPSec crypto profiles",
+      "when": {"findings": ["md5-mac", "sha1-mac"], "findingOn": ["ike", "ipsec"]},
+      "change": "In HMAC, no practical attack on MD5 or SHA-1 is known. But the IPsec standards have ruled out MD5, NIST moves away from SHA-1 by the end of 2030, and Palo Alto Networks recommends neither. Add SHA-256 to the profile, then delete md5 and sha1. If the list has a longer hash that the peer has too, the delete is enough.",
+      "commands": [
+        {"on": ["ike"], "lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE hash sha256", "delete network ike crypto-profiles ike-crypto-profiles PROFILE hash sha1", "# the same delete for md5, if the list has it"]},
+        {"on": ["ipsec"], "lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256", "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha1", "# the same delete for md5, if the list has it", "# in a profile with AH, write ah in place of esp"]}
+      ],
+      "needs": "The peer has SHA-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 6151, section 2.3, on MD5 in HMAC", "url": "https://www.rfc-editor.org/rfc/rfc6151.html#section-2.3", "quote": "The attacks on HMAC-MD5 do not seem to indicate a practical vulnerability when used as a message authentication code.", "checked": "2026-12-29"},
+        {"cite": "RFC 8221, section 6, on MD5 in ESP and AH", "url": "https://www.rfc-editor.org/rfc/rfc8221.html#section-6", "quote": "As MD5 is known to be vulnerable to collisions, these algorithms MUST NOT be used.", "checked": "2026-12-29"},
+        {"cite": "RFC 8247, section 2.3, on MD5 in IKEv2", "url": "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.3", "quote": "AUTH_HMAC_MD5_96 is also demoted to MUST NOT.", "checked": "2026-12-29"},
+        {"cite": "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)", "url": "https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps", "quote": "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030.", "checked": "2026-12-29"},
+        {"cite": "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3", "url": "https://www.rfc-editor.org/rfc/rfc6194.html", "quote": "As of today, there is no indication that attacks on SHA-1 can be extended to HMAC-SHA-1.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "Don't use SHA-1 or MD5.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "Don't use SHA-1, MD5, or none.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "ah authentication [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "tls-replace-sha1",
+      "group": "outdated",
+      "title": "Switch SHA-1 off in the SSL/TLS service profile",
+      "when": {"findings": ["sha1-mac"], "findingOn": ["tls"]},
+      "change": "In HMAC, no practical attack on SHA-1 is known, but NIST moves away from it by the end of 2030. The profile allows it by name.",
+      "commands": [{"lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings auth-algo-sha1 no", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "Every client of the service has a cipher suite with SHA-256 or SHA-384.",
+      "sources": [
+        {"cite": "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)", "url": "https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps", "quote": "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030.", "checked": "2026-12-29"},
+        {"cite": "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3", "url": "https://www.rfc-editor.org/rfc/rfc6194.html", "quote": "As of today, there is no indication that attacks on SHA-1 can be extended to HMAC-SHA-1.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile (yes or no; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol-settings auth-algo-sha1", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-ssh-replace-sha1",
+      "group": "outdated",
+      "title": "Give admin SSH a profile without SHA-1",
+      "when": {"findings": ["sha1-mac"], "findingOn": ["ssh"]},
+      "alsoRemoves": ["ec-below-384", "ffc-below-3072", "rsa-below-3072"],
+      "change": "In HMAC, no practical attack on SHA-1 is known, but NIST moves away from it by the end of 2030, in the SSH key exchange too. Without an SSH service profile, PAN-OS offers every algorithm it has. Give SSH a profile with strong algorithms and a longer host key.",
+      "commands": [{"lines": ["set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE ciphers [ aes256-gcm aes256-ctr ]", "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE kex [ ecdh-sha2-nistp384 ecdh-sha2-nistp521 ]", "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac [ hmac-sha2-256 hmac-sha2-512 ]", "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE default-hostkey key-type ECDSA 384", "set deviceconfig system ssh mgmt server-profile PROFILE", "# PROFILE: a name for a new profile; in one that you have, delete every other entry of these lists as well, such as:", "# delete deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac hmac-sha1", "# after the commit, leave configuration mode and restart SSH: set ssh service-restart mgmt"]}],
+      "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. The firewall gets a new host key, so each of them asks about it, or refuses to connect, until it is accepted. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)", "url": "https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps", "quote": "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030.", "checked": "2026-12-29"},
+        {"cite": "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3", "url": "https://www.rfc-editor.org/rfc/rfc6194.html", "quote": "As of today, there is no indication that attacks on SHA-1 can be extended to HMAC-SHA-1.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "By default, the server advertises all of the MAC algorithms to the client.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "By default, the SSH server advertises all the key exchange algorithms to the SSH client.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "When you set one or more ciphers in an SSH service profile, the SSH server advertises only those ciphers while connecting", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "You can change the default host key type; the choices are ECDSA (256, 384, or 521) or RSA (2048, 3072, or 4096).", "checked": "2026-12-30"},
+        {"cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange", "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF", "quote": "Use Curve P-384 for all classification levels.", "checked": "2026-12-28"}
+      ]
+    },
+    {
+      "id": "ipsec-dh-group-20",
+      "group": "precaution",
+      "title": "Use Diffie-Hellman group 20 in the IKE and IPSec crypto profiles",
+      "when": {"findings": ["ec-below-384", "ffc-below-3072"], "findingOn": ["ike", "ipsec"]},
+      "change": "Use Diffie-Hellman group 20 (NIST P-384). In an IKE crypto profile, add it and then delete every smaller group: one left in the list is one a peer can still pick. Group 21 (P-521) is longer still, if both ends have it. This makes the classical part stronger. It does not protect recorded traffic from a quantum computer, so make the post-quantum change first, or both in one maintenance window.",
+      "commands": [
+        {"on": ["ike"], "lines": ["set network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group20", "delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group14", "# the same delete for group19, if the list has it"]},
+        {"on": ["ipsec"], "lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE dh-group group20"]}
+      ],
+      "needs": "The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, but only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20.",
+      "sources": [
+        {"cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange", "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF", "quote": "Use Curve P-384 for all classification levels.", "checked": "2026-12-28"},
+        {"cite": "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)", "url": "https://cyber.gouv.fr/documents/872/ECC256_annexe.pdf", "quote": "échange de clés multiple (RFC 9370) avec ML-KEM 768 ou ML-KEM 1024 et une des courbes de tailles > 256.", "checked": "2026-12-28"},
+        {"cite": "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys", "url": "https://docs.paloaltonetworks.com/network-security/quantum-security/administration/configure-quantum-resistant-ikev2-vpns/configure-post-quantum-ikev2-vpns-with-rfc-9242-and-rfc-9370-hybrid-keys", "quote": "DH Group 20 or higher, AES-256-GCM, and refresh the keys more frequently using the key lifetime.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ike-crypto-profiles", "quote": "aes-128-gcm (requires IKEv2 and DH Group set to group19)", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "Mismatched PFS configurations will cause tunnel failures, though not immediately.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ike-crypto-profiles (dh-group, a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "dh-group [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "admin-ssh-longer-keys",
+      "group": "precaution",
+      "title": "Offer only longer keys for admin SSH",
+      "when": {"findings": ["ec-below-384", "ffc-below-3072", "rsa-below-3072"], "findingOn": ["ssh"]},
+      "change": "Give SSH a profile that offers only the longer key exchanges, and a longer host key. Without an SSH service profile, PAN-OS offers every algorithm it has, and its host key is RSA with 2048 bits.",
+      "commands": [{"lines": ["set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE kex [ ecdh-sha2-nistp384 ecdh-sha2-nistp521 ]", "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE default-hostkey key-type ECDSA 384", "set deviceconfig system ssh mgmt server-profile PROFILE", "# PROFILE: a name for a new profile; in one that you have, delete every other kex entry as well, such as:", "# delete deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE kex ecdh-sha2-nistp256", "# after the commit, leave configuration mode and restart SSH: set ssh service-restart mgmt"]}],
+      "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. The firewall gets a new host key, so each of them asks about it, or refuses to connect, until it is accepted. Keep another way in, such as the console, while you change it.",
+      "sources": [
+        {"cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange", "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF", "quote": "Use Curve P-384 for all classification levels.", "checked": "2026-12-28"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "By default, the SSH server advertises all the key exchange algorithms to the SSH client.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "The firewall uses a default host key type of RSA 2048 unless you change it.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/get-started-with-the-cli/refresh-ssh-keys-mgt-port-connection", "quote": "You can change the default host key type; the choices are ECDSA (256, 384, or 521) or RSA (2048, 3072, or 4096).", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "certificate-longer-key",
+      "group": "precaution",
+      "title": "Give certificates a longer key when you renew them",
+      "when": {"findings": ["ec-below-384", "rsa-below-3072"], "findingOn": ["certificate"]},
+      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. The key of a CA certificate can only be changed by whoever runs the CA.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
+      "sources": [
+        {"cite": "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)", "url": "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBVLNOTES02&VLCODE=CIAD-2026-0063", "quote": "Migrate ECDSA P-256 website and server keys to ECDSA P-384 or higher.", "checked": "2026-12-28"},
+        {"cite": "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures", "url": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF", "quote": "Minimum 3072-bit modulus for all classification levels.", "checked": "2026-12-28"}
+      ]
+    }
+  ]
+}

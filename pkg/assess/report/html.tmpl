@@ -129,6 +129,9 @@ is plain text, escaped by html/template; class names come only from html.go.
 <h2>What to change</h2>
 {{- if or .Groups .NoChange}}
 <p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access.{{with .Replace}} {{.}}{{end}}</p>
+{{- with .Note}}
+<p>{{.}}</p>
+{{- end}}
 {{- else}}
 <p>Nothing: no protocol or finding calls for a change.</p>
 {{- end}}

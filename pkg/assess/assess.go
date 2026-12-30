@@ -101,7 +101,9 @@ type RuleSetInfo struct {
 	Date    string `json:"date"`
 	Title   string `json:"title"`
 	// Advice marks a rule set whose findings are precautions, not weaknesses.
-	Advice bool   `json:"advice,omitempty"`
+	Advice bool `json:"advice,omitempty"`
+	// Note is what a change table says about all its commands.
+	Note   string `json:"note,omitempty"`
 	SHA256 string `json:"sha256"`
 }
 
@@ -231,7 +233,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 	if cs, err := tables.changes(); err != nil {
 		r.Warnings = append(r.Warnings, Warning{Code: "change-table", Message: "the change table could not be loaded: " + err.Error()})
 	} else {
-		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, SHA256: cs.SHA256}
+		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, Note: cs.Note, SHA256: cs.SHA256}
 		r.Changes, r.NoChange = changesFor(c, r, on, cs)
 	}
 	return r

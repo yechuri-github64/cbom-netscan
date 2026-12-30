@@ -165,7 +165,7 @@ be better protected than shown, never worse.
 | IKE | Both directions, each judged on its own; the verdict is the weaker (below). This device: the certificates the tunnel depends on, with its authentication algorithms; without a certificate, its algorithms, but a post-quantum result is `unknown`, since the chain cannot be checked; only a pre-shared key, `psk`; a pre-shared key next to a post-quantum chain, `psk`. The peer: see below |
 | TLS | The certificate chain only |
 | Other protocol types | Nothing: `unknown` |
-| SSH | The host-key signature algorithms. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
+| SSH | The host-key algorithms: signature algorithms, or an RSA key alone where the configuration names no more. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
 
 A certificate chain is followed from subject to issuer up to a
 self-signed certificate (subject equal to issuer) in the CBOM. Every key on
@@ -205,7 +205,7 @@ authenticates, and how its peer does, in the order `classical`, `unknown`,
 | Peer | Verdict of the peer's side |
 |---|---|
 | Pre-shared key, recorded | `psk` |
-| Signature, and the CA its certificate must chain to has a classical key (only the CA's key counts, taking that CA as the trust anchor: MAPPING.md §4.6) | `classical` |
+| Signature, and the CA its certificate must chain to, or one of several it can chain to, has a classical key (only the CA's key counts, taking that CA as the trust anchor: MAPPING.md §4.6) | `classical` |
 | Signature otherwise: the peer's own certificate is never in a configuration | `unknown` |
 | EAP, a pre-shared key that is not recorded, a method this version does not know, or not recorded at all (other tools, or cbom-netscan before 0.5.0) | `unknown` |
 

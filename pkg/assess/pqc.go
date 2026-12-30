@@ -1164,8 +1164,8 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 // ikeRemote judges how an IKE peer authenticates, from model.PropAuthRemote
 // and model.PropAuthRemoteRefs. Without them (other tools, or cbom-netscan
 // before 0.5.0) the peer's side is unknown. A remote pre-shared key is psk;
-// a remote signature is classical only when the CA its certificate must chain
-// to is classical, and otherwise unknown, since the peer's own certificate is
+// a remote signature is classical only when a CA its certificate can chain to
+// is classical, and otherwise unknown, since the peer's own certificate is
 // never in a configuration; EAP is unknown.
 func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	method := p.Properties[model.PropAuthRemote]
@@ -1196,11 +1196,13 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	case model.AuthSignature:
 		// The CA is taken as the trust anchor for the peer's certificate
 		// (MAPPING.md §4.6): its own key bounds the peer, not the signature
-		// on it.
-		for _, c := range refs {
-			if c.AssetType != "certificate" {
-				continue
-			}
+		// on it. Of several CAs, any one will do, for an impostor too.
+		cas := slices.DeleteFunc(refs, func(c *Component) bool { return c.AssetType != "certificate" })
+		can := "must"
+		if len(cas) > 1 {
+			can = "can"
+		}
+		for _, c := range cas {
 			var key *Component
 			if m := r.c.Get(c.CertKey); m != nil {
 				key = r.c.Get(m.MaterialAlg)
@@ -1210,7 +1212,7 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 			}
 			if class, _ := r.algClass(key); class == rules.VerdictClassical {
 				return AuthResult{Verdict: rules.VerdictClassical, Algorithms: []string{clip(key.Name, 80)}, Certificates: []string{clip(c.Name, 80)}, Method: method,
-					Reason: fmt.Sprintf("the peer's certificate must chain to %s, whose key is classical", clip(c.Name, 80))}
+					Reason: fmt.Sprintf("the peer's certificate %s chain to %s, whose key is classical", can, clip(c.Name, 80))}
 			}
 		}
 		return unknown("the peer's certificate is not in the configuration")
@@ -1377,7 +1379,8 @@ func sameSides(a, b AuthResult) bool {
 	return side(a.Local) == side(b.Local) && side(a.Remote) == side(b.Remote)
 }
 
-// sshAuth judges SSH by its host-key signature algorithms.
+// sshAuth judges SSH by its host-key algorithms: a signature algorithm, or the
+// key alone where that is all the configuration says, as for RSA in PAN-OS.
 func (r *pqcRun) sshAuth(p *Component) AuthResult {
 	unknown := func(reason string) AuthResult {
 		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
@@ -1389,7 +1392,7 @@ func (r *pqcRun) sshAuth(p *Component) AuthResult {
 		c := r.c.Get(ref)
 		switch {
 		case c == nil:
-		case c.Primitive == "signature":
+		case c.Primitive == "signature" || c.Primitive == "pke":
 			keys = append(keys, c)
 		case c.Primitive == "unknown" || c.Primitive == "" || c.Primitive == "other":
 			unrecognised = true // might be a host-key algorithm

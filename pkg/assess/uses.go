@@ -110,12 +110,13 @@ func (u *usage) keyExchange(p *Component) []*Component {
 	return out
 }
 
-// hostKeys lists the algorithms with which an SSH server proves who it is.
+// hostKeys lists the algorithms with which an SSH server proves who it is, as
+// sshAuth finds them.
 func (u *usage) hostKeys(p *Component) []*Component {
 	if p.ProtoType != "ssh" {
 		return nil
 	}
-	return slices.DeleteFunc(u.run.directAlgorithms(p), func(a *Component) bool { return a.Primitive != "signature" })
+	return slices.DeleteFunc(u.run.directAlgorithms(p), func(a *Component) bool { return a.Primitive != "signature" && a.Primitive != "pke" })
 }
 
 // maxPlaced bounds, for one component, the algorithms whose places describe

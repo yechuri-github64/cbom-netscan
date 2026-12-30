@@ -162,6 +162,16 @@ var catalogue = func() map[string]definition {
 	for _, psi := range []string{"128", "192", "256"} {
 		add("HQC-"+psi, model.Algorithm{Primitive: "kem", ParameterSetIdentifier: psi})
 	}
+	for _, n := range []string{"640", "976", "1344"} {
+		for _, variant := range []string{"AES", "SHAKE"} {
+			add("FrodoKEM-"+n+"-"+variant, model.Algorithm{Primitive: "kem", ParameterSetIdentifier: n + "-" + variant})
+		}
+	}
+	for _, n := range []string{"348864", "460896", "6688128", "6960119", "8192128"} {
+		add("Classic-McEliece-"+n, model.Algorithm{Primitive: "kem", ParameterSetIdentifier: n})
+		add("Classic-McEliece-"+n+"f", model.Algorithm{Primitive: "kem", ParameterSetIdentifier: n + "f"})
+	}
+	add("sntrup761", model.Algorithm{Primitive: "kem", ParameterSetIdentifier: "sntrup761"})
 
 	// Hybrid key exchanges, by their TLS group name (RFC 10024) or SSH method
 	// name. The parts are components of their own, so a policy that looks for
@@ -170,21 +180,39 @@ var catalogue = func() map[string]definition {
 	add("SecP256r1MLKEM768", model.Algorithm{Primitive: "combiner"}, "ML-KEM-768", "ECP-256")
 	add("SecP384r1MLKEM1024", model.Algorithm{Primitive: "combiner"}, "ML-KEM-1024", "ECP-384")
 	add("mlkem768x25519-sha256", model.Algorithm{Primitive: "combiner"}, "ML-KEM-768", "X25519")
+	// TLS groups that vendors offer without a standard name, named the same
+	// way after their two parts.
+	for curve, group := range map[string]string{"X25519": "X25519", "SecP256r1": "ECP-256"} {
+		add(curve+"MLKEM512", model.Algorithm{Primitive: "combiner"}, "ML-KEM-512", group)
+		add(curve+"Kyber512", model.Algorithm{Primitive: "combiner"}, "KYBER-512", group)
+		add(curve+"Kyber768", model.Algorithm{Primitive: "combiner"}, "KYBER-768", group)
+	}
+	for curve, group := range map[string]string{"X448": "X448", "SecP384r1": "ECP-384"} {
+		add(curve+"MLKEM768", model.Algorithm{Primitive: "combiner"}, "ML-KEM-768", group)
+		add(curve+"Kyber768", model.Algorithm{Primitive: "combiner"}, "KYBER-768", group)
+	}
+	add("SecP521r1MLKEM1024", model.Algorithm{Primitive: "combiner"}, "ML-KEM-1024", "ECP-521")
+	add("SecP521r1Kyber1024", model.Algorithm{Primitive: "combiner"}, "KYBER-1024", "ECP-521")
+	// TLS key exchange by its kind only, for a setting that does not name the
+	// group.
+	add("ECDHE", model.Algorithm{Primitive: "key-agree"})
+	add("DHE", model.Algorithm{Primitive: "key-agree"})
 
 	// SSH key exchange methods. Group sizes are from RFC 4253 §8 (group1 is the
 	// 1024-bit Oakley Group 2, group14 has 2048 bits) and RFC 8268 (group16 has
 	// 4096, group18 has 8192). A group exchange does not say its size.
 	for name, bits := range map[string]string{
 		"diffie-hellman-group1-sha1": "1024", "diffie-hellman-group14-sha1": "2048",
-		"diffie-hellman-group14-sha256": "2048", "diffie-hellman-group16-sha512": "4096",
+		"diffie-hellman-group14-sha256": "2048", "diffie-hellman-group14-sha384": "2048",
+		"diffie-hellman-group16-sha512": "4096",
 		"diffie-hellman-group18-sha512": "8192", "diffie-hellman-group-exchange-sha1": "",
 		"diffie-hellman-group-exchange-sha256": "",
 	} {
 		add(name, model.Algorithm{Primitive: "key-agree", ParameterSetIdentifier: bits})
 	}
 	for name, curve := range map[string]string{
-		"curve25519-sha256@libssh.org": "x25519",
-		"ecdh-sha2-nistp256":           "secp256r1", "ecdh-sha2-nistp384": "secp384r1", "ecdh-sha2-nistp521": "secp521r1",
+		"curve25519-sha256@libssh.org": "x25519", "curve25519-sha256": "x25519",
+		"ecdh-sha2-nistp256": "secp256r1", "ecdh-sha2-nistp384": "secp384r1", "ecdh-sha2-nistp521": "secp521r1",
 	} {
 		add(name, model.Algorithm{Primitive: "key-agree", Curve: curve})
 	}

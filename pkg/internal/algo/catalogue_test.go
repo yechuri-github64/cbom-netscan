@@ -5,6 +5,8 @@
 package algo
 
 import (
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -41,6 +43,31 @@ func TestCatalogueParts(t *testing.T) {
 		if len(d.parts) != 2 || Primitive(d.parts[0]) != "kem" || Primitive(d.parts[1]) != "key-agree" {
 			t.Errorf("%s combines %v, want a KEM and a key agreement", name, d.parts)
 		}
+	}
+}
+
+// TestCatalogueTLSGroups checks that a hybrid TLS group is made of the two
+// parts its name says.
+func TestCatalogueTLSGroups(t *testing.T) {
+	curves := map[string]string{
+		"X25519": "X25519", "X448": "X448",
+		"SecP256r1": "ECP-256", "SecP384r1": "ECP-384", "SecP521r1": "ECP-521",
+	}
+	name := regexp.MustCompile(`^(X25519|X448|SecP\d+r1)(MLKEM|Kyber)(\d+)$`)
+	found := 0
+	for group := range catalogue {
+		m := name.FindStringSubmatch(group)
+		if m == nil {
+			continue
+		}
+		found++
+		kem := map[string]string{"MLKEM": "ML-KEM-", "Kyber": "KYBER-"}[m[2]] + m[3]
+		if got, want := Parts(group), []string{kem, curves[m[1]]}; !slices.Equal(got, want) {
+			t.Errorf("%s combines %v, want %v", group, got, want)
+		}
+	}
+	if found != 15 {
+		t.Errorf("%d hybrid TLS groups, want 15", found)
 	}
 }
 

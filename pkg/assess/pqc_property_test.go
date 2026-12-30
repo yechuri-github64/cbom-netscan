@@ -24,6 +24,7 @@ type propProto struct {
 	ppk            string      // cbom-netscan:kex:ppk
 	parent         string      // a phase 2's phase 1
 	parents        []propProto // or several, any one of which can create its keys
+	incomplete     bool        // another one is not in the CBOM
 }
 
 func (p propProto) clone(suffix string) propProto {
@@ -84,7 +85,11 @@ func (b *propBuilder) proto(p propProto) {
 		props = append(props, map[string]string{"name": model.PropKexPPK, "value": p.ppk})
 	}
 	if len(p.parents) > 0 {
-		props = append(props, map[string]string{"name": model.PropIPsecPhase1, "value": model.AnyPhase1})
+		phase1 := map[string]string{"name": model.PropIPsecPhase1, "value": model.AnyPhase1}
+		if p.incomplete {
+			phase1["value"] = model.UnknownPhase1
+		}
+		props = append(props, phase1)
 		var refs []string
 		for _, ike := range p.parents {
 			refs = append(refs, "p:"+ike.name)
@@ -450,6 +455,11 @@ func TestPQCProperties(t *testing.T) {
 			b.proto(p)
 			choices = append(choices, p)
 		}
+		if i%10 == 0 {
+			p.name, p.incomplete = p.name+"-incomplete", true
+			b.proto(p)
+			choices = append(choices, p)
+		}
 	}
 
 	r := Run(b.cbom(t), []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
@@ -483,6 +493,13 @@ func TestPQCProperties(t *testing.T) {
 	}
 	for _, p := range choices {
 		k := got[p.name].KeyExchange
+		if p.incomplete {
+			// Whatever the others are, it could be the missing one.
+			if a := got[p.name].Authentication; k.Verdict != "unknown" || k.NISTCategory != 0 || a.Verdict != "unknown" || got[p.name].FromPhase1 != "" {
+				t.Errorf("one of %+v, or one that is missing: got %s cat %d, authentication %s, from %q; want unknown", p.parents, k.Verdict, k.NISTCategory, a.Verdict, got[p.name].FromPhase1)
+			}
+			continue
+		}
 		seenAny[k.Verdict]++
 		want, ppk := oracleAny(p.parents)
 		notes := slices.Sorted(slices.Values(k.Notes))

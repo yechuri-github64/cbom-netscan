@@ -21,9 +21,9 @@ type gateway struct {
 }
 
 type phase1 struct {
-	ref     string
-	version string
-	pq      use // additional key exchanges in the tunnels' own key exchange
+	ref     string // "" for a gateway that is not in the file
+	version string // "" when it is not known
+	pq      use    // additional key exchanges in the tunnels' own key exchange
 }
 
 // use says whether something that is configured is also used: yes, no or

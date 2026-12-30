@@ -22,7 +22,8 @@ type ipsecProfile struct {
 
 // tunnel adds the component of an IPsec tunnel whose keys come from IKE
 // (auto-key). It depends on the phase 1 components of its gateways. When there
-// are several, any one of them can protect the tunnel (model.PropIPsecPhase1).
+// are several, any one of them can protect the tunnel, and when a gateway is
+// not in the file, that is recorded instead (model.PropIPsecPhase1).
 //
 // A tunnel that is disabled, or whose gateways all are, is left out.
 func (x *extractor) tunnel(n *tree.Node) {
@@ -67,19 +68,30 @@ func (x *extractor) tunnel(n *tree.Node) {
 	}
 	x.additional(a, p.rounds, pq, optional, &rs)
 
+	missing := false
 	for _, ph := range phases {
+		if ph.ref == "" {
+			missing = true
+			continue
+		}
 		a.DependsOn = append(a.DependsOn, ph.ref)
 	}
 	a.DependsOn = unique(a.DependsOn)
-	if len(a.DependsOn) > 1 {
+	switch {
+	case missing:
+		a.Properties[model.PropIPsecPhase1] = model.UnknownPhase1
+	case len(a.DependsOn) > 1:
 		a.Properties[model.PropIPsecPhase1] = model.AnyPhase1
 	}
 	rs.apply(a.Proto, slices.ContainsFunc(phases, func(ph phase1) bool { return ph.version == "2" }))
 	x.inv.Add(a)
 }
 
-// phasesOf returns the phase 1s of the gateways that a tunnel names. off is
-// set when the tunnel cannot come up, because they are all disabled.
+// phasesOf returns the phase 1s of the gateways that a tunnel names. A gateway
+// that is not in the file has one of which nothing is known, not even a
+// bom-ref: the tunnel may use it, so what holds for the others does not hold
+// for the tunnel. off is set when the tunnel cannot come up, because its
+// gateways are all disabled.
 func (x *extractor) phasesOf(user string, gateways value) (phases []phase1, off bool) {
 	disabled := 0
 	for _, it := range gateways.items {
@@ -87,6 +99,7 @@ func (x *extractor) phasesOf(user string, gateways value) (phases []phase1, off 
 		switch {
 		case !ok:
 			x.warn("unknown-gateway", fmt.Sprintf("%s uses the IKE gateway %q, which is not in the file", user, it.text), it.at)
+			phases = append(phases, phase1{pq: use{state: unknown, why: "an IKE gateway of the tunnel is not in the file"}})
 		case g.disabled:
 			disabled++
 		default:

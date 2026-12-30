@@ -127,6 +127,34 @@ func TestPhase2WithAFallback(t *testing.T) {
 	}
 }
 
+// A tunnel that may use a phase 1 that is not in the CBOM has no verdict,
+// however good the others are.
+func TestPhase2WithAMissingPhase1(t *testing.T) {
+	const reason = "one of the phase 1s that can create its keys is not in the CBOM"
+	for _, tunnel := range []string{"PAN-OS IPsec tunnel two-lines", "PAN-OS IPsec tunnel shared-key"} {
+		for value, want := range map[string]string{model.UnknownPhase1: "unknown", model.AnyPhase1: "ppk"} {
+			cbom := editedCBOM(t, "../testdata/golden/panos-mlkem-12.1.cdx.json", func(bom map[string]any) {
+				phase1 := component(t, bom, "PAN-OS IKE gateway shared-key")
+				for _, d := range bom["dependencies"].([]any) {
+					if m := d.(map[string]any); m["ref"] == component(t, bom, tunnel)["bom-ref"] {
+						m["dependsOn"] = []any{phase1["bom-ref"]}
+					}
+				}
+				setProperty(component(t, bom, tunnel), model.PropIPsecPhase1, value)
+			})
+			r := Run(cbom, []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
+			p := r.Protocols[slices.IndexFunc(r.Protocols, func(p ProtocolResult) bool { return p.Name == tunnel })]
+			k, a := p.KeyExchange, p.Authentication
+			if k.Verdict != want {
+				t.Errorf("%s, %s: %s (%s), want %s", tunnel, value, k.Verdict, k.Reason, want)
+			}
+			if value == model.UnknownPhase1 && (k.Reason != reason || k.NISTCategory != 0 || k.PPK != "" || len(k.Notes) > 0 || a.Verdict != "unknown" || a.Reason != reason || p.FromPhase1 != "" || len(p.OrPhase1) > 0) {
+				t.Errorf("%s: %+v, authentication %+v, from %q; want nothing but the reason", tunnel, k, a, p.Phase1s())
+			}
+		}
+	}
+}
+
 // The other phase 1s are in the JSON report, and only where there are some.
 func TestOrPhase1InJSON(t *testing.T) {
 	data, err := json.Marshal(ProtocolResult{FromPhase1: "a", FromPhase1Ref: "ref-a", OrPhase1: []ComponentRef{{BOMRef: "ref-b", Name: "b", Type: "protocol"}}})

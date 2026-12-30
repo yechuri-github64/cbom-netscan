@@ -341,6 +341,7 @@ in configured order, without a vendor's tokens:
 | `kex:ppk` | IKEv2 tunnels | `required` or `optional`: an RFC 8784 post-quantum preshared key is mixed into the keys, when `ppk` is `require` or `allow` and a `ppk-secret` is present. It says what is configured: before 8.0.0 FortiOS does not apply the key on a tunnel with `eap enable` (`fortios:eap`), and `assess` then does not count it |
 | `kex:unknown-reason` | any protocol | Why `kex:options` is absent, or why `unknown` is among the options there or in a round. From PAN-OS only, so far; `assess` shows it as the reason of an `unknown` verdict |
 | `ipsec:phase1` = `any` | IPsec phase 2s that depend on several phase 1s | Any one of them can create the tunnel's keys, so an attacker needs only the weakest. From PAN-OS only (§10.4); a FortiOS phase 2 has one phase 1 |
+| `ipsec:phase1` = `unknown` | IPsec phase 2s that name an IKE gateway that is not in the file | A phase 1 that can create the tunnel's keys is not in the CBOM, so nothing is known about the tunnel, whatever the phase 1s are that it depends on. From PAN-OS only |
 
 `unknown` in a list stands for an option the tool does not recognise (a
 kept unknown token, or one dropped as not a valid option), so the list is
@@ -880,6 +881,8 @@ IKE and IPsec:
 - **Two phase 1s.** A tunnel depends on every phase 1 that can create its keys:
   both components of an `ikev2-preferred` gateway, and those of each gateway
   that it names. When there is more than one, it has `ipsec:phase1` = `any`.
+  When one of the gateways is not in the file, it is `unknown` instead, and so
+  is whether the tunnel can use additional key exchanges.
 - **Additional key exchanges** (`ake-1` to `ake-7`, RFC 9370) are in the crypto
   profile, and count only when the gateway has `pq-kem enable yes` and uses
   IKEv2. Then each is in `kex:additional-<N>`. For IKE the list has `none`,
@@ -923,7 +926,7 @@ to any of them. The profile's lines are among the evidence of the gateway.
 |---|---|
 | `unknown-token` | As in §5 |
 | `unknown-profile` | A gateway, a tunnel, or a service names a profile that is not in the file, so its settings are unknown |
-| `unknown-gateway` | A tunnel names an IKE gateway that is not in the file |
+| `unknown-gateway` | A tunnel names an IKE gateway that is not in the file, so nothing is known about its keys, even when it also names others (`ipsec:phase1` = `unknown`) |
 | `unknown-certificate` | A gateway or a profile names a certificate that is not in the file |
 | `ake-not-enabled`, `ake-not-ikev2`, `ake-applies-unknown` | A crypto profile has additional key exchanges that are not counted: `pq-kem` is off, the gateway uses IKEv1 only, or one of the two is not known |
 | `ppk-not-ikev2`, `ppk-without-key` | `pq-ppk` is on and not counted: the gateway uses IKEv1 only, or it has no activated key |

@@ -143,6 +143,15 @@ func TestIPsecRounds(t *testing.T) {
 			PAN-OS IPsec tunnel t: ipsec
 			refs: AES-256-GCM, ECP-384
 			options: ECP-384` + depends, map[string]string{"ake:used": "no", "ake:used-reason": "they need IKEv2, and this is IKEv1"}, nil},
+		{"another gateway is not in the file", []string{ikev2, kemOn, espProfile("aes-256-gcm", "none", "group20") + rounds, tunnelGateway + "2"}, head + `
+			ke: ECP-384
+			options: ECP-384
+			round 1: unknown
+			round 2: unknown
+			phase 1: unknown` + depends, map[string]string{"ake:used": "unknown", "ake:used-reason": "an IKE gateway of the tunnel is not in the file"}, []string{"unknown-gateway"}},
+		{"ML-KEM as the DH group, and another gateway is not in the file", []string{ikev2, kemOn, espProfile("aes-256-gcm", "none", "ml-kem-1024"), tunnelGateway + "2"}, head + `
+			options: unknown
+			phase 1: unknown` + depends, nil, []string{"unknown-gateway"}},
 		{"fallback to IKEv1", []string{version + "ikev2-preferred", useV1, kemOn, espProfile("aes-256-gcm", "none", "group20") + rounds}, head + `
 			ke: ECP-384, ML-KEM-768, ML-KEM-1024
 			options: ECP-384
@@ -199,7 +208,19 @@ func TestTunnelGateways(t *testing.T) {
 		{"not in the file", []string{tunnelGateway}, `
 			PAN-OS IPsec tunnel t: ipsec
 			refs: AES-256-GCM
-			options: none`, "gw", "", []string{"unknown-gateway"}},
+			options: none
+			phase 1: unknown`, "gw", "", []string{"unknown-gateway"}},
+		{"one of two is not in the file", []string{gatewayKey, ikev2, builtIn, both}, tunnel + `
+			phase 1: unknown
+			depends on: PAN-OS IKE gateway gw`, "gw, other", "", []string{"unknown-gateway"}},
+		{"one of two is not in the file, and the other falls back to IKEv1", []string{gatewayKey, version + "ikev2-preferred", builtIn, both}, tunnel + `
+			phase 1: unknown
+			depends on: PAN-OS IKE gateway gw, PAN-OS IKE gateway gw (IKEv1 fallback)`, "gw, other", "", []string{"unknown-gateway"}},
+		{"one of two is not in the file, and the other is disabled", []string{gatewayKey, ikev2, off, builtIn, both}, `
+			PAN-OS IPsec tunnel t: ipsec
+			refs: AES-256-GCM
+			options: none
+			phase 1: unknown`, "gw, other", "IKE gateway gw", []string{"unknown-gateway", "disabled-not-inventoried"}},
 		{"none is named", nil, `
 			PAN-OS IPsec tunnel t: ipsec
 			refs: AES-256-GCM

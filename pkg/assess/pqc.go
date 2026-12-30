@@ -922,7 +922,8 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 // child SAs. In IKEv1 its own PFS exchange is classical (RFC 9370 exists for
 // IKEv2 only), so it cannot raise the verdict; a KEM or round recorded on an
 // IKEv1 phase 2 is a contradiction. Several phase 1s must agree, unless the
-// CBOM says that any one of them can create the keys (anyOf).
+// CBOM says that any one of them can create the keys (anyOf). When one of them
+// is missing from the CBOM (model.UnknownPhase1), nothing is known.
 //
 // childless-ike (RFC 6023) can move the first child SA out of IKE_AUTH, into
 // an exchange that uses the phase 2's own key exchange. That takes a peer
@@ -948,6 +949,10 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, []*Component) {
 	}
 	if len(parents) == 0 {
 		return fail("the phase 1 is not in the CBOM", unknownAuth("the phase 1 is not in the CBOM"))
+	}
+	if p.Properties[model.PropIPsecPhase1] == model.UnknownPhase1 {
+		const reason = "one of the phase 1s that can create its keys is not in the CBOM"
+		return fail(reason, unknownAuth(reason))
 	}
 	choice := len(parents) > 1 && p.Properties[model.PropIPsecPhase1] == model.AnyPhase1
 	if choice {

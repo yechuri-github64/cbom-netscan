@@ -123,7 +123,8 @@ SA's keys are derived from SK_d and the nonces, which are public, plus
 with PFS a fresh Diffie-Hellman secret, which is classical, so against a
 quantum attacker they are as strong as SK_d; in IKEv1 the Quick Mode PFS
 exchange is classical). Its own PFS groups are shown but do not change
-the verdict. It is `unknown` when its phase 1 is not in the CBOM, when it
+the verdict. It is `unknown` when its phase 1 is not in the CBOM, when one of
+several is not, which `cbom-netscan:ipsec:phase1` = `unknown` says, when it
 references a duplicated bom-ref, when several phase 1s differ in IKE
 version, key exchange verdict or authentication verdict, or when an IKEv1
 phase 2 records an RFC 9370 round or a KEM. With several phase 1s that

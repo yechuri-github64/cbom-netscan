@@ -71,14 +71,11 @@ const (
 	stdinName = "stdin"
 )
 
-// Default inventory limits, chosen so a backup at them peaks around 2 GB.
-// Measured at these values over at least five runs each (SECURITY.md; peak
-// memory varies between runs): 33,000 tunnels with phase2 and a pre-shared
-// key (99,026 components, 495,000 evidence occurrences) peak at about
-// 1.5-2.0 GB, and the most memory per entry we could build, 99,970 tunnels
-// with nothing set plus one name repeated, at about 1.8-2.2 GB. A real tunnel (phase1, phase2, pre-shared key) is 3 components
-// and about 15 evidence occurrences, so both limits allow about 33,000 such
-// tunnels.
+// Default inventory limits. A backup at them peaks around 3 GB (SECURITY.md
+// has the measurements; peak memory varies between runs). The tunnels of both
+// makers that we could build need up to about 32 KB for each component. A real
+// tunnel (phase 1, phase 2, pre-shared key) is 3 components and about 15
+// evidence occurrences, so both limits allow about 33,000 such tunnels.
 const (
 	defaultMaxComponents = 100_000
 	defaultMaxEvidence   = 500_000
@@ -214,8 +211,8 @@ func buildCBOM(ctx context.Context, in string, read reader, o readOpts) (*builtC
 // limitErr explains a reached inventory limit. No CBOM is written: the
 // inventory stopped growing at the limit, so it would be incomplete.
 func limitErr(in string, err error) error {
-	return fmt.Errorf("%s: the backup needs %v; no CBOM was written. The limits keep peak memory near 2 GB "+
-		"(about 20 KB per component); if the backup is genuine, raise --max-components or --max-evidence", in, err)
+	return fmt.Errorf("%s: the backup needs %v; no CBOM was written. The limits keep peak memory near 3 GB "+
+		"(up to about 32 KB per component); if the backup is genuine, raise --max-components or --max-evidence", in, err)
 }
 
 // readLimited reads the whole backup but refuses one larger than maxMiB, so a

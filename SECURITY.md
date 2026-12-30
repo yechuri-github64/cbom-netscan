@@ -70,19 +70,23 @@ in a backup adds evidence and warnings without adding components. Once a
 limit is reached nothing more is stored, so memory stops growing, and the
 run ends with an error.
 
-The defaults keep peak memory around 2 GB. Peak memory varies between runs
-(with garbage-collection timing), so these are ranges over at least five
-runs each, measured with cbom-netscan 0.1.2 (Linux amd64) on synthetic
-backups at the limits; the highest single run was 2.16 GB:
+The defaults keep peak memory around 3 GB. Peak memory varies between runs
+(with garbage-collection timing), so these are ranges over at least three runs
+each, measured in December 2026 (Linux amd64) on synthetic backups at about
+half of a limit. Memory grows in proportion, so a backup at the limit needs
+about twice as much:
 
-| Backup | Components | Evidence + warnings | Peak memory |
+| Backup | Components | Evidence occurrences | Peak memory |
 |---|---|---|---|
-| 33,000 tunnels (phase1, phase2, pre-shared key) | 99,026 | 495,000 | about 1.5–2.0 GB |
-| 99,970 tunnels with nothing set, plus one name repeated 33,000 times | 99,998 | 494,996 | about 1.8–2.2 GB |
-| 16,100 tunnels with many proposals, DH groups, and additional key exchanges | 48,335 | 499,100 | about 1.1–1.3 GB |
-| One component or occurrence over a limit | — | — | refused in about 1–2 s, 180–340 MB |
+| FortiOS: 16,500 tunnels (phase1, phase2, pre-shared key) | 49,523 | 181,500 | about 0.9–1.0 GB |
+| FortiOS: 50,000 tunnels with nothing set | 50,022 | 0 | about 1.2–1.5 GB |
+| FortiOS: 8,050 tunnels with many proposals, DH groups, and additional key exchanges | 24,185 | 273,700 | about 0.7–0.9 GB |
+| PAN-OS: 16,500 tunnels (IKE gateway, IPsec tunnel, pre-shared key) | 49,526 | 214,505 | about 1.0–1.1 GB |
+| PAN-OS: 25,000 tunnels with nothing set, each with a gateway of its own | 50,028 | 200,008 | about 1.6 GB |
+| PAN-OS: 9,600 tunnels with many algorithms, DH groups, and additional key exchanges | 28,836 | 249,619 | about 1.0 GB |
+| Either: one component or occurrence over a limit | — | — | refused in about 2–4 s, up to 560 MB |
 
-Most of the memory goes to emitting the CBOM (about 18–20 KB per component
+Most of the memory goes to emitting the CBOM (about 17–32 KB per component
 at peak, mostly the JSON being built). For comparison, Fortinet's maximum
 values table for FortiOS 7.6.7 allows up to 200 (FortiGate 60F), 2,000
 (100F, 600F), 20,000 (1800F), or 40,000 (3000F and larger) policy-based IPsec
@@ -94,6 +98,11 @@ A backup at the 3000F-class maximum of 40,000 tunnels needs about 120,000
 components and 600,000 evidence occurrences, and about 2.3 GB: raise both
 limits for it on a machine with the memory. In every case the error names
 the limit that was reached.
+
+The reader of PAN-OS configurations has limits of its own, which no
+configuration of a firewall comes near: names of 255 bytes, 200 levels of
+elements, 3,000,000 settings that it keeps, and 500,000 that are in the file
+more than once. A file beyond one of them is refused as well.
 
 `--max-size` also bounds the parser, which measured about 5 times the
 backup's size in memory, so lower it if large backups must stay under a

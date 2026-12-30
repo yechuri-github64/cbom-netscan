@@ -147,8 +147,7 @@ cbom-netscan fortios <backup.conf | -> [flags]
 
 The three `--max-` options are memory limits: a backup is untrusted input, and a small
 one can describe a huge inventory. The defaults keep peak memory around
-2 GB (up to about 2.2 GB in our measurements; it varies between runs),
-enough for about 33,000 IPsec tunnels with phase2 and a
+3 GB (it varies between runs), enough for about 33,000 IPsec tunnels with a
 pre-shared key, which covers Fortinet's documented maximum of 20,000
 policy-based tunnels on FortiGate 1800F-class models (interface-mode
 tunnels have no fixed maximum in Fortinet's table). A backup over a limit

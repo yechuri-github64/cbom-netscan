@@ -60,6 +60,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - The Markdown report lists the sources of the notes that it has, not of all
   notes of the rule set.
 - `fortios` says so when a file looks like the XML of a PAN-OS configuration.
+- The default limits keep peak memory near 3 GB, not 2 GB as
+  [SECURITY.md](SECURITY.md#resource-limits) and the message about a limit said.
+  That was measured with 0.1.2, and components have more properties now. The
+  limits are the same.
 - The HTML and text reports list all tunnels with IKEv1 in one entry, which
   counts as one weak setting. The same goes for tunnels in aggressive mode, and
   for tunnels that allow signatures with SHA-1. The Markdown and JSON reports

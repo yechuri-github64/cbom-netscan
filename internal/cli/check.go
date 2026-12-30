@@ -22,7 +22,7 @@ import (
 )
 
 func newCheckCmd(version string) *cobra.Command {
-	o := fortiosOpts{version: version}
+	o := readOpts{version: version}
 	asText := false
 	cmd := &cobra.Command{
 		Use:   "check <backup.conf | ->",
@@ -65,6 +65,7 @@ that could not be read are warned about on stderr and listed in the report.`,
 	cmd.Flags().BoolVar(&asText, "text", false, "print the report as text for a terminal instead of writing a page")
 	cmd.Flags().BoolVar(&o.force, "force", false, "overwrite the output file if it already exists")
 	addReadFlags(cmd, &o)
+	addNoHeaderFlag(cmd, &o)
 	return cmd
 }
 
@@ -85,7 +86,7 @@ func reportName(backup string) string {
 	return name + "-report.html"
 }
 
-func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText bool, o fortiosOpts) error {
+func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText bool, o readOpts) error {
 	toStdout := o.out == stdinArg || asText && o.out == ""
 	switch {
 	case toStdout:
@@ -101,7 +102,7 @@ func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText b
 		}
 		sets = append(sets, rs)
 	}
-	b, err := buildCBOM(ctx, in, o)
+	b, err := buildCBOM(ctx, in, readFortiOS, o)
 	if err != nil {
 		return err
 	}

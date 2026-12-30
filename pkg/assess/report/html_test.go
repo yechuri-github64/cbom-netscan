@@ -314,18 +314,19 @@ func hostilePage(t *testing.T) (*assess.Report, []*rules.RuleSet) {
 	r.AssessedAt = evil
 	r.Device = &assess.Device{Firmware: evil, Build: evil, Model: evil, VDOMMode: evil}
 	side := assess.AuthResult{Verdict: "classical", Label: "Classical", Algorithms: []string{evil}, Certificates: []string{evil}}
+	place := assess.Place{Profiles: []assess.Profile{{Name: evil, Lines: &assess.LineRange{First: 1, Last: 2}}}, Defaults: evil}
 	for _, typ := range []string{"ike", "ipsec", "tls", evil} {
 		r.Protocols = append(r.Protocols, assess.ProtocolResult{
 			Name: "FortiOS IPsec phase1-interface " + evil, Type: typ, FromPhase1: evil, FromPhase1Ref: evil, BOMRef: evil,
 			KeyExchange:    assess.KexResult{Verdict: "hybrid", Label: "Hybrid", Offered: []string{evil}, Rounds: [][]string{{"none", evil}}, Notes: []string{"addke-responder"}, Facts: []string{evil}},
 			Authentication: assess.AuthResult{Verdict: "classical", Label: "Classical", Local: &side, Remote: &side, Reason: evil},
-			Defaults:       evil,
+			Place:          place,
 		})
 	}
 	r.Protocols[2].Authentication = side
 	r.ChangeTable = &assess.RuleSetInfo{ID: evil, Version: 1, Date: evil, SHA256: evil}
 	r.NoChange = []assess.NoChange{{Name: evil, Reason: "finding x: " + evil}}
-	r.Changes = []assess.ChangeResult{{ID: evil, Group: "exposed-now", Affected: []assess.Affected{{Name: evil, Defaults: evil}},
+	r.Changes = []assess.ChangeResult{{ID: evil, Group: "exposed-now", Affected: []assess.Affected{{Name: evil, Place: place}},
 		Commands: []assess.CommandResult{{Firmware: evil, Lines: []string{"x"}}}}}
 	r.Coverage = &assess.Coverage{SectionsRecorded: true, SectionsRead: []string{evil}, SectionsNotRead: []string{evil}, SettingsNotAssessed: []string{evil}}
 	return r, sets

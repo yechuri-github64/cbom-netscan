@@ -39,10 +39,7 @@ type ProtocolResult struct {
 	FromPhase1    string         `json:"fromPhase1,omitempty"`
 	FromPhase1Ref string         `json:"fromPhase1Ref,omitempty"`
 	OrPhase1      []ComponentRef `json:"orPhase1,omitempty"`
-	Lines         *LineRange     `json:"lines,omitempty"`
-	// Defaults names the firmware defaults table the protocol's settings
-	// come from, when the CBOM records one and no line is configured.
-	Defaults string `json:"defaults,omitempty"`
+	Place
 
 	comp *Component // the protocol's component in the CBOM
 }
@@ -55,12 +52,6 @@ func (p *ProtocolResult) Phase1s() []string {
 		names = append(names, other.Name)
 	}
 	return slices.DeleteFunc(names, func(name string) bool { return name == "" })
-}
-
-// LineRange is the first and last configuration line of a protocol.
-type LineRange struct {
-	First int `json:"first"`
-	Last  int `json:"last"`
 }
 
 // KexResult is the key exchange verdict of a protocol.
@@ -305,7 +296,7 @@ func runPQC(c *CBOM, rs *rules.RuleSet, on origin, facts *rules.FactSet) []Proto
 				side.Label = rules.Label(r.d.Authentication, side.Verdict)
 			}
 		}
-		res.Lines, res.Defaults = lines(comp)
+		res.Place = placeOf(comp.Occurrences, defaultsTable(comp))
 		out = append(out, res)
 	}
 	slices.SortStableFunc(out, func(a, b ProtocolResult) int {
@@ -1572,21 +1563,4 @@ func (r *pqcRun) issuer(cert *Component, seen map[*Component]bool, depth int, w 
 		return nil, false
 	}
 	return issuers[0], true
-}
-
-// lines returns a protocol's configuration lines and the defaults table its
-// other values come from. A protocol can have both: an SSL VPN DTLS version
-// that comes from the firmware defaults still records the servercert line.
-func lines(p *Component) (*LineRange, string) {
-	var lr *LineRange
-	for _, o := range p.Occurrences {
-		if o.Line <= 0 {
-			continue
-		}
-		if lr == nil {
-			lr = &LineRange{First: o.Line, Last: o.Line}
-		}
-		lr.First, lr.Last = min(lr.First, o.Line), max(lr.Last, o.Line)
-	}
-	return lr, defaultsTable(p)
 }

@@ -176,24 +176,21 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 				continue
 			}
 			p := r.p
-			lines := ""
-			switch {
-			case p.Lines != nil && p.Lines.First == p.Lines.Last:
-				lines = strconv.Itoa(p.Lines.First)
-			case p.Lines != nil:
-				lines = fmt.Sprintf("%d to %d", p.Lines.First, p.Lines.Last)
+			var lines []string
+			if p.Lines != nil {
+				lines = append(lines, sheet.span(p.Lines))
+			}
+			for _, profile := range p.Profiles {
+				lines = append(lines, sheet.profile(profile))
 			}
 			if p.Defaults != "" {
-				if lines != "" {
-					lines += "; "
-				}
-				lines += "defaults " + p.Defaults
+				lines = append(lines, "defaults "+p.Defaults)
 			}
 			write([]string{
 				d.Name, p.Name, d.Scopes[p.BOMRef], p.Type, p.Version,
 				p.KeyExchange.Verdict, p.KeyExchange.Label, category(guaranteedCategory(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory)), category(p.KeyExchange.NISTCategory),
 				strings.Join(p.KeyExchange.Notes, " "), strings.Join(p.Phase1s(), " or "), p.KeyExchange.Reason,
-				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, lines,
+				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, strings.Join(lines, "; "),
 				d.Report.CBOM.SHA256, ruleSet,
 				strings.Join(p.KeyExchange.Facts, " "), strings.Join(p.Authentication.Notes, " "), factTable(d.Report),
 			})

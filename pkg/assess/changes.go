@@ -34,12 +34,11 @@ type CommandResult struct {
 	Lines    []string `json:"lines"`
 }
 
-// Affected is a protocol or other component a change applies to.
+// Affected is a protocol or other component a change applies to, and where.
 type Affected struct {
-	Name     string     `json:"name"`
-	BOMRef   string     `json:"bomRef"`
-	Lines    *LineRange `json:"lines,omitempty"`
-	Defaults string     `json:"defaults,omitempty"`
+	Name   string `json:"name"`
+	BOMRef string `json:"bomRef"`
+	Place
 }
 
 // NoChange is something the report finds for which no change applies, and
@@ -60,13 +59,12 @@ type handled struct {
 // finding is on or, for a finding on an algorithm, one that uses it. An
 // algorithm that nothing in the CBOM uses is its own target.
 type target struct {
-	finding  int // in the report's findings
-	comp     *Component
-	lines    *LineRange
-	defaults string
-	builtIn  bool // a certificate as unusedBuiltIn finds them
-	changed  bool // a change covers it
-	removed  bool // a change for something else removes it too
+	finding int // in the report's findings
+	comp    *Component
+	place   Place
+	builtIn bool // a certificate as unusedBuiltIn finds them
+	changed bool // a change covers it
+	removed bool // a change for something else removes it too
 }
 
 // unusedBuiltIn finds the certificates that came with the device and that no
@@ -102,7 +100,7 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 			onAlgorithm[f.comp] = append(onAlgorithm[f.comp], i)
 			continue
 		}
-		out = append(out, target{finding: i, comp: f.comp, lines: occurrenceRange(f.Occurrences), defaults: f.Defaults})
+		out = append(out, target{finding: i, comp: f.comp, place: placeOf(f.Occurrences, f.Defaults)})
 	}
 	// found lists the algorithms with a finding that refs name, each once. A
 	// bom-ref that several components have says nothing.
@@ -123,7 +121,7 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 	add := func(comp *Component, alg *Component, at Finding) {
 		used[alg] = true
 		for _, i := range onAlgorithm[alg] {
-			out = append(out, target{finding: i, comp: comp, lines: occurrenceRange(at.Occurrences), defaults: at.Defaults})
+			out = append(out, target{finding: i, comp: comp, place: placeOf(at.Occurrences, at.Defaults)})
 		}
 	}
 	for _, comp := range c.Components {
@@ -215,7 +213,7 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet) ([]ChangeRe
 						done.eap[i] = true
 						continue
 					}
-					add(p.comp, Affected{Name: p.Name, BOMRef: p.BOMRef, Lines: p.Lines, Defaults: p.Defaults})
+					add(p.comp, Affected{Name: p.Name, BOMRef: p.BOMRef, Place: p.Place})
 					done.protocols[i] = true
 				}
 			}
@@ -226,9 +224,9 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet) ([]ChangeRe
 					continue
 				}
 				if j, ok := at[t.comp]; ok {
-					hit[j].Lines, hit[j].Defaults = hit[j].Lines.union(t.lines), cmp.Or(hit[j].Defaults, t.defaults)
+					hit[j].Place = hit[j].and(t.place)
 				} else {
-					add(t.comp, Affected{Name: t.comp.Name, BOMRef: t.comp.Ref, Lines: t.lines, Defaults: t.defaults})
+					add(t.comp, Affected{Name: t.comp.Name, BOMRef: t.comp.Ref, Place: t.place})
 				}
 				t.changed = true
 				// The change for a weak version of TLS removes that version,
@@ -405,32 +403,4 @@ func noChanges(r *Report, on origin, done handled, targets []target, firmware, f
 		out = append(out, NoChange{Name: "Authentication", Reason: "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"})
 	}
 	return out
-}
-
-// union is the range that covers a and b, either of which may be nil.
-func (a *LineRange) union(b *LineRange) *LineRange {
-	switch {
-	case a == nil:
-		return b
-	case b == nil:
-		return a
-	}
-	return &LineRange{First: min(a.First, b.First), Last: max(a.Last, b.Last)}
-}
-
-// occurrenceRange is the first and last configuration line of occurrences,
-// or nil when none has a line.
-func occurrenceRange(os []Occurrence) *LineRange {
-	var lr *LineRange
-	for _, o := range os {
-		if o.Line <= 0 {
-			continue
-		}
-		if lr == nil {
-			lr = &LineRange{First: o.Line, Last: o.Line}
-			continue
-		}
-		lr.First, lr.Last = min(lr.First, o.Line), max(lr.Last, o.Line)
-	}
-	return lr
 }

@@ -117,6 +117,7 @@ type htmlRow struct {
 	Local, Remote    string // each side, when it says more than Auth
 	AuthNotes        []int
 	Lines, Defaults  string
+	Profiles         []string // each with its own lines
 }
 
 type htmlNote struct {
@@ -509,12 +510,13 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 	if p.Type == "ike" || p.Type == "ipsec" {
 		row.Groups = groupNumbers(k.Offered)
 	}
-	defaults := p.Defaults
-	p.Defaults = ""
 	if p.Lines != nil {
-		row.Lines = w.lines(p)
+		row.Lines = w.span(p.Lines)
 	}
-	row.Defaults = w.text(defaults)
+	for _, profile := range p.Profiles {
+		row.Profiles = append(row.Profiles, w.profile(profile))
+	}
+	row.Defaults = w.text(p.Defaults)
 	return row
 }
 

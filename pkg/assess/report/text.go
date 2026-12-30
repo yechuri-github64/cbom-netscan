@@ -208,7 +208,8 @@ func textRow(r htmlRow) [3]string {
 	case r.Defaults != "":
 		lines = "defaults"
 	}
-	return [3]string{name, options + textNotes(r.Notes), lines}
+	about := append([]string{options + textNotes(r.Notes)}, r.Profiles...)
+	return [3]string{name, strings.Join(about, "\n"), lines}
 }
 
 // textNotes refers to notes, such as " [1] [3]".
@@ -220,8 +221,8 @@ func textNotes(ns []int) string {
 	return s
 }
 
-// table writes rows in three columns, the middle one wrapped. A name too long
-// for its column has a line of its own.
+// table writes rows in three columns, each line of the middle one wrapped. A
+// name too long for its column has a line of its own.
 func (t *textWriter) table(rows [][3]string) {
 	const maxName, gap = 28, 2
 	name, last := 0, 0
@@ -239,7 +240,11 @@ func (t *textWriter) table(rows [][3]string) {
 			t.line("  " + own)
 			own = ""
 		}
-		for i, l := range wrap(r[1], middle) {
+		var lines []string
+		for _, l := range strings.Split(r[1], "\n") {
+			lines = append(lines, wrap(l, middle)...)
+		}
+		for i, l := range lines {
 			end := ""
 			if i == 0 {
 				end = r[2]

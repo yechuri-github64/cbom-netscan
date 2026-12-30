@@ -100,8 +100,9 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 | `tdea` | disallowed | 3DES-CBC | network ike crypto-profiles ike-crypto-profiles/default/encryption (IKE crypto profile default) | 49 | NIST SP 800-131A Rev. 2, §2, Table 1 |
 | `ffc-below-2048` | disallowed | MODP-1024 | network ike crypto-profiles ike-crypto-profiles/default/dh-group (IKE crypto profile default) | 55 | NIST SP 800-131A Rev. 2, §5, Table 4 |
 | `sha1-mac` | deprecated | HMAC-SHA1 | network ike crypto-profiles ike-crypto-profiles/default/hash (IKE crypto profile default) | 52 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
+| `sha1-mac` | deprecated | HMAC-SHA1 | firmware defaults (11.2) | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `sha1-mac` | deprecated | PRF-HMAC-SHA1 | network ike crypto-profiles ike-crypto-profiles/default/hash (IKE crypto profile default) | 52 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
-| `sha1-mac` | deprecated | diffie-hellman-group14-sha1 | no location in the CBOM | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
+| `sha1-mac` | deprecated | diffie-hellman-group14-sha1 | firmware defaults (11.2) | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `ikev1` | deprecated | PAN-OS IKE gateway any-peer (IKEv1 fallback) | network ike gateway/any-peer/protocol version | 162 | RFC 9395, §3 |
 
 Statuses: **disallowed**: The source says it is no longer to be used to apply protection. **deprecated**: The source still allows it, but says to move away from it.

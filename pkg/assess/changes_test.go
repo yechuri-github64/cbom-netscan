@@ -641,7 +641,7 @@ func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
 	}
 	r := Run(c, []*rules.RuleSet{pqc, classical(t), precaution(t)}, Meta{})
 	cipher := &rules.ChangeSet{Changes: []rules.Change{{ID: "cipher", Group: rules.GroupExposed, When: rules.ChangeWhen{Findings: []string{"tdea"}, FindingOn: []string{"tls"}}}}}
-	if r.Changes, _ = changesFor(c, r, originOf(c), cipher); !slices.Equal(changesOf(r), []string{"cipher: vpn: "}) {
+	if r.Changes, _ = changesFor(c, r, originOf(c), cipher, targetsOf(c, r.Findings)); !slices.Equal(changesOf(r), []string{"cipher: vpn: "}) {
 		t.Fatalf("changes %q, want the one for the cipher", changesOf(r))
 	}
 	table, err := rules.FortiOSChanges()
@@ -649,7 +649,7 @@ func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, set := range []*rules.ChangeSet{cipher, table} {
-		changes, open := changesFor(c, r, originOf(c), set)
+		changes, open := changesFor(c, r, originOf(c), set, targetsOf(c, r.Findings))
 		if len(changes) != 1 || len(open) == 0 || open[0].Name != "vpn" || !strings.HasPrefix(open[0].Reason, "the key exchange is unknown") {
 			t.Errorf("changes %+v, without a change %+v; want one change, and the key exchange still open", changes, open)
 		}
@@ -691,7 +691,7 @@ func TestChangeConditions(t *testing.T) {
 		{ID: "unknown", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "tls", KeyExchange: rules.KeyExchangeVerdicts, TLSVersions: []string{rules.VersionUnknown}}},
 		{ID: "tls-1.3", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "tls", KeyExchange: rules.KeyExchangeVerdicts, TLSVersions: []string{"1.3"}}},
 	}}
-	r.Changes, _ = changesFor(c, r, origin{fortiOS, true}, set)
+	r.Changes, _ = changesFor(c, r, origin{fortiOS, true}, set, targetsOf(c, r.Findings))
 	var got []string
 	for _, ch := range r.Changes {
 		for _, a := range ch.Affected {

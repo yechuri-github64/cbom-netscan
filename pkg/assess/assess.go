@@ -119,7 +119,8 @@ type Finding struct {
 	Algorithms  []string     `json:"algorithms,omitempty"`
 	Occurrences []Occurrence `json:"occurrences"`
 	// Defaults names the firmware defaults table some of the component's
-	// values come from, such as "7.4", next to any configuration lines.
+	// values come from, such as "7.4", next to any configuration lines. For
+	// an algorithm, it is the one that a protocol has it from.
 	Defaults string   `json:"defaults,omitempty"`
 	Sources  []string `json:"sources"` // the rule's citations
 
@@ -230,11 +231,13 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			}
 		}
 	}
+	targets := targetsOf(c, r.Findings)
+	addDefaults(r.Findings, targets)
 	if cs, err := tables.changes(); err != nil {
 		r.Warnings = append(r.Warnings, Warning{Code: "change-table", Message: "the change table could not be loaded: " + err.Error()})
 	} else {
 		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, Note: cs.Note, SHA256: cs.SHA256}
-		r.Changes, r.NoChange = changesFor(c, r, on, cs)
+		r.Changes, r.NoChange = changesFor(c, r, on, cs, targets)
 	}
 	return r
 }

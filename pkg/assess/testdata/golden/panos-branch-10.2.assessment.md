@@ -114,8 +114,9 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 | `md5-mac` | disallowed | PRF-HMAC-MD5 | network ike crypto-profiles ike-crypto-profiles/partner-ike/hash (IKE crypto profile partner-ike) | 162 | NIST SP 800-77 Rev. 1, §7.2.3 |
 | `sha1-mac` | deprecated | HMAC-SHA1 | network ike crypto-profiles ike-crypto-profiles/default/hash (IKE crypto profile default) | 123 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `sha1-mac` | deprecated | HMAC-SHA1 | network ike crypto-profiles ipsec-crypto-profiles/default/esp authentication (IPsec crypto profile default) | 186 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
+| `sha1-mac` | deprecated | HMAC-SHA1 | firmware defaults (10.2) | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `sha1-mac` | deprecated | PRF-HMAC-SHA1 | network ike crypto-profiles ike-crypto-profiles/default/hash (IKE crypto profile default) | 123 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
-| `sha1-mac` | deprecated | diffie-hellman-group14-sha1 | no location in the CBOM | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
+| `sha1-mac` | deprecated | diffie-hellman-group14-sha1 | firmware defaults (10.2) | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `ikev1` | deprecated | PAN-OS IKE gateway head-office | firmware defaults (10.2) | — | RFC 9395, §3 |
 | `ikev1` | deprecated | PAN-OS IKE gateway partner | network ike gateway/partner/protocol version | 272 | RFC 9395, §3 |
 

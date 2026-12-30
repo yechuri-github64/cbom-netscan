@@ -62,6 +62,7 @@ type target struct {
 	finding int // in the report's findings
 	comp    *Component
 	place   Place
+	all     bool // place is that of all of comp's settings
 	builtIn bool // a certificate as unusedBuiltIn finds them
 	changed bool // a change covers it
 	removed bool // a change for something else removes it too
@@ -118,10 +119,10 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 		return algs
 	}
 	used, certified := map[*Component]bool{}, map[*Component]bool{}
-	add := func(comp *Component, alg *Component, at Finding) {
+	add := func(comp *Component, alg *Component, at Finding, all bool) {
 		used[alg] = true
 		for _, i := range onAlgorithm[alg] {
-			out = append(out, target{finding: i, comp: comp, place: placeOf(at.Occurrences, at.Defaults)})
+			out = append(out, target{finding: i, comp: comp, place: placeOf(at.Occurrences, at.Defaults), all: all})
 		}
 	}
 	for _, comp := range c.Components {
@@ -134,7 +135,7 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 		}
 		for _, alg := range found(refs...) {
 			certified[alg] = true
-			add(comp, alg, Finding{Occurrences: comp.Occurrences, Defaults: defaultsTable(comp)})
+			add(comp, alg, Finding{Occurrences: comp.Occurrences, Defaults: defaultsTable(comp)}, true)
 		}
 	}
 	for _, comp := range c.Components {
@@ -149,7 +150,7 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 				}
 				at.describe(comp, []*Component{alg})
 			}
-			add(comp, alg, at)
+			add(comp, alg, at, n >= maxPlaced)
 		}
 	}
 	for i, f := range findings {
@@ -167,10 +168,21 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 	return out
 }
 
+// addDefaults says on a finding about an algorithm which firmware defaults a
+// protocol has it from. The algorithm's own places are only those where the
+// configuration sets it.
+func addDefaults(findings []Finding, targets []target) {
+	for _, t := range targets {
+		if f := &findings[t.finding]; !t.all && f.Defaults == "" {
+			f.Defaults = t.place.Defaults
+		}
+	}
+}
+
 // changesFor matches the change table of a CBOM's platform against a report's
-// protocols and findings. Changes come in the table's group order, then in
-// table order.
-func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet) ([]ChangeResult, []NoChange) {
+// protocols and the targets of its findings. Changes come in the table's group
+// order, then in table order.
+func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet, targets []target) ([]ChangeResult, []NoChange) {
 	firmware := on.property(c.Properties, "firmware")
 	fipsCC := ""
 	switch on.property(c.Properties, "fips-cc:value") {
@@ -180,7 +192,6 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet) ([]ChangeRe
 		fipsCC = "off"
 	}
 	done := handled{protocols: make([]bool, len(r.Protocols)), eap: make([]bool, len(r.Protocols))}
-	targets := targetsOf(c, r.Findings)
 	protocol := map[*Component]int{} // where in r.Protocols a component is
 	for i, p := range r.Protocols {
 		protocol[p.comp] = i

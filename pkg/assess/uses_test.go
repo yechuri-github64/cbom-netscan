@@ -375,6 +375,58 @@ func TestTLSVersionPlaces(t *testing.T) {
 	}
 }
 
+// A finding on an algorithm names the firmware defaults when a protocol has it
+// from them, next to the lines that set it elsewhere.
+func TestAlgorithmFromDefaults(t *testing.T) {
+	withDefaults := func(a map[string]any) map[string]any {
+		a["properties"] = []any{map[string]any{"name": "cbom-netscan:panos:defaults-table", "value": "10.2"}}
+		return a
+	}
+	alg := func(lines ...int) map[string]any { return at(algAsset("HMAC-SHA1", "mac", "", ""), lines...) }
+	proto := func(name string, lines ...int) map[string]any {
+		return at(protoAsset(name, "ssh", "", "HMAC-SHA1"), lines...)
+	}
+	many := at(protoAsset("many", "ssh", ""), 1)
+	var names []string
+	comps := []map[string]any{withDefaults(many), alg()}
+	for i := range maxPlaced {
+		name := fmt.Sprintf("HMAC-MD5-%d", i)
+		a := algAsset(name, "mac", "", "")
+		a["cryptoProperties"].(map[string]any)["oid"] = "1.2.840.113549.2.6"
+		names, comps = append(names, name), append(comps, a)
+	}
+	many["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["cryptoRefArray"] = append(names, "HMAC-SHA1")
+	for _, tc := range []struct {
+		name  string
+		comps []map[string]any
+		want  string
+	}{
+		{"set", []map[string]any{alg(3), withDefaults(proto("a", 3, 4))}, "[3] "},
+		{"from the defaults", []map[string]any{alg(), withDefaults(proto("a", 4))}, "[] 10.2"},
+		{"from the defaults, with nothing set", []map[string]any{alg(), withDefaults(proto("a"))}, "[] 10.2"},
+		{"set in one place, from the defaults in another", []map[string]any{alg(3), withDefaults(proto("a", 3)), withDefaults(proto("b", 5))}, "[3] 10.2"},
+		{"from the defaults in one place, set in another", []map[string]any{alg(5), withDefaults(proto("a", 3)), withDefaults(proto("b", 5))}, "[5] 10.2"},
+		{"no defaults", []map[string]any{alg(), proto("a", 4)}, "[] "},
+		{"used by nothing", []map[string]any{alg(3)}, "[3] "},
+		{"more algorithms than are looked up", comps, "[] "},
+	} {
+		r := Run(assetsCBOM(t, "cbom-netscan", tc.comps...), []*rules.RuleSet{classical(t)}, Meta{})
+		var got []string
+		for _, f := range r.Findings {
+			if f.Rule == "sha1-mac" {
+				lines := []int{}
+				for _, o := range f.Occurrences {
+					lines = append(lines, o.Line)
+				}
+				got = append(got, fmt.Sprint(lines, " ", f.Defaults))
+			}
+		}
+		if len(got) != 1 || got[0] != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 // A change names a service once, with the lines of all it has too short, in
 // whichever order the findings come.
 func TestChangeOfTwoFindings(t *testing.T) {

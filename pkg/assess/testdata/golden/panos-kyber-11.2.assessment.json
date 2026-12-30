@@ -1299,6 +1299,7 @@
           "context": "IKE crypto profile default"
         }
       ],
+      "defaults": "11.2",
       "sources": [
         "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
         "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
@@ -1342,6 +1343,7 @@
         "type": "algorithm"
       },
       "occurrences": [],
+      "defaults": "11.2",
       "sources": [
         "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
         "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",

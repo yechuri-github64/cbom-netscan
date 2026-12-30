@@ -49,23 +49,6 @@ type NoChange struct {
 	Reason string `json:"reason"`
 }
 
-// runsFortiOS reports whether a component comes from a FortiOS device: the
-// CBOM's metadata says so for all of them, or the component carries a setting
-// read from a FortiOS backup, as in a CBOM merged from several tools' output.
-// The commands of the change table make sense nowhere else.
-func runsFortiOS(c *CBOM, comp *Component) bool {
-	return hasFortiOSProperty(c.Properties) || comp != nil && hasFortiOSProperty(comp.Properties)
-}
-
-func hasFortiOSProperty(props map[string]string) bool {
-	for k := range props {
-		if strings.HasPrefix(k, "cbom-netscan:fortios:") {
-			return true
-		}
-	}
-	return false
-}
-
 // handled marks the protocols of a report that a change covers, by their
 // index in it: names and bom-refs can be missing or shared. eap marks the
 // tunnels a change would cover if they did not use EAP.
@@ -101,7 +84,7 @@ func unusedBuiltIn(c *CBOM) func(*Component) bool {
 		}
 	}
 	return func(comp *Component) bool {
-		source := comp.Properties["cbom-netscan:fortios:source:value"]
+		source := fortiOS.property(comp.Properties, "source:value")
 		return comp.AssetType == "certificate" && (source == "factory" || source == "bundle") && !used[comp.Ref]
 	}
 }
@@ -186,12 +169,13 @@ func targetsOf(c *CBOM, findings []Finding) []target {
 	return out
 }
 
-// changesFor matches the change table against a report's protocols and
-// findings. Changes come in the table's group order, then in table order.
-func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoChange) {
-	firmware := c.Properties["cbom-netscan:fortios:firmware"]
+// changesFor matches the change table of a CBOM's platform against a report's
+// protocols and findings. Changes come in the table's group order, then in
+// table order.
+func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet) ([]ChangeResult, []NoChange) {
+	firmware := on.property(c.Properties, "firmware")
 	fipsCC := ""
-	switch c.Properties["cbom-netscan:fortios:fips-cc:value"] {
+	switch on.property(c.Properties, "fips-cc:value") {
 	case "enable":
 		fipsCC = "on"
 	case "disable":
@@ -224,10 +208,10 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			}
 			if len(w.KeyExchange) > 0 {
 				for i, p := range r.Protocols {
-					if !matchProtocol(w, p) || !runsFortiOS(c, p.comp) {
+					if !matchProtocol(w, p) || !on.has(p.comp) {
 						continue
 					}
-					if w.EAP == "off" && p.comp.Properties["cbom-netscan:fortios:eap"] == "enable" {
+					if w.EAP == "off" && on.property(p.comp.Properties, "eap") == "enable" {
 						done.eap[i] = true
 						continue
 					}
@@ -238,7 +222,7 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			for i := range targets {
 				t := &targets[i]
 				f := &r.Findings[t.finding]
-				if t.removed || t.builtIn || !matchTarget(w, f.Rule, t.comp) || !runsFortiOS(c, t.comp) {
+				if t.removed || t.builtIn || !matchTarget(w, f.Rule, t.comp) || !on.has(t.comp) {
 					continue
 				}
 				if j, ok := at[t.comp]; ok {
@@ -286,7 +270,7 @@ func changesFor(c *CBOM, r *Report, set *rules.ChangeSet) ([]ChangeResult, []NoC
 			out = append(out, res)
 		}
 	}
-	return out, noChanges(c, r, done, targets, firmware, fipsCC)
+	return out, noChanges(r, on, done, targets, firmware, fipsCC)
 }
 
 // matchProtocol reports whether a protocol's verdict and settings meet a
@@ -325,7 +309,7 @@ func matchTarget(w rules.ChangeWhen, rule string, comp *Component) bool {
 		return false
 	case len(w.FindingOn) > 0 && !slices.Contains(w.FindingOn, kindOf(comp)):
 		return false
-	case w.Service != "" && tlsService(comp) != w.Service:
+	case w.Service != "" && serviceOf(comp) != w.Service:
 		return false
 	}
 	return true
@@ -337,9 +321,8 @@ func matchTarget(w rules.ChangeWhen, rule string, comp *Component) bool {
 // and listed itself only when it has none. A finding that a change covers in
 // one place and not in another is listed by the names of the places left, and
 // a built-in certificate that nothing uses always by its own name.
-func noChanges(c *CBOM, r *Report, done handled, targets []target, firmware, fipsCC string) []NoChange {
-	const otherDevice = "the change table covers FortiOS only, and the CBOM does not say that this comes from a FortiOS device"
-	fortiOS := hasFortiOSProperty(c.Properties) || slices.ContainsFunc(c.Components, func(x *Component) bool { return hasFortiOSProperty(x.Properties) })
+func noChanges(r *Report, on origin, done handled, targets []target, firmware, fipsCC string) []NoChange {
+	otherDevice := "the change table covers " + r.OS + " only, and the CBOM does not say that this comes from a " + r.OS + " device"
 	out := []NoChange{}
 	authOpen := false
 	for i, p := range r.Protocols {
@@ -356,7 +339,7 @@ func noChanges(c *CBOM, r *Report, done handled, targets []target, firmware, fip
 			continue
 		case k.Verdict == rules.VerdictUnknown:
 			why = "the key exchange is unknown, so there is nothing sourced to change yet: " + k.Reason
-		case !runsFortiOS(c, p.comp):
+		case !on.has(p.comp):
 			why = otherDevice
 		case done.eap[i]:
 			why = "the tunnel uses EAP, with which FortiOS " + firmware + " silently does not apply a post-quantum preshared key; FortiOS 7.6.1 and later can add an ML-KEM key exchange instead"
@@ -367,7 +350,7 @@ func noChanges(c *CBOM, r *Report, done handled, targets []target, firmware, fip
 			case firmware == "":
 				why = "the CBOM does not record the firmware, which decides what can be changed"
 			default:
-				why = "no sourced post-quantum change for this protocol on FortiOS " + firmware + " in this version"
+				why = "no sourced post-quantum change for this protocol on " + on.os + " " + firmware + " in this version"
 			}
 		default:
 			switch {
@@ -376,7 +359,7 @@ func noChanges(c *CBOM, r *Report, done handled, targets []target, firmware, fip
 			case firmware == "":
 				why = "the CBOM does not record the firmware, which decides what can be changed"
 			default:
-				why = "no sourced post-quantum change for this verdict on FortiOS " + firmware + " in this version"
+				why = "no sourced post-quantum change for this verdict on " + on.os + " " + firmware + " in this version"
 			}
 		}
 		out = append(out, NoChange{Name: p.Name, Reason: why})
@@ -395,7 +378,7 @@ func noChanges(c *CBOM, r *Report, done handled, targets []target, firmware, fip
 	for i, f := range r.Findings {
 		// An algorithm or a certificate need not carry a setting itself.
 		foreign := func(x *Component) bool {
-			return !fortiOS || x.AssetType == "protocol" && !runsFortiOS(c, x)
+			return on.platform == nil || x.AssetType == "protocol" && !on.has(x)
 		}
 		list := func(name, why string) {
 			out = append(out, NoChange{Name: name, Reason: "finding " + f.Rule + ": " + why})

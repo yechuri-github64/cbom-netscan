@@ -110,6 +110,7 @@ func TestHTMLShowsTheWholeReport(t *testing.T) {
 			return
 		}
 		has("the summary", summary(r.Protocols))
+		web := web.forReport(r)
 		rows := tableRows(t, page, "tunnels")
 		if len(rows) != len(r.Protocols) {
 			t.Fatalf("%d rows for %d protocols", len(rows), len(r.Protocols))
@@ -345,7 +346,7 @@ func TestChangeGroupsHaveTitles(t *testing.T) {
 // What has no change is listed by reason, and each name once per reason: a
 // certificate can have a short key and a SHA-1 signature.
 func TestNoChangeByReason(t *testing.T) {
-	r := &assess.Report{ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}, NoChange: []assess.NoChange{
+	r := &assess.Report{OS: "FortiOS", ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}, NoChange: []assess.NoChange{
 		{Name: "FortiOS a", Reason: "finding x: built in"}, {Name: "FortiOS b", Reason: "finding x: no change"},
 		{Name: "FortiOS a", Reason: "finding y: built in"}, {Name: "FortiOS c", Reason: "finding y: built in."},
 		{Name: "FortiOS b", Reason: "finding y: built in"},
@@ -548,7 +549,7 @@ func TestHTMLNames(t *testing.T) {
 		{"gateway", "tls", "gateway", "TLS"},
 		{"", "tls", "(unnamed)", "TLS"},
 	} {
-		if own, kind := splitName(web, c.name, c.typ); own != c.own || kind != c.kind {
+		if own, kind := splitName(web.forReport(&assess.Report{OS: "FortiOS"}), c.name, c.typ); own != c.own || kind != c.kind {
 			t.Errorf("splitName(%q, %q) = %q, %q, want %q, %q", c.name, c.typ, own, kind, c.own, c.kind)
 		}
 	}

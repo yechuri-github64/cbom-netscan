@@ -26,7 +26,7 @@ const textWidth = 80
 // It has no colors, and no character of its own outside ASCII. Names from the
 // CBOM go through visible, so none can act on the terminal.
 func Text(r *assess.Report, sets []*rules.RuleSet, from Backup) []byte {
-	p := newHTMLPage(term, r, sets, from)
+	p := newHTMLPage(term.forReport(r), r, sets, from)
 	t := &textWriter{}
 	t.para(0, p.File)
 	if p.Device != "" {
@@ -40,7 +40,7 @@ func Text(r *assess.Report, sets []*rules.RuleSet, from Backup) []byte {
 	for _, w := range p.Weak {
 		t.weak(w)
 	}
-	t.changes(p.Changes)
+	t.changes(p.Changes, p.OS)
 	t.coverage(p.Coverage)
 	if len(p.Warnings) > 0 {
 		t.title("Warnings", len(p.Warnings))
@@ -276,7 +276,7 @@ func (t *textWriter) weak(w htmlWeak) {
 	}
 }
 
-func (t *textWriter) changes(c *htmlChanges) {
+func (t *textWriter) changes(c *htmlChanges, os string) {
 	if c == nil {
 		return
 	}
@@ -306,7 +306,7 @@ func (t *textWriter) changes(c *htmlChanges) {
 				t.line("")
 				if cmd.Firmware != "" {
 					// The ranges are the change table's own text.
-					t.para(in, "On FortiOS "+strings.ReplaceAll(cmd.Firmware, "–", term.dash)+":")
+					t.para(in, "On "+os+" "+strings.ReplaceAll(cmd.Firmware, "–", term.dash)+":")
 				}
 				for _, l := range strings.Split(cmd.Lines, "\n") {
 					t.line(strings.Repeat(" ", in+4) + l)

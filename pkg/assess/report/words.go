@@ -28,13 +28,19 @@ type words struct {
 
 var (
 	md = words{text: text, plain: plain, dash: "–"}
-	// The HTML template escapes for HTML; a name only has to be visible. The
-	// page is about one device, so "FortiOS " is not repeated in every name.
-	web = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "–"}
+	// The HTML template escapes for HTML; a name only has to be visible.
+	web = words{text: visible, plain: asIs, dash: "–"}
 	// A terminal may not show a character outside ASCII, so the text report
 	// writes none of its own.
-	term = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "-"}
+	term = words{text: visible, plain: asIs, dash: "-"}
 )
+
+// forReport returns the words for a page about one device, which does not repeat
+// the device's operating system in every name.
+func (w words) forReport(r *assess.Report) words {
+	w.drop = r.OS + " "
+	return w
+}
 
 func asIs(s string) string { return s }
 
@@ -140,7 +146,7 @@ func (w words) device(d *assess.Device) string {
 	}
 	var s string
 	if d.Firmware != "" {
-		s = "FortiOS " + w.text(d.Firmware)
+		s = d.OS + " " + w.text(d.Firmware)
 		if d.Build != "" {
 			s += " build " + w.text(d.Build)
 		}

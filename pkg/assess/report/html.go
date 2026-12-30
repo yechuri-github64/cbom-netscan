@@ -62,7 +62,7 @@ type Backup struct {
 // the rule sets.
 func HTML(r *assess.Report, sets []*rules.RuleSet, from Backup) ([]byte, error) {
 	var b bytes.Buffer
-	if err := htmlPageTemplate.Execute(&b, newHTMLPage(web, r, sets, from)); err != nil {
+	if err := htmlPageTemplate.Execute(&b, newHTMLPage(web.forReport(r), r, sets, from)); err != nil {
 		return nil, err
 	}
 	return b.Bytes(), nil
@@ -77,6 +77,7 @@ type htmlPage struct {
 	StyleHash string
 
 	File, Device, Checked, Version string
+	OS                             string // the operating system that commands are for
 	Answer                         *htmlAnswer
 	Found                          string // what else there is, in numbers
 	Weak                           []htmlWeak
@@ -250,6 +251,7 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 		StyleHash: htmlStyleHash,
 		File:      w.text(r.CBOM.File),
 		Device:    w.device(r.Device),
+		OS:        w.text(r.OS),
 		Checked:   htmlTime(r.AssessedAt),
 		Found:     Found(r),
 		Version:   w.text(r.Tool.Version),
@@ -352,7 +354,6 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 	a := &htmlAnswer{Summary: noProtocols}
 	p.Answer = a
 	d := rs.PQC
-	facts, _ := rules.FortiOSFacts() // as in pqcSection
 	if len(protocols) > 0 {
 		a.Summary = summary(protocols)
 	}
@@ -397,12 +398,8 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 		var cites []rules.Source
 		if fid, ok := strings.CutPrefix(id, "fact:"); ok {
 			n.Text = "Firmware fact " + idOnly(fid)
-			if facts != nil {
-				for _, f := range facts.Facts {
-					if f.ID == fid {
-						n.Text, cites = f.Summary, f.Sources
-					}
-				}
+			if _, f := rules.FindFact(fid); f != nil {
+				n.Text, cites = f.Summary, f.Sources
 			}
 		} else {
 			rn, _ := d.Note(id)
@@ -518,8 +515,8 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 	return row
 }
 
-// ikeGroups are the IANA numbers of IKE's Diffie-Hellman groups. FortiOS shows
-// and sets a group by its number: "set dhgrp 14 19".
+// ikeGroups are the IANA numbers of IKE's Diffie-Hellman groups. A firewall
+// shows and sets a group by its number, as in FortiOS "set dhgrp 14 19".
 var ikeGroups = map[string]string{
 	"MODP-768": "1", "MODP-1024": "2", "MODP-1536": "5", "MODP-2048": "14", "MODP-3072": "15",
 	"MODP-4096": "16", "MODP-6144": "17", "MODP-8192": "18", "ECP-256": "19", "ECP-384": "20", "ECP-521": "21",

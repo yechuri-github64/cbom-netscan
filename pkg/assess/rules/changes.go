@@ -112,10 +112,13 @@ var ChangeGroups = []string{GroupExposed, GroupPostQuantum, GroupOutdated, Group
 // ChangeCommands.On.
 var findingComponents = []string{"ike", "ipsec", "tls", "ssh", "certificate"}
 
-// FortiOSChanges loads and validates the built-in FortiOS change table. The
-// finding IDs it names are checked against the built-in rule sets.
-func FortiOSChanges() (*ChangeSet, error) {
-	data, err := files.ReadFile("fortios-changes.json")
+// FortiOSChanges loads and validates the built-in FortiOS change table.
+func FortiOSChanges() (*ChangeSet, error) { return builtinChanges("fortios-changes") }
+
+// builtinChanges loads and validates a built-in change table. The finding IDs
+// it names are checked against the built-in rule sets.
+func builtinChanges(id string) (*ChangeSet, error) {
+	data, err := files.ReadFile(id + ".json")
 	if err != nil {
 		return nil, err
 	}
@@ -131,10 +134,10 @@ func FortiOSChanges() (*ChangeSet, error) {
 	}
 	cs, err := ParseChanges(data, findings)
 	if err != nil {
-		return nil, fmt.Errorf("change table fortios-changes: %w", err)
+		return nil, fmt.Errorf("change table %s: %w", id, err)
 	}
-	if cs.ID != "fortios-changes" {
-		return nil, fmt.Errorf("change table file fortios-changes.json has id %q", cs.ID)
+	if cs.ID != id {
+		return nil, fmt.Errorf("change table file %s.json has id %q", id, cs.ID)
 	}
 	return cs, nil
 }

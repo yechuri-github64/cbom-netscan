@@ -4,8 +4,8 @@
 
 // Package assess checks a CycloneDX 1.6 CBOM against rule sets and builds a
 // report (docs/proposals/assess.md). It reads the CBOM and never changes it.
-// It knows nothing about FortiOS: the only vendor-specific things it looks
-// at are the properties a rule names.
+// What it has to know about one vendor's devices is in platform.go and in the
+// tables of the rules package.
 package assess
 
 import (
@@ -56,6 +56,9 @@ type Component struct {
 	ProtoVer    string // protocols
 	Properties  map[string]string
 	Occurrences []Occurrence
+
+	// from is the platform whose extractor recorded some of Properties, or nil.
+	from *platform
 
 	// Refs are a protocol's cryptoRefArray, and IKEv2 its transforms; the
 	// cipher suites' algorithms are added to Refs.
@@ -288,6 +291,7 @@ func newComponent(r *rawComponent) *Component {
 			comp.Properties[p.Name] = p.Value
 		}
 	}
+	comp.from = platformWith(comp.Properties)
 	if r.Evidence != nil {
 		comp.Occurrences = occurrences(r.Evidence)
 	}

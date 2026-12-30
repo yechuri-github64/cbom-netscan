@@ -309,9 +309,14 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 	}
 	fmt.Fprintf(b, "| CBOMs | %s |\n", cboms)
 	fmt.Fprintf(b, "| Rule set | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
-	// Every report of a run consults the same table.
-	if i := slices.IndexFunc(devs, func(d FleetDevice) bool { return d.Report != nil && d.Report.FactTable != nil }); i >= 0 {
-		ft := devs[i].Report.FactTable
+	// Every report about the same operating system consults the same table.
+	tables := map[string]bool{}
+	for _, dev := range devs {
+		if dev.Report == nil || dev.Report.FactTable == nil || tables[dev.Report.FactTable.ID] {
+			continue
+		}
+		ft := dev.Report.FactTable
+		tables[ft.ID] = true
 		fmt.Fprintf(b, "| Fact table | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(ft.ID), ft.Version, text(ft.Date), hexOnly(ft.SHA256))
 	}
 	tool := "cbom-netscan"
@@ -476,12 +481,10 @@ func fleetMeanings(b *bytes.Buffer, all []assess.ProtocolResult, d *rules.PQCDat
 		}
 	}
 	if len(facts) > 0 {
-		// The same embedded table assess.Run consulted.
-		table, _ := rules.FortiOSFacts()
 		slices.Sort(facts)
 		b.WriteString("\nFirmware facts, for what a backup does not show:\n\n")
 		for _, id := range facts {
-			fmt.Fprintf(b, "- %s\n", factText(table, id))
+			fmt.Fprintf(b, "- %s\n", factText(id))
 		}
 	}
 	b.WriteString("\nAuthentication:\n\n")

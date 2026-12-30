@@ -71,20 +71,42 @@ var FactServices = []string{"ssl-vpn-tls", "admin-https-tls"}
 // factKeyExchanges are the values of Fact.KeyExchange.
 var factKeyExchanges = []string{"classical", "pq-optional"}
 
+// factTables are the built-in fact tables, one for each operating system.
+var factTables = []string{"fortios-facts"}
+
 // FortiOSFacts loads and validates the built-in FortiOS fact table.
-func FortiOSFacts() (*FactSet, error) {
-	data, err := files.ReadFile("fortios-facts.json")
+func FortiOSFacts() (*FactSet, error) { return builtinFacts("fortios-facts") }
+
+func builtinFacts(id string) (*FactSet, error) {
+	data, err := files.ReadFile(id + ".json")
 	if err != nil {
 		return nil, err
 	}
 	fs, err := ParseFacts(data)
 	if err != nil {
-		return nil, fmt.Errorf("fact table fortios-facts: %w", err)
+		return nil, fmt.Errorf("fact table %s: %w", id, err)
 	}
-	if fs.ID != "fortios-facts" {
-		return nil, fmt.Errorf("fact table file fortios-facts.json has id %q", fs.ID)
+	if fs.ID != id {
+		return nil, fmt.Errorf("fact table file %s.json has id %q", id, fs.ID)
 	}
 	return fs, nil
+}
+
+// FindFact returns the built-in fact with the given ID, which only one table
+// has, and that table; both are nil when there is none.
+func FindFact(id string) (*FactSet, *Fact) {
+	for _, table := range factTables {
+		fs, err := builtinFacts(table)
+		if err != nil {
+			continue // embedded and tested, so this does not happen
+		}
+		for i := range fs.Facts {
+			if fs.Facts[i].ID == id {
+				return fs, &fs.Facts[i]
+			}
+		}
+	}
+	return nil, nil
 }
 
 // ParseFacts decodes and validates one fact table. Unknown fields are

@@ -18,9 +18,6 @@ import (
 // key exchange first (it decides whether traffic recorded today stays
 // confidential), the notes, what the verdicts mean, and the sources.
 func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.ProtocolResult) {
-	// The same embedded table assess.Run consulted; nil only if it cannot
-	// load, and then a fact is shown by its ID alone.
-	facts, _ := rules.FortiOSFacts()
 	w := func(format string, a ...any) { fmt.Fprintf(b, format, a...) }
 	d := rs.PQC
 	w("\n## %s (`%s` version %d)\n\n%s\n\n", plain(rs.Title), rs.ID, rs.Version, plain(rs.About))
@@ -79,7 +76,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		w("\nNotes:\n\n")
 		for i, id := range noteOrder {
 			if fid, ok := strings.CutPrefix(id, "fact:"); ok {
-				w("%d. %s\n", i+1, factText(facts, fid))
+				w("%d. %s\n", i+1, factText(fid))
 				continue
 			}
 			n, _ := d.Note(id)
@@ -114,13 +111,11 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	// The firmware facts the verdicts above rest on, with their sources.
 	for _, id := range noteOrder {
 		fid, ok := strings.CutPrefix(id, "fact:")
-		if !ok || facts == nil {
+		if !ok {
 			continue
 		}
-		for _, f := range facts.Facts {
-			if f.ID == fid {
-				w("- Firmware fact `%s` (`%s` version %d):%s\n", idOnly(f.ID), idOnly(facts.ID), facts.Version, sourcesText(f.Sources))
-			}
+		if facts, f := rules.FindFact(fid); f != nil {
+			w("- Firmware fact `%s` (`%s` version %d):%s\n", idOnly(f.ID), idOnly(facts.ID), facts.Version, sourcesText(f.Sources))
 		}
 	}
 }
@@ -185,15 +180,11 @@ func bySource(algs []rules.PQAlgorithm) [][]rules.PQAlgorithm {
 	return out
 }
 
-// factText is a firmware fact's summary for the notes, or its ID when the
-// table is not loaded.
-func factText(facts *rules.FactSet, id string) string {
-	if facts != nil {
-		for _, f := range facts.Facts {
-			if f.ID == id {
-				return "Firmware fact `" + idOnly(f.ID) + "`: " + plain(f.Summary)
-			}
-		}
+// factText is a firmware fact's summary for the notes, or its ID alone when no
+// built-in table has it.
+func factText(id string) string {
+	if _, f := rules.FindFact(id); f != nil {
+		return "Firmware fact `" + idOnly(f.ID) + "`: " + plain(f.Summary)
 	}
 	return "Firmware fact `" + idOnly(id) + "`."
 }

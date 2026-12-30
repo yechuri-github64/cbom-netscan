@@ -36,6 +36,7 @@ func TestTextShowsTheWholeReport(t *testing.T) {
 			return
 		}
 		has("the summary", "In short: "+summary(r.Protocols))
+		term := term.forReport(r)
 		_, tunnels, _ := strings.Cut(text, "\nTUNNELS AND SERVICES (")
 		count := map[string]int{}
 		for _, p := range r.Protocols {

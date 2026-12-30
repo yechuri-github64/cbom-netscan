@@ -144,7 +144,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 </dl>
 {{- range .Commands}}
 {{- with .Firmware}}
-<p class="on">On FortiOS {{.}}:</p>
+<p class="on">On {{$.OS}} {{.}}:</p>
 {{- end}}
 <pre tabindex="0"><code>{{.Lines}}</code></pre>
 {{- end}}

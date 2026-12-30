@@ -5,6 +5,7 @@
 package assess
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -44,6 +45,10 @@ type Report struct {
 	Protocols []ProtocolResult `json:"protocols,omitempty"`
 	Findings  []Finding        `json:"findings"`
 	Warnings  []Warning        `json:"warnings"`
+
+	// OS is the operating system that the change table and the fact table
+	// are for, such as "FortiOS".
+	OS string `json:"-"`
 }
 
 // Tool names the program that wrote the report.
@@ -64,6 +69,7 @@ type CBOMInfo struct {
 // Device is the device a CBOM describes: for a FortiOS backup, what its
 // #config-version= header says.
 type Device struct {
+	OS       string `json:"-"` // such as "FortiOS"
 	Model    string `json:"model,omitempty"`
 	Firmware string `json:"firmware,omitempty"`
 	Build    string `json:"build,omitempty"`
@@ -146,6 +152,8 @@ type Meta struct {
 // by rule set, then by rule as the rule set lists them, then by component
 // name and bom-ref, so the same CBOM always gives the same report.
 func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
+	on := originOf(c)
+	tables := cmp.Or(on.platform, fortiOS) // another tool's CBOM has nothing they apply to
 	r := &Report{
 		ReportFormat: ReportFormat,
 		Tool:         Tool{Name: "cbom-netscan", Version: m.ToolVersion},
@@ -157,8 +165,9 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			Timestamp:    c.Timestamp,
 			Generator:    c.Generator,
 		},
-		Device:   deviceOf(c),
-		Coverage: coverageOf(c),
+		OS:       tables.os,
+		Device:   deviceOf(c, on.platform),
+		Coverage: coverageOf(c, on.platform),
 		RuleSets: []RuleSetInfo{},
 		Changes:  []ChangeResult{},
 		NoChange: []NoChange{},
@@ -176,7 +185,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 	for _, rs := range sets {
 		r.RuleSets = append(r.RuleSets, RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, Advice: rs.Advice, SHA256: rs.SHA256})
 		if rs.PQC != nil {
-			facts, err := rules.FortiOSFacts()
+			facts, err := tables.facts()
 			if err != nil {
 				// Embedded and tested, so this does not happen; without the
 				// table, verdicts are what the CBOM alone supports.
@@ -185,7 +194,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			} else {
 				r.FactTable = &RuleSetInfo{ID: facts.ID, Version: facts.Version, Date: facts.Date, Title: facts.Title, SHA256: facts.SHA256}
 			}
-			r.Protocols = runPQC(c, rs, facts)
+			r.Protocols = runPQC(c, rs, on, facts)
 			continue
 		}
 		for i := range rs.Rules {
@@ -219,31 +228,32 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			}
 		}
 	}
-	if cs, err := rules.FortiOSChanges(); err != nil {
+	if cs, err := tables.changes(); err != nil {
 		r.Warnings = append(r.Warnings, Warning{Code: "change-table", Message: "the change table could not be loaded: " + err.Error()})
 	} else {
 		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, SHA256: cs.SHA256}
-		r.Changes, r.NoChange = changesFor(c, r, cs)
+		r.Changes, r.NoChange = changesFor(c, r, on, cs)
 	}
 	return r
 }
 
 // deviceOf reads the device from the CBOM's metadata properties, or returns
 // nil when it records none.
-func deviceOf(c *CBOM) *Device {
-	p := func(key string) string { return c.Properties["cbom-netscan:fortios:"+key] }
-	d := &Device{Model: p("model"), Firmware: p("firmware"), Build: p("build"), VDOMMode: p("vdom-mode")}
+func deviceOf(c *CBOM, p *platform) *Device {
+	get := func(key string) string { return p.property(c.Properties, key) }
+	d := &Device{Model: get("model"), Firmware: get("firmware"), Build: get("build"), VDOMMode: get("vdom-mode")}
 	if *d == (Device{}) {
 		return nil
 	}
+	d.OS = p.os
 	return d
 }
 
 // coverageOf reads which sections the CBOM covers from its metadata
 // properties, and counts its protocols and certificates.
-func coverageOf(c *CBOM) *Coverage {
+func coverageOf(c *CBOM, p *platform) *Coverage {
 	list := func(key string) ([]string, bool) {
-		v, ok := c.Properties["cbom-netscan:fortios:"+key]
+		v, ok := p.lookup(c.Properties, key)
 		out := []string{}
 		for _, s := range strings.Split(v, ",") {
 			if s = strings.TrimSpace(s); s != "" {

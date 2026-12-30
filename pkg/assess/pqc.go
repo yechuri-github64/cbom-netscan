@@ -27,7 +27,7 @@ type ProtocolResult struct {
 	BOMRef string `json:"bomRef"`
 	Name   string `json:"name"`
 	Type   string `json:"type"`
-	// Service is the FortiOS TLS service, ssl-vpn-tls or admin-https-tls,
+	// Service is the TLS service, such as ssl-vpn-tls or admin-https-tls,
 	// when the protocol's settings tell it.
 	Service        string     `json:"service,omitempty"`
 	Version        string     `json:"version,omitempty"`
@@ -67,8 +67,8 @@ type KexResult struct {
 	Options []KexOption `json:"options"`
 	Notes   []string    `json:"notes"`
 	Reason  string      `json:"reason,omitempty"`
-	// Facts are the IDs of the firmware facts (fortios-facts.json) the
-	// verdict rests on, for what a backup does not show.
+	// Facts are the IDs of the firmware facts (such as fortios-facts.json)
+	// the verdict rests on, for what a backup does not show.
 	Facts []string `json:"facts,omitempty"`
 	// OfferedSource is "firmware-fact" when Offered comes from a fact (the
 	// options the firmware offers at least) rather than the configuration.
@@ -219,10 +219,11 @@ type pqcRun struct {
 	auth      map[*Component]AuthResult
 	names     map[*Component]map[string][]*Component
 	bySubject map[string][]*Component
-	// facts, firmware and fipsCC decide what the firmware can offer at all:
-	// the fact table, the CBOM's firmware version, and its FIPS-CC mode
-	// ("on", "off", or "" when not known). fipsRaw is the recorded value,
-	// "" when none.
+	// on, facts, firmware and fipsCC decide what the firmware can offer at
+	// all: the platform of the CBOM's device, its fact table, its firmware
+	// version, and its FIPS-CC mode ("on", "off", or "" when not known).
+	// fipsRaw is the recorded value, "" when none.
+	on       origin
 	facts    *rules.FactSet
 	firmware string
 	fipsCC   string
@@ -248,14 +249,14 @@ func ownCBOM(c *CBOM) bool {
 
 // runPQC gives every protocol component its verdicts, ordered by name and
 // bom-ref.
-func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
+func runPQC(c *CBOM, rs *rules.RuleSet, on origin, facts *rules.FactSet) []ProtocolResult {
 	r := &pqcRun{
 		c: c, d: rs.PQC, own: ownCBOM(c),
 		kex:   map[*Component]KexResult{},
 		auth:  map[*Component]AuthResult{},
 		names: map[*Component]map[string][]*Component{},
-		facts: facts, firmware: c.Properties["cbom-netscan:fortios:firmware"],
-		fipsRaw: c.Properties["cbom-netscan:fortios:fips-cc:value"],
+		on:    on, facts: facts, firmware: on.property(c.Properties, "firmware"),
+		fipsRaw: on.property(c.Properties, "fips-cc:value"),
 	}
 	switch r.fipsRaw {
 	case "enable":
@@ -279,7 +280,7 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 			res.KeyExchange, res.Authentication = r.kexFor(comp), r.authFor(comp)
 		}
 		if comp.ProtoType == "tls" {
-			res.Service = tlsService(comp)
+			res.Service = serviceOf(comp)
 		}
 		res.KeyExchange.Label = rules.Label(r.d.KeyExchange, res.KeyExchange.Verdict)
 		res.Authentication.Label = rules.Label(r.d.Authentication, res.Authentication.Verdict)
@@ -400,35 +401,6 @@ func (r *pqcRun) kexFor(p *Component) KexResult {
 	return k
 }
 
-// tlsService names the FortiOS service a TLS protocol belongs to, from the
-// settings a FortiOS CBOM records on it: "admin-https-tls" (admin-server-cert,
-// admin-https-*), "ssl-vpn-tls" (servercert, tls-groups, ssl-*-proto-ver), or
-// "" when it cannot tell.
-func tlsService(p *Component) string {
-	const prefix = "cbom-netscan:fortios:"
-	var admin, sslvpn bool
-	for k := range p.Properties {
-		rest, ok := strings.CutPrefix(k, prefix)
-		if !ok {
-			continue
-		}
-		switch {
-		case strings.HasPrefix(rest, "admin-server-cert:"), strings.HasPrefix(rest, "admin-https-"):
-			admin = true
-		case strings.HasPrefix(rest, "servercert:"), strings.HasPrefix(rest, "tls-groups:"),
-			strings.HasPrefix(rest, "ssl-min-proto-ver:"), strings.HasPrefix(rest, "ssl-max-proto-ver:"):
-			sslvpn = true
-		}
-	}
-	switch {
-	case admin && !sslvpn:
-		return "admin-https-tls"
-	case sslvpn && !admin:
-		return "ssl-vpn-tls"
-	}
-	return ""
-}
-
 // fipsModeUnknown handles a firmware whose facts depend on the FIPS-CC mode
 // when the mode is not known: not recorded, or recorded as a value the facts
 // do not cover (such as fips-ciphers). A post-quantum verdict from the
@@ -452,12 +424,12 @@ func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
 	}
 	if recordsPQ(k) && len(ids) > 0 {
 		k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
-		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " FortiOS " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
+		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " " + r.on.os + " " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
 		k.Facts = ids
 		return k
 	}
 	if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
-		k.Reason += "; the firmware facts for FortiOS " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, and " + mode("it")
+		k.Reason += "; the firmware facts for " + r.on.os + " " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, and " + mode("it")
 	}
 	return k
 }
@@ -481,8 +453,8 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" || k.final {
 		return k
 	}
-	service := tlsService(p)
-	if service == "" {
+	service := serviceOf(p)
+	if service == "" || !r.on.has(p) {
 		return k
 	}
 	var held []*rules.Fact
@@ -501,7 +473,7 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 			return r.fipsModeUnknown(service, k)
 		}
 		if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
-			k.Reason += "; no firmware fact covers FortiOS " + clip(r.firmware, 20) + " for this service"
+			k.Reason += "; no firmware fact covers " + r.on.os + " " + clip(r.firmware, 20) + " for this service"
 		}
 		return k
 	}
@@ -515,7 +487,7 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 	case "classical":
 		if recordsPQ(k) && f.FIPSCC != "on" {
 			k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
-			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " FortiOS " + clip(r.firmware, 20) + " offers none for this service"
+			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " " + r.on.os + " " + clip(r.firmware, 20) + " offers none for this service"
 			k.Facts = ids
 			return k
 		}
@@ -678,10 +650,10 @@ func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool
 // for nothing. When the CBOM does not record the firmware, whether the PPK
 // applies is unknown.
 func (c *kexCalc) ppkWithEAP() {
-	if c.k.PPK == "" || c.p.Properties["cbom-netscan:fortios:eap"] != "enable" {
+	if c.k.PPK == "" || fortiOS.property(c.p.Properties, "eap") != "enable" {
 		return
 	}
-	switch before, known := rules.FirmwareBefore(c.r.firmware, "8.0.0"); {
+	switch before, known := rules.FirmwareBefore(fortiOS.property(c.r.c.Properties, "firmware"), "8.0.0"); {
 	case !known:
 		c.k.PPK = model.KexUnknown
 		c.ppkWhy = "before 8.0.0 FortiOS does not apply a post-quantum preshared key with EAP, and the CBOM does not record the firmware"
@@ -987,7 +959,7 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 // and the phase 2's own key exchange has a post-quantum option and a better
 // verdict than the phase 1's.
 func childlessMayHelp(phase1 *Component, own, p1 string) bool {
-	if ikeVersion(phase1.ProtoVer) != "2" || phase1.Properties["cbom-netscan:fortios:childless-ike"] != "enable" {
+	if ikeVersion(phase1.ProtoVer) != "2" || fortiOS.property(phase1.Properties, "childless-ike") != "enable" {
 		return false
 	}
 	// KeyExchangeVerdicts runs from the best verdict to classical, then
@@ -1147,23 +1119,22 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	return unknown("how the peer authenticates is not known")
 }
 
-// certificateProps are the properties in which a FortiOS CBOM records the
-// local certificates a protocol names: an IKE tunnel's certificate, the SSL
-// VPN's servercert, and admin HTTPS's admin-server-cert.
-var certificateProps = []string{"certificate", "servercert", "admin-server-cert"}
-
 // missingCertificates returns the certificate names the configuration gives
 // p that no certificate it depends on has, and where the names are set, such
-// as "line 146" or "a firmware default". A certificate component of a FortiOS
-// CBOM is named "FortiOS certificate local NAME", with a scope suffix such as
-// " (global)"; the names it covers are removed from the configured list, word
-// by word, so a name with spaces is matched too. A name that cannot be
-// matched counts as missing, which makes the verdict unknown, never better.
+// as "line 146" or "a firmware default". A certificate component is named as
+// its platform names it, such as "FortiOS certificate local NAME", with a
+// scope suffix such as " (global)"; the names it covers are removed from the
+// configured list, word by word, so a name with spaces is matched too. A name
+// that cannot be matched counts as missing, which makes the verdict unknown,
+// never better.
 func missingCertificates(p *Component, certs []*Component) (missing []string, where string) {
-	const prefix = "cbom-netscan:fortios:"
+	on := p.from
+	if on == nil {
+		return nil, ""
+	}
 	var key string
-	for _, k := range certificateProps {
-		if strings.TrimSpace(p.Properties[prefix+k+":value"]) != "" {
+	for _, k := range on.ownCertificates {
+		if strings.TrimSpace(on.property(p.Properties, k+":value")) != "" {
 			key = k
 			break
 		}
@@ -1171,9 +1142,9 @@ func missingCertificates(p *Component, certs []*Component) (missing []string, wh
 	if key == "" {
 		return nil, ""
 	}
-	words := strings.Fields(p.Properties[prefix+key+":value"])
+	words := strings.Fields(on.property(p.Properties, key+":value"))
 	for _, c := range certs {
-		name, ok := strings.CutPrefix(c.Name, "FortiOS certificate local ")
+		name, ok := strings.CutPrefix(c.Name, on.certificate)
 		if !ok {
 			continue
 		}
@@ -1185,12 +1156,12 @@ func missingCertificates(p *Component, certs []*Component) (missing []string, wh
 		}
 	}
 	switch {
-	case p.Properties[prefix+key+":source"] == "default":
+	case on.property(p.Properties, key+":source") == "default":
 		where = "a firmware default"
-	case p.Properties[prefix+key+":line"] != "":
-		where = "line " + p.Properties[prefix+key+":line"]
+	case on.property(p.Properties, key+":line") != "":
+		where = "line " + on.property(p.Properties, key+":line")
 	}
-	if s := p.Properties[prefix+"scope"]; s != "" {
+	if s := on.property(p.Properties, "scope"); s != "" {
 		if where != "" {
 			where += ", "
 		}
@@ -1506,10 +1477,4 @@ func lines(p *Component) (*LineRange, string) {
 		lr.First, lr.Last = min(lr.First, o.Line), max(lr.Last, o.Line)
 	}
 	return lr, defaultsTable(p)
-}
-
-// defaultsTable is the firmware defaults table some of a component's values
-// come from, or "" when every value is configured or unknown.
-func defaultsTable(p *Component) string {
-	return p.Properties["cbom-netscan:fortios:defaults-table"]
 }

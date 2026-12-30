@@ -152,7 +152,7 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 			w("- **Needs:** %s\n", plain(c.Needs))
 			for _, cmd := range c.Commands {
 				if cmd.Firmware != "" {
-					w("- **On FortiOS %s:**\n", text(cmd.Firmware))
+					w("- **On %s %s:**\n", text(r.OS), text(cmd.Firmware))
 				}
 				w("\n```\n%s\n```\n\n", strings.Join(cmd.Lines, "\n"))
 			}
@@ -189,7 +189,7 @@ func sectionList(names []string) string {
 
 // section puts a section name such as "firewall ssl-ssh-profile" in a code
 // span when it is made only of lower-case letters, digits, "-", "." and
-// spaces, as FortiOS section names are; anything else is escaped text.
+// spaces, as section names are; anything else is escaped text.
 func section(name string) string {
 	for _, r := range name {
 		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz0123456789-. ", r) {

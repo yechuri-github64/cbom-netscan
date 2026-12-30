@@ -26,6 +26,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   given up, or soon will, although no practical attack on it is known, such
   as MD5 and SHA-1 in HMAC. It comes after the post-quantum changes. In the
   JSON report, the `group` of a change can now be `outdated`.
+- The JSON report names the operating system of the device, as `device.os`.
 
 ### Changed
 

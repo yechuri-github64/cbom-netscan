@@ -12,6 +12,7 @@
     "generator": "cbom-netscan test"
   },
   "device": {
+    "os": "FortiOS",
     "model": "FGVMH6",
     "firmware": "7.6.7",
     "build": "3704",

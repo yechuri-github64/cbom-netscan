@@ -69,7 +69,7 @@ type CBOMInfo struct {
 // Device is the device a CBOM describes: for a FortiOS backup, what its
 // #config-version= header says.
 type Device struct {
-	OS       string `json:"-"` // such as "FortiOS"
+	OS       string `json:"os"` // such as "FortiOS"
 	Model    string `json:"model,omitempty"`
 	Firmware string `json:"firmware,omitempty"`
 	Build    string `json:"build,omitempty"`

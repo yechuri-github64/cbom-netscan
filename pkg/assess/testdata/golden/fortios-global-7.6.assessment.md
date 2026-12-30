@@ -7,7 +7,7 @@
 | CBOM serial number | urn:uuid:2197768f-0b32-5f9e-88d4-5f198f16126b |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, single-VDOM |
-| Rule set `pqc` | version 6 (2026-12-30), SHA-256 `860acf741aeff9196580f2ff950be5836565e0b4a51a9fc5e8330aa75fb436c8` |
+| Rule set `pqc` | version 6 (2026-12-30), SHA-256 `43a319a0848d48a1030aa68fa1f5a9f535ea14ff73dcf504d4a43d67d01560de` |
 | Rule set `classical` | version 5 (2026-12-30), SHA-256 `61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
 | Change table `fortios-changes` | version 5 (2026-12-29), SHA-256 `883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70` |

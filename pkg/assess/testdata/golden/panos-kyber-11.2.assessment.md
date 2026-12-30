@@ -7,10 +7,10 @@
 | CBOM serial number | urn:uuid:a70a860f-36c6-5514-9989-76e37bf98780 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | PAN-OS 11.2.7 |
-| Rule set `pqc` | version 6 (2026-12-30), SHA-256 `860acf741aeff9196580f2ff950be5836565e0b4a51a9fc5e8330aa75fb436c8` |
+| Rule set `pqc` | version 6 (2026-12-30), SHA-256 `43a319a0848d48a1030aa68fa1f5a9f535ea14ff73dcf504d4a43d67d01560de` |
 | Rule set `classical` | version 5 (2026-12-30), SHA-256 `61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
-| Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `7957e6644fbd0e509f0f18ac1d9f3c86627d7e49b2c0d27ed847b35481ca7650` |
+| Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76` |
 | Fact table `panos-facts` | version 1 (2026-12-30), SHA-256 `480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc` |
 | Tool | cbom-netscan test |
 
@@ -205,7 +205,7 @@ set network ike gateway GATEWAY protocol ikev2 ike-crypto-profile PROFILE
 # PROFILE: then the one that the gateway has for IKEv1
 ```
 
-- **Sources:** RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key); Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024); Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2).
+- **Sources:** RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key); Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024); Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2).
 
 #### 4. Require a post-quantum preshared key (`ipsec-ppk`)
 
@@ -230,8 +230,8 @@ set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes
 PAN-OS has the key exchange ML-KEM (FIPS 203) in its IKE crypto profiles from release 12.1. Release 11.2 has only its draft, Kyber, which is a different algorithm and does not work with a peer that has ML-KEM. After the upgrade, the next report gives the commands.
 
 - **Applies to:** PAN-OS IKE gateway any-peer (lines 157–170; IKE crypto profile quantum: lines 60–74; defaults 11.2); PAN-OS IKE gateway data-centre (lines 117–130; IKE crypto profile quantum: lines 60–74; defaults 11.2); PAN-OS IKE gateway not-switched-on (lines 141–148; IKE crypto profile quantum: lines 60–74; defaults 11.2)
-- **Needs:** An upgrade path for the model. Until then, a mandatory post-quantum preshared key protects the tunnel; it needs PAN-OS 11.1 or later.
-- **Sources:** Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024); Palo Alto Networks, New Set Commands in PAN-OS 11.2, ike-crypto-profiles and ipsec-crypto-profiles (kyber-512, kyber-768 and kyber-1024, without ml-kem).
+- **Needs:** An upgrade path for the model. Palo Alto Networks lists ML-KEM for 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later. Until the upgrade, a mandatory post-quantum preshared key protects the tunnel; it needs PAN-OS 11.1 or later.
+- **Sources:** Palo Alto Networks, PAN-OS 12.1 IKE and Web Certificate Cipher Suites, IKE - Post-Quantum Cryptographic Suites (compatibility matrix; the IPSec list is the same); Palo Alto Networks, PAN-OS 11.2 IKE and Web Certificate Cipher Suites, IKE - Post-Quantum Cryptographic Suites (compatibility matrix; the IPSec list is the same); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key).
 
 #### 6. Upgrade to PAN-OS 12.1.2 or later for post-quantum admin HTTPS (`admin-https-upgrade-12.1.2`)
 

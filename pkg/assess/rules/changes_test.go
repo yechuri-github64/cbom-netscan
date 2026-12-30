@@ -23,7 +23,7 @@ var pinnedChanges = map[string]map[int]string{
 		5: "883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70",
 	},
 	"panos-changes": {
-		1: "7957e6644fbd0e509f0f18ac1d9f3c86627d7e49b2c0d27ed847b35481ca7650",
+		1: "803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76",
 	},
 }
 

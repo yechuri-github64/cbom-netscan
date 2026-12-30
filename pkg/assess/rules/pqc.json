@@ -721,7 +721,7 @@
             "checked": "2026-12-30"
           },
           {
-            "cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (from the output of show vpn ike-sa)",
+            "cite": "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (from the output of show vpn ike-sa)",
             "url": "https://github.com/PaloAltoNetworks/google-cloud-nsi-pqc/blob/6762a88f50e85cf2fc17807bf989f37f842ca791/README.md",
             "quote": "PSK/DH20+PPK/AES256-GCM16/COMBINED/ML-KEM-768/ML-KEM-1024/NONE/NONE/NONE/NONE/NONE",
             "checked": "2026-12-30"

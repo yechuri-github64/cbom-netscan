@@ -26,9 +26,9 @@ type ChangeResult struct {
 	Sources  []string        `json:"sources"` // the change's citations
 }
 
-// CommandResult is CLI lines for the CBOM's firmware. When the firmware is
-// not known, every variant is given, and Firmware names the ranges it holds
-// on.
+// CommandResult is CLI lines for the CBOM's firmware. When the firmware is not
+// known, or not exactly enough, every variant is given, and Firmware names the
+// ranges it holds on.
 type CommandResult struct {
 	Firmware string   `json:"firmware,omitempty"`
 	Lines    []string `json:"lines"`
@@ -249,13 +249,12 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet) ([]ChangeRe
 				}
 			}
 			res := ChangeResult{ID: ch.ID, Group: ch.Group, Title: ch.Title, Change: ch.Change, Needs: ch.Needs, Affected: hit, Sources: []string{}}
-			_, known := rules.FirmwareBefore(firmware, firmware)
 			for _, cmd := range ch.CommandsFor(firmware) {
 				if len(cmd.On) > 0 && !slices.ContainsFunc(cmd.On, func(on string) bool { return kinds[on] }) {
 					continue
 				}
 				cr := CommandResult{Lines: slices.Clone(cmd.Lines)}
-				if !known {
+				if !cmd.Holds(firmware) {
 					var rs []string
 					for _, fr := range cmd.Firmware {
 						rs = append(rs, fr.String())

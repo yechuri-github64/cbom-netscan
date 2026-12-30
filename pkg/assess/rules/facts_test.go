@@ -5,6 +5,7 @@
 package rules
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -122,10 +123,15 @@ func TestParseFactsRefuses(t *testing.T) {
 		{"bad FIPS-CC", `"keyExchange": "classical"`, `"keyExchange": "classical", "fipsCC": "maybe"`, "fipsCC"},
 		{"no firmware", `[{"from": "7.6.0", "to": "7.6.4"}]`, `[]`, "no firmware"},
 		{"not a version", `"to": "7.6.4"`, `"to": "7.6"`, "major.minor.patch"},
+		{"a range from no release in particular", `"from": "7.6.0"`, `"from": "7.6.x"`, "major.minor.patch"},
+		{"a range to the end of no branch", `"to": "7.6.4"`, `"to": "7.x"`, "major.minor.patch"},
+		{"a range to a hotfix", `"to": "7.6.4"`, `"to": "7.6.4-h1"`, "major.minor.patch"},
 		{"leading zero", `"to": "7.6.4"`, `"to": "7.6.04"`, "major.minor.patch"},
 		{"crosses branches", `"to": "7.6.4"`, `"to": "8.0.1"`, "crosses release branches"},
+		{"goes on into another branch", `"to": "7.6.4"`, `"to": "8.0.x"`, "crosses release branches"},
 		{"backwards", `"from": "7.6.0"`, `"from": "7.6.5"`, "ends before it starts"},
 		{"overlapping ranges", `{"from": "7.6.0", "to": "7.6.4"}`, `{"from": "7.6.0", "to": "7.6.4"}, {"from": "7.6.3", "to": "7.6.6"}`, "overlap"},
+		{"overlapping the rest of a branch", `{"from": "7.6.0", "to": "7.6.4"}`, `{"from": "7.6.0", "to": "7.6.x"}, {"from": "7.6.30", "to": "7.6.31"}`, "overlap"},
 		{"contradiction", `}]
 }`, `}` + secondFact + `
 }`, "contradict"},
@@ -156,5 +162,71 @@ func TestParseFactsRefuses(t *testing.T) {
 }`, 1)
 	if _, err := ParseFacts([]byte(ok)); err != nil {
 		t.Errorf("facts with exclusive FIPS-CC conditions refused: %v", err)
+	}
+}
+
+// A device's firmware can be known to its branch only, as in a PAN-OS file from
+// before 10.1. Then a range holds only when it has every release of the branch,
+// and what may hold is for the reader to tell.
+func TestFirmwareRanges(t *testing.T) {
+	early, late, branch := FirmwareRange{"12.1.0", "12.1.1"}, FirmwareRange{"12.1.2", "12.1.x"}, FirmwareRange{"10.2.0", "10.2.x"}
+	cases := []struct {
+		version             string
+		early, late, branch bool // the ranges that hold
+		can                 int  // how many of the three can hold
+	}{
+		{"12.1.0", true, false, false, 1},
+		{"12.1.1", true, false, false, 1},
+		{"12.1.1-h4", true, false, false, 1},
+		{"12.1.2", false, true, false, 1},
+		{"12.1.40", false, true, false, 1},
+		{"12.1", false, false, false, 2},
+		{"10.2.14", false, false, true, 1},
+		{"10.2", false, false, true, 1},
+		{"12.2.0", false, false, false, 0},
+		{"12", false, false, false, 3}, // as for a version that is not known
+		{"", false, false, false, 3},
+		{"12.1.x", false, false, false, 3},
+		{"12.1.1-h", false, false, false, 3},
+		{"12.1.1-h01", false, false, false, 3},
+		{"12.1.1-b2", false, false, false, 3}, // a beta: what it has is in no document
+		{"12.01", false, false, false, 3},
+		{"-12.1", false, false, false, 3},
+	}
+	for _, c := range cases {
+		f := Fact{Services: []string{"admin-https-tls"}}
+		change := Change{}
+		var got []bool
+		for _, r := range []FirmwareRange{early, late, branch} {
+			f.Firmware, change.Firmware = []FirmwareRange{r}, []FirmwareRange{r}
+			change.Commands = append(change.Commands, ChangeCommands{Firmware: change.Firmware})
+			holds := f.Holds("admin-https-tls", c.version, "")
+			if change.Applies(c.version) != holds || (&ChangeCommands{Firmware: change.Firmware}).Holds(c.version) != holds {
+				t.Errorf("%q in %s: a fact, a change and a command disagree", c.version, r)
+			}
+			got = append(got, holds)
+		}
+		if !slices.Equal(got, []bool{c.early, c.late, c.branch}) {
+			t.Errorf("%q: holds %v, want %v", c.version, got, []bool{c.early, c.late, c.branch})
+		}
+		if n := len(change.CommandsFor(c.version)); n != c.can {
+			t.Errorf("%q: %d ranges can hold, want %d", c.version, n, c.can)
+		}
+	}
+	if s := late.String(); s != "12.1.2–12.1.x" {
+		t.Errorf("String() = %q", s)
+	}
+	for _, c := range []struct {
+		version       string
+		before, known bool
+	}{
+		{"7.6.9", true, true}, {"8.0.0", false, true}, {"8.0.1-h2", false, true}, {"7.6", true, true}, {"8.0", false, true}, {"8.2", false, true}, {"", false, false}, {"new", false, false},
+	} {
+		if before, known := FirmwareBefore(c.version, "8.0.0"); before != c.before || known != c.known {
+			t.Errorf("FirmwareBefore(%q, 8.0.0) = %v, %v, want %v, %v", c.version, before, known, c.before, c.known)
+		}
+	}
+	if before, known := FirmwareBefore("8.0", "8.0.2"); before || known {
+		t.Error("whether some release of 8.0 is older than 8.0.2 is known")
 	}
 }

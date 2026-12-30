@@ -290,11 +290,10 @@ func validRanges(rs []FirmwareRange) error {
 	return nil
 }
 
-// covers reports whether r contains all of q.
+// covers reports whether r has all of q.
 func (r FirmwareRange) covers(q FirmwareRange) bool {
-	qf, err1 := parseFirmware(q.From)
-	qt, err2 := parseFirmware(q.To)
-	return err1 == nil && err2 == nil && r.contains(qf) && r.contains(qt)
+	s, err := q.span()
+	return err == nil && r.has(s)
 }
 
 // commandLine checks a CLI line, which reports show in a code block: ASCII
@@ -315,19 +314,13 @@ func commandLine(l string) error {
 // "7.6.4"): always when it lists no ranges, never on an unknown version when
 // it does.
 func (c *Change) Applies(version string) bool {
-	if len(c.Firmware) == 0 {
-		return true
-	}
-	v, err := parseFirmware(version)
-	if err != nil {
-		return false
-	}
-	return slices.ContainsFunc(c.Firmware, func(r FirmwareRange) bool { return r.contains(v) })
+	return len(c.Firmware) == 0 || holdOn(c.Firmware, version)
 }
 
-// CommandsFor returns the commands that hold on firmware version: those
-// without ranges, and those whose ranges contain it. On an unknown version
-// it returns them all, so a reader sees each variant with its ranges.
+// CommandsFor returns the commands that can hold on firmware version: those
+// without ranges, and those with a range that has it. On an unknown version it
+// returns them all, and on one of which only the branch is known those for any
+// of its releases, so a reader sees each variant; see Holds.
 func (c *Change) CommandsFor(version string) []ChangeCommands {
 	v, err := parseFirmware(version)
 	if err != nil {
@@ -335,9 +328,15 @@ func (c *Change) CommandsFor(version string) []ChangeCommands {
 	}
 	var out []ChangeCommands
 	for _, cmd := range c.Commands {
-		if len(cmd.Firmware) == 0 || slices.ContainsFunc(cmd.Firmware, func(r FirmwareRange) bool { return r.contains(v) }) {
+		if len(cmd.Firmware) == 0 || slices.ContainsFunc(cmd.Firmware, func(r FirmwareRange) bool { return r.meets(v) }) {
 			out = append(out, cmd)
 		}
 	}
 	return out
+}
+
+// Holds reports whether the commands are certain to hold on firmware version.
+// Where they are not, a reader needs their ranges.
+func (cmd *ChangeCommands) Holds(version string) bool {
+	return len(cmd.Firmware) == 0 || holdOn(cmd.Firmware, version)
 }

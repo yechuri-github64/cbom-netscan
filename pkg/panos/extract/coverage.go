@@ -69,7 +69,7 @@ func (x *extractor) metadata() map[string]string {
 func (x *extractor) present(sections []tree.Section) []string {
 	var names []string
 	for _, s := range sections {
-		if len(x.cfg.Present(s)) > 0 {
+		if x.cfg.Has(s) {
 			names = append(names, s.Name)
 		}
 	}

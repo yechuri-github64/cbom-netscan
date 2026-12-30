@@ -90,6 +90,7 @@ There is no command hierarchy for 10.2 and older, and none for 11.0. CLI-11.1 an
 | The file of a Panorama server has `device-group`, `template` or `template-stack` below `devices/entry` | CLI-12.1; **OBS** |
 | The file does not name the firewall's model or serial number, and does not say whether FIPS-CC mode is on | **OBS** |
 | The built-in crypto profiles are part of the file (§2.2) | **OBS** |
+| Names are short: "Enter a Name to identify the gateway (up to 31 characters)." No name in the public files is longer than 63 characters. The reader refuses a file with one of more than 255 | GW-GENERAL; **OBS** |
 
 **Secrets.** "The master key is required to decrypt all the passwords and private keys within the configuration." (OPERATIONS). In the file, such a value starts with `-AQ==`, followed by base64 data (**OBS**; the form is not documented). The reader takes a value for encrypted when it is a hyphen, one byte in base64 with `==`, and at least 16 base64 characters. It takes asterisks for a masked value, a PEM header for a key in PEM form, and anything else for plaintext. Only this form is kept, never the value.
 

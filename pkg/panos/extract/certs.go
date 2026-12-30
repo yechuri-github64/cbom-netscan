@@ -19,7 +19,7 @@ func (x *extractor) certificates(now time.Time) {
 	for _, n := range x.cfg.Find("shared/certificate/*") {
 		x.addCertificate(n, nil, now)
 	}
-	for _, vsys := range x.cfg.Vsys() {
+	for _, vsys := range x.vsys {
 		for _, n := range vsys.Entries("certificate") {
 			x.addCertificate(n, vsys, now)
 		}
@@ -27,6 +27,9 @@ func (x *extractor) certificates(now time.Time) {
 }
 
 func (x *extractor) addCertificate(n, vsys *tree.Node, now time.Time) {
+	if x.full() {
+		return
+	}
 	e := certinfo.Entry{
 		Name:  "PAN-OS certificate " + n.Entry + x.suffix(vsys),
 		At:    x.at(n, ""),
@@ -58,7 +61,7 @@ func (x *extractor) privateKey(n *tree.Node) *certinfo.PrivateKey {
 // suffix tells the components of several virtual systems apart. A firewall
 // with one has none.
 func (x *extractor) suffix(vsys *tree.Node) string {
-	if vsys == nil || len(x.cfg.Vsys()) < 2 {
+	if vsys == nil || len(x.vsys) < 2 {
 		return ""
 	}
 	return " (vsys " + vsys.Entry + ")"

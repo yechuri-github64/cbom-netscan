@@ -6,7 +6,6 @@ package extract
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -22,8 +21,8 @@ type authentication struct {
 	key         string // the bom-ref of the pre-shared key, "" when the file has none
 	certificate value  // the name of the firewall's own certificate
 	own         certinfo.Refs
-	profile     value    // the certificate profile, which says who may have issued the peer's
-	issuers     []string // the bom-refs of its CA certificates that are in the file
+	profile     value   // the certificate profile, which says who may have issued the peer's
+	issuers     issuers // its CA certificates
 }
 
 // authentication reads the authentication of a gateway, and adds a component
@@ -63,29 +62,42 @@ func chosen(field, text string, at model.Evidence) value {
 	return value{field: field, source: configured, items: []item{{text, at}}, at: at}
 }
 
-// issuers are the CA certificates of a certificate profile that are in the
-// file. The peer's certificate may chain to any of them.
-func (x *extractor) issuers(label string, name value) []string {
+// issuers are the CA certificates of a certificate profile. The peer's
+// certificate may chain to any of them.
+type issuers struct {
+	refs string           // the bom-refs of those that are in the file, space-separated
+	at   []model.Evidence // where the profile names them
+}
+
+func (x *extractor) issuers(label string, name value) issuers {
 	profile, vsys := x.find("certificate-profile", name.text(), nil)
 	if profile == nil {
 		x.warn("unknown-profile", fmt.Sprintf("%s uses the certificate profile %q, which is not in the file", label, name.text()), name.at)
-		return nil
+		return issuers{}
 	}
+	if known, ok := x.peerIssuers[profile]; ok {
+		return known
+	}
+	in := "certificate profile " + profile.Entry
 	var refs []string
+	var is issuers
 	for _, ca := range profile.Entries("CA") {
-		at := x.at(ca, "certificate profile "+profile.Entry)
-		if c := x.certificateNamed(label, chosen("CA", ca.Entry, at), vsys); c.Cert != "" {
-			add(&refs, c.Cert)
+		at := x.at(ca, in)
+		is.at = append(is.at, at)
+		if c := x.certificateNamed(in, chosen("CA", ca.Entry, at), vsys); c.Cert != "" {
+			refs = append(refs, c.Cert)
 		}
 	}
-	return refs
+	is.refs = strings.Join(unique(refs), " ")
+	x.peerIssuers[profile] = is
+	return is
 }
 
 // apply records the authentication on a component of the gateway. The auth
 // references are the firewall's own credential; the peer's are properties.
 func (auth *authentication) apply(x *extractor, a *model.Asset, rs *refs) {
 	x.record(a, auth.method)
-	remote, remoteRefs := model.AuthUnknown, []string(nil)
+	remote, remoteRefs := model.AuthUnknown, ""
 	switch auth.method.text() {
 	case "pre-shared-key":
 		remote = model.AuthPSK
@@ -93,11 +105,11 @@ func (auth *authentication) apply(x *extractor, a *model.Asset, rs *refs) {
 		if auth.key != "" {
 			a.Properties[prefix+"pre-shared-key"] = "present"
 			add(&rs.auth, auth.key)
-			remoteRefs = []string{auth.key}
+			remoteRefs = auth.key
 		}
 	case "certificate":
 		remote = model.AuthSignature
-		remoteRefs = auth.issuers
+		remoteRefs = auth.issuers.refs
 		x.record(a, auth.certificate)
 		if auth.own.Cert != "" {
 			add(&a.DependsOn, auth.own.Cert)
@@ -107,11 +119,12 @@ func (auth *authentication) apply(x *extractor, a *model.Asset, rs *refs) {
 		}
 		if auth.profile.source == configured {
 			x.record(a, auth.profile)
+			a.Evidence = append(a.Evidence, auth.issuers.at...)
 		}
 	}
 	a.Properties[model.PropAuthRemote] = remote
-	if len(remoteRefs) > 0 {
-		a.Properties[model.PropAuthRemoteRefs] = strings.Join(remoteRefs, " ")
+	if remoteRefs != "" {
+		a.Properties[model.PropAuthRemoteRefs] = remoteRefs
 	}
 }
 
@@ -195,11 +208,7 @@ func (p *ppk) apply(x *extractor, a *model.Asset, version string, onlyIKEv1 bool
 		return
 	}
 	a.Properties[prefix+"pq-ppk-key"] = "present"
-	for _, id := range p.active {
-		if !slices.Contains(a.DependsOn, id) {
-			a.DependsOn = append(a.DependsOn, id)
-		}
-	}
+	a.DependsOn = unique(append(a.DependsOn, p.active...))
 	switch mode := p.mode.text(); {
 	case version == "2" && mode == "mandatory":
 		a.Properties[model.PropKexPPK] = "required"

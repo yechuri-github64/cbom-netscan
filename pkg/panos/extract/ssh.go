@@ -26,7 +26,7 @@ func (x *extractor) ssh() {
 	in, missing := "", ""
 	if name.source == configured {
 		x.record(a, name)
-		profile = lastNamed(x.cfg.Device("deviceconfig/system/ssh/profiles/mgmt-profiles/server-profiles/*"), name.text())
+		profile = x.profile("deviceconfig/system/ssh/profiles/mgmt-profiles/server-profiles", name.text())
 		switch {
 		case profile != nil:
 			in = "SSH service profile " + profile.Entry

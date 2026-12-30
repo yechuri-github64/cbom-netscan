@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "panos-mlkem-12.1.cdx.json",
-    "sha256": "622665f4e225c0e02e6ec98e8ac935595ef2d44381347b7aad3748d5843a2a3b",
+    "sha256": "0e237c44658e676336473c478ae37fb3542df47ed9ff99c6319d0ec4f53b702b",
     "serialNumber": "urn:uuid:9d5ecedf-1c62-5bab-9db7-dad5cd361221",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -160,6 +160,13 @@
             "last": 210
           },
           "profiles": [
+            {
+              "name": "certificate profile vpn-peers",
+              "lines": {
+                "first": 48,
+                "last": 48
+              }
+            },
             {
               "name": "IKE crypto profile quantum",
               "lines": {
@@ -522,6 +529,13 @@
         "last": 210
       },
       "profiles": [
+        {
+          "name": "certificate profile vpn-peers",
+          "lines": {
+            "first": 48,
+            "last": 48
+          }
+        },
         {
           "name": "IKE crypto profile quantum",
           "lines": {

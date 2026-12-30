@@ -50,6 +50,9 @@ type gatewaySettings struct {
 // that falls back to IKEv1 when the peer has no IKEv2, possibly with another
 // profile, so it gives two.
 func (x *extractor) gateway(n *tree.Node) {
+	if x.full() {
+		return
+	}
 	name := "IKE gateway " + n.Entry
 	if isYes(n.Get("disabled")) {
 		x.gateways[n.Entry] = gateway{disabled: true}
@@ -155,7 +158,7 @@ func (x *extractor) ikeProfileFor(g *gatewaySettings, version string) (value, *i
 }
 
 func (x *extractor) ikeProfile(name value, g *gatewaySettings) *ikeProfile {
-	n := lastNamed(x.cfg.Device("network/ike/crypto-profiles/ike-crypto-profiles/*"), name.text())
+	n := x.profile("network/ike/crypto-profiles/ike-crypto-profiles", name.text())
 	if n == nil {
 		x.warnProfile(g.label, g.n, name, "IKE crypto profile")
 		return noIKEProfile("the IKE crypto profile is not in the file")

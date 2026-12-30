@@ -18,6 +18,7 @@ package tree
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
@@ -139,6 +140,16 @@ func find(n *Node, path string) []*Node {
 		out = append(out, find(c, rest)...)
 	}
 	return out
+}
+
+// has reports whether find would return any element.
+func has(n *Node, path string) bool {
+	head, rest, more := strings.Cut(path, "/")
+	if head != "*" {
+		c := n.child(head)
+		return c != nil && (!more || has(c, rest))
+	}
+	return slices.ContainsFunc(n.Children, func(c *Node) bool { return c.Name == entry && (!more || has(c, rest)) })
 }
 
 // Find returns the elements at path below the <config> element, where "*"

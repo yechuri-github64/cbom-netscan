@@ -8,7 +8,6 @@ import (
 	"cmp"
 	"fmt"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -69,9 +68,6 @@ func (v value) texts() []string {
 	return out
 }
 
-// has reports whether text is one of the values.
-func (v value) has(text string) bool { return slices.Contains(v.texts(), text) }
-
 // options are the values PAN-OS documents for a setting. The option of an
 // algorithm maps to its component name (package algo), any other to "".
 type options map[string]string
@@ -119,6 +115,7 @@ func (x *extractor) name(field, profile string, n *tree.Node) value {
 
 func (x *extractor) accept(field, profile string, nodes []*tree.Node, ok func(*tree.Node, model.Evidence) bool) value {
 	v := value{field: field, source: unknown}
+	seen := make(map[string]bool, len(nodes))
 	for _, n := range nodes {
 		if n == nil || n.Text == "" {
 			continue
@@ -128,13 +125,14 @@ func (x *extractor) accept(field, profile string, nodes []*tree.Node, ok func(*t
 			v.source, v.at = configured, at
 		}
 		switch {
-		case v.has(n.Text):
+		case seen[n.Text]:
 		case ok(n, at):
 			v.items = append(v.items, item{n.Text, at})
 		default:
 			x.warn("unknown-token", n.Path+" has a value that is not a valid option; it was dropped and is not shown", at)
 			v.dropped = true
 		}
+		seen[n.Text] = true
 	}
 	return v
 }
@@ -172,11 +170,15 @@ func (x *extractor) record(a *model.Asset, values ...value) {
 		case configured:
 			a.Properties[p+":line"] = strconv.Itoa(v.at.Line)
 			a.Evidence = append(a.Evidence, v.at)
+			same := 0
 			for _, it := range v.items {
 				if it.at != v.at {
 					a.Evidence = append(a.Evidence, it.at)
+				} else {
+					same++
 				}
 			}
+			x.inv.CountEvidence(max(same-1, 0))
 		case byDefault:
 			a.Properties[p+":default-source"] = v.note
 			if x.release.known {

@@ -45,12 +45,14 @@ import (
 // as not evaluated.
 func Extract(cfg *tree.Config, location string, now time.Time, inv *model.Inventory) map[string]string {
 	x := &extractor{
-		cfg: cfg, loc: location, inv: inv, release: releaseOf(cfg),
+		cfg: cfg, loc: location, inv: inv, release: releaseOf(cfg), vsys: cfg.Vsys(),
+		tables:        map[string]*table{},
 		gateways:      map[string]gateway{},
 		certs:         map[*tree.Node]certinfo.Refs{},
 		ikeProfiles:   map[string]*ikeProfile{},
 		ipsecProfiles: map[string]*ipsecProfile{},
 		tlsProfiles:   map[*tree.Node]*tlsProfile{},
+		peerIssuers:   map[*tree.Node]issuers{},
 	}
 	x.certificates(now)
 	for _, n := range cfg.Device("network/ike/gateway/*") {
@@ -69,6 +71,8 @@ type extractor struct {
 	loc     string
 	inv     *model.Inventory
 	release release
+	vsys    []*tree.Node      // the virtual systems
+	tables  map[string]*table // those that something was looked up in, by path
 
 	certs    map[*tree.Node]certinfo.Refs // by certificate entry
 	gateways map[string]gateway           // by name
@@ -78,9 +82,14 @@ type extractor struct {
 	ikeProfiles   map[string]*ikeProfile
 	ipsecProfiles map[string]*ipsecProfile
 	tlsProfiles   map[*tree.Node]*tlsProfile
+	peerIssuers   map[*tree.Node]issuers // of certificate profiles
 
 	disabled []string // what is left out because it is switched off
 }
+
+// full reports whether the inventory has reached a limit. No CBOM is written
+// then, so what is still to come is not looked at.
+func (x *extractor) full() bool { return x.inv.Exceeded() != nil }
 
 func (x *extractor) warn(code, message string, at model.Evidence) {
 	x.inv.AddWarning(model.Warning{Code: code, Message: message, Ev: at})
@@ -139,6 +148,19 @@ func add(slot *[]string, ids ...string) {
 	}
 }
 
+// unique returns ids in order, each once.
+func unique(ids []string) []string {
+	seen := make(map[string]bool, len(ids))
+	var out []string
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // apply writes the references to p: into the slots of the IKEv2 transform
 // types when ikev2 is set, otherwise into one list.
 func (r *refs) apply(p *model.Protocol, ikev2 bool) {
@@ -171,34 +193,63 @@ func (r release) before(major, minor int) bool {
 
 func (r release) from(major, minor int) bool { return r.known && !r.before(major, minor) }
 
+// table has the entries of a table by name. When the file has several of one
+// name, it is the last one, as for a repeated setting; the reader has warned.
+type table struct {
+	shared map[string]*tree.Node
+	vsys   map[*tree.Node]map[string]*tree.Node // by virtual system
+	owner  map[string]*tree.Node                // the first virtual system that has the name
+}
+
+func byName(entries []*tree.Node) map[string]*tree.Node {
+	m := make(map[string]*tree.Node, len(entries))
+	for _, e := range entries {
+		m[e.Entry] = e
+	}
+	return m
+}
+
 // find returns the entry of a table that a setting names, and the virtual
 // system it belongs to, which is nil for a shared one. A setting of a virtual
 // system can name one of its own or a shared one. Any other setting names a
 // shared one; if there is none, one of a virtual system is taken.
-func (x *extractor) find(table, name string, vsys *tree.Node) (n, owner *tree.Node) {
-	owners := append([]*tree.Node{nil}, x.cfg.Vsys()...)
+func (x *extractor) find(path, name string, vsys *tree.Node) (n, owner *tree.Node) {
+	t := x.tables[path]
+	if t == nil {
+		t = &table{shared: byName(x.cfg.Find("shared/" + path + "/*")),
+			vsys: map[*tree.Node]map[string]*tree.Node{}, owner: map[string]*tree.Node{}}
+		for _, v := range x.vsys {
+			for _, e := range v.Entries(path) {
+				if t.vsys[v] == nil {
+					t.vsys[v] = map[string]*tree.Node{}
+				}
+				t.vsys[v][e.Entry] = e
+				if t.owner[e.Entry] == nil {
+					t.owner[e.Entry] = v
+				}
+			}
+		}
+		x.tables[path] = t
+	}
 	if vsys != nil {
-		owners = []*tree.Node{vsys, nil}
-	}
-	for _, owner := range owners {
-		entries := owner.Entries(table)
-		if owner == nil {
-			entries = x.cfg.Find("shared/" + table + "/*")
-		}
-		if n := lastNamed(entries, name); n != nil {
-			return n, owner
+		if n := t.vsys[vsys][name]; n != nil {
+			return n, vsys
 		}
 	}
-	return nil, nil
+	if n := t.shared[name]; n != nil || vsys != nil {
+		return n, nil
+	}
+	owner = t.owner[name]
+	return t.vsys[owner][name], owner
 }
 
-// lastNamed returns the entry of this name, or nil. When the file has several,
-// it is the last one, as for a repeated setting; the reader has warned.
-func lastNamed(entries []*tree.Node, name string) *tree.Node {
-	for _, e := range slices.Backward(entries) {
-		if e.Entry == name {
-			return e
-		}
+// profile returns the entry of a table of the firewall that a setting names, or
+// nil.
+func (x *extractor) profile(path, name string) *tree.Node {
+	t := x.tables[path]
+	if t == nil {
+		t = &table{shared: byName(x.cfg.Device(path + "/*"))}
+		x.tables[path] = t
 	}
-	return nil
+	return t.shared[name]
 }

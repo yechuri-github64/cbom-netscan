@@ -149,15 +149,14 @@ func presenceOnly(parts []Section) []string {
 	return out
 }
 
-// Present returns the elements of s that the file has.
-func (c *Config) Present(s Section) []*Node {
-	var out []*Node
+// Has reports whether the file has any element of s.
+func (c *Config) Has(s Section) bool {
 	for _, pattern := range s.Paths {
-		for _, p := range expand(pattern) {
-			out = append(out, c.Find(p)...)
+		if slices.ContainsFunc(expand(pattern), func(path string) bool { return has(c.Root, path) }) {
+			return true
 		}
 	}
-	return out
+	return false
 }
 
 // keep says what is kept of an element.

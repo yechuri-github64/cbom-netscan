@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | panos-mlkem-12.1.cdx.json |
-| CBOM SHA-256 | `622665f4e225c0e02e6ec98e8ac935595ef2d44381347b7aad3748d5843a2a3b` |
+| CBOM SHA-256 | `0e237c44658e676336473c478ae37fb3542df47ed9ff99c6319d0ec4f53b702b` |
 | CBOM serial number | urn:uuid:9d5ecedf-1c62-5bab-9db7-dad5cd361221 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | PAN-OS 12.1.8 |
@@ -35,7 +35,7 @@ For each protocol, whether a future quantum computer could break its key exchang
 | PAN-OS IPsec tunnel shared-key | ECP-384, then ML-KEM-1024; a post-quantum preshared key is required | Classical + post-quantum preshared key, from phase 1 PAN-OS IKE gateway shared-key (note 1) | 3 if chosen | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 241–243; IPsec crypto profile quantum: lines 120–131 |
 | PAN-OS GlobalProtect gateway remote-users TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ECDHE, DHE | Post-quantum optional | 3 if chosen | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (PAN-OS certificate gw.example.net) | 326; SSL/TLS service profile quantum: lines 56–64; defaults (12.1) |
 | PAN-OS GlobalProtect portal remote-users TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ECDHE, DHE | Post-quantum optional | 3 if chosen | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (PAN-OS certificate gw.example.net) | 320; SSL/TLS service profile quantum: lines 56–64; defaults (12.1) |
-| PAN-OS IKE gateway certificates | ECP-384, then ML-KEM-1024 or ML-KEM-768 (optional) | Post-quantum optional (note 2) | 3 if chosen | Classical. This device: Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (PAN-OS certificate gw.example.net). Peer: Classical: ECDSA-P384 (PAN-OS certificate lab-root-ca) | 197–210; IKE crypto profile quantum: lines 88–99; defaults (12.1) |
+| PAN-OS IKE gateway certificates | ECP-384, then ML-KEM-1024 or ML-KEM-768 (optional) | Post-quantum optional (note 2) | 3 if chosen | Classical. This device: Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (PAN-OS certificate gw.example.net). Peer: Classical: ECDSA-P384 (PAN-OS certificate lab-root-ca) | 197–210; certificate profile vpn-peers: line 48; IKE crypto profile quantum: lines 88–99; defaults (12.1) |
 | PAN-OS IPsec tunnel certificates | No key exchange of its own (no PFS) | Post-quantum optional, from phase 1 PAN-OS IKE gateway certificates (note 2) | 3 if chosen | Classical, from phase 1. This device: Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (PAN-OS certificate gw.example.net). Peer: Classical: ECDSA-P384 (PAN-OS certificate lab-root-ca) | 250–252; IPsec crypto profile no-pfs: lines 145–153 |
 | PAN-OS IPsec tunnel two-lines | ECP-384; a post-quantum preshared key is optional | Post-quantum optional, from phase 1 PAN-OS IKE gateway backup-line or PAN-OS IKE gateway shared-key (note 1) | 3 if chosen | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 259–262; IPsec crypto profile classical: lines 134–142 |
 | PAN-OS admin HTTPS TLS 1.3 | X25519MLKEM768, SecP384r1MLKEM1024, ECDHE, DHE | Post-quantum optional | 3 if chosen | Classical: ECDSA-P256, ECDSA-SHA384, ECDSA-P384 (PAN-OS certificate gw.example.net) | 272; SSL/TLS service profile quantum: lines 56–64; defaults (12.1) |
@@ -156,7 +156,7 @@ set network ike gateway GATEWAY protocol ikev2 ikev2-fragment enable yes
 
 Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses a peer without it, so nothing falls back to a classical exchange. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.
 
-- **Applies to:** PAN-OS IKE gateway backup-line (lines 220–227; IKE crypto profile classical: lines 108–114; defaults 12.1); PAN-OS IKE gateway certificates (lines 197–210; IKE crypto profile quantum: lines 88–99; defaults 12.1)
+- **Applies to:** PAN-OS IKE gateway backup-line (lines 220–227; IKE crypto profile classical: lines 108–114; defaults 12.1); PAN-OS IKE gateway certificates (lines 197–210; certificate profile vpn-peers: line 48; IKE crypto profile quantum: lines 88–99; defaults 12.1)
 - **Needs:** The peer supports RFC 8784 and has the same KeyID and secret, both active. Negotiation mode preferred lets you try this first, but it falls back to a classical exchange, so change it to mandatory once both ends have the key. PAN-OS does not show the secret again later, so store it safely. Gateways for peers with changing addresses that share a local address must all have the same settings here.
 
 ```

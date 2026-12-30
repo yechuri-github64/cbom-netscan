@@ -24,8 +24,16 @@ import (
 const maxDepth = 200
 
 // maxNodes is how many elements are kept at most. The inventory limits allow
-// about 33,000 tunnels, which need about 1.3 million.
-var maxNodes = 3_000_000
+// about 33,000 tunnels, which need about 1.3 million. maxRepeated is how many
+// of them may be in the file more than once, which a firewall never writes and
+// which gives a warning each.
+var maxNodes, maxRepeated = 3_000_000, 500_000
+
+// maxName is how long a name may be, in bytes. PAN-OS allows a gateway 31
+// characters (docs/panos-parser-research.md §1). A name is written again for
+// every setting below it, so without a limit a small file could need a lot of
+// memory.
+const maxName = 255
 
 // Parse reads a configuration file: the XML that a firewall exports, or the
 // same configuration inside the <response> of its XML API. location is the
@@ -42,7 +50,7 @@ func Parse(r io.Reader, location string) (*Config, error) {
 	if err != nil {
 		return nil, src.or(err)
 	}
-	p := &parser{dec: xml.NewDecoder(br), before: before, loc: location}
+	p := &parser{dec: xml.NewDecoder(br), before: before, loc: location, again: map[*Node]known{}}
 	p.dec.CharsetReader = func(string, io.Reader) (io.Reader, error) { return nil, errCharset }
 	if err := p.document(); err != nil {
 		return nil, src.or(err)
@@ -130,13 +138,19 @@ var (
 )
 
 type parser struct {
-	dec    *xml.Decoder
-	before int // lines skipped before the first element
-	loc    string
-	depth  int // of the open element; 0 between elements
-	nodes  int // kept so far
-	cfg    *Config
+	dec      *xml.Decoder
+	before   int // lines skipped before the first element
+	loc      string
+	depth    int  // of the open element; 0 between elements
+	nodes    int  // kept so far
+	repeated int  // of them, those that are in the file more than once
+	after    bool // whether something came after the end of the configuration
+	cfg      *Config
+	again    map[*Node]known // the groups that the file repeats
 }
+
+// known are the elements of a group by name, for those that are repeated.
+type known map[struct{ name, entry string }]*Node
 
 // line is the line the decoder has reached.
 func (p *parser) line() int {
@@ -212,8 +226,11 @@ func (p *parser) document() error {
 }
 
 func (p *parser) trailing(line int) {
-	p.cfg.warnOnce("unexpected-content", "text after the end of the configuration was ignored",
-		model.Evidence{Location: p.loc, Line: line})
+	if !p.after {
+		p.after = true
+		p.cfg.warn("unexpected-content", "text after the end of the configuration was ignored",
+			model.Evidence{Location: p.loc, Line: line})
+	}
 }
 
 // outer handles an element outside the configuration, or the <config>
@@ -264,10 +281,15 @@ func versionAttr(t xml.StartElement, name string) string {
 // group reads the elements below n up to n's end tag. n can have elements
 // already, when the file repeats a group.
 func (p *parser) group(n *Node, r *rule) error {
-	type key struct{ name, entry string }
-	seen := map[key]*Node{}
-	for _, c := range n.Children {
-		seen[key{c.Name, c.Entry}] = c
+	seen := p.again[n]
+	if seen == nil {
+		seen = known{}
+		for _, c := range n.Children {
+			seen[c.key()] = c
+		}
+		if len(seen) > 0 {
+			p.again[n] = seen // the file may have it a third time
+		}
 	}
 	for {
 		line := p.line()
@@ -290,9 +312,11 @@ func (p *parser) group(n *Node, r *rule) error {
 			if c.Name == entry {
 				c.Entry = attr(t, "name")
 			}
+			if max(len(c.Name), len(c.Entry)) > maxName {
+				return fmt.Errorf("line %d: a name is longer than %d characters, the most that cbom-netscan reads", line, maxName)
+			}
 			c.Path = n.pathOf(c)
-			k := key{c.Name, c.Entry}
-			old := seen[k]
+			old := seen[c.key()]
 			if old != nil && sub.keep == keepGroup && c.Name != entry {
 				if err := p.group(old, sub); err != nil {
 					return err
@@ -309,19 +333,28 @@ func (p *parser) group(n *Node, r *rule) error {
 			if p.nodes++; p.nodes > maxNodes {
 				return p.errorf("the configuration has more than %d settings that would have to be kept", maxNodes)
 			}
-			if old != nil && c.Name != member && p.repeated(old, c) {
-				continue
+			if old != nil && c.Name != member {
+				if p.repeated++; p.repeated > maxRepeated {
+					return p.errorf("the configuration has more than %d settings and entries that are in it more than once", maxRepeated)
+				}
+				if p.replace(old, c) {
+					continue
+				}
 			}
-			seen[k] = c
+			seen[c.key()] = c
 			n.Children = append(n.Children, c)
 		}
 	}
 }
 
-// repeated warns about an entry or a setting that is in the file twice. An
+func (n *Node) key() struct{ name, entry string } {
+	return struct{ name, entry string }{n.Name, n.Entry}
+}
+
+// replace warns about an entry or a setting that is in the file twice. An
 // entry is kept both times, so that the second cannot hide the first. A
-// setting replaces the one before it, and repeated then returns true.
-func (p *parser) repeated(old, c *Node) bool {
+// setting takes the place of the one before it, and replace then returns true.
+func (p *parser) replace(old, c *Node) bool {
 	at := model.Evidence{Location: p.loc, Line: c.Line, Symbol: c.Path}
 	if c.Name == entry {
 		p.cfg.warn("duplicate-entry", fmt.Sprintf("%s is in the file more than once (before on line %d); every copy is reported", c.Path, old.Line), at)
@@ -334,15 +367,6 @@ func (p *parser) repeated(old, c *Node) bool {
 
 func (c *Config) warn(code, message string, at model.Evidence) {
 	c.Warnings = append(c.Warnings, model.Warning{Code: code, Message: message, Ev: at})
-}
-
-func (c *Config) warnOnce(code, message string, at model.Evidence) {
-	for _, w := range c.Warnings {
-		if w.Code == code {
-			return
-		}
-	}
-	c.warn(code, message, at)
 }
 
 // element reads what r keeps of c, whose start tag has been read. keep is
@@ -461,7 +485,7 @@ func formOf(text []byte) Form {
 // check refuses a file that has no firewall configuration in it.
 func (c *Config) check() error {
 	for _, path := range panorama {
-		if len(c.Find(path)) > 0 {
+		if has(c.Root, path) {
 			return errors.New("this is the configuration of a Panorama management server (it has device groups or templates), which is not supported yet; " +
 				"use the configuration of each firewall instead, on a managed firewall the output of show config merged")
 		}

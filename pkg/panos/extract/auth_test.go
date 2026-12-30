@@ -5,10 +5,13 @@
 package extract_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+	"github.com/yechuri-github64/cbom-netscan/pkg/panos/extract"
+	"github.com/yechuri-github64/cbom-netscan/pkg/panos/tree"
 )
 
 const (
@@ -69,6 +72,61 @@ func TestCertificateAuthentication(t *testing.T) {
 			r.props(gw, map[string]string{"authentication:value": "certificate", "certificate:value": "own", "pre-shared-key": ""})
 			r.warnings(tc.warnings...)
 		})
+	}
+}
+
+// TestSharedCertificateProfile: gateways can share a certificate profile. What
+// is wrong with it is said once, and every gateway names its places.
+func TestSharedCertificateProfile(t *testing.T) {
+	settings := []string{ikeProfile("aes-256-gcm", "non-auth", "group20"), "shared certificate/own/public-key = " + certificate(t, "gw-ecdsa"),
+		"shared certificate/root/public-key = " + certificate(t, "lab-root-ca"),
+		"shared certificate-profile/peers/CA/root", "shared certificate-profile/peers/CA/lost"}
+	for _, gw := range []string{"a", "b"} {
+		settings = append(settings, "network ike gateway/"+gw+"/authentication certificate local-certificate name = own",
+			"network ike gateway/"+gw+"/authentication certificate certificate-profile = peers",
+			"network ike gateway/"+gw+"/protocol ikev2 ike-crypto-profile = p")
+	}
+	r := run(t, firewall("12.1.7", settings...))
+	r.warnings("unknown-certificate")
+	if got, want := r.inv.Warnings[0].Message, `certificate profile peers uses the certificate "lost", which is not in the file`; got != want {
+		t.Errorf("warning %q, want %q", got, want)
+	}
+	for _, gw := range []string{"PAN-OS IKE gateway a", "PAN-OS IKE gateway b"} {
+		a := r.asset(gw)
+		if got := r.names(strings.Fields(a.Properties[model.PropAuthRemoteRefs])...); got != "PAN-OS certificate root" {
+			t.Errorf("%s: the peer's issuers are %q", gw, got)
+		}
+		var places []string
+		for _, ev := range a.Evidence {
+			if ev.Context == "certificate profile peers" {
+				places = append(places, ev.Symbol)
+			}
+		}
+		if want := []string{"shared certificate-profile/peers/CA/root", "shared certificate-profile/peers/CA/lost"}; !slices.Equal(places, want) {
+			t.Errorf("%s: places %q, want %q", gw, places, want)
+		}
+	}
+}
+
+// TestIssuerTwice: an entry that the file has twice is one issuer.
+func TestIssuerTwice(t *testing.T) {
+	config := firewall("12.1.7", ikev2, useProfile, strong, useCertificate, useIssuers, "shared certificate/own/public-key = "+certificate(t, "gw-ecdsa"),
+		"shared certificate/root/public-key = "+certificate(t, "lab-root-ca"), "shared certificate-profile/peers/CA/root")
+	const ca = "<CA>\n<entry name=\"root\"></entry>"
+	if !strings.Contains(config, ca) {
+		t.Fatalf("the configuration has no %q", ca)
+	}
+	cfg, err := tree.Parse(strings.NewReader(strings.Replace(config, ca, ca+`<entry name="root"></entry>`, 1)), "fw.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Warnings) != 1 {
+		t.Errorf("the reader has %d warnings, want 1", len(cfg.Warnings))
+	}
+	inv := model.NewInventory()
+	r := &result{t, inv, extract.Extract(cfg, "fw.xml", now, inv)}
+	if got := r.names(strings.Fields(r.asset("PAN-OS IKE gateway gw").Properties[model.PropAuthRemoteRefs])...); got != "PAN-OS certificate root" {
+		t.Errorf("the peer's issuers are %q", got)
 	}
 }
 

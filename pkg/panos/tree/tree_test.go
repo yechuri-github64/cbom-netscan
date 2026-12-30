@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -417,6 +418,69 @@ func TestParse_Accepted(t *testing.T) {
 	}
 }
 
+// TestParse_RepeatedGroup: a group can be in the file any number of times, and
+// what it has more than once is found each time.
+func TestParse_RepeatedGroup(t *testing.T) {
+	cfg := parse(t, device(`<network>`+strings.Repeat(`<ike><gateway><entry name="a"/></gateway></ike>`, 4)+`</network>`))
+	if got := len(cfg.Device("network/ike/gateway/*")); got != 4 || len(cfg.Device("network/ike/gateway")) != 1 {
+		t.Errorf("%d gateways, want 4 in one table", got)
+	}
+	if len(cfg.Warnings) != 3 {
+		t.Errorf("%d warnings, want 3: %v", len(cfg.Warnings), cfg.Warnings)
+	}
+}
+
+// TestParse_RepeatedGroupsScale: repeating a group must not go through all of
+// its elements each time, or a small file could keep the reader busy for hours.
+func TestParse_RepeatedGroupsScale(t *testing.T) {
+	allocated := func(n int) uint64 {
+		var b strings.Builder
+		for i := range n {
+			fmt.Fprintf(&b, `<gateway><entry name="g%d"/></gateway>`, i)
+		}
+		text := device("<network><ike>" + b.String() + "</ike></network>")
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		parse(t, text)
+		runtime.ReadMemStats(&after)
+		return after.TotalAlloc - before.TotalAlloc
+	}
+	allocated(10) // what is allocated once
+	if small, large := allocated(500), allocated(2000); large > 6*small {
+		t.Errorf("four times the groups need %.1f times the memory, want about 4", float64(large)/float64(small))
+	}
+}
+
+func TestParse_LongNames(t *testing.T) {
+	gateway := func(n int) string {
+		return device(`<network><ike><gateway><entry name="` + strings.Repeat("a", n) + `"/></gateway></ike></network>`)
+	}
+	parse(t, gateway(255))
+	group := strings.Repeat("a", 256)
+	for name, text := range map[string]string{
+		"entry": gateway(256),
+		"element": device(`<vsys><entry name="v"><ssl-tls-service-profile><entry name="p"><protocol-settings><post-quantum-cryptography><` +
+			group + `>yes</` + group + `></post-quantum-cryptography></protocol-settings></entry></ssl-tls-service-profile></entry></vsys>`),
+	} {
+		_, err := Parse(strings.NewReader(text), "fw.xml")
+		if err == nil || err.Error() != "line 1: a name is longer than 255 characters, the most that cbom-netscan reads" {
+			t.Errorf("%s: error %v", name, err)
+		}
+	}
+}
+
+func TestParse_RepeatLimit(t *testing.T) {
+	defer func(n int) { maxRepeated = n }(maxRepeated)
+	text := device(`<network><ike><gateway><entry name="a">` + strings.Repeat("<disabled>no</disabled>", 4) + `</entry></gateway></ike></network>`)
+	maxRepeated = 3
+	parse(t, text)
+	maxRepeated--
+	_, err := Parse(strings.NewReader(text), "fw.xml")
+	if err == nil || err.Error() != "line 1: the configuration has more than 2 settings and entries that are in it more than once" {
+		t.Errorf("error %v", err)
+	}
+}
+
 func TestParse_NodeLimit(t *testing.T) {
 	defer func(n int) { maxNodes = n }(maxNodes)
 	text := device(`<network><ike><crypto-profiles><ike-crypto-profiles><entry name="a"><hash>` +
@@ -497,8 +561,16 @@ func TestLookups(t *testing.T) {
 	if n := cfg.Find("shared/certificate/*"); len(n) != 1 || n[0].Entry != "web" {
 		t.Errorf("certificates: %v", n)
 	}
-	if n := cfg.Present(NotRead[2]); len(n) != 1 || n[0].Entry != "gp" {
-		t.Errorf("%s: %v", NotRead[2].Name, n)
+	for _, s := range slices.Concat(NotRead, NotReadSettings) {
+		found := false
+		for _, pattern := range s.Paths {
+			for _, path := range expand(pattern) {
+				found = found || len(cfg.Find(path)) > 0
+			}
+		}
+		if want := s.Name == "network tunnel global-protect-gateway"; cfg.Has(s) != want || found != want {
+			t.Errorf("%s: in the file = %v, and found = %v, want %v", s.Name, cfg.Has(s), found, want)
+		}
 	}
 }
 

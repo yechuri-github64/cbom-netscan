@@ -36,7 +36,7 @@ type Profile struct {
 }
 
 // profileNames are how the names of profiles start in the context of evidence.
-var profileNames = []string{"IKE crypto profile ", "IPsec crypto profile ", "SSL/TLS service profile ", "SSH service profile "}
+var profileNames = []string{"IKE crypto profile ", "IPsec crypto profile ", "SSL/TLS service profile ", "SSH service profile ", "certificate profile "}
 
 // Profile names the profile that an occurrence is a line of. It is "" for a
 // line of the component's own.

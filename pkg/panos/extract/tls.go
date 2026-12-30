@@ -45,7 +45,7 @@ type tlsProfile struct {
 // portal and gateway, and of the Authentication Portal.
 func (x *extractor) tls() {
 	x.adminHTTPS()
-	for _, vsys := range x.cfg.Vsys() {
+	for _, vsys := range x.vsys {
 		for _, n := range vsys.Entries("global-protect/global-protect-portal") {
 			x.globalProtect("portal", vsys, n, n.Get("portal-config/ssl-tls-service-profile"))
 		}
@@ -274,6 +274,9 @@ func (x *extractor) versionsOf(s tlsService) []string {
 // addTLS adds a component for each TLS version that a service offers. When the
 // versions are not known, one without a version stands for the service.
 func (x *extractor) addTLS(s tlsService) {
+	if x.full() {
+		return
+	}
 	versions := x.versionsOf(s)
 	if versions == nil {
 		versions = []string{""}

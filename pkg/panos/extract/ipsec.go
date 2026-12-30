@@ -27,8 +27,8 @@ type ipsecProfile struct {
 // A tunnel that is disabled, or whose gateways all are, is left out.
 func (x *extractor) tunnel(n *tree.Node) {
 	auto := n.Get("auto-key")
-	if auto == nil {
-		return // a manual key or a GlobalProtect satellite (tree.NotRead)
+	if auto == nil || x.full() {
+		return // without auto-key: a manual key or a GlobalProtect satellite (tree.NotRead)
 	}
 	name := "IPsec tunnel " + n.Entry
 	if isYes(n.Get("disabled")) {
@@ -68,8 +68,9 @@ func (x *extractor) tunnel(n *tree.Node) {
 	x.additional(a, p.rounds, pq, optional, &rs)
 
 	for _, ph := range phases {
-		add(&a.DependsOn, ph.ref)
+		a.DependsOn = append(a.DependsOn, ph.ref)
 	}
+	a.DependsOn = unique(a.DependsOn)
 	if len(a.DependsOn) > 1 {
 		a.Properties[model.PropIPsecPhase1] = model.AnyPhase1
 	}
@@ -148,7 +149,7 @@ func (x *extractor) ipsecProfileFor(user string, tunnel *tree.Node, name value) 
 		return p
 	}
 	p := noIPsecProfile("the IPsec crypto profile is not in the file")
-	if n := lastNamed(x.cfg.Device("network/ike/crypto-profiles/ipsec-crypto-profiles/*"), name.text()); n != nil {
+	if n := x.profile("network/ike/crypto-profiles/ipsec-crypto-profiles", name.text()); n != nil {
 		p = x.ipsecProfile(n)
 	} else {
 		x.warnProfile(user, tunnel, name, "IPsec crypto profile")

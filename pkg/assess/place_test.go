@@ -78,7 +78,7 @@ func TestPlaceOf(t *testing.T) {
 func TestPlacesOfProfiles(t *testing.T) {
 	for file, want := range map[string]map[string]string{
 		"mlkem-12.1": {
-			"PAN-OS IKE gateway certificates":                  "197-210; IKE crypto profile quantum 88-99",
+			"PAN-OS IKE gateway certificates":                  "197-210; certificate profile vpn-peers 48-48; IKE crypto profile quantum 88-99",
 			"PAN-OS IPsec tunnel two-lines":                    "259-262; IPsec crypto profile classical 134-142",
 			"PAN-OS GlobalProtect portal remote-users TLS 1.3": "320-320; SSL/TLS service profile quantum 56-64",
 			"PAN-OS admin SSH":                                 "275-275; SSH service profile strict 282-293",

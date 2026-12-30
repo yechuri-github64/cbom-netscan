@@ -118,6 +118,13 @@ func (inv *Inventory) CountExternalWarnings(n int) {
 	inv.countEvidence(n)
 }
 
+// CountEvidence counts n places toward Limits.Evidence that are not stored,
+// because they are the same as one that is, such as several values on one
+// line. Each can still make a component larger.
+func (inv *Inventory) CountEvidence(n int) {
+	inv.countEvidence(n)
+}
+
 // countEvidence adds n stored evidence occurrences or warnings and notes when
 // Limits.Evidence is passed.
 func (inv *Inventory) countEvidence(n int) {

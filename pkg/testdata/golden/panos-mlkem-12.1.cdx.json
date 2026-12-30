@@ -790,6 +790,12 @@
         "occurrences": [
           {
             "location": "mlkem-12.1.xml",
+            "line": 48,
+            "symbol": "shared certificate-profile/vpn-peers/CA/lab-root-ca",
+            "additionalContext": "certificate profile vpn-peers"
+          },
+          {
+            "location": "mlkem-12.1.xml",
             "line": 88,
             "symbol": "network ike crypto-profiles ike-crypto-profiles/quantum/hash",
             "additionalContext": "IKE crypto profile quantum"

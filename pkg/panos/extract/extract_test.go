@@ -9,11 +9,14 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
+	"github.com/yechuri-github64/cbom-netscan/pkg/panos/extract"
 	"github.com/yechuri-github64/cbom-netscan/pkg/panos/tree"
 )
 
@@ -185,6 +188,7 @@ func TestEvidenceNamesTheProfile(t *testing.T) {
 	}
 	for name, want := range map[string]string{
 		"PAN-OS IKE gateway gw":                `["" "IKE crypto profile p"]`,
+		"PAN-OS IKE gateway other":             `["" "IKE crypto profile p" "certificate profile peers"]`,
 		"PAN-OS IPsec tunnel t":                `["" "IPsec crypto profile e"]`,
 		"PAN-OS admin HTTPS TLS 1.3":           `["" "SSL/TLS service profile tls"]`,
 		"PAN-OS admin SSH":                     `["" "SSH service profile s"]`,
@@ -196,6 +200,66 @@ func TestEvidenceNamesTheProfile(t *testing.T) {
 		if got := contexts(name); got != want {
 			t.Errorf("%s: contexts = %s, want %s", name, got, want)
 		}
+	}
+}
+
+// TestValuesOnOneLine: a file can be one long line, as the XML API returns it.
+// The values of a list then have one place, but each counts toward the evidence
+// limit, or a small file could give a huge CBOM.
+func TestValuesOnOneLine(t *testing.T) {
+	var options, settings []string
+	for i := range 100 {
+		options = append(options, "option-"+strconv.Itoa(i))
+	}
+	for i := range 3 {
+		settings = append(settings, fmt.Sprintf("network ike gateway/%d/protocol ikev2 ike-crypto-profile = p", i))
+	}
+	config := firewall("12.1.7", append(settings, ikeProfile(strings.Join(options, " "), "sha256", "group20"))...)
+	for name, text := range map[string]string{"many lines": config, "one line": strings.ReplaceAll(config, "\n", "")} {
+		cfg, err := tree.Parse(strings.NewReader(text), "fw.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		inv := model.NewInventory()
+		inv.Limits.Evidence = 400
+		extract.Extract(cfg, "fw.xml", now, inv)
+		if inv.Exceeded() == nil {
+			t.Errorf("%s: 100 warnings and 3 gateways with 100 values each are within a limit of 400", name)
+		}
+	}
+}
+
+// TestLookupsScale: to look something up must not go through all entries of a
+// table each time, or a small file could keep the extractor busy for hours.
+func TestLookupsScale(t *testing.T) {
+	allocated := func(n int) uint64 {
+		var gateways, profiles, tunnels, vsys strings.Builder
+		for i := range n {
+			fmt.Fprintf(&gateways, `<entry name="g%d"><authentication><certificate><local-certificate><name>c%d</name></local-certificate>`+
+				`</certificate></authentication><protocol><ikev2><ike-crypto-profile>p%d</ike-crypto-profile></ikev2></protocol></entry>`, i, i, i)
+			fmt.Fprintf(&profiles, `<entry name="p%d"/>`, i)
+			fmt.Fprintf(&tunnels, `<entry name="t%d"><auto-key><ike-gateway><entry name="g%d"/></ike-gateway><ipsec-crypto-profile>p%d</ipsec-crypto-profile></auto-key></entry>`, i, i, i)
+			fmt.Fprintf(&vsys, `<entry name="v%d"><certificate><entry name="c%d"/></certificate><captive-portal><ssl-tls-service-profile>s</ssl-tls-service-profile></captive-portal></entry>`, i, i)
+		}
+		cfg, err := tree.Parse(strings.NewReader(`<config version="12.1.0"><devices><entry name="x"><network><ike><crypto-profiles><ike-crypto-profiles>`+
+			profiles.String()+`</ike-crypto-profiles><ipsec-crypto-profiles>`+profiles.String()+`</ipsec-crypto-profiles></crypto-profiles><gateway>`+
+			gateways.String()+`</gateway></ike><tunnel><ipsec>`+tunnels.String()+`</ipsec></tunnel></network><vsys>`+vsys.String()+`</vsys></entry></devices></config>`), "fw.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		inv := model.NewInventory()
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		extract.Extract(cfg, "fw.xml", now, inv)
+		runtime.ReadMemStats(&after)
+		if want := 3 * n; len(inv.Assets) < want {
+			t.Fatalf("%d components, want at least %d", len(inv.Assets), want)
+		}
+		return after.TotalAlloc - before.TotalAlloc
+	}
+	allocated(10) // what is allocated once
+	if small, large := allocated(500), allocated(2000); large > 6*small {
+		t.Errorf("four times the entries need %.1f times the memory, want about 4", float64(large)/float64(small))
 	}
 }
 

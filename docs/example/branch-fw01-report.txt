@@ -91,7 +91,6 @@ findings.
   admin HTTPS TLS 1.1: DISALLOWED
     TLS 1.1
     - line 8: system global/admin-https-ssl-versions
-    - firmware defaults (7.6)
 
   3DES-CBC: DISALLOWED
     3DES (TDEA)
@@ -178,7 +177,7 @@ EXPOSED NOW
 2. Allow only TLS 1.2 and 1.3 for admin HTTPS
    Remove TLS 1.0 and 1.1 from the versions allowed for web administration.
    Applies to:
-   - admin HTTPS TLS 1.1 (line 8; defaults 7.6)
+   - admin HTTPS TLS 1.1 (line 8)
    Needs: The browsers and tools used for administration support TLS 1.2 or
    later. Keep another way in, such as the console, while you change it.
 

@@ -202,7 +202,7 @@ func TestAssess_WarningsEscaped(t *testing.T) {
 
 // TestAssess_DefaultsBesideLines: an SSL VPN on 7.4 that sets only its
 // certificate gets DTLS 1.0 from the firmware defaults. The report must say
-// so, not point only at the servercert line, which configures no DTLS.
+// so, and not point at the servercert line, which configures no DTLS.
 func TestAssess_DefaultsBesideLines(t *testing.T) {
 	dir := t.TempDir()
 	in, cbom := filepath.Join(dir, "lab-7.4.conf"), filepath.Join(dir, "lab.cdx.json")
@@ -218,12 +218,14 @@ func TestAssess_DefaultsBesideLines(t *testing.T) {
 	for _, want := range []string{
 		"| FortiOS SSL VPN DTLS 1.0 | Not recorded; classical before TLS 1.3 | Classical only | — |",
 		"| 3; defaults (7.4) |",
-		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | vpn ssl settings/servercert | 3 |",
 		"| `dtls-1.0` | disallowed | FortiOS SSL VPN DTLS 1.0 | firmware defaults (7.4) | — |",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report lacks %q", want)
 		}
+	}
+	if strings.Contains(md, "| FortiOS SSL VPN DTLS 1.0 | vpn ssl settings/servercert |") {
+		t.Error("the finding DTLS 1.0 points at the certificate")
 	}
 	js, _, err := run(t, "assess", "--reproducible", "-f", "json", cbom)
 	if err != nil {
@@ -335,7 +337,7 @@ func TestAssess_WhatToChange(t *testing.T) {
 		"## What to change",
 		"### Exposed now",
 		"#### 1. Allow only DTLS 1.2 on the SSL VPN (`sslvpn-dtls-min-1.2`)",
-		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (line 3; defaults 7.4)",
+		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (defaults 7.4)",
 		"    set dtls-min-proto-ver dtls1-2",
 		"### No change suggested",
 		"| Change table `fortios-changes` | version 5",

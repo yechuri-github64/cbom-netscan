@@ -8,7 +8,7 @@
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | FortiOS 7.6.7 build 3704 on FGVMH6, multi-VDOM |
 | Rule set `pqc` | version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
-| Rule set `classical` | version 5 (2026-12-30), SHA-256 `9fa3abf2e44f1882bae019977e08fbe3949c6925497aa5379389a48333eb6a71` |
+| Rule set `classical` | version 5 (2026-12-30), SHA-256 `61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
 | Change table `fortios-changes` | version 5 (2026-12-29), SHA-256 `883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70` |
 | Fact table `fortios-facts` | version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
@@ -87,7 +87,6 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 | Rule | Status | Found | Where | Line | Source |
 |---|---|---|---|---|---|
 | `tls-1.1` | disallowed | FortiOS admin HTTPS TLS 1.1 | system global/admin-https-ssl-versions | 13 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | FortiOS admin HTTPS TLS 1.1 | firmware defaults (7.6) | — | RFC 8996, §5 |
 | `tdea` | disallowed | 3DES-CBC | vpn ipsec phase1-interface/test-vpn2/proposal (vdom testvdom) | 136 | NIST SP 800-131A Rev. 2, §2, Table 1 |
 | `ffc-below-2048` | disallowed | MODP-1024 | vpn ipsec phase1-interface/test-vpn2/dhgrp (vdom testvdom) | 137 | NIST SP 800-131A Rev. 2, §5, Table 4 |
 | `rsa-below-2048` | disallowed | RSA-1024 | vpn certificate local/Fortinet_SSL_RSA2048/certificate (global) | 63 | NIST SP 800-131A Rev. 2, §3, Table 2 |
@@ -155,7 +154,7 @@ In the commands, replace TUNNEL with the tunnel's name and PHASE2 with the phase
 
 Remove TLS 1.0 and 1.1 from the versions allowed for web administration.
 
-- **Applies to:** FortiOS admin HTTPS TLS 1.1 (line 13; defaults 7.6)
+- **Applies to:** FortiOS admin HTTPS TLS 1.1 (line 13)
 - **Needs:** The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.
 
 ```

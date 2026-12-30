@@ -326,7 +326,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 <tr>
 <th scope="row"><span class="own">admin HTTPS TLS 1.1</span><small>TLS 1.1</small></th>
 <td data-label="Status"><span class="verdict"><svg class="icon bad" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bad"/></svg>disallowed</span></td>
-<td data-label="Where"><ul class="places"><li>line 8: system global/admin-https-ssl-versions</li><li>firmware defaults (7.6)</li></ul></td>
+<td data-label="Where"><ul class="places"><li>line 8: system global/admin-https-ssl-versions</li></ul></td>
 </tr>
 <tr>
 <th scope="row"><span class="own">3DES-CBC</span><small>3DES (TDEA)</small></th>
@@ -401,7 +401,7 @@ end
 <h4>2. Allow only TLS 1.2 and 1.3 for admin HTTPS</h4>
 <p>Remove TLS 1.0 and 1.1 from the versions allowed for web administration.</p>
 <dl>
-<div><dt>Applies to</dt><dd><ul class="places"><li>admin HTTPS TLS 1.1 (line 8; defaults 7.6)</li></ul></dd></div>
+<div><dt>Applies to</dt><dd><ul class="places"><li>admin HTTPS TLS 1.1 (line 8)</li></ul></dd></div>
 <div><dt>Needs</dt><dd>The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.</dd></div>
 </dl>
 <pre tabindex="0"><code>config system global
@@ -702,7 +702,7 @@ end</code></pre>
 <dl>
 <div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>5a6b03ad81fe72532f4a5b568c9ccf37f55f0999e135f35b9af5e149dc220b25</code></small></dd></div>
 <div><dt>Rule set pqc</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14</code></small></dd></div>
-<div><dt>Rule set classical</dt><dd>version 5 (2026-12-30)<small>SHA-256 <code>9fa3abf2e44f1882bae019977e08fbe3949c6925497aa5379389a48333eb6a71</code></small></dd></div>
+<div><dt>Rule set classical</dt><dd>version 5 (2026-12-30)<small>SHA-256 <code>61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
 <div><dt>Change table fortios-changes</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>

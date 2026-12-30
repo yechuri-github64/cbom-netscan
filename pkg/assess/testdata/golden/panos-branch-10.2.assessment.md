@@ -8,7 +8,7 @@
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | PAN-OS 10.2.9 |
 | Rule set `pqc` | version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
-| Rule set `classical` | version 5 (2026-12-30), SHA-256 `9fa3abf2e44f1882bae019977e08fbe3949c6925497aa5379389a48333eb6a71` |
+| Rule set `classical` | version 5 (2026-12-30), SHA-256 `61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
 | Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `7957e6644fbd0e509f0f18ac1d9f3c86627d7e49b2c0d27ed847b35481ca7650` |
 | Fact table `panos-facts` | version 1 (2026-12-30), SHA-256 `480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc` |
@@ -99,26 +99,10 @@ Algorithms and protocol versions that a cited standard disallows or deprecates f
 | `ikev1-aggressive-psk` | disallowed | PAN-OS IKE gateway partner | network ike gateway/partner/protocol ikev1 exchange-mode | 274 | NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1) |
 | `ikev1-auto-psk` | disallowed | PAN-OS IKE gateway head-office | firmware defaults (10.2) | — | NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1) |
 | `tls-1.0` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.0 | shared ssl-tls-service-profile/remote-access/protocol-settings min-version (SSL/TLS service profile remote-access) | 67 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.0 | shared ssl-tls-service-profile/remote-access/protocol-settings max-version (SSL/TLS service profile remote-access) | 68 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.0 | shared ssl-tls-service-profile/remote-access/certificate (SSL/TLS service profile remote-access) | 70 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.0 | vsys/vsys1/global-protect global-protect-gateway/remote-users/ssl-tls-service-profile | 420 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.0 | firmware defaults (10.2) | — | RFC 8996, §4 |
 | `tls-1.0` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.0 | shared ssl-tls-service-profile/remote-access/protocol-settings min-version (SSL/TLS service profile remote-access) | 67 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.0 | shared ssl-tls-service-profile/remote-access/protocol-settings max-version (SSL/TLS service profile remote-access) | 68 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.0 | shared ssl-tls-service-profile/remote-access/certificate (SSL/TLS service profile remote-access) | 70 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.0 | vsys/vsys1/global-protect global-protect-portal/remote-users/portal-config ssl-tls-service-profile | 411 | RFC 8996, §4 |
-| `tls-1.0` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.0 | firmware defaults (10.2) | — | RFC 8996, §4 |
 | `tls-1.0` | disallowed | PAN-OS admin HTTPS TLS 1.0 | firmware defaults (10.2) | — | RFC 8996, §4 |
 | `tls-1.1` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.1 | shared ssl-tls-service-profile/remote-access/protocol-settings min-version (SSL/TLS service profile remote-access) | 67 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.1 | shared ssl-tls-service-profile/remote-access/protocol-settings max-version (SSL/TLS service profile remote-access) | 68 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.1 | shared ssl-tls-service-profile/remote-access/certificate (SSL/TLS service profile remote-access) | 70 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.1 | vsys/vsys1/global-protect global-protect-gateway/remote-users/ssl-tls-service-profile | 420 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect gateway remote-users TLS 1.1 | firmware defaults (10.2) | — | RFC 8996, §5 |
 | `tls-1.1` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.1 | shared ssl-tls-service-profile/remote-access/protocol-settings min-version (SSL/TLS service profile remote-access) | 67 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.1 | shared ssl-tls-service-profile/remote-access/protocol-settings max-version (SSL/TLS service profile remote-access) | 68 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.1 | shared ssl-tls-service-profile/remote-access/certificate (SSL/TLS service profile remote-access) | 70 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.1 | vsys/vsys1/global-protect global-protect-portal/remote-users/portal-config ssl-tls-service-profile | 411 | RFC 8996, §5 |
-| `tls-1.1` | disallowed | PAN-OS GlobalProtect portal remote-users TLS 1.1 | firmware defaults (10.2) | — | RFC 8996, §5 |
 | `tls-1.1` | disallowed | PAN-OS admin HTTPS TLS 1.1 | firmware defaults (10.2) | — | RFC 8996, §5 |
 | `des` | disallowed | DES-CBC | network ike crypto-profiles ike-crypto-profiles/partner-ike/encryption (IKE crypto profile partner-ike) | 171 | RFC 8247, §2.1 (IKEv2) |
 | `tdea` | disallowed | 3DES-CBC | network ike crypto-profiles ike-crypto-profiles/default/encryption (IKE crypto profile default) | 120 | NIST SP 800-131A Rev. 2, §2, Table 1 |
@@ -226,7 +210,7 @@ set deviceconfig system ssl-tls-service-profile PROFILE
 
 Raise the lowest TLS version in the SSL/TLS service profiles of the GlobalProtect portals and gateways to 1.2.
 
-- **Applies to:** PAN-OS GlobalProtect gateway remote-users TLS 1.0 (line 420; SSL/TLS service profile remote-access: lines 67–70; defaults 10.2); PAN-OS GlobalProtect gateway remote-users TLS 1.1 (line 420; SSL/TLS service profile remote-access: lines 67–70; defaults 10.2); PAN-OS GlobalProtect portal remote-users TLS 1.0 (line 411; SSL/TLS service profile remote-access: lines 67–70; defaults 10.2); PAN-OS GlobalProtect portal remote-users TLS 1.1 (line 411; SSL/TLS service profile remote-access: lines 67–70; defaults 10.2)
+- **Applies to:** PAN-OS GlobalProtect gateway remote-users TLS 1.0 (SSL/TLS service profile remote-access: line 67); PAN-OS GlobalProtect gateway remote-users TLS 1.1 (SSL/TLS service profile remote-access: line 67); PAN-OS GlobalProtect portal remote-users TLS 1.0 (SSL/TLS service profile remote-access: line 67); PAN-OS GlobalProtect portal remote-users TLS 1.1 (SSL/TLS service profile remote-access: line 67)
 - **Needs:** Every GlobalProtect app, and every browser that opens the portal, supports TLS 1.2 or later.
 
 ```

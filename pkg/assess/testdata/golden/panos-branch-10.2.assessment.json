@@ -48,7 +48,7 @@
       "version": 5,
       "date": "2026-12-30",
       "title": "Classical weaknesses",
-      "sha256": "9fa3abf2e44f1882bae019977e08fbe3949c6925497aa5379389a48333eb6a71"
+      "sha256": "61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83"
     },
     {
       "id": "precaution",
@@ -168,74 +168,54 @@
         {
           "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.0",
           "bomRef": "crypto/3ca33482df818d1d",
-          "lines": {
-            "first": 420,
-            "last": 420
-          },
           "profiles": [
             {
               "name": "SSL/TLS service profile remote-access",
               "lines": {
                 "first": 67,
-                "last": 70
+                "last": 67
               }
             }
-          ],
-          "defaults": "10.2"
+          ]
         },
         {
           "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.1",
           "bomRef": "crypto/b156c6a56c780602",
-          "lines": {
-            "first": 420,
-            "last": 420
-          },
           "profiles": [
             {
               "name": "SSL/TLS service profile remote-access",
               "lines": {
                 "first": 67,
-                "last": 70
+                "last": 67
               }
             }
-          ],
-          "defaults": "10.2"
+          ]
         },
         {
           "name": "PAN-OS GlobalProtect portal remote-users TLS 1.0",
           "bomRef": "crypto/0f9ae348120c176f",
-          "lines": {
-            "first": 411,
-            "last": 411
-          },
           "profiles": [
             {
               "name": "SSL/TLS service profile remote-access",
               "lines": {
                 "first": 67,
-                "last": 70
+                "last": 67
               }
             }
-          ],
-          "defaults": "10.2"
+          ]
         },
         {
           "name": "PAN-OS GlobalProtect portal remote-users TLS 1.1",
           "bomRef": "crypto/42298c52986251ac",
-          "lines": {
-            "first": 411,
-            "last": 411
-          },
           "profiles": [
             {
               "name": "SSL/TLS service profile remote-access",
               "lines": {
                 "first": 67,
-                "last": 70
+                "last": 67
               }
             }
-          ],
-          "defaults": "10.2"
+          ]
         }
       ],
       "sources": [
@@ -1360,26 +1340,8 @@
           "line": 67,
           "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
           "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 68,
-          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings max-version",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 70,
-          "symbol": "shared ssl-tls-service-profile/remote-access/certificate",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 420,
-          "symbol": "vsys/vsys1/global-protect global-protect-gateway/remote-users/ssl-tls-service-profile"
         }
       ],
-      "defaults": "10.2",
       "sources": [
         "RFC 8996, §4"
       ]
@@ -1400,26 +1362,8 @@
           "line": 67,
           "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
           "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 68,
-          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings max-version",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 70,
-          "symbol": "shared ssl-tls-service-profile/remote-access/certificate",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 411,
-          "symbol": "vsys/vsys1/global-protect global-protect-portal/remote-users/portal-config ssl-tls-service-profile"
         }
       ],
-      "defaults": "10.2",
       "sources": [
         "RFC 8996, §4"
       ]
@@ -1456,26 +1400,8 @@
           "line": 67,
           "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
           "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 68,
-          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings max-version",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 70,
-          "symbol": "shared ssl-tls-service-profile/remote-access/certificate",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 420,
-          "symbol": "vsys/vsys1/global-protect global-protect-gateway/remote-users/ssl-tls-service-profile"
         }
       ],
-      "defaults": "10.2",
       "sources": [
         "RFC 8996, §5"
       ]
@@ -1496,26 +1422,8 @@
           "line": 67,
           "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
           "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 68,
-          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings max-version",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 70,
-          "symbol": "shared ssl-tls-service-profile/remote-access/certificate",
-          "context": "SSL/TLS service profile remote-access"
-        },
-        {
-          "location": "branch-10.2.xml",
-          "line": 411,
-          "symbol": "vsys/vsys1/global-protect global-protect-portal/remote-users/portal-config ssl-tls-service-profile"
         }
       ],
-      "defaults": "10.2",
       "sources": [
         "RFC 8996, §5"
       ]

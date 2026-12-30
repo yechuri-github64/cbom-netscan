@@ -336,6 +336,45 @@ func TestSettingPlaces(t *testing.T) {
 	}
 }
 
+// A finding about an old version of TLS gives the line that allows it, on both
+// systems, and not those of the certificate or the service.
+func TestTLSVersionPlaces(t *testing.T) {
+	for _, tc := range []struct {
+		version, transport string
+		symbols            []string // on lines 1, 2 and so on
+		want               string
+	}{
+		{"1.0", "", []string{"vpn ssl settings/servercert", "vpn ssl settings/ssl-max-proto-ver", "vpn ssl settings/ssl-min-proto-ver"}, "tls-1.0 [3]"},
+		{"1.1", "", []string{"system global/admin-https-ssl-versions", "system global/admin-server-cert"}, "tls-1.1 [1]"},
+		{"1.0", "dtls", []string{"vpn ssl settings/dtls-min-proto-ver", "vpn ssl settings/ssl-min-proto-ver"}, "dtls-1.0 [1]"},
+		{"1.1", "", []string{"shared ssl-tls-service-profile/web/certificate", "shared ssl-tls-service-profile/web/protocol-settings max-version", "shared ssl-tls-service-profile/web/protocol-settings min-version"}, "tls-1.1 [3]"},
+		{"1.0", "", []string{"deviceconfig system tls-mode", "deviceconfig system certificate"}, "tls-1.0 [1]"},
+	} {
+		var places []any
+		for i, s := range tc.symbols {
+			places = append(places, map[string]any{"location": "fw", "line": i + 1, "symbol": s})
+		}
+		p := protoAsset("p", "tls", "")
+		p["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = tc.version
+		p["evidence"] = map[string]any{"occurrences": places}
+		if tc.transport != "" {
+			p["properties"] = []any{map[string]any{"name": "cbom-netscan:fortios:transport", "value": tc.transport}}
+		}
+		r := Run(assetsCBOM(t, "cbom-netscan", p), []*rules.RuleSet{classical(t)}, Meta{})
+		var got []string
+		for _, f := range r.Findings {
+			lines := []int{}
+			for _, o := range f.Occurrences {
+				lines = append(lines, o.Line)
+			}
+			got = append(got, fmt.Sprint(f.Rule, " ", lines))
+		}
+		if strings.Join(got, ", ") != tc.want {
+			t.Errorf("TLS %s of %q: %q, want %q", tc.version, tc.symbols, got, tc.want)
+		}
+	}
+}
+
 // A change names a service once, with the lines of all it has too short, in
 // whichever order the findings come.
 func TestChangeOfTwoFindings(t *testing.T) {

@@ -117,8 +117,9 @@ type ProtocolMatch struct {
 	Type       string          `json:"type"`
 	Versions   []string        `json:"versions,omitempty"`
 	Properties []PropertyMatch `json:"properties,omitempty"`
-	// Settings are the FortiOS settings that decide whether a protocol
-	// matches. A finding gives the lines of these, not all of the protocol's.
+	// Settings are the settings of FortiOS and PAN-OS that decide whether a
+	// protocol matches. A finding gives the lines of these, not all of the
+	// protocol's.
 	Settings []string `json:"settings,omitempty"`
 }
 

@@ -119,7 +119,8 @@
           "protocol": {
             "type": "tls",
             "versions": ["1.0"],
-            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls", "not": true }]
+            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls", "not": true }],
+            "settings": ["ssl-min-proto-ver", "admin-https-ssl-versions", "protocol-settings min-version", "deviceconfig system tls-mode"]
           }
         }
       ],
@@ -141,7 +142,8 @@
           "protocol": {
             "type": "tls",
             "versions": ["1.1"],
-            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls", "not": true }]
+            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls", "not": true }],
+            "settings": ["ssl-min-proto-ver", "admin-https-ssl-versions", "protocol-settings min-version", "deviceconfig system tls-mode"]
           }
         }
       ],
@@ -163,7 +165,8 @@
           "protocol": {
             "type": "tls",
             "versions": ["1.0"],
-            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls" }]
+            "properties": [{ "name": "cbom-netscan:fortios:transport", "token": "dtls" }],
+            "settings": ["dtls-min-proto-ver"]
           }
         }
       ],

@@ -110,7 +110,7 @@ jobs:
         run: go test -run='^$' -fuzz='^FuzzExtract$' -fuzztime=500000x ./pkg/fortios/extract/certs/
 
       - name: fuzz certificate field scanner
-        run: go test -run='^$' -fuzz='^FuzzScanCertField$' -fuzztime=800000x ./pkg/fortios/extract/certs/
+        run: go test -run='^$' -fuzz='^FuzzScanCertField$' -fuzztime=800000x ./pkg/internal/certinfo/
 
       - name: fuzz CBOM reader (assess)
         run: go test -run='^$' -fuzz='^FuzzRead$' -fuzztime=300000x ./pkg/assess/

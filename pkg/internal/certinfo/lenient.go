@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package certs
+package certinfo
 
 import (
 	"bytes"
@@ -191,7 +191,7 @@ func parseLenient(der []byte) (*x509.Certificate, string, error) {
 	cert.SerialNumber = serial
 	if spkiPatch != nil {
 		cert.RawSubjectPublicKeyInfo = spkiDER
-		cert.PublicKey = nil // parsePEM names the curve from its OID
+		cert.PublicKey = nil // Parse names the curve from its OID
 	}
 	reason := reasons[0]
 	for _, r := range reasons[1:] {

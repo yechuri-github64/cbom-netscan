@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package certs
+package certinfo
 
 import "strings"
 
@@ -40,52 +40,52 @@ func isKeyLabel(label string) bool {
 	return strings.HasSuffix(label, "PRIVATE KEY")
 }
 
-// Private-key forms, recorded as private-key:form. Only the first token, or
-// for a PEM key its BEGIN line and, for traditional keys, the Proc-Type
-// header after it, decides the form.
+// The forms of a private key in a configuration, by its PEM header alone.
 const (
-	formENC        = "ENC"                    // FortiOS-encrypted (ENC <blob>)
-	formMasked     = "masked"                 // FortinetPasswordMask
-	formEncrypted  = "encrypted-pem"          // ENCRYPTED PRIVATE KEY (PKCS #8), or RSA/EC/DSA PRIVATE KEY with Proc-Type: 4,ENCRYPTED
-	formPlaintext  = "plaintext-pem"          // PRIVATE KEY (PKCS #8), or RSA/EC/DSA PRIVATE KEY without that header
-	formPEMUnknown = "pem-encryption-unknown" // OPENSSH (or other) PRIVATE KEY: encryption is recorded inside the key body, which is not read
-	formOther      = "other"
+	FormEncryptedPEM = "encrypted-pem"          // ENCRYPTED PRIVATE KEY (PKCS #8), or RSA/EC/DSA PRIVATE KEY with Proc-Type: 4,ENCRYPTED
+	FormPlaintextPEM = "plaintext-pem"          // PRIVATE KEY (PKCS #8), or RSA/EC/DSA PRIVATE KEY without that header
+	FormUnknownPEM   = "pem-encryption-unknown" // OPENSSH (or other) PRIVATE KEY: encryption is recorded inside the key body, which is not read
+	FormOther        = "other"                  // not a PEM key
 )
 
 // traditionalKeyLabels are OpenSSL's traditional key formats, which mark
 // encryption with RFC 1421 headers (Proc-Type, DEK-Info) after the BEGIN line.
 var traditionalKeyLabels = map[string]bool{"RSA PRIVATE KEY": true, "EC PRIVATE KEY": true, "DSA PRIVATE KEY": true}
 
-// privateKeyForm classifies a private-key value without reading the key: it
-// looks at the first token (ENC, FortinetPasswordMask) or, for a PEM key, at
-// the BEGIN line and, for a traditional key, the line after it. warn is set
-// when the key is, or may be, stored unencrypted in the backup.
-func privateKeyForm(values []string) (form string, warn bool) {
-	switch values[0] {
-	case "ENC":
-		return formENC, false
-	case "FortinetPasswordMask":
-		return formMasked, false
-	}
+// PEMKeyForm classifies a private-key value without reading the key: it looks
+// at the BEGIN line and, for a traditional key, the line after it.
+func PEMKeyForm(text string) string {
 	// Leading blank lines, spaces, or a byte order mark do not hide a PEM key.
-	lines := strings.SplitN(trimLeading(values[0]), "\n", 3)
+	lines := strings.SplitN(trimLeading(text), "\n", 3)
 	label := pemLabel(lines[0])
 	switch {
 	case label == "ENCRYPTED PRIVATE KEY":
-		return formEncrypted, false
+		return FormEncryptedPEM
 	case label == "PRIVATE KEY":
-		return formPlaintext, true
+		return FormPlaintextPEM
 	case traditionalKeyLabels[label]:
 		if len(lines) > 1 && procTypeEncrypted(lines[1]) {
-			return formEncrypted, false
+			return FormEncryptedPEM
 		}
-		return formPlaintext, true
+		return FormPlaintextPEM
 	case isKeyLabel(label):
+		return FormUnknownPEM
+	}
+	return FormOther
+}
+
+// Exposed says why a PEM key of this form is, or may be, stored unencrypted
+// (PrivateKey.Exposed), or "" for any other form.
+func Exposed(form string) string {
+	switch form {
+	case FormPlaintextPEM:
+		return "is an unencrypted PEM key"
+	case FormUnknownPEM:
 		// OpenSSH keys record their cipher inside the base64 body, which is
 		// never decoded, so whether they are encrypted is unknown.
-		return formPEMUnknown, true
+		return "is an OpenSSH-format (or other) PEM key that records its encryption inside the key, which is not read, so it may be unencrypted"
 	}
-	return formOther, false
+	return ""
 }
 
 // procTypeEncrypted reports whether line is the RFC 1421 header

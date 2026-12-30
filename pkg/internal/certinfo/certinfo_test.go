@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package certs
+package certinfo
 
 import (
 	"bytes"
@@ -18,8 +18,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
 )
 
 // TestCABFMaxDays checks each step of Baseline Requirements §6.3.2 at the
@@ -89,7 +87,7 @@ func TestSignatureNamesDoNotShadowKeyNames(t *testing.T) {
 		if _, err := strconv.Atoi(name); err == nil {
 			continue // not a known algorithm
 		}
-		got := signatureAlgorithm(&parsed{cert: &x509.Certificate{SignatureAlgorithm: sa}, sigOID: "oid"})
+		got := signatureAlgorithm(&Certificate{cert: &x509.Certificate{SignatureAlgorithm: sa}, sigOID: "oid"})
 		if got.name == "Ed25519" {
 			if want := ed25519Alg("oid"); !reflect.DeepEqual(got, want) {
 				t.Errorf("Ed25519 signature = %+v, key = %+v; want one definition", got, want)
@@ -115,7 +113,7 @@ func TestSignatureNamesDoNotShadowKeyNames(t *testing.T) {
 		// Whatever crypto/x509 makes of the signature algorithm: unknown
 		// (Go 1.26), or any constant (Go 1.27 has ML-DSA ones).
 		for sa := x509.SignatureAlgorithm(0); sa < 64; sa++ {
-			p := &parsed{cert: &x509.Certificate{SignatureAlgorithm: sa}, sigOID: oid, keyOID: oid}
+			p := &Certificate{cert: &x509.Certificate{SignatureAlgorithm: sa}, sigOID: oid, keyOID: oid}
 			if oid == oidEd448 && sa != x509.UnknownSignatureAlgorithm {
 				break // Ed448 is recognised only when Go does not know the algorithm
 			}
@@ -129,7 +127,7 @@ func TestSignatureNamesDoNotShadowKeyNames(t *testing.T) {
 // fixtureDER returns the DER of every test certificate, by file name.
 func fixtureDER(t *testing.T) map[string][]byte {
 	t.Helper()
-	files, err := filepath.Glob("testdata/*.pem")
+	files, err := filepath.Glob("../../fortios/extract/certs/testdata/*.pem")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no test certificates: %v", err)
 	}
@@ -322,15 +320,15 @@ func TestPEMLabel(t *testing.T) {
 
 // TestNestedCertificateNotDecoded: a CERTIFICATE block with a BEGIN line
 // inside is never handed to pem.Decode, so the inner block's body is never
-// decoded; parsePEM says why.
+// decoded; Parse says why.
 func TestNestedCertificateNotDecoded(t *testing.T) {
 	text := "-----BEGIN CERTIFICATE-----\nMIIB\n-----BEGIN EC PRIVATE KEY-----\nc3ludGhldGlj\n-----END EC PRIVATE KEY-----\nMIIB\n-----END CERTIFICATE-----"
 	f := scanCertField(text)
 	if f.cert != "" || f.nestedCerts != 1 || f.keyBlocks != 1 {
 		t.Errorf("scanCertField = %+v, want no certificate text, 1 nested certificate, 1 key", f)
 	}
-	_, err := parsePEM(&tree.Attr{Values: []string{text}})
+	_, err := Parse(text)
 	if err == nil || !strings.Contains(err.Error(), "not decoded") {
-		t.Errorf("parsePEM error = %v", err)
+		t.Errorf("Parse error = %v", err)
 	}
 }

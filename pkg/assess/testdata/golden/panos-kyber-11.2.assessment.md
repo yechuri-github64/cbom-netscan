@@ -172,7 +172,7 @@ set network ike crypto-profiles ike-crypto-profiles PROFILE encryption aes-256-c
 delete network ike crypto-profiles ike-crypto-profiles PROFILE encryption 3des
 ```
 
-- **Sources:** NIST SP 800-131A Rev. 2, section 2, Table 1; Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles; Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles; Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2); Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list).
+- **Sources:** NIST SP 800-131A Rev. 2, section 2, Table 1; Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles; Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2); Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list).
 
 #### 2. Use Diffie-Hellman group 20 instead of groups 1, 2 and 5 (`ipsec-replace-small-groups`)
 
@@ -211,7 +211,7 @@ set network ike gateway GATEWAY protocol ikev2 ike-crypto-profile PROFILE
 # PROFILE: then the one that the gateway has for IKEv1
 ```
 
-- **Sources:** RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key); Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024); Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2).
+- **Sources:** RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key); Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024); Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2).
 
 #### 4. Require a post-quantum preshared key (`ipsec-ppk`)
 
@@ -229,7 +229,7 @@ set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes
 # KEYID: up to 31 characters, the same on both peers
 ```
 
-- **Sources:** Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 6; RFC 8784, section 6.
+- **Sources:** Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 6; RFC 8784, section 6.
 
 #### 5. Upgrade to PAN-OS 12.1 or later for ML-KEM in IPsec (`ipsec-upgrade-12.1`)
 
@@ -253,7 +253,7 @@ The Authentication Portal has TLS 1.3 from PAN-OS 12.2, and only TLS 1.3 has pos
 
 - **Applies to:** PAN-OS Authentication Portal TLS 1.2 (vsys vsys1) (lines 270–274; SSL/TLS service profile portal: lines 260–265; defaults 11.2); PAN-OS Authentication Portal TLS 1.2 (vsys vsys2) (line 280; defaults 11.2)
 - **Needs:** An upgrade path for the model.
-- **Sources:** Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal; Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal.
+- **Sources:** Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal.
 
 ### Outdated
 
@@ -290,7 +290,7 @@ set deviceconfig system ssh mgmt server-profile PROFILE
 # after the commit, leave configuration mode and restart SSH: set ssh service-restart mgmt
 ```
 
-- **Sources:** NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15); RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3; Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection; Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection; Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection; Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection; NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange.
+- **Sources:** NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15); RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3; Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection; NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange.
 
 ### As a precaution
 

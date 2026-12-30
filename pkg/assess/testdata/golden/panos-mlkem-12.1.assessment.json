@@ -106,17 +106,13 @@
       ],
       "sources": [
         "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)",
-        "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys",
         "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys",
         "Palo Alto Networks, Quantum Security Administration, How RFC 9242 and RFC 9370 Resist Quantum Computing Threats",
         "Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024)",
         "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
         "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
         "NIST FIPS 203, section 8",
-        "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)",
-        "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later, module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)"
+        "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)"
       ]
     },
     {
@@ -177,12 +173,6 @@
       ],
       "sources": [
         "Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
-        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
         "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
         "Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway",
         "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 6",

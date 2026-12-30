@@ -437,6 +437,18 @@ func TestChangesOnlyForKnownDevices(t *testing.T) {
 	}
 }
 
+// A change that quotes a document more than once lists it once.
+func TestChangeSources(t *testing.T) {
+	c := goldenWith(t, "panos-branch-10.2", nil)
+	r := Run(c, []*rules.RuleSet{classical(t)}, Meta{})
+	set := &rules.ChangeSet{Changes: []rules.Change{{ID: "x", Group: rules.GroupExposed, When: rules.ChangeWhen{Findings: []string{"ikev1"}},
+		Sources: []rules.Source{{Cite: "a", Quote: "1"}, {Cite: "b", Quote: "2"}, {Cite: "a", Quote: "3"}}}}}
+	changes, _ := changesFor(c, r, originOf(c), set, targetsOf(c, r.Findings))
+	if len(changes) != 1 || !slices.Equal(changes[0].Sources, []string{"a", "b"}) {
+		t.Errorf("changes %+v, want one with the sources a and b", changes)
+	}
+}
+
 // changesOf lists a report's changes, each with what it applies to and the
 // sections its commands are for.
 func changesOf(r *Report) []string {

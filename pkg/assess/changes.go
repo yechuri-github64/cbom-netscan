@@ -23,7 +23,7 @@ type ChangeResult struct {
 	Commands []CommandResult `json:"commands,omitempty"`
 	Needs    string          `json:"needs"`
 	Affected []Affected      `json:"affected"`
-	Sources  []string        `json:"sources"` // the change's citations
+	Sources  []string        `json:"sources"` // the change's citations, each once
 }
 
 // CommandResult is CLI lines for the CBOM's firmware. When the firmware is not
@@ -272,8 +272,10 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet, targets []t
 				}
 				res.Commands = append(res.Commands, cr)
 			}
-			for _, s := range ch.Sources {
-				res.Sources = append(res.Sources, s.Cite)
+			for _, s := range ch.Sources { // several can quote one document
+				if !slices.Contains(res.Sources, s.Cite) {
+					res.Sources = append(res.Sources, s.Cite)
+				}
 			}
 			out = append(out, res)
 		}

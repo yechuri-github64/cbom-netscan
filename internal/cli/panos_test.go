@@ -54,7 +54,7 @@ func TestPANOS_Golden(t *testing.T) {
 	t.Setenv("SOURCE_DATE_EPOCH", "1791676800")
 	for name, warnings := range map[string][]string{
 		"branch-10.2": {"section-not-inventoried", "disabled-not-inventoried"},
-		"kyber-11.2":  {"ake-not-enabled", "ake-not-enabled", "section-not-inventoried", "managed-by-panorama"},
+		"kyber-11.2":  {"ake-not-enabled", "ake-not-enabled", "section-not-inventoried", "template-settings-missing"},
 		"mlkem-12.1":  nil,
 	} {
 		want, err := os.ReadFile("../../pkg/testdata/golden/panos-" + name + ".cdx.json")

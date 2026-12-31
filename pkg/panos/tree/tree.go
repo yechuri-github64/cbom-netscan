@@ -118,9 +118,13 @@ type Config struct {
 	// names the release family, such as "11.2.0" in a file of any 11.2
 	// release; Detail, which newer releases write, the exact release.
 	Version, Detail string
-	Line            int // of the <config> element
-	Root            *Node
-	Warnings        []model.Warning
+	// Template says that the file marks elements as set by a template of
+	// Panorama. It then has what Panorama sets, not only what is set on the
+	// firewall itself (docs/panos-parser-research.md §1).
+	Template bool
+	Line     int // of the <config> element
+	Root     *Node
+	Warnings []model.Warning
 }
 
 // Device returns the elements at path in the firewall's own part of the

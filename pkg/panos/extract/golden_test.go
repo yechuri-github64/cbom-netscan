@@ -32,7 +32,7 @@ func TestGolden(t *testing.T) {
 		warnings []string
 	}{
 		{"branch-10.2", []string{"section-not-inventoried", "disabled-not-inventoried"}},
-		{"kyber-11.2", []string{"ake-not-enabled", "ake-not-enabled", "section-not-inventoried", "managed-by-panorama"}},
+		{"kyber-11.2", []string{"ake-not-enabled", "ake-not-enabled", "section-not-inventoried", "template-settings-missing"}},
 		{"mlkem-12.1", nil},
 	} {
 		t.Run(tc.fixture, func(t *testing.T) {

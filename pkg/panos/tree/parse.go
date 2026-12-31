@@ -55,6 +55,7 @@ func Parse(r io.Reader, location string) (*Config, error) {
 	if err := p.document(); err != nil {
 		return nil, src.or(err)
 	}
+	p.cfg.Template = p.template
 	if err := p.cfg.check(); err != nil {
 		return nil, err
 	}
@@ -145,6 +146,7 @@ type parser struct {
 	nodes    int  // kept so far
 	repeated int  // of them, those that are in the file more than once
 	after    bool // whether something came after the end of the configuration
+	template bool // whether an element is marked as set by a template of Panorama
 	cfg      *Config
 	again    map[*Node]known // the groups that the file repeats
 }
@@ -179,11 +181,12 @@ func (p *parser) token() (xml.Token, error) {
 		}
 		return nil, p.errorf("this is not well-formed XML (a tag, or a character such as & or <, is wrong)")
 	}
-	switch tok.(type) {
+	switch t := tok.(type) {
 	case xml.StartElement:
 		if p.depth++; p.depth > maxDepth {
 			return nil, p.errorf("the elements are nested more than %d deep", maxDepth)
 		}
+		p.template = p.template || attr(t, "src") == "tpl"
 	case xml.EndElement:
 		p.depth--
 	case xml.Directive:

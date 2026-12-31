@@ -1605,6 +1605,18 @@
           "value": "admin-https-tls"
         },
         {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:default-source",
+          "value": "PAN-OS web interface help, Device \u003e Setup \u003e Management"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:value",
+          "value": "none"
+        },
+        {
           "name": "cbom-netscan:panos:view",
           "value": "configured"
         }
@@ -1667,6 +1679,18 @@
           "value": "admin-https-tls"
         },
         {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:default-source",
+          "value": "PAN-OS web interface help, Device \u003e Setup \u003e Management"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:value",
+          "value": "none"
+        },
+        {
           "name": "cbom-netscan:panos:view",
           "value": "configured"
         }
@@ -1727,6 +1751,18 @@
         {
           "name": "cbom-netscan:panos:service",
           "value": "admin-https-tls"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:default-source",
+          "value": "PAN-OS web interface help, Device \u003e Setup \u003e Management"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:source",
+          "value": "default"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:value",
+          "value": "none"
         },
         {
           "name": "cbom-netscan:panos:view",

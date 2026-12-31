@@ -59,11 +59,26 @@ func (x *extractor) metadata() map[string]string {
 	if len(x.disabled) > 0 {
 		x.warn("disabled-not-inventoried", "these are disabled in the configuration, so the CBOM leaves them out: "+strings.Join(x.disabled, ", "), here)
 	}
-	if n := x.panorama(); n != nil {
-		m[prefix+"managed-by-panorama"] = yes
-		x.warn("managed-by-panorama", "a Panorama server manages this firewall; an exported configuration does not show the settings that Panorama pushes, the output of show config merged does", x.at(n, ""))
-	}
+	x.management(m)
 	return m
+}
+
+// management records what manages the firewall, and whether the file has
+// settings that came from there. Without them the file may be incomplete.
+func (x *extractor) management(m map[string]string) {
+	if x.manager != "" {
+		m[prefix+"managed-by"] = x.manager
+		m[prefix+"template-settings"] = no
+	}
+	switch {
+	case x.cfg.Template:
+		m[prefix+"template-settings"] = yes
+	case !x.incomplete():
+	case x.manager == panorama:
+		x.warn("template-settings-missing", "Panorama manages this firewall, and the file has no settings from a Panorama template; if there is a template, its settings are missing here, and the output of show config merged has them", x.managed)
+	default:
+		x.warn("template-settings-missing", x.manager+" manages this firewall, and the file marks no setting as coming from there; what "+x.manager+" sets may be missing here", x.managed)
+	}
 }
 
 func (x *extractor) present(sections []tree.Section) []string {
@@ -76,12 +91,38 @@ func (x *extractor) present(sections []tree.Section) []string {
 	return names
 }
 
-// panorama returns the setting that names a Panorama server, or nil.
-func (x *extractor) panorama() *tree.Node {
-	for _, name := range []string{"panorama", "panorama-server"} {
-		if n := first(x.cfg.Device("deviceconfig/system/" + name)); n != nil {
-			return n
+// What can manage a firewall from outside.
+const (
+	panorama = "Panorama"
+	cloud    = "Strata Cloud Manager"
+)
+
+// findManager finds what manages the firewall, and the setting that says so
+// (research notes §1).
+func (x *extractor) findManager() {
+	for _, m := range []struct{ setting, name string }{
+		{"panorama/local-panorama/panorama-server", panorama},
+		{"panorama/local-panorama/panorama-server-2", panorama},
+		{"panorama-server", panorama},
+		{"panorama-server-2", panorama},
+		{"panorama/cloud-service", cloud},
+	} {
+		if n := first(x.cfg.Device("deviceconfig/system/" + m.setting)); n != nil {
+			x.manager, x.managed = m.name, x.at(n, "")
+			return
 		}
 	}
-	return nil
+}
+
+// incomplete reports whether the firewall may have settings that the file does
+// not show: something manages it, and the file has nothing that came from there.
+func (x *extractor) incomplete() bool { return x.manager != "" && !x.cfg.Template }
+
+// notShown says why it is not known whether a service has a profile of this
+// kind that the file does not name, or is "" when it has none.
+func (x *extractor) notShown(kind string) string {
+	if !x.incomplete() {
+		return ""
+	}
+	return "the file names no " + kind + " for it, but " + x.manager + " manages this firewall and can set one, which the file does not show"
 }

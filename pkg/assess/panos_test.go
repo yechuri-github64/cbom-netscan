@@ -61,7 +61,8 @@ func TestPANOSCertificates(t *testing.T) {
 		{"in the file", portal, func(map[string]any) {}, "classical", "", ""},
 		{"another name", portal, func(bom map[string]any) { setProperty(component(t, bom, portal), name+"value", "other") }, "classical", `the certificate "other" it names (line 260) is not in the backup`, "cert-not-in-config"},
 		{"not in the file", portal, func(bom map[string]any) { without(t, bom, "PAN-OS certificate portal (vsys vsys1)") }, "unknown", `the certificate "portal" it names (line 260) is not in the backup`, "cert-not-in-config"},
-		{"none named", "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)", func(map[string]any) {}, "unknown", "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have", ""},
+		{"none named", "PAN-OS Authentication Portal TLS (vsys vsys2)", func(map[string]any) {}, "unknown", "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show", ""},
+		{"the host key of SSH", "PAN-OS admin SSH", func(map[string]any) {}, "unknown", "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show", ""},
 	} {
 		a := protocolNamed(t, Run(editedCBOM(t, file, tc.edit), []*rules.RuleSet{pqcRuleSet(t)}, Meta{}), tc.protocol).Authentication
 		if a.Verdict != tc.verdict || a.Reason != tc.reason || strings.Join(a.Notes, " ") != tc.note {

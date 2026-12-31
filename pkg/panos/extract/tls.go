@@ -22,14 +22,16 @@ const (
 )
 
 // tlsServers says from which release each has the TLS 1.3 and the post-quantum
-// groups that its profile allows (research notes §2.6).
+// groups that its profile allows (research notes §2.6), and which can do without
+// a profile.
 var tlsServers = map[string]struct {
 	name          string
 	tls13, groups since
+	profile       fallback // when the configuration names none
 }{
-	adminHTTPS:    {"the web interface", since{11, 1, 0}, since{12, 1, 2}},
-	globalProtect: {"GlobalProtect", since{11, 1, 0}, since{12, 1, 8}},
-	authPortal:    {"the Authentication Portal", since{12, 2, 0}, since{12, 2, 0}},
+	adminHTTPS:    {"the web interface", since{11, 1, 0}, since{12, 1, 2}, defaultAdminProfile},
+	globalProtect: {"GlobalProtect", since{11, 1, 0}, since{12, 1, 8}, fallback{}},
+	authPortal:    {"the Authentication Portal", since{12, 2, 0}, since{12, 2, 0}, defaultPortalProfile},
 }
 
 // tlsService is a TLS server of the firewall.
@@ -71,7 +73,7 @@ func (x *extractor) tls() {
 // adminHTTPS adds the web interface. PAN-OS 11.0 and 11.1 have a second
 // setting for it, tls-mode: unless that is exclude-tlsv1.3, it takes the place
 // of the profile (research notes §2.6). In a file of another release it decides
-// nothing.
+// nothing, and is not read.
 func (x *extractor) adminHTTPS() {
 	if x.managementOff("https") {
 		x.disabled = append(x.disabled, "admin HTTPS")
@@ -81,12 +83,15 @@ func (x *extractor) adminHTTPS() {
 	s := tlsService{kind: adminHTTPS, name: "PAN-OS admin HTTPS"}
 	profile := system("ssl-tls-service-profile")
 	const exclude = "exclude-tlsv1.3"
-	mode := x.read("tls-mode", of("tlsv1.3-only", "mixed-mode", exclude), "", system("tls-mode"))
+	mode := value{source: unknown}
+	if !x.release.before(11, 0) && !x.release.from(11, 2) {
+		mode = x.read("tls-mode", of("tlsv1.3-only", "mixed-mode", exclude), "", system("tls-mode"))
+	}
 	if mode.source == configured {
 		s.settings = append(s.settings, mode)
 	}
 	switch from := map[string]string{"tlsv1.3-only": "tls1-3", "mixed-mode": "tls1-0"}[mode.text()]; {
-	case mode.source == unknown, x.release.before(11, 0), x.release.from(11, 2):
+	case mode.source == unknown:
 		x.setProfile(&s, profile, x.adminDefaults(false))
 	case mode.text() == exclude:
 		s.noTLS13 = "tls-mode " + exclude + " turns it off"
@@ -97,6 +102,8 @@ func (x *extractor) adminHTTPS() {
 		const why = "tls-mode and an SSL/TLS service profile are both set, and which of them applies is not documented"
 		s.settings = append(s.settings, x.name("ssl-tls-service-profile", "", profile))
 		s.profile = noTLSProfile(why)
+	case x.incomplete() && !x.release.before(11, 1):
+		s.profile = noTLSProfile("tls-mode is set, but " + x.manager + " can set an SSL/TLS service profile, which the file does not show, and which of the two applies is not documented")
 	default:
 		s.profile = &tlsProfile{
 			min:         value{field: "min-version", source: unknown}.or(fallback{[]string{from}, docTLSMode}),
@@ -185,8 +192,15 @@ func (x *extractor) portalDefaults() *tlsProfile {
 // service names none.
 func (x *extractor) setProfile(s *tlsService, ref *tree.Node, without *tlsProfile) {
 	name := x.name("ssl-tls-service-profile", "", ref)
-	s.profile = without
 	if name.source != configured {
+		none := tlsServers[s.kind].profile
+		if why := x.notShown("SSL/TLS service profile"); why != "" {
+			without, none = noTLSProfile(why), fallback{source: why}
+			without.certificate.note = why
+		}
+		if s.profile = without; none.source != "" {
+			s.settings = append(s.settings, name.or(none))
+		}
 		return
 	}
 	s.settings = append(s.settings, name)

@@ -146,7 +146,7 @@ func TestFleetNamesFacts(t *testing.T) {
 // A fleet can have the firewalls of several makers. The summary names the fact
 // table of each and explains the facts of both, and a row names its own.
 func TestFleetOfTwoMakers(t *testing.T) {
-	const forti, pan = "admin-https-tls-pq-optional", "admin-https-classical-before-1212"
+	const forti, pan, portal = "admin-https-tls-pq-optional", "admin-https-classical-before-1212", "auth-portal-classical-before-122"
 	devs, rs := fleetDevices(t)
 	devs = append(devs, goldenDevice(t, rs, "panos-kyber-11.2"), goldenDevice(t, rs, "panos-mlkem-12.1"))
 	recs, err := csv.NewReader(bytes.NewReader(FleetCSV(devs, rs))).ReadAll()
@@ -167,7 +167,7 @@ func TestFleetOfTwoMakers(t *testing.T) {
 			facts[fact+" "+table[:strings.Index(table, " ")]]++
 		}
 	}
-	if len(facts) != 2 || facts[forti+" fortios-facts"] == 0 || facts[pan+" panos-facts"] == 0 {
+	if len(facts) != 3 || facts[forti+" fortios-facts"] == 0 || facts[pan+" panos-facts"] == 0 || facts[portal+" panos-facts"] == 0 {
 		t.Errorf("facts of the rows: %v", facts)
 	}
 	md := string(FleetMarkdown(devs, rs, FleetMeta{}))

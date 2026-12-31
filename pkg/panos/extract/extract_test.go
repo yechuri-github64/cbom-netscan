@@ -44,9 +44,7 @@ func TestMetadata(t *testing.T) {
 			map[string]string{"firmware": "12.1.7", read: "network ike crypto-profiles, network ike gateway",
 				notRead: "network tunnel global-protect-gateway, network macsec", other: "deviceconfig system snmp-setting"}, []string{"section-not-inventoried"}},
 		{"Panorama", "12.1.7", []string{gatewayKey, ikev2, useProfile, strong, "deviceconfig system panorama local-panorama panorama-server = 192.0.2.10"},
-			map[string]string{"firmware": "12.1.7", read: "network ike crypto-profiles, network ike gateway", "managed-by-panorama": "yes"}, []string{"managed-by-panorama"}},
-		{"Panorama, older releases", "9.1", []string{gatewayKey, ikev2, useProfile, strong, "deviceconfig system panorama-server = 192.0.2.10"},
-			map[string]string{"firmware": "9.1", read: "network ike crypto-profiles, network ike gateway", "managed-by-panorama": "yes"}, []string{"managed-by-panorama"}},
+			map[string]string{"firmware": "12.1.7", read: "network ike crypto-profiles, network ike gateway", "managed-by": "Panorama", "template-settings": "no"}, []string{"template-settings-missing"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := run(t, firewall(tc.release, tc.settings...))

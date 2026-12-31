@@ -55,6 +55,7 @@ func Extract(cfg *tree.Config, location string, now time.Time, inv *model.Invent
 		tlsProfiles:   map[*tree.Node]*tlsProfile{},
 		peerIssuers:   map[*tree.Node]issuers{},
 	}
+	x.findManager()
 	x.certificates(now)
 	for _, n := range cfg.Device("network/ike/gateway/*") {
 		x.gateway(n)
@@ -74,6 +75,8 @@ type extractor struct {
 	release release
 	vsys    []*tree.Node      // the virtual systems
 	tables  map[string]*table // those that something was looked up in, by path
+	manager string            // what manages the firewall from outside, or ""
+	managed model.Evidence    // the setting that says so
 
 	certs    map[*tree.Node]certinfo.Refs // by certificate entry
 	gateways map[string]gateway           // by name

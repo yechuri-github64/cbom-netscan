@@ -26,8 +26,8 @@
         "value": "11.2.7"
       },
       {
-        "name": "cbom-netscan:panos:managed-by-panorama",
-        "value": "yes"
+        "name": "cbom-netscan:panos:managed-by",
+        "value": "Panorama"
       },
       {
         "name": "cbom-netscan:panos:sections-inventoried",
@@ -36,10 +36,96 @@
       {
         "name": "cbom-netscan:panos:sections-not-inventoried",
         "value": "network tunnel ipsec manual-key"
+      },
+      {
+        "name": "cbom-netscan:panos:template-settings",
+        "value": "no"
       }
     ]
   },
   "components": [
+    {
+      "bom-ref": "crypto/cb5de0a56dfe90e8",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS Authentication Portal TLS (vsys vsys2)",
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:unknown-reason",
+          "value": "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:source",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:certificate:unknown-reason",
+          "value": "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+        },
+        {
+          "name": "cbom-netscan:panos:cipher-suites",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:line",
+          "value": "280"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:source",
+          "value": "configured"
+        },
+        {
+          "name": "cbom-netscan:panos:enable-captive-portal:value",
+          "value": "yes"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:source",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:max-version:unknown-reason",
+          "value": "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:source",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:min-version:unknown-reason",
+          "value": "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+        },
+        {
+          "name": "cbom-netscan:panos:service",
+          "value": "auth-portal-tls"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:source",
+          "value": "unknown"
+        },
+        {
+          "name": "cbom-netscan:panos:ssl-tls-service-profile:unknown-reason",
+          "value": "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+        },
+        {
+          "name": "cbom-netscan:panos:view",
+          "value": "configured"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "kyber-11.2.xml",
+            "line": 280,
+            "symbol": "vsys/vsys2/captive-portal enable-captive-portal"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls"
+        }
+      }
+    },
     {
       "bom-ref": "crypto/b44e972502dbdc0c",
       "type": "cryptographic-asset",
@@ -240,89 +326,6 @@
             "crypto/084ce656c4d7dcf5",
             "crypto/8491682613851e92"
           ]
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/71b8f3aab547d619",
-      "type": "cryptographic-asset",
-      "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)",
-      "properties": [
-        {
-          "name": "cbom-netscan:panos:certificate:source",
-          "value": "unknown"
-        },
-        {
-          "name": "cbom-netscan:panos:certificate:unknown-reason",
-          "value": "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have"
-        },
-        {
-          "name": "cbom-netscan:panos:cipher-suites",
-          "value": "unknown"
-        },
-        {
-          "name": "cbom-netscan:panos:defaults-table",
-          "value": "11.2"
-        },
-        {
-          "name": "cbom-netscan:panos:enable-captive-portal:line",
-          "value": "280"
-        },
-        {
-          "name": "cbom-netscan:panos:enable-captive-portal:source",
-          "value": "configured"
-        },
-        {
-          "name": "cbom-netscan:panos:enable-captive-portal:value",
-          "value": "yes"
-        },
-        {
-          "name": "cbom-netscan:panos:max-version:default-source",
-          "value": "Palo Alto Networks administration guide, Configure Authentication Portal"
-        },
-        {
-          "name": "cbom-netscan:panos:max-version:source",
-          "value": "default"
-        },
-        {
-          "name": "cbom-netscan:panos:max-version:value",
-          "value": "tls1-2"
-        },
-        {
-          "name": "cbom-netscan:panos:min-version:default-source",
-          "value": "Palo Alto Networks administration guide, Configure Authentication Portal"
-        },
-        {
-          "name": "cbom-netscan:panos:min-version:source",
-          "value": "default"
-        },
-        {
-          "name": "cbom-netscan:panos:min-version:value",
-          "value": "tls1-2"
-        },
-        {
-          "name": "cbom-netscan:panos:service",
-          "value": "auth-portal-tls"
-        },
-        {
-          "name": "cbom-netscan:panos:view",
-          "value": "configured"
-        }
-      ],
-      "evidence": {
-        "occurrences": [
-          {
-            "location": "kyber-11.2.xml",
-            "line": 280,
-            "symbol": "vsys/vsys2/captive-portal enable-captive-portal"
-          }
-        ]
-      },
-      "cryptoProperties": {
-        "assetType": "protocol",
-        "protocolProperties": {
-          "type": "tls",
-          "version": "1.2"
         }
       }
     },
@@ -1915,60 +1918,40 @@
       "name": "PAN-OS admin SSH",
       "properties": [
         {
-          "name": "cbom-netscan:kex:options",
-          "value": "curve25519-sha256 diffie-hellman-group14-sha1 diffie-hellman-group14-sha256 diffie-hellman-group14-sha384 diffie-hellman-group16-sha512 diffie-hellman-group-exchange-sha256 ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521"
-        },
-        {
-          "name": "cbom-netscan:panos:ciphers:default-source",
-          "value": "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+          "name": "cbom-netscan:kex:unknown-reason",
+          "value": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
         },
         {
           "name": "cbom-netscan:panos:ciphers:source",
-          "value": "default"
+          "value": "unknown"
         },
         {
-          "name": "cbom-netscan:panos:ciphers:value",
-          "value": "aes128-ctr aes192-ctr aes256-ctr aes128-gcm aes256-gcm chacha20-poly1305"
-        },
-        {
-          "name": "cbom-netscan:panos:default-hostkey:default-source",
-          "value": "PAN-OS CLI quick start, Refresh SSH Keys and Configure Key Options for Management Interface Connection"
+          "name": "cbom-netscan:panos:ciphers:unknown-reason",
+          "value": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
         },
         {
           "name": "cbom-netscan:panos:default-hostkey:source",
-          "value": "default"
+          "value": "unknown"
         },
         {
-          "name": "cbom-netscan:panos:default-hostkey:value",
-          "value": "RSA 2048"
-        },
-        {
-          "name": "cbom-netscan:panos:defaults-table",
-          "value": "11.2"
-        },
-        {
-          "name": "cbom-netscan:panos:kex:default-source",
-          "value": "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+          "name": "cbom-netscan:panos:default-hostkey:unknown-reason",
+          "value": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
         },
         {
           "name": "cbom-netscan:panos:kex:source",
-          "value": "default"
+          "value": "unknown"
         },
         {
-          "name": "cbom-netscan:panos:kex:value",
-          "value": "curve25519-sha256 diffie-hellman-group14-sha1 diffie-hellman-group14-sha256 diffie-hellman-group14-sha384 diffie-hellman-group16-sha512 diffie-hellman-group-exchange-sha256 ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521"
-        },
-        {
-          "name": "cbom-netscan:panos:mac:default-source",
-          "value": "Palo Alto Networks compatibility matrix, Cipher Suites Supported in PAN-OS: Administrative Sessions"
+          "name": "cbom-netscan:panos:kex:unknown-reason",
+          "value": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
         },
         {
           "name": "cbom-netscan:panos:mac:source",
-          "value": "default"
+          "value": "unknown"
         },
         {
-          "name": "cbom-netscan:panos:mac:value",
-          "value": "umac-64 umac-128 hmac-sha1 hmac-sha2-256 hmac-sha2-384 hmac-sha2-512"
+          "name": "cbom-netscan:panos:mac:unknown-reason",
+          "value": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
         },
         {
           "name": "cbom-netscan:panos:view",
@@ -1978,31 +1961,7 @@
       "cryptoProperties": {
         "assetType": "protocol",
         "protocolProperties": {
-          "type": "ssh",
-          "cryptoRefArray": [
-            "crypto/fb65de1e501c3a85",
-            "crypto/e6e636b62d0e644b",
-            "crypto/89500a5025371442",
-            "crypto/a7af3ab2774e7a8c",
-            "crypto/534060fd0ea8540e",
-            "crypto/76faedf91f88ae34",
-            "crypto/e1209155da42c06d",
-            "crypto/a1618bff840d6ff8",
-            "crypto/93ef95143fc805eb",
-            "crypto/059f0aaf0fdf1bc8",
-            "crypto/79d6b71553827e1a",
-            "crypto/43a768dbc7fb95bb",
-            "crypto/b5ba800a338c2567",
-            "crypto/23e617a2530aec6e",
-            "crypto/7ff499bb9fea75c3",
-            "crypto/b211b2274cd3065b",
-            "crypto/87d6095bc878e77a",
-            "crypto/5ae0f98695adb35b",
-            "crypto/c4b2ac61732c1dbe",
-            "crypto/f48ef75bbfdb1f2e",
-            "crypto/73ebdd2ee0b41a0f",
-            "crypto/a791ed94ecfe872a"
-          ]
+          "type": "ssh"
         }
       }
     },
@@ -2064,79 +2023,6 @@
       }
     },
     {
-      "bom-ref": "crypto/059f0aaf0fdf1bc8",
-      "type": "cryptographic-asset",
-      "name": "AES-128-CTR",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "block-cipher",
-          "parameterSetIdentifier": "128",
-          "mode": "ctr",
-          "cryptoFunctions": [
-            "encrypt",
-            "decrypt"
-          ],
-          "classicalSecurityLevel": 128
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/b5ba800a338c2567",
-      "type": "cryptographic-asset",
-      "name": "AES-128-GCM",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "ae",
-          "parameterSetIdentifier": "128",
-          "mode": "gcm",
-          "cryptoFunctions": [
-            "encrypt",
-            "decrypt"
-          ],
-          "classicalSecurityLevel": 128
-        },
-        "oid": "2.16.840.1.101.3.4.1.6"
-      }
-    },
-    {
-      "bom-ref": "crypto/79d6b71553827e1a",
-      "type": "cryptographic-asset",
-      "name": "AES-192-CTR",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "block-cipher",
-          "parameterSetIdentifier": "192",
-          "mode": "ctr",
-          "cryptoFunctions": [
-            "encrypt",
-            "decrypt"
-          ],
-          "classicalSecurityLevel": 192
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/43a768dbc7fb95bb",
-      "type": "cryptographic-asset",
-      "name": "AES-256-CTR",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "block-cipher",
-          "parameterSetIdentifier": "256",
-          "mode": "ctr",
-          "cryptoFunctions": [
-            "encrypt",
-            "decrypt"
-          ],
-          "classicalSecurityLevel": 256
-        }
-      }
-    },
-    {
       "bom-ref": "crypto/23e617a2530aec6e",
       "type": "cryptographic-asset",
       "name": "AES-256-GCM",
@@ -2194,22 +2080,6 @@
             "encapsulate",
             "decapsulate"
           ]
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/7ff499bb9fea75c3",
-      "type": "cryptographic-asset",
-      "name": "ChaCha20-Poly1305 (OpenSSH)",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "ae",
-          "cryptoFunctions": [
-            "encrypt",
-            "decrypt"
-          ],
-          "classicalSecurityLevel": 256
         }
       }
     },
@@ -2366,54 +2236,6 @@
           "classicalSecurityLevel": 128
         },
         "oid": "1.2.840.113549.2.7"
-      }
-    },
-    {
-      "bom-ref": "crypto/c4b2ac61732c1dbe",
-      "type": "cryptographic-asset",
-      "name": "HMAC-SHA256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "mac",
-          "cryptoFunctions": [
-            "tag"
-          ],
-          "classicalSecurityLevel": 256
-        },
-        "oid": "1.2.840.113549.2.9"
-      }
-    },
-    {
-      "bom-ref": "crypto/f48ef75bbfdb1f2e",
-      "type": "cryptographic-asset",
-      "name": "HMAC-SHA384",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "mac",
-          "cryptoFunctions": [
-            "tag"
-          ],
-          "classicalSecurityLevel": 256
-        },
-        "oid": "1.2.840.113549.2.10"
-      }
-    },
-    {
-      "bom-ref": "crypto/73ebdd2ee0b41a0f",
-      "type": "cryptographic-asset",
-      "name": "HMAC-SHA512",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "mac",
-          "cryptoFunctions": [
-            "tag"
-          ],
-          "classicalSecurityLevel": 256
-        },
-        "oid": "1.2.840.113549.2.11"
       }
     },
     {
@@ -2585,185 +2407,6 @@
           "nistQuantumSecurityLevel": 0
         },
         "oid": "1.2.840.113549.1.1.1"
-      }
-    },
-    {
-      "bom-ref": "crypto/87d6095bc878e77a",
-      "type": "cryptographic-asset",
-      "name": "UMAC-128",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "mac",
-          "cryptoFunctions": [
-            "tag"
-          ]
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/b211b2274cd3065b",
-      "type": "cryptographic-asset",
-      "name": "UMAC-64",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "mac",
-          "cryptoFunctions": [
-            "tag"
-          ]
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/fb65de1e501c3a85",
-      "type": "cryptographic-asset",
-      "name": "curve25519-sha256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "curve": "x25519",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 128,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/76faedf91f88ae34",
-      "type": "cryptographic-asset",
-      "name": "diffie-hellman-group-exchange-sha256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/e6e636b62d0e644b",
-      "type": "cryptographic-asset",
-      "name": "diffie-hellman-group14-sha1",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "parameterSetIdentifier": "2048",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 112,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/89500a5025371442",
-      "type": "cryptographic-asset",
-      "name": "diffie-hellman-group14-sha256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "parameterSetIdentifier": "2048",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 112,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/a7af3ab2774e7a8c",
-      "type": "cryptographic-asset",
-      "name": "diffie-hellman-group14-sha384",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "parameterSetIdentifier": "2048",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 112,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/534060fd0ea8540e",
-      "type": "cryptographic-asset",
-      "name": "diffie-hellman-group16-sha512",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "parameterSetIdentifier": "4096",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 128,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/e1209155da42c06d",
-      "type": "cryptographic-asset",
-      "name": "ecdh-sha2-nistp256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "curve": "secp256r1",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 128,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/a1618bff840d6ff8",
-      "type": "cryptographic-asset",
-      "name": "ecdh-sha2-nistp384",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "curve": "secp384r1",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 192,
-          "nistQuantumSecurityLevel": 0
-        }
-      }
-    },
-    {
-      "bom-ref": "crypto/93ef95143fc805eb",
-      "type": "cryptographic-asset",
-      "name": "ecdh-sha2-nistp521",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "key-agree",
-          "curve": "secp521r1",
-          "cryptoFunctions": [
-            "keyderive"
-          ],
-          "classicalSecurityLevel": 256,
-          "nistQuantumSecurityLevel": 0
-        }
       }
     },
     {

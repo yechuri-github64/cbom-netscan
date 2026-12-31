@@ -61,7 +61,10 @@ var kept = slices.Concat(
 		"ssh/mgmt/server-profile",
 		"ssh/profiles/mgmt-profiles/server-profiles/*/{ciphers,kex,mac}/member",
 		"ssh/profiles/mgmt-profiles/server-profiles/*/default-hostkey/key-type/+",
-		"{panorama,panorama-server}?",
+		// What manages the firewall. The older releases have the names of the
+		// servers directly here, and cloud-service need not hold anything.
+		"{panorama-server,panorama-server-2,panorama/local-panorama/panorama-server,panorama/local-panorama/panorama-server-2}?",
+		"panorama/cloud-service",
 	),
 	under("devices/*/vsys/*/",
 		"captive-portal/{enable-captive-portal,ssl-tls-service-profile}",

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | panos-branch-10.2.cdx.json |
-| CBOM SHA-256 | `4dde53bba2a29adc81a93c26b9ef8d2e407e4077d1cf3068ff56198c99a2d183` |
+| CBOM SHA-256 | `07f887fc7833bf11b604a046240d4b753456d24d2271fe10ef99e99bb150fdee` |
 | CBOM serial number | urn:uuid:96ec2c1f-2100-5a10-abd1-bab463accb02 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | PAN-OS 10.2.9 |

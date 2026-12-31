@@ -6,7 +6,7 @@
   },
   "cbom": {
     "file": "panos-kyber-11.2.cdx.json",
-    "sha256": "228c0acc9a6a17cc246b2e7fb57eee6b0e55c22eb34c2f62552dcac8cef58b9d",
+    "sha256": "99ae5f2654a9d831cc5380efe72d3f647afd2a455d3bcd1bdfdd732c3ccc2d60",
     "serialNumber": "urn:uuid:a70a860f-36c6-5514-9989-76e37bf98780",
     "timestamp": "2026-10-11T00:00:00Z",
     "generator": "cbom-netscan test"
@@ -388,6 +388,14 @@
       "needs": "An upgrade path for the model.",
       "affected": [
         {
+          "name": "PAN-OS Authentication Portal TLS (vsys vsys2)",
+          "bomRef": "crypto/cb5de0a56dfe90e8",
+          "lines": {
+            "first": 280,
+            "last": 280
+          }
+        },
+        {
           "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys1)",
           "bomRef": "crypto/b44e972502dbdc0c",
           "lines": {
@@ -403,15 +411,6 @@
               }
             }
           ],
-          "defaults": "11.2"
-        },
-        {
-          "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)",
-          "bomRef": "crypto/71b8f3aab547d619",
-          "lines": {
-            "first": 280,
-            "last": 280
-          },
           "defaults": "11.2"
         }
       ],
@@ -462,40 +461,6 @@
       ]
     },
     {
-      "id": "admin-ssh-replace-sha1",
-      "group": "outdated",
-      "title": "Give admin SSH a profile without SHA-1",
-      "change": "In HMAC, no practical attack on SHA-1 is known, but NIST moves away from it by the end of 2030, in the SSH key exchange too. Without an SSH service profile, PAN-OS offers every algorithm it has. Give SSH a profile with strong algorithms and a longer host key.",
-      "commands": [
-        {
-          "lines": [
-            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE ciphers [ aes256-gcm aes256-ctr ]",
-            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE kex [ ecdh-sha2-nistp384 ecdh-sha2-nistp521 ]",
-            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac [ hmac-sha2-256 hmac-sha2-512 ]",
-            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE default-hostkey key-type ECDSA 384",
-            "set deviceconfig system ssh mgmt server-profile PROFILE",
-            "# PROFILE: a name for a new profile; in one that you have, delete every other entry of these lists as well, such as:",
-            "# delete deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac hmac-sha1",
-            "# after the commit, leave configuration mode and restart SSH: set ssh service-restart mgmt"
-          ]
-        }
-      ],
-      "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. The firewall gets a new host key, so each of them asks about it, or refuses to connect, until it is accepted. Keep another way in, such as the console, while you change it.",
-      "affected": [
-        {
-          "name": "PAN-OS admin SSH",
-          "bomRef": "crypto/bda1e7ab41122d7c",
-          "defaults": "11.2"
-        }
-      ],
-      "sources": [
-        "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)",
-        "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3",
-        "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection",
-        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange"
-      ]
-    },
-    {
       "id": "certificate-longer-key",
       "group": "precaution",
       "title": "Give certificates a longer key when you renew them",
@@ -528,7 +493,7 @@
   "noChange": [
     {
       "name": "PAN-OS admin SSH",
-      "reason": "no sourced post-quantum change for this protocol on PAN-OS 11.2.7 in this version"
+      "reason": "the key exchange is unknown, so there is nothing sourced to change yet: the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
     },
     {
       "name": "Authentication",
@@ -544,6 +509,31 @@
     "sha256": "803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76"
   },
   "protocols": [
+    {
+      "bomRef": "crypto/cb5de0a56dfe90e8",
+      "name": "PAN-OS Authentication Portal TLS (vsys vsys2)",
+      "type": "tls",
+      "service": "auth-portal-tls",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "options": [],
+        "notes": [],
+        "facts": [
+          "auth-portal-classical-before-122"
+        ]
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+      },
+      "lines": {
+        "first": 280,
+        "last": 280
+      }
+    },
     {
       "bomRef": "crypto/b44e972502dbdc0c",
       "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys1)",
@@ -584,30 +574,6 @@
           }
         }
       ],
-      "defaults": "11.2"
-    },
-    {
-      "bomRef": "crypto/71b8f3aab547d619",
-      "name": "PAN-OS Authentication Portal TLS 1.2 (vsys vsys2)",
-      "type": "tls",
-      "service": "auth-portal-tls",
-      "version": "1.2",
-      "keyExchange": {
-        "verdict": "classical",
-        "label": "Classical only",
-        "options": [],
-        "notes": []
-      },
-      "authentication": {
-        "verdict": "unknown",
-        "label": "Unknown",
-        "algorithms": [],
-        "reason": "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have"
-      },
-      "lines": {
-        "first": 280,
-        "last": 280
-      },
       "defaults": "11.2"
     },
     {
@@ -1143,85 +1109,18 @@
       "name": "PAN-OS admin SSH",
       "type": "ssh",
       "keyExchange": {
-        "verdict": "classical",
-        "label": "Classical only",
-        "offered": [
-          "curve25519-sha256",
-          "diffie-hellman-group14-sha1",
-          "diffie-hellman-group14-sha256",
-          "diffie-hellman-group14-sha384",
-          "diffie-hellman-group16-sha512",
-          "diffie-hellman-group-exchange-sha256",
-          "ecdh-sha2-nistp256",
-          "ecdh-sha2-nistp384",
-          "ecdh-sha2-nistp521"
-        ],
-        "options": [
-          {
-            "algorithms": [
-              "curve25519-sha256"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "diffie-hellman-group14-sha1"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "diffie-hellman-group14-sha256"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "diffie-hellman-group14-sha384"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "diffie-hellman-group16-sha512"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "diffie-hellman-group-exchange-sha256"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "ecdh-sha2-nistp256"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "ecdh-sha2-nistp384"
-            ],
-            "class": "classical"
-          },
-          {
-            "algorithms": [
-              "ecdh-sha2-nistp521"
-            ],
-            "class": "classical"
-          }
-        ],
-        "notes": []
+        "verdict": "unknown",
+        "label": "Unknown",
+        "options": [],
+        "notes": [],
+        "reason": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
       },
       "authentication": {
-        "verdict": "classical",
-        "label": "Classical",
-        "algorithms": [
-          "RSA-2048"
-        ]
-      },
-      "defaults": "11.2"
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show"
+      }
     }
   ],
   "findings": [
@@ -1288,7 +1187,6 @@
           "context": "IKE crypto profile default"
         }
       ],
-      "defaults": "11.2",
       "sources": [
         "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
         "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
@@ -1314,25 +1212,6 @@
           "context": "IKE crypto profile default"
         }
       ],
-      "sources": [
-        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
-        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
-        "RFC 8247, §2.3",
-        "RFC 9142, §3.4"
-      ]
-    },
-    {
-      "ruleSet": "classical",
-      "rule": "sha1-mac",
-      "status": "deprecated",
-      "summary": "SHA-1 in HMAC, PRF or key exchange",
-      "component": {
-        "bomRef": "crypto/e6e636b62d0e644b",
-        "name": "diffie-hellman-group14-sha1",
-        "type": "algorithm"
-      },
-      "occurrences": [],
-      "defaults": "11.2",
       "sources": [
         "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
         "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
@@ -1369,32 +1248,6 @@
       "status": "precaution",
       "summary": "Elliptic curve below 384 bits",
       "component": {
-        "bomRef": "crypto/bda1e7ab41122d7c",
-        "name": "PAN-OS admin SSH",
-        "type": "protocol"
-      },
-      "algorithms": [
-        "curve25519-sha256",
-        "ecdh-sha2-nistp256"
-      ],
-      "occurrences": [],
-      "defaults": "11.2",
-      "sources": [
-        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
-        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
-        "CERT-In Advisory CIAD-2026-0063, the same section",
-        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
-        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
-        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
-        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
-      ]
-    },
-    {
-      "ruleSet": "precaution",
-      "rule": "ec-below-384",
-      "status": "precaution",
-      "summary": "Elliptic curve below 384 bits",
-      "component": {
         "bomRef": "crypto/18e077d775eab8a9",
         "name": "PAN-OS certificate portal (vsys vsys1)",
         "type": "certificate"
@@ -1417,48 +1270,6 @@
         "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
         "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
         "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
-      ]
-    },
-    {
-      "ruleSet": "precaution",
-      "rule": "ffc-below-3072",
-      "status": "precaution",
-      "summary": "Finite-field Diffie-Hellman group below 3072 bits",
-      "component": {
-        "bomRef": "crypto/bda1e7ab41122d7c",
-        "name": "PAN-OS admin SSH",
-        "type": "protocol"
-      },
-      "algorithms": [
-        "diffie-hellman-group14-sha1",
-        "diffie-hellman-group14-sha256",
-        "diffie-hellman-group14-sha384"
-      ],
-      "occurrences": [],
-      "defaults": "11.2",
-      "sources": [
-        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526)",
-        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
-      ]
-    },
-    {
-      "ruleSet": "precaution",
-      "rule": "rsa-below-3072",
-      "status": "precaution",
-      "summary": "RSA key below 3072 bits",
-      "component": {
-        "bomRef": "crypto/bda1e7ab41122d7c",
-        "name": "PAN-OS admin SSH",
-        "type": "protocol"
-      },
-      "algorithms": [
-        "RSA-2048"
-      ],
-      "occurrences": [],
-      "defaults": "11.2",
-      "sources": [
-        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
-        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
       ]
     },
     {

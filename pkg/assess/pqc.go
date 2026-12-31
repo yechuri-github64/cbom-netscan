@@ -1418,6 +1418,9 @@ func (r *pqcRun) sshAuth(p *Component) AuthResult {
 		}
 	}
 	if len(keys) == 0 {
+		if why := p.from.noHostKey(p); why != "" {
+			return unknown(why)
+		}
 		return none
 	}
 	a := r.algAuth(keys, nil)

@@ -29,10 +29,12 @@ func (x *extractor) ssh() {
 	name := x.name("server-profile", "", first(x.cfg.Device("deviceconfig/system/ssh/mgmt/server-profile")))
 	var profile *tree.Node
 	in, missing := "", ""
-	if name.source != configured && x.cfg.Has(tree.OldSSH) {
+	switch {
+	case name.source != configured && x.cfg.Has(tree.OldSSH):
 		missing = "the file has the SSH settings of a release before PAN-OS 10.0, which cbom-netscan does not read"
-	}
-	if name.source == configured {
+	case name.source != configured:
+		missing = x.notShown("SSH service profile")
+	default:
 		x.record(a, name)
 		profile = x.profile("deviceconfig/system/ssh/profiles/mgmt-profiles/server-profiles", name.text())
 		switch {

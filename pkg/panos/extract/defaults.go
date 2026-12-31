@@ -19,6 +19,7 @@ const (
 	docTLSGuide     = "Palo Alto Networks administration guide, Configure an SSL/TLS Service Profile"
 	docTLSMode      = "PAN-OS 11.0 new features, TLSv1.3 Support for Management Access"
 	docPortal       = "Palo Alto Networks administration guide, Configure Authentication Portal"
+	docManagement   = "PAN-OS web interface help, Device > Setup > Management"
 )
 
 var (
@@ -32,6 +33,8 @@ var (
 	defaultTLSMin         = fallback{[]string{"tls1-0"}, docTLSSpec}
 	defaultTLSKeyExchange = fallback{[]string{yes}, docTLSGuide} // RSA, DHE and ECDHE
 	defaultPortal         = fallback{[]string{yes}, docPortal}
+	defaultAdminProfile   = fallback{[]string{"none"}, docManagement}
+	defaultPortalProfile  = fallback{[]string{"none"}, docPortal}
 	defaultHostKey        = fallback{[]string{"RSA 2048"}, docSSHProfile}
 )
 

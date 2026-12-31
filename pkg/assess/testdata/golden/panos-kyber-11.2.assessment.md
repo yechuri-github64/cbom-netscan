@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | CBOM | panos-kyber-11.2.cdx.json |
-| CBOM SHA-256 | `228c0acc9a6a17cc246b2e7fb57eee6b0e55c22eb34c2f62552dcac8cef58b9d` |
+| CBOM SHA-256 | `99ae5f2654a9d831cc5380efe72d3f647afd2a455d3bcd1bdfdd732c3ccc2d60` |
 | CBOM serial number | urn:uuid:a70a860f-36c6-5514-9989-76e37bf98780 |
 | CBOM made | 2026-10-11T00:00:00Z by cbom-netscan test |
 | Device | PAN-OS 11.2.7 |
@@ -30,28 +30,29 @@
 
 For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.
 
-**0 of 11 protocols can use post-quantum key exchange; none requires it. 2 more use post-quantum key exchange that is not a NIST standard.**
+**0 of 11 protocols can use post-quantum key exchange; none requires it. 2 more use post-quantum key exchange that is not a NIST standard. 1 is unknown.**
 
 | Protocol | Key exchange | Verdict | NIST category | Authentication | Config lines |
 |---|---|---|---|---|---|
 | PAN-OS IKE gateway data-centre | ECP-384, then KYBER-768, then BIKE-L3 or HQC-192 | Post-quantum, not NIST-standardised (note 1, 2) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 117–130; IKE crypto profile quantum: lines 60–74; defaults (11.2) |
 | PAN-OS IPsec tunnel data-centre | ECP-384, then KYBER-768 | Post-quantum, not NIST-standardised, from phase 1 PAN-OS IKE gateway data-centre (note 1, 2) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 185–187; IPsec crypto profile quantum: lines 96–107 |
+| PAN-OS Authentication Portal TLS (vsys vsys2) | Not recorded; classical before TLS 1.3 | Classical only (note 3) | — | Unknown: the file names no SSL/TLS service profile for it, but Panorama manages this firewall and can set one, which the file does not show | 280 |
 | PAN-OS Authentication Portal TLS 1.2 (vsys vsys1) | ECDHE, DHE | Classical only | — | Classical: ECDSA-P256, ECDSA-SHA384 (PAN-OS certificate portal (vsys vsys1)) | 270–274; SSL/TLS service profile portal: lines 260–265; defaults (11.2) |
-| PAN-OS Authentication Portal TLS 1.2 (vsys vsys2) | Not recorded; classical before TLS 1.3 | Classical only | — | Unknown: without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have | 280; defaults (11.2) |
 | PAN-OS IKE gateway any-peer | ECP-384, then KYBER-768 (optional), then BIKE-L3 or HQC-192 (optional) | Classical only (note 1) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 157–170; IKE crypto profile quantum: lines 60–74; defaults (11.2) |
-| PAN-OS IKE gateway any-peer (IKEv1 fallback) | MODP-1024 | Classical only (note 3) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 157–164; IKE crypto profile default: lines 48–55; defaults (11.2) |
+| PAN-OS IKE gateway any-peer (IKEv1 fallback) | MODP-1024 | Classical only (note 4) | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 157–164; IKE crypto profile default: lines 48–55; defaults (11.2) |
 | PAN-OS IKE gateway not-switched-on | ECP-384 | Classical only | — | Pre-shared key. This device: Pre-shared key. Peer: Pre-shared key | 141–148; IKE crypto profile quantum: lines 60–74; defaults (11.2) |
-| PAN-OS IPsec tunnel any-peer | ECP-384, then KYBER-768 (optional) | Classical only, from phase 1 PAN-OS IKE gateway any-peer or PAN-OS IKE gateway any-peer (IKEv1 fallback) (note 1, 3) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 203–205; IPsec crypto profile quantum: lines 96–107 |
+| PAN-OS IPsec tunnel any-peer | ECP-384, then KYBER-768 (optional) | Classical only, from phase 1 PAN-OS IKE gateway any-peer or PAN-OS IKE gateway any-peer (IKEv1 fallback) (note 1, 4) | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 203–205; IPsec crypto profile quantum: lines 96–107 |
 | PAN-OS IPsec tunnel not-switched-on | ECP-384 | Classical only, from phase 1 PAN-OS IKE gateway not-switched-on | — | Pre-shared key, from phase 1. This device: Pre-shared key. Peer: Pre-shared key | 194–196; IPsec crypto profile quantum: lines 96–107 |
-| PAN-OS admin HTTPS TLS 1.3 | ECDHE, DHE | Classical only (note 4) | — | Classical: RSA-2048, ECDSA-SHA384 (PAN-OS certificate portal) | 226; SSL/TLS service profile management: lines 33–36; defaults (11.2) |
-| PAN-OS admin SSH | curve25519-sha256, diffie-hellman-group14-sha1, diffie-hellman-group14-sha256, diffie-hellman-group14-sha384, diffie-hellman-group16-sha512, diffie-hellman-group-exchange-sha256, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521 | Classical only | — | Classical: RSA-2048 | defaults (11.2) |
+| PAN-OS admin HTTPS TLS 1.3 | ECDHE, DHE | Classical only (note 5) | — | Classical: RSA-2048, ECDSA-SHA384 (PAN-OS certificate portal) | 226; SSL/TLS service profile management: lines 33–36; defaults (11.2) |
+| PAN-OS admin SSH | Not recorded: the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show | Unknown | — | Unknown: the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show | — |
 
 Notes:
 
 1. An option uses a post-quantum KEM that is not a NIST standard, such as sntrup761, Kyber, FrodoKEM, BIKE or HQC. It does not count as NIST post-quantum: if every option has a post-quantum KEM, the verdict is "Post-quantum, not NIST-standardised"; otherwise that option counts as having none. NIST selected HQC in 2025, but its FIPS is not published yet.
 2. As the initiator, the device requires the additional key exchange: RFC 9370 makes the peer choose one of the algorithms offered, and NONE is not among them. As the responder, whether it refuses a peer that offers no additional key exchange depends on the implementation, which the CBOM does not show.
-3. In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a strong key would keep the keys from a quantum computer. The CBOM cannot show the key's strength, and pre-shared keys are often passwords, so this is noted, not counted.
-4. Firmware fact `admin-https-classical-before-1212`: The web interface offers no post-quantum TLS key exchange before PAN-OS 12.1.2, where SSL/TLS service profiles first have it.
+3. Firmware fact `auth-portal-classical-before-122`: The Authentication Portal has no TLS 1.3, and so no post-quantum key exchange, before PAN-OS 12.2.
+4. In IKEv1 the pre-shared key is one of the inputs to the key derivation, so a strong key would keep the keys from a quantum computer. The CBOM cannot show the key's strength, and pre-shared keys are often passwords, so this is noted, not counted.
+5. Firmware fact `admin-https-classical-before-1212`: The web interface offers no post-quantum TLS key exchange before PAN-OS 12.1.2, where SSL/TLS service profiles first have it.
 
 Key exchange verdicts:
 
@@ -80,6 +81,7 @@ Authentication verdicts:
 - In IKEv2 each side authenticates with its own method and keys, and impersonating either side is enough, so an IKE tunnel's authentication is the weaker of its two directions: how this device authenticates, and how its peer does. RFC 7296, §2.15: "There is no requirement that the initiator and responder sign with the same cryptographic algorithms. The choice of cryptographic algorithms depends on the type of key each has. In particular, the initiator may be using a shared key while the responder may have a public signature key and certificate." Checked 2026-12-07, <https://www.rfc-editor.org/rfc/rfc7296#section-2.15>. RFC 7296, §2.16: "Typically, these methods are asymmetric (designed for a user authenticating to a server), and they may not be mutual." Checked 2026-12-07, <https://www.rfc-editor.org/rfc/rfc7296#section-2.16>.
 - Note `other-kem`: NIST, Post-Quantum Cryptography: Selected Algorithms (page updated 2026-12-04): "HQC (2025) FIPS coming soon." Checked 2026-12-06, <https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/selected-algorithms>.
 - Note `addke-responder`: RFC 9370, §2.2.1: "On the other hand, if the initiator includes any ADDKE Transform Type in the proposal, the responder MUST select one of the algorithms proposed using this type." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc9370#section-2.2.1>.
+- Firmware fact `auth-portal-classical-before-122` (`panos-facts` version 1): Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal: "Authentication Portal now supports TLSv1.3 to ensure that redirected web traffic complies with modern security standards." Checked 2026-12-30, <https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2>. Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal: "It is also a prerequisite for enabling post-quantum cryptography (PQC) and hybrid-PQC algorithms." Checked 2026-12-30, <https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2>.
 - Note `ikev1-psk`: RFC 8784, §1: "IKEv1 [RFC2409], when used with strong preshared keys, is not vulnerable to quantum attacks because those keys are one of the inputs to the key derivation function." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-1>. RFC 8784, §6: "The strongest practice is to ensure that any post-quantum preshared key contains at least 256 bits of entropy; this will provide 128 bits of post-quantum security, while providing security against conventional dictionary attacks." Checked 2026-12-06, <https://www.rfc-editor.org/rfc/rfc8784#section-6>.
 - Firmware fact `admin-https-classical-before-1212` (`panos-facts` version 1): Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile: "Starting in PAN-OS 12.1.2, you can enable post-quantum key exchange algorithms for TLSv1.3 sessions." Checked 2026-12-30, <https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile>. Palo Alto Networks, PAN-OS 12.1 Release Notes, Certificate Management Features, Quantum-Resistant TLSv1.3 for the Management Plane (introduced in PAN-OS 12.1.2): "To defend against the quantum computing threat, PAN-OS® 12.1 now supports post-quantum cryptography (PQC) for administrative access to Next-Generation Firewalls (NGFWs) and Panorama®." Checked 2026-12-30, <https://docs.paloaltonetworks.com/ngfw/release-notes/12-1/features-introduced-in-pan-os/certificate-management-features>.
 
@@ -87,16 +89,14 @@ Authentication verdicts:
 
 Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1 and its aggressive mode with a preshared key, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.
 
-**4 of the 16 rules match (2 `disallowed`, 2 `deprecated`), in 6 findings.**
+**4 of the 16 rules match (2 `disallowed`, 2 `deprecated`), in 5 findings.**
 
 | Rule | Status | Found | Where | Line | Source |
 |---|---|---|---|---|---|
 | `tdea` | disallowed | 3DES-CBC | network ike crypto-profiles ike-crypto-profiles/default/encryption (IKE crypto profile default) | 49 | NIST SP 800-131A Rev. 2, §2, Table 1 |
 | `ffc-below-2048` | disallowed | MODP-1024 | network ike crypto-profiles ike-crypto-profiles/default/dh-group (IKE crypto profile default) | 55 | NIST SP 800-131A Rev. 2, §5, Table 4 |
 | `sha1-mac` | deprecated | HMAC-SHA1 | network ike crypto-profiles ike-crypto-profiles/default/hash (IKE crypto profile default) | 52 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
-| `sha1-mac` | deprecated | HMAC-SHA1 | firmware defaults (11.2) | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `sha1-mac` | deprecated | PRF-HMAC-SHA1 | network ike crypto-profiles ike-crypto-profiles/default/hash (IKE crypto profile default) | 52 | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
-| `sha1-mac` | deprecated | diffie-hellman-group14-sha1 | firmware defaults (11.2) | — | NIST, "NIST Transitioning Away from SHA-1 for All Applications" (2022-12-15) |
 | `ikev1` | deprecated | PAN-OS IKE gateway any-peer (IKEv1 fallback) | network ike gateway/any-peer/protocol version | 162 | RFC 9395, §3 |
 
 Statuses: **disallowed**: The source says it is no longer to be used to apply protection. **deprecated**: The source still allows it, but says to move away from it.
@@ -124,14 +124,11 @@ Statuses: **disallowed**: The source says it is no longer to be used to apply pr
 
 Keys that no practical public attack breaks, but that security agencies advise to replace with longer ones as a precaution, until post-quantum cryptography takes over: elliptic curves of 224 to 383 bits, such as Diffie-Hellman groups 19 and 31, and finite-field Diffie-Hellman groups and RSA keys of 2048 to 3071 bits. A finding names the tunnel, service or certificate that uses such a key by itself, so the X25519 in the hybrid TLS group X25519MLKEM768 is not one; the Diffie-Hellman group of an IPsec tunnel is, with or without an ML-KEM round. Longer keys do not stop a quantum computer: where post-quantum cryptography is available, it comes first.
 
-**3 of the 3 rules match (3 `precaution`), in 5 findings.**
+**2 of the 3 rules match (2 `precaution`), in 2 findings.**
 
 | Rule | Status | Found | Where | Line | Source |
 |---|---|---|---|---|---|
-| `ec-below-384` | precaution | PAN-OS admin SSH: curve25519-sha256, ecdh-sha2-nistp256 | firmware defaults (11.2) | — | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1 |
 | `ec-below-384` | precaution | PAN-OS certificate portal (vsys vsys1): ECDSA-P256 | vsys/vsys1/certificate/portal/public-key | 240 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1 |
-| `ffc-below-3072` | precaution | PAN-OS admin SSH: diffie-hellman-group14-sha1, diffie-hellman-group14-sha256, diffie-hellman-group14-sha384 | firmware defaults (11.2) | — | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526) |
-| `rsa-below-3072` | precaution | PAN-OS admin SSH: RSA-2048 | firmware defaults (11.2) | — | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures |
 | `rsa-below-3072` | precaution | PAN-OS certificate portal: RSA-2048 | shared certificate/portal/public-key | 8 | NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures |
 
 Statuses: **precaution**: No practical attack on these keys is public. Security agencies advise longer ones as a precaution, until post-quantum cryptography takes over.
@@ -245,7 +242,7 @@ From PAN-OS 12.1.2, an SSL/TLS service profile can have post-quantum groups, for
 
 The Authentication Portal has TLS 1.3 from PAN-OS 12.2, and only TLS 1.3 has post-quantum groups. After the upgrade, the next report gives the commands.
 
-- **Applies to:** PAN-OS Authentication Portal TLS 1.2 (vsys vsys1) (lines 270–274; SSL/TLS service profile portal: lines 260–265; defaults 11.2); PAN-OS Authentication Portal TLS 1.2 (vsys vsys2) (line 280; defaults 11.2)
+- **Applies to:** PAN-OS Authentication Portal TLS (vsys vsys2) (line 280); PAN-OS Authentication Portal TLS 1.2 (vsys vsys1) (lines 270–274; SSL/TLS service profile portal: lines 260–265; defaults 11.2)
 - **Needs:** An upgrade path for the model.
 - **Sources:** Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal.
 
@@ -266,29 +263,9 @@ delete network ike crypto-profiles ike-crypto-profiles PROFILE hash sha1
 
 - **Sources:** RFC 6151, section 2.3, on MD5 in HMAC; RFC 8221, section 6, on MD5 in ESP and AH; RFC 8247, section 2.3, on MD5 in IKEv2; NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15); RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3; Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles; Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2); Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list).
 
-#### 9. Give admin SSH a profile without SHA-1 (`admin-ssh-replace-sha1`)
-
-In HMAC, no practical attack on SHA-1 is known, but NIST moves away from it by the end of 2030, in the SSH key exchange too. Without an SSH service profile, PAN-OS offers every algorithm it has. Give SSH a profile with strong algorithms and a longer host key.
-
-- **Applies to:** PAN-OS admin SSH (defaults 11.2)
-- **Needs:** The SSH clients and the tools that log in, such as backup scripts, support these algorithms. The firewall gets a new host key, so each of them asks about it, or refuses to connect, until it is accepted. Keep another way in, such as the console, while you change it.
-
-```
-set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE ciphers [ aes256-gcm aes256-ctr ]
-set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE kex [ ecdh-sha2-nistp384 ecdh-sha2-nistp521 ]
-set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac [ hmac-sha2-256 hmac-sha2-512 ]
-set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE default-hostkey key-type ECDSA 384
-set deviceconfig system ssh mgmt server-profile PROFILE
-# PROFILE: a name for a new profile; in one that you have, delete every other entry of these lists as well, such as:
-# delete deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac hmac-sha1
-# after the commit, leave configuration mode and restart SSH: set ssh service-restart mgmt
-```
-
-- **Sources:** NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15); RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3; Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection; NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange.
-
 ### As a precaution
 
-#### 10. Give certificates a longer key when you renew them (`certificate-longer-key`)
+#### 9. Give certificates a longer key when you renew them (`certificate-longer-key`)
 
 Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. The key of a CA certificate can only be changed by whoever runs the CA.
 
@@ -298,7 +275,7 @@ Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits 
 
 ### No change suggested
 
-- **PAN-OS admin SSH**: no sourced post-quantum change for this protocol on PAN-OS 11.2.7 in this version.
+- **PAN-OS admin SSH**: the key exchange is unknown, so there is nothing sourced to change yet: the file names no SSH service profile for it, but Panorama manages this firewall and can set one, which the file does not show.
 - **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.
 
 ## Coverage

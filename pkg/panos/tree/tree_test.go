@@ -561,6 +561,25 @@ func TestParse_ReadError(t *testing.T) {
 	}
 }
 
+// TestParse_Template: the mark of a setting that a template of Panorama set
+// counts wherever it is, also on what is not kept.
+func TestParse_Template(t *testing.T) {
+	for config, want := range map[string]bool{
+		``:                                    false,
+		`<network><ike src="tpl"/></network>`: true,
+		`<deviceconfig><system><hostname src="tpl">fw</hostname><timezone>UTC</timezone></system></deviceconfig><network><ike/></network>`: true,
+		`<deviceconfig><system><hostname ptpl="branches" src="tpl">fw</hostname></system></deviceconfig>`:                                  true,
+		`<network><ike><gateway><entry name="a"><protocol><version src="tpl">ikev2</version></protocol></entry></gateway></ike></network>`: true,
+		`<network><ike><gateway><entry name="tpl"><protocol><version>tpl</version></protocol></entry></gateway></ike></network>`:           false,
+		`<deviceconfig><system src="dg" ptpl="tpl"><hostname loc="tpl">fw</hostname></system></deviceconfig>`:                              false,
+		`<deviceconfig><system><comment>&lt;a src="tpl"/></comment></system></deviceconfig>`:                                               false,
+	} {
+		if got := parse(t, device(config)).Template; got != want {
+			t.Errorf("%s: %v, want %v", config, got, want)
+		}
+	}
+}
+
 func TestFirmware(t *testing.T) {
 	for _, c := range []struct{ attrs, firmware, branch string }{
 		{`version="11.2.0" detail-version="11.2.7"`, "11.2.7", "11.2"},

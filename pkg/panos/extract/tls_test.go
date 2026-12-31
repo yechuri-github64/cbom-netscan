@@ -91,6 +91,7 @@ func TestAdminHTTPSWithoutProfile(t *testing.T) {
 			name = "PAN-OS admin HTTPS TLS"
 		}
 		r.props(name, map[string]string{"service": "admin-https-tls", "certificate:source": "unknown", "cipher-suites": "unknown",
+			"ssl-tls-service-profile:value": "none", "ssl-tls-service-profile:source": "default",
 			"certificate:unknown-reason": "without an SSL/TLS service profile, PAN-OS uses a predefined certificate, which the file does not have"})
 		if got := r.asset(name).Properties[model.PropKexOptions]; got != "" {
 			t.Errorf("%q: options = %q, want none", release, got)
@@ -128,17 +129,17 @@ func TestTLSMode(t *testing.T) {
 		{"only TLS 1.3", "11.0", []string{mode + "tlsv1.3-only"}, "1.3", "", nil},
 		{"every version", "11.0", []string{mode + "mixed-mode"}, "1.0 1.1 1.2 1.3", "", nil},
 		{"every version, and a profile", "11.0", []string{mode + "mixed-mode", profile}, "1.0 1.1 1.2 1.3", "", nil},
-		{"without TLS 1.3", "11.0", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "", nil},
+		{"without TLS 1.3", "11.0", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "none", nil},
 		{"without TLS 1.3, and a profile", "11.0", []string{mode + "exclude-tlsv1.3", profile}, "1.2", "tls", nil},
-		{"without TLS 1.3 on 11.1", "11.1.4", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "", nil},
+		{"without TLS 1.3 on 11.1", "11.1.4", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "none", nil},
 		{"without TLS 1.3, and a profile that allows it", "11.1.4", []string{mode + "exclude-tlsv1.3", upTo13}, "1.2", "tls", []string{"tls13-not-available"}},
-		{"without TLS 1.3 and without a release", "", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "", nil},
+		{"without TLS 1.3 and without a release", "", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "none", nil},
 		{"11.1", "11.1.4", []string{mode + "tlsv1.3-only"}, "1.3", "", nil},
 		{"11.1 with a profile", "11.1.4", []string{mode + "tlsv1.3-only", profile}, "unknown", "tls", nil},
 		{"without a release, and a profile", "", []string{mode + "mixed-mode", profile}, "unknown", "tls", nil},
 		{"without a release", "", []string{mode + "mixed-mode"}, "1.0 1.1 1.2 1.3", "", nil},
-		{"a release before the setting", "10.2.9", []string{mode + "tlsv1.3-only"}, "1.0 1.1 1.2", "", nil},
-		{"a release after the setting", "11.2.7", []string{mode + "tlsv1.3-only"}, "unknown", "", nil},
+		{"a release before the setting", "10.2.9", []string{mode + "tlsv1.3-only"}, "1.0 1.1 1.2", "none", nil},
+		{"a release after the setting", "11.2.7", []string{mode + "tlsv1.3-only"}, "unknown", "none", nil},
 		{"a release after the setting, and a profile", "12.1.7", []string{mode + "exclude-tlsv1.3", upTo13}, "1.2 1.3", "tls", nil},
 		{"not documented", "11.0", []string{mode + "tlsv1.4-only", profile}, "unknown", "", []string{"unknown-token"}},
 	} {
@@ -154,6 +155,9 @@ func TestTLSMode(t *testing.T) {
 				}
 				if got := a.Properties[prefix+"ssl-tls-service-profile:value"]; got != tc.profile {
 					t.Errorf("%s: profile = %q, want %q", a.Name, got, tc.profile)
+				}
+				if got := a.Properties[prefix+"tls-mode:value"]; got != "" && strings.HasPrefix(tc.name, "a release ") {
+					t.Errorf("%s: tls-mode = %q, but this release does not have it", a.Name, got)
 				}
 			}
 		})
@@ -311,6 +315,8 @@ func TestGlobalProtect(t *testing.T) {
 			t.Errorf("%s: versions = %q, want %q", name, got, want)
 		}
 	}
+	// Without a profile it is not documented that GlobalProtect has none.
+	r.props("PAN-OS GlobalProtect gateway none TLS", map[string]string{"ssl-tls-service-profile:source": "", "defaults-table": ""})
 	for name, want := range map[string]string{
 		"PAN-OS GlobalProtect portal p TLS 1.2": "1", "PAN-OS GlobalProtect gateway g TLS 1.3": "2",
 	} {
@@ -390,6 +396,7 @@ func TestPortalWithoutProfile(t *testing.T) {
 	for version, why := range map[string]string{"1.2": "", "1.3": "without an SSL/TLS service profile, what TLS 1.3 offers is not documented"} {
 		name := "PAN-OS Authentication Portal TLS " + version
 		r.props(name, map[string]string{"service": "auth-portal-tls", "certificate:source": "unknown",
+			"ssl-tls-service-profile:value": "none", "ssl-tls-service-profile:source": "default",
 			"certificate:unknown-reason": "without an SSL/TLS service profile, PAN-OS uses its local default certificate, which the file does not have"})
 		r.notKnown(name, why)
 	}

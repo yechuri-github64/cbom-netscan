@@ -106,6 +106,12 @@ func (p *platform) noCertificate(comp *Component) string {
 	return ""
 }
 
+// noHostKey is why the host key of an SSH server is not known, where a
+// platform's extractor recorded that, or "".
+func (p *platform) noHostKey(comp *Component) string {
+	return clip(p.property(comp.Properties, "default-hostkey:unknown-reason"), 200)
+}
+
 // origin is the platform of the device that a CBOM describes; it is nil when
 // the CBOM names none, as another tool's does.
 type origin struct {

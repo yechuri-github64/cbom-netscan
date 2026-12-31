@@ -68,10 +68,16 @@ func (x *extractor) suffix(vsys *tree.Node) string {
 }
 
 // certificateNamed returns the components of the certificate that a setting
-// names. A name that is not in the file gives a warning and nothing else.
-func (x *extractor) certificateNamed(user string, name value, vsys *tree.Node) certinfo.Refs {
-	n, _ := x.find("certificate", name.text(), vsys)
-	if n == nil {
+// names. A name that is not in the file gives a warning and nothing else. So
+// does one that stands for several certificates, and the setting is unknown
+// then: its name would say that the file does not have the certificate.
+func (x *extractor) certificateNamed(user string, name *value, vsys *tree.Node) certinfo.Refs {
+	n, _, several := x.find("certificate", name.text(), vsys)
+	switch {
+	case several:
+		x.warnSeveral(user, "certificate", *name)
+		*name = value{field: name.field, source: unknown, note: "several virtual systems have a certificate with the name that is set, and which one it means is not known"}
+	case n == nil:
 		x.warn("unknown-certificate", fmt.Sprintf("%s uses the certificate %q, which is not in the file", user, name.text()), name.at)
 	}
 	return x.certs[n]

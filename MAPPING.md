@@ -928,6 +928,7 @@ to any of them. The profile's lines are among the evidence of the gateway.
 | `unknown-profile` | A gateway, a tunnel, or a service names a profile that is not in the file, so its settings are unknown |
 | `unknown-gateway` | A tunnel names an IKE gateway that is not in the file, so nothing is known about its keys, even when it also names others (`ipsec:phase1` = `unknown`) |
 | `unknown-certificate` | A gateway or a profile names a certificate that is not in the file |
+| `ambiguous-name` | A gateway or the web interface names a certificate or a profile that is not shared, and several virtual systems have one with this name, so which one applies is not known |
 | `ake-not-enabled`, `ake-not-ikev2`, `ake-applies-unknown` | A crypto profile has additional key exchanges that are not counted: `pq-kem` is off, the gateway uses IKEv1 only, or one of the two is not known |
 | `ppk-not-ikev2`, `ppk-without-key` | `pq-ppk` is on and not counted: the gateway uses IKEv1 only, or it has no activated key |
 | `qkd-not-assessed` | A gateway uses quantum key distribution, which the CBOM does not cover |
@@ -938,7 +939,7 @@ to any of them. The profile's lines are among the evidence of the gateway.
 | `disabled-not-inventoried` | What is switched off and left out |
 | `managed-by-panorama` | A Panorama server manages the firewall, so the file may lack settings (§10.6) |
 | `section-not-inventoried`, `no-inventoried-section` | As in §5 |
-| `duplicate-entry` | A table has two entries with the same name; both are kept |
+| `duplicate-entry` | A table has two entries with the same name; every copy is kept, and a setting that names it means the last one |
 | `duplicate-setting` | A setting is in the file twice; the last one is used |
 | `unexpected-content` | Text after the end of the configuration, which is ignored |
 | `cert-unparseable`, `cert-expired`, `private-key-in-certificate-field`, `unknown-algorithm`, `merge-conflict` | As in §5 |

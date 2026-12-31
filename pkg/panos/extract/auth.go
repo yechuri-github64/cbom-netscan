@@ -48,7 +48,7 @@ func (x *extractor) authentication(label string, n *tree.Node) authentication {
 	}
 	auth.certificate = x.name("certificate", "", cert.Get("local-certificate/name"))
 	if name := auth.certificate.text(); name != "" {
-		auth.own = x.certificateNamed(label, auth.certificate, nil)
+		auth.own = x.certificateNamed(label, &auth.certificate, nil)
 	}
 	auth.profile = x.name("certificate-profile", "", cert.Get("certificate-profile"))
 	if name := auth.profile.text(); name != "" {
@@ -70,8 +70,12 @@ type issuers struct {
 }
 
 func (x *extractor) issuers(label string, name value) issuers {
-	profile, vsys := x.find("certificate-profile", name.text(), nil)
-	if profile == nil {
+	profile, vsys, several := x.find("certificate-profile", name.text(), nil)
+	switch {
+	case several:
+		x.warnSeveral(label, "certificate profile", name)
+		return issuers{}
+	case profile == nil:
 		x.warn("unknown-profile", fmt.Sprintf("%s uses the certificate profile %q, which is not in the file", label, name.text()), name.at)
 		return issuers{}
 	}
@@ -84,7 +88,8 @@ func (x *extractor) issuers(label string, name value) issuers {
 	for _, ca := range profile.Entries("CA") {
 		at := x.at(ca, in)
 		is.at = append(is.at, at)
-		if c := x.certificateNamed(in, chosen("CA", ca.Entry, at), vsys); c.Cert != "" {
+		issuer := chosen("CA", ca.Entry, at)
+		if c := x.certificateNamed(in, &issuer, vsys); c.Cert != "" {
 			refs = append(refs, c.Cert)
 		}
 	}

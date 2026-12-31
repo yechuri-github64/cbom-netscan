@@ -86,7 +86,7 @@ func (x *extractor) adminHTTPS() {
 			max:         value{field: "max-version", source: unknown}.or(fallback{[]string{"tls1-3"}, docTLSMode}),
 			certificate: x.name("certificate", "", system("certificate")),
 		}
-		if c := s.profile.certificate; c.text() != "" {
+		if c := &s.profile.certificate; c.text() != "" {
 			s.profile.own = x.certificateNamed(s.name, c, nil)
 		}
 	}
@@ -176,8 +176,13 @@ func (x *extractor) setProfile(s *tlsService, ref *tree.Node, without *tlsProfil
 		s.profile = noTLSProfile("the SSL/TLS service profile is not known")
 		return
 	}
-	n, vsys := x.find("ssl-tls-service-profile", name.text(), s.vsys)
-	if n == nil {
+	n, vsys, several := x.find("ssl-tls-service-profile", name.text(), s.vsys)
+	switch {
+	case several:
+		x.warnSeveral(s.name+x.suffix(s.vsys), "SSL/TLS service profile", name)
+		s.profile = noTLSProfile("several virtual systems have an SSL/TLS service profile with the name that is set, and which one applies is not known")
+		return
+	case n == nil:
 		x.warnProfile(s.name+x.suffix(s.vsys), ref, name, "SSL/TLS service profile")
 		s.profile = noTLSProfile("the SSL/TLS service profile is not in the file")
 		return
@@ -199,7 +204,7 @@ func (x *extractor) tlsProfile(n, vsys *tree.Node) *tlsProfile {
 		keyExchange: map[string]value{},
 	}
 	if p.certificate.text() != "" {
-		p.own = x.certificateNamed(in, p.certificate, vsys)
+		p.own = x.certificateNamed(in, &p.certificate, vsys)
 	}
 	for _, a := range tlsAlgorithms {
 		if v := set(a.setting); v.source == configured {

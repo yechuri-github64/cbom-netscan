@@ -5,6 +5,7 @@
 package extract_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -233,4 +234,80 @@ func TestCertificatesOfVirtualSystems(t *testing.T) {
 			t.Errorf("%s has a key for %s, want %s", name, got, key)
 		}
 	}
+}
+
+// TestNamesOfVirtualSystems: a setting outside the virtual systems names
+// something shared, or, when there is none, what the only virtual system with
+// that name has. When several have the name, which one it means is not known.
+func TestNamesOfVirtualSystems(t *testing.T) {
+	const gw, web = "PAN-OS IKE gateway gw", "PAN-OS admin HTTPS TLS"
+	base := []string{ikev2, useProfile, strong, useCertificate, useIssuers, useTLS}
+	// has gives a virtual system, or shared, a certificate, a certificate profile
+	// and an SSL/TLS service profile with the names that are set.
+	has := func(where, key string) string {
+		return strings.ReplaceAll(`
+			@certificate/own/public-key = `+certificate(t, key)+`
+			@certificate/root/public-key = `+certificate(t, "lab-root-ca")+`
+			@certificate-profile/peers/CA/root
+			@ssl-tls-service-profile/tls/certificate = own
+			@ssl-tls-service-profile/tls/protocol-settings min-version = tls1-2
+			@ssl-tls-service-profile/tls/protocol-settings max-version = tls1-2`, "@", where)
+	}
+	auth := func(r *result) string {
+		a := r.asset(gw)
+		return fmt.Sprintf("%s, %s, %s (%s)", r.names(a.DependsOn...), r.names(a.Proto.IKEAuth...), a.Properties[model.PropAuthRemote],
+			r.names(strings.Fields(a.Properties[model.PropAuthRemoteRefs])...))
+	}
+
+	t.Run("one virtual system", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", append(base, has("vsys/vsys1/", "gw-ecdsa"), "vsys/vsys2/tag/t/color = red")...))
+		r.warnings()
+		if got, want := auth(r), "PAN-OS certificate own (vsys vsys1), ECDSA-P256, signature (PAN-OS certificate root (vsys vsys1))"; got != want {
+			t.Errorf("authentication: %s, want %s", got, want)
+		}
+		if got := r.names(r.asset(web + " 1.2").DependsOn...); got != "PAN-OS certificate own (vsys vsys1)" {
+			t.Errorf("the web interface uses %q", got)
+		}
+	})
+	t.Run("two, and a shared one", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", append(base, has("vsys/vsys1/", "gw-ecdsa"), has("vsys/vsys2/", "gw-ecdsa"), has("shared ", "vpn-rsa"))...))
+		r.warnings()
+		if got, want := auth(r), "PAN-OS certificate own, RSA-2048, signature (PAN-OS certificate root)"; got != want {
+			t.Errorf("authentication: %s, want %s", got, want)
+		}
+		if got := r.names(r.asset(web + " 1.2").DependsOn...); got != "PAN-OS certificate own" {
+			t.Errorf("the web interface uses %q", got)
+		}
+	})
+	t.Run("two", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", append(base, has("vsys/vsys1/", "gw-ecdsa"), has("vsys/vsys2/", "vpn-rsa"))...))
+		r.warnings("ambiguous-name", "ambiguous-name", "ambiguous-name")
+		for i, want := range []string{
+			`PAN-OS IKE gateway gw uses the certificate "own", which is not a shared one, and several virtual systems have one of this name; which of them applies is not known`,
+			`PAN-OS IKE gateway gw uses the certificate profile "peers", which`,
+			`PAN-OS admin HTTPS uses the SSL/TLS service profile "tls", which`,
+		} {
+			if got := r.inv.Warnings[i].Message; !strings.HasPrefix(got, want) {
+				t.Errorf("warning %q, want %q", got, want)
+			}
+		}
+		if got, want := auth(r), ", , signature ()"; got != want {
+			t.Errorf("authentication: %s, want %s", got, want)
+		}
+		r.props(gw, map[string]string{"certificate:source": "unknown", "certificate:value": "", "certificate-profile:value": "peers",
+			"certificate:unknown-reason": "several virtual systems have a certificate with the name that is set, and which one it means is not known"})
+		if got := r.versions("PAN-OS admin HTTPS"); got != "unknown" {
+			t.Errorf("versions = %q", got)
+		}
+		r.notKnown(web, "several virtual systems have an SSL/TLS service profile with the name that is set, and which one applies is not known")
+	})
+	t.Run("the certificate of a shared profile", func(t *testing.T) {
+		r := run(t, firewall("12.1.7", useTLS, "shared ssl-tls-service-profile/tls/certificate = own", "shared ssl-tls-service-profile/tls/protocol-settings min-version = tls1-3",
+			"vsys/vsys1/certificate/own/public-key = "+certificate(t, "gw-ecdsa"), "vsys/vsys2/certificate/own/public-key = "+certificate(t, "vpn-rsa")))
+		r.warnings("ambiguous-name")
+		r.props(web+" 1.3", map[string]string{"certificate:source": "unknown", "certificate:value": ""})
+		if got := r.names(r.asset(web + " 1.3").DependsOn...); got != "" {
+			t.Errorf("the web interface uses %q", got)
+		}
+	})
 }

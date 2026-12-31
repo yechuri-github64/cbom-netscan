@@ -283,7 +283,7 @@ func TestParse_Repeated(t *testing.T) {
 		got = append(got, fmt.Sprintf("%s:%d %s %s: %s", w.Ev.Location, w.Ev.Line, w.Ev.Symbol, w.Code, w.Message))
 	}
 	wantWarnings := []string{
-		"fw.xml:3 network ike gateway/a duplicate-entry: network ike gateway/a is in the file more than once (before on line 2); every copy is reported",
+		"fw.xml:3 network ike gateway/a duplicate-entry: network ike gateway/a is in the file more than once (before on line 2); every copy is kept, and a setting that names it means the last one",
 		"fw.xml:7 network ike gateway/b/protocol version duplicate-setting: network ike gateway/b/protocol version is set more than once (before on line 6); the last one is used",
 	}
 	if !slices.Equal(got, wantWarnings) {

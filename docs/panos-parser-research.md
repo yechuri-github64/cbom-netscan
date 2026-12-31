@@ -250,6 +250,8 @@ For other releases there is no such list, so the defaults are unknown. No releas
 
 `public-key` is the certificate in PEM, `private-key` the encrypted key (**OBS**). `certificate-profile <name> CA <certificate>` lists the CAs that a gateway accepts for its peer (CLI-11.1). Certificates that Panorama pushes are not in an exported file (§1), so a name that is missing gets the reason that it can come from Panorama.
 
+A setting of a virtual system names an entry of the same virtual system or a shared one. A gateway and the web interface belong to no virtual system, so they name a shared one, as they do in all the public files (**OBS**). What a file means that has the name only in a virtual system is *unknown* (§6).
+
 ---
 
 ## 3. Defaults

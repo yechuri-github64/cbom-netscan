@@ -360,7 +360,7 @@ func (n *Node) key() struct{ name, entry string } {
 func (p *parser) replace(old, c *Node) bool {
 	at := model.Evidence{Location: p.loc, Line: c.Line, Symbol: c.Path}
 	if c.Name == entry {
-		p.cfg.warn("duplicate-entry", fmt.Sprintf("%s is in the file more than once (before on line %d); every copy is reported", c.Path, old.Line), at)
+		p.cfg.warn("duplicate-entry", fmt.Sprintf("%s is in the file more than once (before on line %d); every copy is kept, and a setting that names it means the last one", c.Path, old.Line), at)
 		return false
 	}
 	p.cfg.warn("duplicate-setting", fmt.Sprintf("%s is set more than once (before on line %d); the last one is used", c.Path, old.Line), at)

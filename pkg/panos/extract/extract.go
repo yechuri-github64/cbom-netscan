@@ -27,6 +27,7 @@
 package extract
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -198,7 +199,7 @@ func (r release) from(major, minor int) bool { return r.known && !r.before(major
 type table struct {
 	shared map[string]*tree.Node
 	vsys   map[*tree.Node]map[string]*tree.Node // by virtual system
-	owner  map[string]*tree.Node                // the first virtual system that has the name
+	owners map[string][]*tree.Node              // the virtual systems that have the name
 }
 
 func byName(entries []*tree.Node) map[string]*tree.Node {
@@ -212,35 +213,43 @@ func byName(entries []*tree.Node) map[string]*tree.Node {
 // find returns the entry of a table that a setting names, and the virtual
 // system it belongs to, which is nil for a shared one. A setting of a virtual
 // system can name one of its own or a shared one. Any other setting names a
-// shared one; if there is none, one of a virtual system is taken.
-func (x *extractor) find(path, name string, vsys *tree.Node) (n, owner *tree.Node) {
+// shared one; if there is none, the one of a virtual system is taken. When
+// several virtual systems have the name, which one it means is not known, and
+// find returns only that.
+func (x *extractor) find(path, name string, vsys *tree.Node) (n, owner *tree.Node, several bool) {
 	t := x.tables[path]
 	if t == nil {
 		t = &table{shared: byName(x.cfg.Find("shared/" + path + "/*")),
-			vsys: map[*tree.Node]map[string]*tree.Node{}, owner: map[string]*tree.Node{}}
+			vsys: map[*tree.Node]map[string]*tree.Node{}, owners: map[string][]*tree.Node{}}
 		for _, v := range x.vsys {
-			for _, e := range v.Entries(path) {
-				if t.vsys[v] == nil {
-					t.vsys[v] = map[string]*tree.Node{}
-				}
-				t.vsys[v][e.Entry] = e
-				if t.owner[e.Entry] == nil {
-					t.owner[e.Entry] = v
-				}
+			t.vsys[v] = byName(v.Entries(path))
+			for name := range t.vsys[v] {
+				t.owners[name] = append(t.owners[name], v)
 			}
 		}
 		x.tables[path] = t
 	}
 	if vsys != nil {
 		if n := t.vsys[vsys][name]; n != nil {
-			return n, vsys
+			return n, vsys, false
 		}
 	}
 	if n := t.shared[name]; n != nil || vsys != nil {
-		return n, nil
+		return n, nil, false
 	}
-	owner = t.owner[name]
-	return t.vsys[owner][name], owner
+	switch owners := t.owners[name]; len(owners) {
+	case 0:
+		return nil, nil, false
+	case 1:
+		return t.vsys[owners[0]][name], owners[0], false
+	}
+	return nil, nil, true
+}
+
+// warnSeveral warns that a setting names something that is not shared and that
+// several virtual systems have.
+func (x *extractor) warnSeveral(user, kind string, name value) {
+	x.warn("ambiguous-name", fmt.Sprintf("%s uses the %s %q, which is not a shared one, and several virtual systems have one of this name; which of them applies is not known", user, kind, name.text()), name.at)
 }
 
 // profile returns the entry of a table of the firewall that a setting names, or

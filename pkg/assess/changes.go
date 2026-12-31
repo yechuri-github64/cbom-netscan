@@ -301,6 +301,17 @@ func matchProtocol(w rules.ChangeWhen, p ProtocolResult) bool {
 	case w.KEM == "none" && offersKEM(p.KeyExchange):
 		return false
 	}
+	return hasSettings(w, p.comp)
+}
+
+// hasSettings reports whether the CBOM says about the settings of a component
+// what a change asks for.
+func hasSettings(w rules.ChangeWhen, comp *Component) bool {
+	for name, values := range w.Settings {
+		if !slices.Contains(values, comp.from.property(comp.Properties, name)) {
+			return false
+		}
+	}
 	return true
 }
 
@@ -330,7 +341,7 @@ func matchTarget(w rules.ChangeWhen, rule string, comp *Component) bool {
 	case w.Service != "" && serviceOf(comp) != w.Service:
 		return false
 	}
-	return true
+	return hasSettings(w, comp)
 }
 
 // noChanges lists what the report finds that no change covers: protocols

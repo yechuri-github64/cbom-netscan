@@ -716,6 +716,56 @@ func TestChangeConditions(t *testing.T) {
 	}
 }
 
+// A change can ask for what the CBOM says about settings, whether it is for a
+// verdict or for a finding. The value "" is for what the CBOM does not have.
+func TestChangeSettings(t *testing.T) {
+	const profile, mode = "ssl-tls-service-profile:source", "tls-mode:value"
+	service := func(name, prefix string, props ...string) map[string]any {
+		a := protoAsset(name, "tls", "")
+		a["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = "1.0"
+		setProperty(a, prefix+"service", "admin-https-tls")
+		for i := 0; i < len(props); i += 2 {
+			setProperty(a, prefix+props[i], props[i+1])
+		}
+		return a
+	}
+	const pan, forti = "cbom-netscan:panos:", "cbom-netscan:fortios:"
+	c := assetsCBOM(t, "cbom-netscan", service("default", pan, profile, "default"), service("mixed", pan, profile, "configured", mode, "mixed-mode"),
+		service("both", pan, profile, "default", mode, "mixed-mode"), service("silent", pan), service("another system", forti, profile, "default"))
+	c.Properties = map[string]string{} // a merged CBOM says no device
+	for what, tc := range map[string]struct {
+		settings map[string][]string
+		want     string
+	}{
+		"no condition":  {nil, "both default mixed silent"},
+		"one value":     {map[string][]string{profile: {"default"}}, "both default"},
+		"two values":    {map[string][]string{profile: {"default", "configured"}}, "both default mixed"},
+		"not recorded":  {map[string][]string{mode: {""}}, "default silent"},
+		"that or none":  {map[string][]string{profile: {"", "configured"}}, "mixed silent"},
+		"two settings":  {map[string][]string{profile: {"default"}, mode: {"mixed-mode"}}, "both"},
+		"nothing meets": {map[string][]string{mode: {"exclude-tlsv1.3"}}, ""},
+	} {
+		for kind, when := range map[string]rules.ChangeWhen{
+			"verdict": {Protocol: "tls", KeyExchange: []string{rules.VerdictClassical}, Settings: tc.settings},
+			"finding": {Findings: []string{"tls-1.0"}, Settings: tc.settings},
+		} {
+			r := Run(c, []*rules.RuleSet{pqcRuleSet(t), classical(t)}, Meta{})
+			set := &rules.ChangeSet{Changes: []rules.Change{{ID: "x", Group: rules.GroupExposed, When: when}}}
+			changes, _ := changesFor(c, r, origin{panOS, false}, set, targetsOf(c, r.Findings))
+			var got []string
+			for _, ch := range changes {
+				for _, a := range ch.Affected {
+					got = append(got, a.Name)
+				}
+			}
+			slices.Sort(got)
+			if strings.Join(got, " ") != tc.want {
+				t.Errorf("%s, by %s: for %q, want %q", what, kind, got, tc.want)
+			}
+		}
+	}
+}
+
 // Taking SHA-1 out of a tunnel's signature hashes leaves its key exchange as
 // it is, so a tunnel without a post-quantum change is still listed as such.
 func TestSignatureHashIsNotKeyExchange(t *testing.T) {

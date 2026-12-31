@@ -64,14 +64,19 @@ type Change struct {
 // ChangeWhen selects what a change applies to: protocols by their pqc
 // verdict (KeyExchange), the findings of rules (Findings), or either. Protocol,
 // IKEVersion, TLSVersions, KEM and EAP narrow KeyExchange, FindingOn narrows
-// Findings, and Service and FIPSCC narrow both.
+// Findings, and Service, Settings and FIPSCC narrow both.
 type ChangeWhen struct {
 	// Protocol is the protocol type, ike, tls or ssh; required with
 	// KeyExchange.
 	Protocol string `json:"protocol,omitempty"`
 	// Service is a TLS service, one of FactServices.
-	Service    string `json:"service,omitempty"`
-	IKEVersion string `json:"ikeVersion,omitempty"`
+	Service string `json:"service,omitempty"`
+	// Settings are what the CBOM has to say about settings of a component, by
+	// the name of the property without the prefix of the platform, such as
+	// "tls-mode:value": one of the values listed. The value "" is for a
+	// property that the CBOM does not have.
+	Settings   map[string][]string `json:"settings,omitempty"`
+	IKEVersion string              `json:"ikeVersion,omitempty"`
 	// TLSVersions are the versions, "1.0" to "1.3"; "unknown" is for a
 	// service whose versions the CBOM does not say.
 	TLSVersions []string `json:"tlsVersions,omitempty"`
@@ -235,6 +240,15 @@ func (c *Change) validate(date string, findings []string) error {
 		return errors.New("findingOn needs findings")
 	case len(c.AlsoRemoves) > 0 && len(w.Findings) == 0:
 		return errors.New("alsoRemoves needs findings")
+	}
+	for name, values := range w.Settings {
+		setting, what, _ := strings.Cut(name, ":")
+		switch {
+		case !idRE.MatchString(setting) || what != "value" && what != "source":
+			return fmt.Errorf("settings: %q is not the value or the source of a setting", name)
+		case len(values) == 0:
+			return fmt.Errorf("settings: %s has no values", name)
+		}
 	}
 	for _, v := range w.KeyExchange {
 		if !slices.Contains(KeyExchangeVerdicts, v) {

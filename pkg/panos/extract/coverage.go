@@ -17,7 +17,7 @@ var inventoried = []tree.Section{
 	{Name: "certificate-profile", Paths: []string{"{shared,devices/*/vsys/*}/certificate-profile/*"}},
 	{Name: "ssl-tls-service-profile", Paths: []string{"{shared,devices/*/vsys/*}/ssl-tls-service-profile/*"}},
 	{Name: "captive-portal", Paths: []string{"devices/*/vsys/*/captive-portal"}},
-	{Name: "deviceconfig system ssh", Paths: []string{"devices/*/deviceconfig/system/ssh"}},
+	{Name: "deviceconfig system ssh", Paths: []string{"devices/*/deviceconfig/system/ssh/{mgmt,profiles/mgmt-profiles}"}},
 	{Name: "deviceconfig system ssl-tls-service-profile", Paths: []string{"devices/*/deviceconfig/system/ssl-tls-service-profile"}},
 	{Name: "deviceconfig system tls-mode", Paths: []string{"devices/*/deviceconfig/system/tls-mode"}},
 	{Name: "global-protect global-protect-gateway", Paths: []string{"devices/*/vsys/*/global-protect/global-protect-gateway/*"}},

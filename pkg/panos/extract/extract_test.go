@@ -263,8 +263,7 @@ func TestLookupsScale(t *testing.T) {
 	}
 }
 
-// TestNotReadSections: the metadata names every part of a configuration that
-// uses cryptography and is not read.
+// TestNotReadSections: the metadata lists the parts that are not read by name.
 func TestNotReadSections(t *testing.T) {
 	names := map[string]bool{}
 	for _, s := range slices.Concat(tree.NotRead, tree.NotReadSettings) {

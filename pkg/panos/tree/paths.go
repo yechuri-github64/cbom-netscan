@@ -88,6 +88,10 @@ type Section struct {
 	Paths []string
 }
 
+// OldSSH are the settings for SSH that PAN-OS had before the service profiles of
+// 10.0 (docs/panos-parser-research.md §2.7).
+var OldSSH = Section{"deviceconfig system ssh (before PAN-OS 10.0)", []string{"devices/*/deviceconfig/system/ssh/{ciphers,mac,kex,default-hostkey}"}}
+
 // NotRead are the parts whose certificates, keys or protocols no extractor
 // reads yet, so they are missing from the inventory. The reader keeps only
 // whether the file has them, and a file that does gets a warning.
@@ -97,26 +101,45 @@ var NotRead = []Section{
 	{"network tunnel global-protect-gateway", []string{"devices/*/network/tunnel/global-protect-gateway/*"}},
 	{"network tunnel global-protect-site-to-site", []string{"devices/*/network/tunnel/global-protect-site-to-site/*"}},
 	{"network macsec", []string{"devices/*/network/macsec/{pre-shared-key-profiles,crypto-profiles,interfaces}/*"}},
+	{"network virtual-router protocol ospfv3 auth-profile", []string{"devices/*/network/virtual-router/*/protocol/ospfv3/auth-profile/*"}}, // ESP or AH
+	{"network routing-profile ospfv3 auth-profile", []string{"devices/*/network/routing-profile/ospfv3/auth-profile/*"}},
+	{"cluster inter-firewall-link macsec", []string{"devices/*/{cluster/*,deviceconfig/cluster}/inter-firewall-link/*/macsec"}},
 	{"deviceconfig system management-tunnel", []string{"devices/*/deviceconfig/system/management-tunnel"}},
+	{"deviceconfig system ssh ha", []string{"devices/*/deviceconfig/system/ssh/{ha,profiles/ha-profiles}"}},
+	OldSSH,
 	{"deviceconfig setting quantum qkd", []string{"devices/*/deviceconfig/setting/quantum/qkd"}},
+	{"deviceconfig setting conn-pool-settings", []string{"devices/*/deviceconfig/setting/conn-pool-settings/conn-pool/*/{tls-settings,pqc-settings}"}},
 	{"deviceconfig high-availability interface ha1 encryption", []string{"devices/*/deviceconfig/high-availability/interface/ha1/encryption"}},
+	{"deviceconfig high-availability peer encryption", []string{"devices/*/deviceconfig/high-availability/peer/encryption"}},
 	{"profiles decryption", []string{"{shared,devices/*/vsys/*}/profiles/decryption/*"}},
 	{"scep", []string{"{shared,devices/*/vsys/*}/scep/*"}},
 	{"certificate-management-protocol", []string{"{shared,devices/*/vsys/*}/certificate-management-protocol/*"}},
 	{"global-protect clientless-vpn", []string{"devices/*/vsys/*/global-protect/global-protect-portal/*/clientless-vpn"}},
 }
 
-// NotReadSettings are settings that use cryptography but add no algorithms
-// or keys of their own to the inventory. They are listed without a warning.
+// NotReadSettings are settings that use cryptography or hold a key, but set up no
+// VPN and no TLS or SSH server of the firewall. They are listed without a
+// warning.
 var NotReadSettings = []Section{
+	{"deviceconfig setting management api key certificate", []string{"devices/*/deviceconfig/setting/management/api/key/certificate"}},
 	{"deviceconfig setting management secure-conn-client", []string{"devices/*/deviceconfig/setting/management/secure-conn-client"}},
 	{"deviceconfig setting management secure-conn-server", []string{"devices/*/deviceconfig/setting/management/secure-conn-server"}},
 	{"deviceconfig setting ssl-decrypt", []string{"devices/*/deviceconfig/setting/ssl-decrypt"}},
+	{"deviceconfig setting wildfire private-cloud-secure-conn-client", []string{"devices/*/deviceconfig/setting/wildfire/private-cloud-secure-conn-client"}},
 	{"deviceconfig system certificate-profile", []string{"devices/*/deviceconfig/system/certificate-profile"}},
+	{"deviceconfig system dns-setting servers encrypted-dns", []string{"devices/*/deviceconfig/system/dns-setting/servers/encrypted-dns"}},
+	{"deviceconfig system hsm-settings", []string{"devices/*/deviceconfig/system/hsm-settings/provider/{safenet-network,ncipher-nshield-connect,ciphertrust-manager,aws-cloudhsm}"}},
+	{"deviceconfig system ntp-servers", []string{"devices/*/deviceconfig/system/ntp-servers/{primary-ntp-server,secondary-ntp-server}/authentication-type/symmetric-key"}},
 	{"deviceconfig system snmp-setting", []string{"devices/*/deviceconfig/system/snmp-setting/access-setting/version/v3"}},
 	{"deviceconfig system syslog-certificate", []string{"devices/*/deviceconfig/system/syslog-certificate"}},
+	{"global-protect authentication-override", []string{
+		"devices/*/vsys/*/global-protect/global-protect-portal/*/client-config/configs/*/authentication-override/cookie-encrypt-decrypt-cert",
+		"devices/*/vsys/*/global-protect/global-protect-gateway/*/remote-user-tunnel-configs/*/authentication-override/cookie-encrypt-decrypt-cert"}},
 	{"log-settings", []string{"{shared,devices/*/vsys/*}/log-settings/{syslog,http,email,snmptrap}/*"}},
+	{"mgt-config users public-key", []string{"mgt-config/users/*/public-key"}},
 	{"network dns-proxy encrypted-dns", []string{"devices/*/{network,vsys/*}/dns-proxy/*/encrypted-dns"}},
+	{"network routing-profile auth-profile", []string{"devices/*/network/routing-profile/{bgp,ospf,rip}/auth-profile/*", "devices/*/network/routing-profile/multicast/msdp-auth-profile/*"}},
+	{"network virtual-router protocol auth-profile", []string{"devices/*/network/virtual-router/*/protocol/{bgp,ospf,rip}/auth-profile/*"}},
 	{"ocsp-responder", []string{"{shared,devices/*/vsys/*}/ocsp-responder/*"}},
 	{"server-profile", []string{"{shared,devices/*/vsys/*}/server-profile/{ldap,radius,saml-idp,tacplus,kerberos}/*"}},
 	{"ssl-decrypt", []string{"{shared,devices/*/vsys/*,devices/*/vsys/*/setting}/ssl-decrypt"}},

@@ -108,7 +108,10 @@ AAAA
 </config>
 `
 
-const smallDump = `10 shared
+const smallDump = `3 mgt-config
+4   mgt-config users
+5     mgt-config users/admin
+10 shared
 11   shared certificate
 12     shared certificate/web
 14       shared certificate/web/public-key = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----"
@@ -614,6 +617,33 @@ func TestLookups(t *testing.T) {
 		}
 		if want := s.Name == "network tunnel global-protect-gateway"; cfg.Has(s) != want || found != want {
 			t.Errorf("%s: in the file = %v, and found = %v, want %v", s.Name, cfg.Has(s), found, want)
+		}
+	}
+}
+
+// TestSections: each path of a part that is not read is noticed as that part,
+// and as no other.
+func TestSections(t *testing.T) {
+	sections := slices.Concat(NotRead, NotReadSettings)
+	for _, s := range sections {
+		for _, pattern := range s.Paths {
+			for _, path := range expand(pattern) {
+				start, end := "", ""
+				for name := range strings.SplitSeq(path, "/") {
+					tag := name
+					if name == "*" {
+						name, tag = entry, entry+` name="x"`
+					}
+					start, end = start+"<"+tag+">", "</"+name+">"+end
+				}
+				start += "<x>y</x>"
+				cfg := parse(t, strings.Replace(device(""), "<devices>", start+end+"<devices>", 1))
+				for _, other := range sections {
+					if got := cfg.Has(other); got != (other.Name == s.Name) {
+						t.Errorf("%s: the file has %s = %v", path, other.Name, got)
+					}
+				}
+			}
 		}
 	}
 }

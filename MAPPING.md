@@ -952,17 +952,26 @@ to any of them. The profile's lines are among the evidence of the gateway.
   that has one gets a `section-not-inventoried` warning: `network tunnel ipsec`
   with a `manual-key` or a `global-protect-satellite`, `network tunnel
   global-protect-gateway` (the IPsec tunnels of GlobalProtect), `network tunnel
-  global-protect-site-to-site`, `network macsec`, `deviceconfig system
-  management-tunnel`, `deviceconfig setting quantum qkd`, `deviceconfig
-  high-availability interface ha1 encryption`, `profiles decryption`, `scep`,
-  `certificate-management-protocol`, and `clientless-vpn` of a GlobalProtect
-  portal.
-- These settings use cryptography but add no algorithm or key of their own. They
-  are listed in `panos:settings-not-inventoried`, without a warning:
-  `secure-conn-client` and `secure-conn-server`, `ssl-decrypt`, `deviceconfig
-  system certificate-profile`, `snmp-setting`, and `syslog-certificate`,
-  `log-settings`, `dns-proxy encrypted-dns`, `ocsp-responder`,
-  `server-profile`, `url-admin-override`, and `user-id-ssl-auth`.
+  global-protect-site-to-site`, `network macsec`, the IPsec keys of OSPFv3
+  (`ospfv3 auth-profile` of a virtual router or a routing profile), MACsec on
+  the links of a cluster, `deviceconfig system management-tunnel`, `deviceconfig
+  system ssh ha`, the SSH settings before PAN-OS 10.0, `deviceconfig setting
+  quantum qkd`, `deviceconfig setting conn-pool-settings`, `deviceconfig
+  high-availability interface ha1 encryption` and `peer encryption`, `profiles
+  decryption`, `scep`, `certificate-management-protocol`, and `clientless-vpn` of
+  a GlobalProtect portal.
+- These settings use cryptography or hold a key, but set up no VPN and no TLS or
+  SSH server of the firewall. They are listed in
+  `panos:settings-not-inventoried`, without a warning: below `deviceconfig
+  setting`, the certificate of the API keys, `secure-conn-client`,
+  `secure-conn-server`, `ssl-decrypt`, and the connection to a private WildFire
+  cloud; below `deviceconfig system`, `certificate-profile`, `encrypted-dns`,
+  `hsm-settings`, the symmetric keys of `ntp-servers`, SNMPv3, and
+  `syslog-certificate`; the cookies of GlobalProtect's
+  `authentication-override`; `log-settings`; the public keys of administrators;
+  `dns-proxy encrypted-dns`; the authentication of BGP, OSPF, RIP, and MSDP;
+  `ocsp-responder`, `server-profile`, `ssl-decrypt`, `url-admin-override`, and
+  `user-id-ssl-auth`.
 - On a firewall that Panorama manages, an exported configuration lacks the
   settings that Panorama pushes; the output of `show config merged` has them.
   The configuration of a Panorama server itself is refused.

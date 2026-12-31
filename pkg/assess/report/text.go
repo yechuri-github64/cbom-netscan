@@ -214,7 +214,10 @@ func textRow(r htmlRow) [3]string {
 	case r.Defaults != "":
 		lines = "defaults"
 	}
-	about := append([]string{options + textNotes(r.Notes)}, r.Profiles...)
+	about := []string{options + textNotes(r.Notes)}
+	for _, p := range r.Profiles {
+		about = append(about, p.Name+": "+p.Lines)
+	}
 	return [3]string{name, strings.Join(about, "\n"), lines}
 }
 

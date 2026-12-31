@@ -82,7 +82,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 {{- with .Local}}<small>This device: {{.}}</small>{{end}}
 {{- with .Remote}}<small>Peer: {{.}}</small>{{end}}
 {{- template "notes" .AuthNotes}}</td>
-<td data-label="Config lines" class="lines">{{.Lines}}{{range .Profiles}}<small>{{.}}</small>{{end}}{{with .Defaults}}<small>{{.}} defaults</small>{{end}}</td>
+<td data-label="Config lines" class="lines">{{.Lines}}{{range .Profiles}}<small class="profile">{{.Name}}: <span>{{.Lines}}</span></small>{{end}}{{with .Defaults}}<small>{{.}} defaults</small>{{end}}</td>
 </tr>
 {{- end}}
 </tbody>

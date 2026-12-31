@@ -109,6 +109,8 @@ tbody th { min-width: 12rem; }
 .options { min-width: 13rem; }
 .auth { min-width: 14rem; }
 .lines { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.profile { min-width: 8rem; white-space: normal; overflow-wrap: anywhere; }
+.profile span { white-space: nowrap; }
 .quiet { color: var(--soft); font-size: .875rem; }
 .notes { font-size: .9375rem; }
 .notes li:target { background: var(--well); }
@@ -137,6 +139,11 @@ cite { display: block; font-style: normal; }
 footer { padding-top: 2rem; padding-bottom: 3rem; }
 footer p { font-size: .875rem; color: var(--soft); }
 
+/* In a window narrower than the page, a long verdict makes room for the names
+   of profiles. */
+@media screen and (47rem < width <= 75rem) {
+  table:has(.profile) .verdict { width: max-content; max-width: 12.5rem; white-space: normal; }
+}
 @media screen and (max-width: 47rem) {
   header, main, footer { padding-left: 1rem; padding-right: 1rem; }
   header { padding-top: 1.5rem; }

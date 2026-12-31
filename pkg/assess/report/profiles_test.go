@@ -52,7 +52,7 @@ func TestReportsNameProfiles(t *testing.T) {
 		want         []string
 	}{
 		{"HTML", html, []string{
-			`class="lines">120–135<small>IKE crypto profile old: lines 45–52</small><small>10.2 defaults</small></td>`,
+			`class="lines">120–135<small class="profile">IKE crypto profile old: <span>lines 45–52</span></small><small>10.2 defaults</small></td>`,
 			"IKE gateway hq (lines 120–135; IKE crypto profile old: lines 45–52; defaults 10.2)",
 			"IKE gateway branch (IKE crypto profile old: line 45)",
 			use,

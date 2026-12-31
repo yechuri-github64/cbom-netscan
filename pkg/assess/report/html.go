@@ -118,8 +118,12 @@ type htmlRow struct {
 	Local, Remote    string // each side, when it says more than Auth
 	AuthNotes        []int
 	Lines, Defaults  string
-	Profiles         []string // each with its own lines
+	Profiles         []htmlProfile
 }
+
+// htmlProfile is a profile that a protocol uses. Its lines are apart from its
+// name, so that a narrow column breaks between the two and not in the lines.
+type htmlProfile struct{ Name, Lines string }
 
 type htmlNote struct {
 	N    int
@@ -524,7 +528,7 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 		row.Lines = w.span(p.Lines)
 	}
 	for _, profile := range p.Profiles {
-		row.Profiles = append(row.Profiles, w.profile(profile))
+		row.Profiles = append(row.Profiles, htmlProfile{w.text(profile.Name), w.lineSpan(profile.Lines)})
 	}
 	row.Defaults = w.text(p.Defaults)
 	return row

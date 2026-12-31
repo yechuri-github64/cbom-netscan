@@ -32,8 +32,8 @@ type platform struct {
 	// missingNote is the note on a certificate that the settings name and the
 	// configuration does not have.
 	missingNote string
-	// fallback is why no change makes a post-quantum key exchange that a
-	// protocol offers the only one that it accepts, or "".
+	// fallback is why no change makes a post-quantum key exchange that a TLS
+	// service offers the only one that it accepts, or "".
 	fallback string
 	// managers are what can manage the firewall, by the name that its extractor
 	// records, and what a configuration without settings from there may lack.

@@ -669,8 +669,8 @@ func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
 }
 
 // A change that adds ML-KEM is not for a tunnel that offers it already, whatever
-// its verdict, and one for a TLS service whose versions are unknown is for no
-// other.
+// its verdict, or that may do so, and one for a TLS service whose versions are
+// unknown is for no other.
 func TestChangeConditions(t *testing.T) {
 	version := func(a map[string]any, v string) map[string]any {
 		a["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = v
@@ -684,17 +684,24 @@ func TestChangeConditions(t *testing.T) {
 		}
 		return version(a, "2")
 	}
+	// Of a required preshared key comes a verdict, whatever the options are.
+	keyed := func(name, options string) map[string]any {
+		a := version(protoAsset(name, "ike", options, "ECP-384"), "2")
+		setProperty(a, model.PropKexPPK, "required")
+		return a
+	}
 	c := assetsCBOM(t, "cbom-netscan", algAsset("ECP-384", "key-agree", "secp384r1", ""), algAsset("ML-KEM-1024", "kem", "", "1024"), algAsset("Kyber768", "kem", "", "768"),
 		tunnel("optional", "ML-KEM-1024"), tunnel("plain", ""), tunnel("other", "Kyber768"),
+		keyed("keyed", "ECP-384"), keyed("keyed, no options", ""), keyed("keyed, an unknown option", "ECP-384 "+model.KexUnknown),
 		version(protoAsset("newest", "tls", ""), "1.3"), version(protoAsset("older", "tls", ""), "1.2"), protoAsset("some", "tls", ""))
 	pqc, err := rules.Get("pqc")
 	if err != nil {
 		t.Fatal(err)
 	}
 	r := Run(c, []*rules.RuleSet{pqc}, Meta{})
-	for i, class := range map[int]string{2: ClassHybrid, 3: ClassOtherKEM, 4: ClassClassical} {
-		if p := r.Protocols[i]; p.KeyExchange.Options[0].Class != class {
-			t.Fatalf("%s has the options %+v, want %s", p.Name, p.KeyExchange.Options, class)
+	for name, class := range map[string]string{"optional": ClassHybrid, "other": ClassOtherKEM, "plain": ClassClassical, "keyed": ClassClassical} {
+		if k := protocolNamed(t, r, name).KeyExchange; k.Options[0].Class != class {
+			t.Fatalf("%s has the options %+v, want %s", name, k.Options, class)
 		}
 	}
 	set := &rules.ChangeSet{Changes: []rules.Change{
@@ -711,7 +718,7 @@ func TestChangeConditions(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if want := []string{"add other", "add plain", "all optional", "all other", "all plain", "tls-1.3 newest", "unknown some"}; !slices.Equal(got, want) {
+	if want := []string{"add keyed", "add other", "add plain", "all keyed", "all keyed, an unknown option", "all keyed, no options", "all optional", "all other", "all plain", "tls-1.3 newest", "unknown some"}; !slices.Equal(got, want) {
 		t.Errorf("changes for %q, want %q", got, want)
 	}
 }

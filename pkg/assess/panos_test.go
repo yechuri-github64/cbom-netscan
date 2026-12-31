@@ -114,23 +114,46 @@ func TestScopeSuffix(t *testing.T) {
 	}
 }
 
-// What a PAN-OS release later than the change table offers already, or not, is
-// in the reason that there is no change.
+// Why there is no change says what a tunnel or service has already, or what is
+// not known about it, and does not deny changes that other releases have.
 func TestPANOSWithoutChange(t *testing.T) {
+	const (
+		none      = "no sourced post-quantum change for this "
+		noRelease = "the CBOM does not record the firmware, which decides what can be changed"
+		only      = "a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one"
+	)
 	for _, tc := range []struct {
-		name, options, ppk, want string
+		name, typ, version, options, ppk, firmware string
+		want                                       string
 	}{
-		{"classical", "ECP-256", "", "no sourced post-quantum change for this protocol on PAN-OS 13.0.0 in this version"},
-		{"a preshared key", "ECP-256", "required", "no sourced post-quantum change for this verdict on PAN-OS 13.0.0 in this version"},
-		{"a KEM", "ML-KEM-768 ECP-256", "", "a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one"},
+		{"IKE, classical", "ike", "2", "ECP-256", "", "13.0.0", none + "protocol on PAN-OS 13.0.0 in this version"},
+		{"IKE, a preshared key", "ike", "2", "ECP-256", "required", "13.0.0", none + "verdict on PAN-OS 13.0.0 in this version"},
+		{"IKE, a KEM", "ike", "2", "ML-KEM-768 ECP-256", "", "13.0.0", none + "verdict on PAN-OS 13.0.0 in this version"},
+		{"IKE, a KEM and a preshared key", "ike", "2", "ML-KEM-768 ECP-256", "required", "12.1.4", "a post-quantum preshared key is required, and a post-quantum key exchange is offered too"},
+		{"IKE, a preshared key and nothing else known", "ike", "2", "", "required", "12.1.4", "a post-quantum preshared key is required, and whether a post-quantum key exchange is offered too is not known: the profile is not in the file"},
+		{"IKE, no release", "ike", "2", "ECP-256", "", "", noRelease},
+		{"TLS, a KEM", "tls", "1.3", "ML-KEM-768 ECP-256", "", "12.1.4", only},
+		{"TLS, a KEM, only the branch", "tls", "1.3", "ML-KEM-768 ECP-256", "", "12.1", only},
+		{"TLS, a KEM, no release", "tls", "1.3", "ML-KEM-768 ECP-256", "", "", only},
+		{"TLS, classical, only the branch", "tls", "1.3", "ECP-256", "", "12.1", "there are changes for some releases of PAN-OS 12.1 only, and the CBOM does not say which release it is"},
+		{"SSH, classical, only the branch", "ssh", "", "ECP-256", "", "12.1", none + "protocol on PAN-OS 12.1 in this version"},
+		{"TLS, classical, a beta", "tls", "1.3", "ECP-256", "", "12.1.4-b5", "the changes go by releases, and PAN-OS 12.1.4-b5 is not the name of one"},
+		{"TLS, classical, a branch without changes", "tls", "1.3", "ECP-256", "", "13.0", none + "protocol on PAN-OS 13.0 in this version"},
+		{"TLS, classical, no release", "tls", "1.3", "ECP-256", "", "", noRelease},
 	} {
-		p := protoAsset(tc.name, "ike", tc.options, "ECP-256", "ML-KEM-768")
-		p["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = "2"
+		p := protoAsset(tc.name, tc.typ, tc.options, "ECP-256", "ML-KEM-768")
+		p["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = tc.version
 		if tc.ppk != "" {
-			p["properties"] = append(p["properties"].([]any), map[string]any{"name": model.PropKexPPK, "value": tc.ppk})
+			setProperty(p, model.PropKexPPK, tc.ppk)
+		}
+		if tc.options == "" {
+			setProperty(p, model.PropKexUnknownReason, "the profile is not in the file")
+		}
+		if tc.typ == "tls" {
+			setProperty(p, "cbom-netscan:panos:service", "admin-https-tls")
 		}
 		c := assetsCBOM(t, "cbom-netscan", algAsset("ECP-256", "key-agree", "secp256r1", ""), algAsset("ML-KEM-768", "kem", "", ""), p)
-		c.Properties = map[string]string{"cbom-netscan:panos:firmware": "13.0.0"}
+		c.Properties = map[string]string{"cbom-netscan:panos:firmware": tc.firmware}
 		r := Run(c, []*rules.RuleSet{pqcRuleSet(t)}, Meta{})
 		if len(r.Changes) != 0 || len(r.NoChange) == 0 || r.NoChange[0] != (NoChange{tc.name, tc.want}) {
 			t.Errorf("%s: changes %+v, without a change %+v; want the reason %q", tc.name, r.Changes, r.NoChange, tc.want)

@@ -184,7 +184,7 @@ Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits 
 
 - **PAN-OS GlobalProtect gateway remote-users TLS 1.3**: a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one.
 - **PAN-OS GlobalProtect portal remote-users TLS 1.3**: a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one.
-- **PAN-OS IKE gateway shared-key**: a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one.
+- **PAN-OS IKE gateway shared-key**: a post-quantum preshared key is required, and a post-quantum key exchange is offered too.
 - **PAN-OS admin HTTPS TLS 1.3**: a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one.
 - **PAN-OS admin SSH**: no sourced post-quantum change for this protocol on PAN-OS 12.1.8 in this version.
 - **Authentication**: no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange.

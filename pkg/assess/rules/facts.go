@@ -336,6 +336,13 @@ func parseFirmware(s string) (span, error) {
 	return span{v, v}, err
 }
 
+// NamesRelease reports whether a firmware version names a release or a branch, so
+// that the tables can say what holds on it. The name of a beta does not.
+func NamesRelease(version string) bool {
+	_, err := parseFirmware(version)
+	return err == nil
+}
+
 // parseRelease reads a release, "major.minor.patch".
 func parseRelease(s string) ([3]int, error) {
 	var v [3]int

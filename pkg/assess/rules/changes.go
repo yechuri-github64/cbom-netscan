@@ -82,7 +82,8 @@ type ChangeWhen struct {
 	TLSVersions []string `json:"tlsVersions,omitempty"`
 	KeyExchange []string `json:"keyExchange,omitempty"`
 	// KEM is "none" when the change adds a post-quantum key exchange, so that
-	// it does nothing for a protocol that offers a standard one already.
+	// it does nothing for a protocol that offers a standard one already. A
+	// protocol of which that is not known is left out too.
 	KEM      string   `json:"kem,omitempty"`
 	Findings []string `json:"findings,omitempty"`
 	// FindingOn, when given, narrows Findings to such components: a protocol
@@ -354,6 +355,14 @@ func commandLine(l string) error {
 // it does.
 func (c *Change) Applies(version string) bool {
 	return len(c.Firmware) == 0 || holdOn(c.Firmware, version)
+}
+
+// MayApply reports whether the change holds on some release that a device with
+// firmware version can run. That is less than Applies says when only the
+// release branch is known, and the change is not for all of its releases.
+func (c *Change) MayApply(version string) bool {
+	v, err := parseFirmware(version)
+	return len(c.Firmware) == 0 || err == nil && slices.ContainsFunc(c.Firmware, func(r FirmwareRange) bool { return r.meets(v) })
 }
 
 // CommandsFor returns the commands that can hold on firmware version: those

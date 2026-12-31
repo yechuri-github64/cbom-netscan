@@ -81,6 +81,9 @@ type KexResult struct {
 	// final marks an unknown verdict that no firmware fact may settle: the
 	// CBOM contradicts itself, or its options were too many to read.
 	final bool
+	// unsure is why it is not known what the options are, on a tunnel that
+	// has its verdict all the same, from a required preshared key.
+	unsure string
 }
 
 // KexOption is one combination a peer can negotiate.
@@ -618,7 +621,7 @@ func (c *kexCalc) tooMany(reason string) KexResult {
 // whatever is negotiated.
 func (c *kexCalc) unknown(reason string) KexResult {
 	if c.k.PPK == "required" {
-		c.k.Verdict, c.k.Reason = rules.VerdictPPK, ""
+		c.k.Verdict, c.k.Reason, c.k.unsure = rules.VerdictPPK, "", reason
 		c.k.Notes = append(c.k.Notes, rules.NotePPK)
 		return c.k
 	}

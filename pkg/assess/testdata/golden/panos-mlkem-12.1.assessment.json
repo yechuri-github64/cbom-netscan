@@ -219,7 +219,7 @@
     },
     {
       "name": "PAN-OS IKE gateway shared-key",
-      "reason": "a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one"
+      "reason": "a post-quantum preshared key is required, and a post-quantum key exchange is offered too"
     },
     {
       "name": "PAN-OS admin HTTPS TLS 1.3",

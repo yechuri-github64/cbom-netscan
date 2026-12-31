@@ -50,9 +50,10 @@ type NoChange struct {
 
 // handled marks the protocols of a report that a change covers, by their
 // index in it: names and bom-refs can be missing or shared. eap marks the
-// tunnels a change would cover if they did not use EAP.
+// tunnels a change would cover if they did not use EAP, and release those that
+// one covers on some releases of the firmware's branch, the only thing known.
 type handled struct {
-	protocols, eap []bool
+	protocols, eap, release []bool
 }
 
 // target is where a finding can be changed: the protocol or certificate the
@@ -191,7 +192,7 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet, targets []t
 	case "disable":
 		fipsCC = "off"
 	}
-	done := handled{protocols: make([]bool, len(r.Protocols)), eap: make([]bool, len(r.Protocols))}
+	done := handled{protocols: make([]bool, len(r.Protocols)), eap: make([]bool, len(r.Protocols)), release: make([]bool, len(r.Protocols))}
 	protocol := map[*Component]int{} // where in r.Protocols a component is
 	for i, p := range r.Protocols {
 		protocol[p.comp] = i
@@ -200,11 +201,14 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet, targets []t
 	for _, group := range rules.ChangeGroups {
 		for i := range set.Changes {
 			ch := &set.Changes[i]
-			if ch.Group != group || !ch.Applies(firmware) {
+			w := ch.When
+			if ch.Group != group || !ch.MayApply(firmware) || w.FIPSCC != "" && w.FIPSCC != fipsCC {
 				continue
 			}
-			w := ch.When
-			if w.FIPSCC != "" && w.FIPSCC != fipsCC {
+			if !ch.Applies(firmware) {
+				for i, p := range r.Protocols {
+					done.release[i] = done.release[i] || matchProtocol(w, p)
+				}
 				continue
 			}
 			var hit []Affected
@@ -215,18 +219,16 @@ func changesFor(c *CBOM, r *Report, on origin, set *rules.ChangeSet, targets []t
 				kinds[kindOf(comp)] = true
 				hit = append(hit, a)
 			}
-			if len(w.KeyExchange) > 0 {
-				for i, p := range r.Protocols {
-					if !matchProtocol(w, p) || !on.has(p.comp) {
-						continue
-					}
-					if w.EAP == "off" && on.property(p.comp.Properties, "eap") == "enable" {
-						done.eap[i] = true
-						continue
-					}
-					add(p.comp, Affected{Name: p.Name, BOMRef: p.BOMRef, Place: p.Place})
-					done.protocols[i] = true
+			for i, p := range r.Protocols {
+				if !matchProtocol(w, p) || !on.has(p.comp) {
+					continue
 				}
+				if w.EAP == "off" && on.property(p.comp.Properties, "eap") == "enable" {
+					done.eap[i] = true
+					continue
+				}
+				add(p.comp, Affected{Name: p.Name, BOMRef: p.BOMRef, Place: p.Place})
+				done.protocols[i] = true
 			}
 			for i := range targets {
 				t := &targets[i]
@@ -298,7 +300,7 @@ func matchProtocol(w rules.ChangeWhen, p ProtocolResult) bool {
 		return false
 	case len(w.TLSVersions) > 0 && !slices.Contains(w.TLSVersions, cmp.Or(p.Version, rules.VersionUnknown)):
 		return false
-	case w.KEM == "none" && offersKEM(p.KeyExchange):
+	case w.KEM == "none" && (offersKEM(p.KeyExchange) || p.KeyExchange.unsure != ""):
 		return false
 	}
 	return hasSettings(w, p.comp)
@@ -369,6 +371,16 @@ func noChanges(r *Report, on origin, done handled, targets []target, firmware, f
 			continue
 		}
 		k := p.KeyExchange
+		// Why no change is for this release, or "" when there is no change.
+		release := ""
+		switch {
+		case firmware == "":
+			release = "the CBOM does not record the firmware, which decides what can be changed"
+		case !rules.NamesRelease(firmware):
+			release = "the changes go by releases, and " + on.os + " " + firmware + " is not the name of one"
+		case done.release[i]:
+			release = "there are changes for some releases of " + on.os + " " + firmware + " only, and the CBOM does not say which release it is"
+		}
 		var why string
 		switch {
 		case k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictHybrid:
@@ -383,8 +395,8 @@ func noChanges(r *Report, on origin, done handled, targets []target, firmware, f
 			switch {
 			case fipsCC == "on" && slices.Contains(k.Facts, "tls-pq-unavailable-in-fips-cc"):
 				why = "FIPS-CC mode makes the post-quantum TLS groups unavailable; no change applies while it is on"
-			case firmware == "":
-				why = "the CBOM does not record the firmware, which decides what can be changed"
+			case release != "":
+				why = release
 			default:
 				why = "no sourced post-quantum change for this protocol on " + on.os + " " + firmware + " in this version"
 			}
@@ -392,10 +404,14 @@ func noChanges(r *Report, on origin, done handled, targets []target, firmware, f
 			switch {
 			case k.OfferedSource == "firmware-fact":
 				why = "the firmware chooses the groups: it offers post-quantum ones and still accepts classical clients, and no setting makes post-quantum required"
-			case firmware == "":
-				why = "the CBOM does not record the firmware, which decides what can be changed"
-			case offersKEM(k) && on.fallback != "":
+			case k.unsure != "":
+				why = "a post-quantum preshared key is required, and whether a post-quantum key exchange is offered too is not known: " + k.unsure
+			case k.Verdict == rules.VerdictPPK && offersKEM(k):
+				why = "a post-quantum preshared key is required, and a post-quantum key exchange is offered too"
+			case p.Type == "tls" && offersKEM(k) && on.fallback != "":
 				why = "a post-quantum key exchange is offered already, and " + on.fallback
+			case release != "":
+				why = release
 			default:
 				why = "no sourced post-quantum change for this verdict on " + on.os + " " + firmware + " in this version"
 			}

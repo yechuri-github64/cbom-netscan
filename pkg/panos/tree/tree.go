@@ -35,6 +35,10 @@ type Node struct {
 	Path string
 	Line int
 	Text string // a setting's text; empty for a secret, a table or a group
+	// Odd says that the element does not have the form that PAN-OS writes: a
+	// setting with elements in it, or a list with text of its own or with
+	// anything but members. What it sets is not known.
+	Odd bool
 	// Form says how a secret is stored; empty for anything else.
 	Form     Form
 	Children []*Node
@@ -83,8 +87,16 @@ func (n *Node) child(name string) *Node {
 // Entries returns the entries of the table at path below n, in file order.
 func (n *Node) Entries(path string) []*Node { return n.Get(path).named(entry) }
 
-// Members returns the members of the list at path below n, in file order.
-func (n *Node) Members(path string) []*Node { return n.Get(path).named(member) }
+// Members returns the members of the list at path below n, in file order. A list
+// that is Odd comes first itself, so that it is not taken for one that the file
+// does not have.
+func (n *Node) Members(path string) []*Node {
+	list := n.Get(path)
+	if list != nil && list.Odd {
+		return append([]*Node{list}, list.named(member)...)
+	}
+	return list.named(member)
+}
 
 func (n *Node) named(name string) []*Node {
 	if n == nil {

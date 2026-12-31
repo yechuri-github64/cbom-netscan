@@ -300,9 +300,12 @@ func (p *parser) group(n *Node, r *rule) error {
 		switch t := tok.(type) {
 		case xml.EndElement:
 			return nil
+		case xml.CharData:
+			n.Odd = n.Odd || r.isList() && len(bytes.TrimSpace(t)) > 0
 		case xml.StartElement:
 			sub := r.below(t.Name.Local)
 			if sub == nil {
+				n.Odd = n.Odd || r.isList()
 				if _, err := p.skip(); err != nil {
 					return err
 				}
@@ -374,7 +377,7 @@ func (c *Config) warn(code, message string, at model.Evidence) {
 func (p *parser) element(c *Node, r *rule) (keep bool, err error) {
 	switch r.keep {
 	case keepText:
-		c.Text, err = p.text()
+		err = p.text(c)
 	case keepSecret:
 		c.Form, err = p.secret()
 	case keepPresence:
@@ -424,18 +427,19 @@ func (p *parser) skip() (content bool, err error) {
 	return content, nil
 }
 
-// text reads the text of the current element, up to its end tag. Text inside
-// elements below it is left out.
-func (p *parser) text() (string, error) {
+// text reads the text of c, the current element, up to its end tag. Text inside
+// elements below it is left out, and c is Odd then.
+func (p *parser) text(c *Node) (err error) {
 	var b strings.Builder
-	err := p.chars(func(t []byte) { b.Write(t) })
-	return strings.TrimSpace(b.String()), err
+	c.Odd, err = p.chars(func(t []byte) { b.Write(t) })
+	c.Text = strings.TrimSpace(b.String())
+	return err
 }
 
 // secret reads the text of a secret and returns only its form.
 func (p *parser) secret() (Form, error) {
 	form := Empty
-	err := p.chars(func(t []byte) {
+	_, err := p.chars(func(t []byte) {
 		if t = bytes.TrimSpace(t); form == Empty && len(t) > 0 {
 			form = formOf(t)
 		}
@@ -443,21 +447,24 @@ func (p *parser) secret() (Form, error) {
 	return form, err
 }
 
-// chars calls use with each piece of the current element's own text.
-func (p *parser) chars(use func([]byte)) error {
+// chars calls use with each piece of the current element's own text, and
+// reports whether there are elements below it.
+func (p *parser) chars(use func([]byte)) (elements bool, err error) {
 	for own := p.depth; ; {
 		tok, err := p.token()
 		if err != nil {
-			return err
+			return false, err
 		}
 		switch t := tok.(type) {
+		case xml.StartElement:
+			elements = true
 		case xml.CharData:
 			if p.depth == own {
 				use(t)
 			}
 		case xml.EndElement:
 			if p.depth < own {
-				return nil
+				return elements, nil
 			}
 		}
 	}

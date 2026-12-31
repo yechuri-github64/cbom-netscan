@@ -88,6 +88,32 @@ func TestIPsecAlgorithms(t *testing.T) {
 	}
 }
 
+// TestOddSettings: a setting that does not have the form that PAN-OS writes is
+// not known. It does not count as one that the file leaves out, whose default
+// would be shown.
+func TestOddSettings(t *testing.T) {
+	const ike = "network ike crypto-profiles ike-crypto-profiles/p/"
+	r := run(t, firewall("10.2.9", gatewayKey, "network ike gateway/gw/protocol version member = ikev2", useProfile, "network ike gateway/gw/protocol ikev1 ike-crypto-profile = p",
+		ike+"encryption = [ aes-256-cbc ]", ike+"hash = [ sha256 ]", ike+"dh-group = group14",
+		tunnelGateway, tunnelProfile, ipsec+"esp encryption = [ aes-256-gcm ]", ipsec+"dh-group = group14", ipsec+"dh-group member = group2",
+		useTLS, settings+"min-version member = tls1-2", useSSH, server+"kex = ecdh-sha2-nistp384", server+"ciphers = [ aes256-ctr ]", server+"mac = [ hmac-sha2-256 ]"))
+	r.warnings("unknown-token", "unknown-token", "unknown-token", "unknown-token", "unknown-token")
+	same(t, r.protocols("PAN-OS"), `
+		PAN-OS IKE gateway gw: ike
+		refs: AES-256-CBC, HMAC-SHA256, PRF-HMAC-SHA256, PAN-OS IKE gateway gw pre-shared key
+		options: unknown
+		peer: psk (PAN-OS IKE gateway gw pre-shared key)
+		PAN-OS IPsec tunnel t: ipsec
+		refs: AES-256-GCM
+		options: unknown
+		depends on: PAN-OS IKE gateway gw
+		PAN-OS admin HTTPS TLS: tls
+		PAN-OS admin SSH: ssh
+		refs: AES-256-CTR, HMAC-SHA256, RSA-2048
+		options: unknown`)
+	r.props("PAN-OS IPsec tunnel t", map[string]string{"dh-group:source": "configured", "dh-group:value": ""})
+}
+
 // TestIPsecDefaultProfile: a tunnel without a profile uses the built-in one.
 func TestIPsecDefaultProfile(t *testing.T) {
 	const p = "network ike crypto-profiles ipsec-crypto-profiles/default/"

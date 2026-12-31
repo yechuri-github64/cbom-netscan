@@ -91,8 +91,9 @@ var (
 // or every member of a list. An element without text counts as not there.
 //
 // An option that is not documented is kept and flagged when it looks like
-// one, since a new release may add options. Anything else is dropped and not
-// shown, so that stray secret text never reaches the output.
+// one, since a new release may add options. Anything else, also a setting that
+// does not have the form of one, is dropped and not shown, so that stray secret
+// text never reaches the output.
 func (x *extractor) read(field string, known options, profile string, nodes ...*tree.Node) value {
 	return x.accept(field, profile, nodes, func(n *tree.Node, at model.Evidence) bool {
 		if _, ok := known[n.Text]; ok {
@@ -117,7 +118,7 @@ func (x *extractor) accept(field, profile string, nodes []*tree.Node, ok func(*t
 	v := value{field: field, source: unknown}
 	seen := make(map[string]bool, len(nodes))
 	for _, n := range nodes {
-		if n == nil || n.Text == "" {
+		if n == nil || n.Text == "" && !n.Odd {
 			continue
 		}
 		at := x.at(n, profile)
@@ -125,14 +126,13 @@ func (x *extractor) accept(field, profile string, nodes []*tree.Node, ok func(*t
 			v.source, v.at = configured, at
 		}
 		switch {
-		case seen[n.Text]:
-		case ok(n, at):
-			v.items = append(v.items, item{n.Text, at})
-		default:
+		case n.Odd || !seen[n.Text] && !ok(n, at):
 			x.warn("unknown-token", n.Path+" has a value that is not a valid option; it was dropped and is not shown", at)
 			v.dropped = true
+		case !seen[n.Text]:
+			v.items = append(v.items, item{n.Text, at})
 		}
-		seen[n.Text] = true
+		seen[n.Text] = seen[n.Text] || !n.Odd
 	}
 	return v
 }

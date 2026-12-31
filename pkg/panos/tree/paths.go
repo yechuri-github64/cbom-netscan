@@ -182,6 +182,8 @@ func (r *rule) below(name string) *rule {
 	return r.sub["+"]
 }
 
+func (r *rule) isList() bool { return r.sub[member] != nil }
+
 // rules is kept as a tree, which the reader walks along with the file.
 var rules = func() *rule {
 	root := &rule{sub: map[string]*rule{}}

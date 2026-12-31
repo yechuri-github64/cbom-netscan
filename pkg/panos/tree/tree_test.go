@@ -313,6 +313,50 @@ func TestParse_Text(t *testing.T) {
 	}
 }
 
+// TestParse_Odd: a setting or a list that does not have the form that PAN-OS
+// writes is marked, so that nobody takes it for one that is not set.
+func TestParse_Odd(t *testing.T) {
+	const odd = "(odd)"
+	show := func(nodes ...*Node) string {
+		var out []string
+		for _, n := range nodes {
+			if n.Odd {
+				out = append(out, n.Name+odd)
+			} else {
+				out = append(out, n.Text)
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	profiles := func(kind, group string) *Node {
+		t.Helper()
+		cfg := parse(t, device(`<network><ike><crypto-profiles><`+kind+`><entry name="p"><dh-group>`+group+`</dh-group></entry></`+kind+`></crypto-profiles></ike></network>`))
+		return cfg.Device("network/ike/crypto-profiles/" + kind + "/*")[0]
+	}
+	for group, want := range map[string]string{
+		`<member>group14</member><member>group2</member>`: "group14 group2",
+		``:                                    "",
+		"\n  <!-- none -->\n":                 "",
+		`group14`:                             "dh-group" + odd,
+		`<group14/>`:                          "dh-group" + odd,
+		`<entry name="group14"/>`:             "dh-group" + odd,
+		`<member>group14</member> and group2`: "dh-group" + odd + " group14",
+		`<member><x>group14</x></member>`:     "member" + odd,
+	} {
+		if got := show(profiles("ike-crypto-profiles", group).Members("dh-group")...); got != want {
+			t.Errorf("list %q: %q, want %q", group, got, want)
+		}
+	}
+	for group, want := range map[string]string{
+		`group14`: "group14", ``: "", " <!-- the default --> ": "",
+		`<member>group14</member>`: "dh-group" + odd, `group14<x/>`: "dh-group" + odd,
+	} {
+		if got := show(profiles("ipsec-crypto-profiles", group).Get("dh-group")); got != want {
+			t.Errorf("setting %q: %q, want %q", group, got, want)
+		}
+	}
+}
+
 func TestParse_SecretForms(t *testing.T) {
 	const begin, end = "-----BEGIN ", "-----"
 	for text, want := range map[string]Form{

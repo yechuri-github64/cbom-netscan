@@ -817,28 +817,29 @@ TLS service or certificate that belongs to one has ` (vsys <name>)` at the end.
 | `panos:firmware` | The release that wrote the file, as exactly as the file says it: `12.1.8` from `detail-version`, which newer releases write, or otherwise from `version`, where `11.2.0` can be any 11.2 release and is recorded as `11.2` |
 | `panos:sections-inventoried`, `panos:sections-not-inventoried`, `panos:settings-not-inventoried` | As for FortiOS (§3); the parts are listed in §10.6 |
 | `panos:disabled` | What is switched off and left out, for example `IKE gateway old-site` |
-| `panos:managed-by-panorama` = `yes` | A Panorama server manages the firewall, so the file may lack settings (§10.6) |
+| `panos:managed-by` | What manages the firewall, when the file says so: `Panorama` or `Strata Cloud Manager` |
+| `panos:template-settings` | `yes` when the file marks settings as coming from a template, and `no` when something manages the firewall and the file marks none, so that it may lack settings (§10.6) |
 
 ### 10.2 CERT-In's elements
 
 Every element has the status that §2 gives it. Measured on the three PAN-OS
 golden files in `pkg/testdata/golden/panos-*.cdx.json` (synthetic
-configurations): 89 algorithm, 19 key, 35 protocol, and 6 certificate
+configurations): 70 algorithm, 19 key, 35 protocol, and 6 certificate
 components.
 
 | Elements | Fixtures | Notes |
 |---|---|---|
-| Algorithms: Name, Asset Type, Primitive | 89/89 | |
-| Mode | 19/89 | Every component a mode applies to |
-| Crypto Functions | 87/89 | The other two are combiners |
-| Classical security level | 65/89 | Unset for the reasons in §2.1, and for `ECDHE` and `DHE` (§10.4), whose group PAN-OS does not name |
-| OID | 35/89 | Unset for the reasons in §2.1. `ECDHE` and `DHE` have none either |
+| Algorithms: Name, Asset Type, Primitive | 70/70 | |
+| Mode | 15/70 | Every component a mode applies to |
+| Crypto Functions | 68/70 | The other two are combiners |
+| Classical security level | 49/70 | Unset for the reasons in §2.1, and for `ECDHE` and `DHE` (§10.4), whose group PAN-OS does not name |
+| OID | 31/70 | Unset for the reasons in §2.1. `ECDHE` and `DHE` have none either |
 | Keys: Name, Asset Type | 19/19 | 9 secret, 6 public, 4 private |
 | id, size | 6/19, 10/19 | As in §2.2 |
 | state, Creation Date, Activation Date | 0/19 | As in §2.2 |
 | Protocols: Name, Asset Type | 35/35 | 15 `tls`, 9 `ike`, 8 `ipsec`, 3 `ssh` |
-| Version | 24/35 | Every `tls` and `ike` component of these files; `ssh` and `ipsec` have none. A gateway or a service whose version is not known gets one component without it |
-| Cipher Suites | 31/35 | Algorithm references, never suite names (§10.6). The four without are TLS versions of a service that names no profile |
+| Version | 23/35 | Every `tls` and `ike` component of these files but one; `ssh` and `ipsec` have none. A gateway or a service whose version is not known gets one component without it |
+| Cipher Suites | 30/35 | Algorithm references, never suite names (§10.6). The five without belong to services that name no profile |
 | OID of a protocol | 0/35 | As in §2.3 |
 | Certificates: all ten | 6/6 | |
 
@@ -857,6 +858,9 @@ component has any default.
 | IPsec tunnels | `ike-gateway`, `ipsec-crypto-profile`, and from that profile `ipsec-protocol` (`esp` or `ah`), `encryption`, `authentication`, `dh-group`, `ake-1` to `ake-7` |
 | TLS services | `ssl-tls-service-profile`, `tls-mode`, `enable-captive-portal`, and from the profile `min-version`, `max-version`, `certificate`, `keyxchg-algo-rsa`, `keyxchg-algo-dhe`, `keyxchg-algo-ecdhe`; `enc-algo-…`, `auth-algo-…`, and the post-quantum groups when they are set |
 | SSH | `server-profile`, and from that profile `kex`, `ciphers`, `mac`, `default-hostkey` |
+
+`ssl-tls-service-profile` is `none`, as the default, when the web interface or an
+Authentication Portal names no profile.
 
 | Property | On | Meaning |
 |---|---|---|
@@ -922,7 +926,12 @@ TLS:
   1.0 to 1.2 for the web interface up to 11.0, and TLS 1.2, from 12.2 also 1.3,
   for the Authentication Portal. For the web interface from 11.1 on, and for
   GlobalProtect, they are not documented, so one component without a version
-  stands for the service.
+  stands for the service. So it is for the web interface and the Authentication
+  Portal when the file may lack their profile (§10.6).
+
+SSH: without a service profile, the server offers every algorithm that the
+release supports (research notes §2.7). When the file may lack the profile, or
+the release has no such list, the algorithms are unknown.
 
 The peer's authentication: PAN-OS has one setting for both sides, so
 `auth:remote` is the gateway's own method, `psk` or `signature`. For
@@ -948,7 +957,7 @@ to any of them. The profile's lines are among the evidence of the gateway.
 | `pq-groups-not-available` | A profile turns on post-quantum groups for a service that does not have them in this release, or for which the file does not name the release exactly enough |
 | `tls-version-range-empty` | `min-version` is above `max-version` |
 | `disabled-not-inventoried` | What is switched off and left out |
-| `managed-by-panorama` | A Panorama server manages the firewall, so the file may lack settings (§10.6) |
+| `template-settings-missing` | Panorama or Strata Cloud Manager manages the firewall, and the file marks no setting as coming from there, so it may lack settings (§10.6) |
 | `section-not-inventoried`, `no-inventoried-section` | As in §5 |
 | `duplicate-entry` | A table has two entries with the same name; every copy is kept, and a setting that names it means the last one |
 | `duplicate-setting` | A setting is in the file twice; the last one is used |
@@ -984,8 +993,13 @@ to any of them. The profile's lines are among the evidence of the gateway.
   `ocsp-responder`, `server-profile`, `ssl-decrypt`, `url-admin-override`, and
   `user-id-ssl-auth`.
 - On a firewall that Panorama manages, an exported configuration lacks the
-  settings that Panorama pushes; the output of `show config merged` has them.
-  The configuration of a Panorama server itself is refused.
+  settings that Panorama pushes; the output of `show config merged` has them. It
+  also lacks what Strata Cloud Manager sets, and whether that command shows it is
+  not documented. A tunnel that is only set there is missing from the CBOM. When
+  the file marks no setting as coming from there, `panos:template-settings` is
+  `no`, what a service offers that names no profile is unknown, and the `assess`
+  report says that it may be incomplete.
+- The configuration of a Panorama server itself is refused.
 - A service profile names ciphers and hashes, not suites. The documents list the
   suites that a release supports, and not which of them a profile leaves, so the
   CBOM has `panos:cipher-suites` = `unknown`. A live scan (testssl.sh) can fill

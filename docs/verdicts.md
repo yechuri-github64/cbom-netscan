@@ -105,7 +105,8 @@ interface has no post-quantum group before PAN-OS 12.1.2, GlobalProtect before
 `cbom-netscan:panos:firmware`. A file can name only the release branch, such as
 `11.2`; a fact then applies when it holds for every release of that branch. In
 later releases the service's SSL/TLS profile lists the groups that are switched
-on, and the rows above decide.
+on, and the rows above decide. When the file does not have the profile, for
+example because Panorama sets it, no options are recorded, and rows 2 and 4 apply.
 
 **TLS of unknown version:** when a TLS version is neither 1.3 nor 1.2 or
 below (not recorded, or not readable), a verdict from rows 6 to 11 becomes
@@ -192,7 +193,7 @@ signature. Then:
 
 | # | Condition | Verdict |
 |---|---|---|
-| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property, or a PAN-OS CBOM's `certificate`), the reason names it and where it is set, with note `cert-not-in-backup`, or `cert-not-in-config` for PAN-OS. A PAN-OS service without a profile uses a certificate that the file does not have, and the reason says so | `unknown` |
+| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property, or a PAN-OS CBOM's `certificate`), the reason names it and where it is set, with note `cert-not-in-backup`, or `cert-not-in-config` for PAN-OS. A PAN-OS service without a profile uses a certificate that the file does not have, and the reason says so. When a PAN-OS CBOM says why the certificate or the SSH host key is not known, that is the reason | `unknown` |
 | 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
 | 3 | Any algorithm is not recognised, including composite signatures, or ML-DSA or SLH-DSA recorded with a primitive other than `signature` | `unknown` |
 | 4 | The chain is incomplete: a certificate's key or signature algorithm is not recorded, an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |

@@ -27,6 +27,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   tunnel has one phase 1.
 - When a CBOM says why the options of a key exchange are not known
   (`cbom-netscan:kex:unknown-reason`), the reports give that reason.
+- Reports say when they may be incomplete: Panorama or Strata Cloud Manager
+  manages the firewall, and the configuration has no settings from there. In the
+  JSON report that is `coverage.incomplete`, and `fleet` marks the device.
 - Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode
   with a preshared key, which lets an attacker try keys offline. The rule set
   `classical` is version 5, with the new rules `ikev1`,
@@ -50,7 +53,9 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 ### Changed
 
 - The rule set `pqc` is now version 6. Its new notes `addke-fallback` and
-  `cert-not-in-config` are for PAN-OS. No verdict changes for a FortiGate.
+  `cert-not-in-config` are for PAN-OS, and what it says about a classical
+  authentication fits a peer with more than one possible CA. No verdict changes
+  for a FortiGate.
 - A finding about TLS 1.0, TLS 1.1 or DTLS 1.0 gives the line of the setting for
   the lowest version. It gave every line of the service before.
 - A finding about an algorithm that comes from a default of the firmware says
@@ -59,6 +64,19 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - A suggested change lists each of its sources once.
 - The Markdown report lists the sources of the notes that it has, not of all
   notes of the rule set.
+- When a CBOM does not say that it comes from a firewall that the suggested
+  changes are for, the reason under "No change suggested" names both FortiOS
+  and PAN-OS.
+- "No change suggested" also says when a change depends on the exact release and
+  the CBOM has only its branch, when the version is not the name of a release,
+  and when a tunnel that requires a post-quantum preshared key offers a
+  post-quantum key exchange too.
+- A TLS 1.3 service whose key exchange is not recorded, and that is classical
+  because its firmware has no post-quantum groups, now reads "classical in this
+  firmware". It read "classical before TLS 1.3". A tunnel whose key exchange is
+  not recorded shows its post-quantum preshared key.
+- The list of what a report does not judge now names IPsec with AH alone, and
+  RC4 in TLS.
 - `fortios` says so when a file looks like the XML of a PAN-OS configuration.
 - The default limits keep peak memory near 3 GB, not 2 GB as
   [SECURITY.md](SECURITY.md#resource-limits) and the message about a limit said.

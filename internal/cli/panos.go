@@ -32,8 +32,9 @@ The file is the XML that the firewall exports under Device > Setup >
 Operations > Export named configuration snapshot. If Panorama manages the
 firewall, that file lacks the settings that Panorama pushes: use the output of
 the CLI command show config merged instead, without the prompt and the command
-before it. Set commands, device state bundles, and the configuration of a
-Panorama server are rejected.
+before it. When something manages the firewall and the file has no settings from
+there, a warning and the report say so. Set commands, device state bundles, and
+the configuration of a Panorama server are rejected.
 
 The CBOM has the IKE gateways and IPsec tunnels with the settings of their
 crypto profiles, the TLS of the web interface, of GlobalProtect portals and

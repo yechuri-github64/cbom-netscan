@@ -295,6 +295,12 @@ It reads the configuration as XML:
   Panorama pushes. Use the output of the CLI command `show config merged`
   instead, without the prompt and the command line before it.
 
+When Panorama or Strata Cloud Manager manages the firewall and the file has no
+settings from there, there is a warning, and the report starts by saying that it
+may be incomplete. Tunnels can be missing then, and what the web interface, SSH
+and the Authentication Portal offer is unknown unless the file names their
+profile.
+
 ```sh
 cbom-netscan panos running-config.xml -o pa01.cdx.json
 cbom-netscan check running-config.xml            # or straight to the report
@@ -415,7 +421,9 @@ others under "No change suggested".
 
 The coverage section names the device and firmware the backup comes from, the
 configuration sections that were read, and any that hold cryptography this
-version does not read yet.
+version does not read yet. When the configuration may lack settings because
+something else manages the firewall, the report says so at the beginning. In
+JSON that is `coverage.incomplete`.
 
 How each verdict is decided is on one page: [verdicts.md](verdicts.md).
 
@@ -460,12 +468,15 @@ A directory stands for the `*.cdx.json` files directly in it, and the
 device column shows each CBOM's path, so name the CBOMs after the devices.
 Every device appears: one that cannot be read, or has no protocol, gets its
 own row and makes the exit status non-zero or a warning; the others are
-still summarised. Rows come worst first. In the CSV, every field is quoted,
-unprintable characters are escaped, and a field a spreadsheet could run as
-a formula gets a leading apostrophe; `nist_category` is filled only where
-every option has that category (Post-quantum, Hybrid), and
-`nist_category_offered` gives the category of optional post-quantum
-options, so a filter on the first does not count optional protection.
+still summarised. One whose configuration may lack settings from Panorama or
+Strata Cloud Manager is marked "may be incomplete". Rows come worst first.
+
+In the CSV, every field is quoted, unprintable characters are escaped, and a
+field a spreadsheet could run as a formula gets a leading apostrophe;
+`nist_category` is filled only where every option has that category
+(Post-quantum, Hybrid), and `nist_category_offered` gives the category of
+optional post-quantum options, so a filter on the first does not count optional
+protection.
 `firmware_facts` names the facts a verdict rests on, from the table in
 `fact_table`. An example is
 [pkg/assess/testdata/golden/fleet.md](../pkg/assess/testdata/golden/fleet.md).

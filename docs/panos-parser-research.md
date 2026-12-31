@@ -22,6 +22,9 @@ All pages were read in December 2026.
 | EXPORT | Save and Export Firewall Configurations | https://docs.paloaltonetworks.com/ngfw/administration/firewall-administration/manage-configuration-backups/save-and-export-firewall-configurations |
 | OPERATIONS | Web interface help 10.2, Device > Setup > Operations | https://docs.paloaltonetworks.com/pan-os/10-2/pan-os-web-interface-help/device/device-setup-operations |
 | KB-MERGED | **KB** CLI Commands to View Panorama Pushed Configurations | https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000CmAYCA0 |
+| OVERRIDE | XML API guide 10.2, Configuration (API): Override Configuration | https://docs.paloaltonetworks.com/pan-os/10-2/pan-os-panorama-api/pan-os-xml-api-request-types/configuration-api/override-configuration |
+| UPGRADE-TESTS | PaloAltoNetworks/pan-os-upgrade-assurance, commit 65489b7: answers of a firewall in the tests of the vendor's own library | https://github.com/PaloAltoNetworks/pan-os-upgrade-assurance/blob/65489b7ee9b7093646c2b74e224dd60622e73c92/tests/test_firewall_proxy.py |
+| MASTER-KEY | Configure a Master Key | https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/master-key-encryption/configure-master-key |
 | KB-LIST | **KB** How to Add/Delete Users from Ignore User List | https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0 |
 | KB-SSH | **KB** How to fix Weak Ciphers and Keys on the Management Interface for SSH Access | https://knowledgebase.paloaltonetworks.com/kcsArticleDetail?id=kA10g000000PN5b |
 | GW-GENERAL | Web interface help 11.1, IKE Gateway General Tab | https://docs.paloaltonetworks.com/ngfw/help/11-1/network/network-network-profiles/network-network-profiles-ike-gateways/ike-gateway-general-tab |
@@ -87,6 +90,10 @@ There is no command hierarchy for 10.2 and older, and none for 11.0. CLI-11.1 an
 | "Export named configuration snapshot—Export the current running configuration, a named candidate configuration snapshot, or a previously imported configuration (candidate or running). The firewall exports the configuration as an XML file with the Name you specify." | EXPORT |
 | "Export device state—Export the firewall state information as a bundle. Besides the running configuration, the state information includes device group and template settings pushed from Panorama." So an exported configuration lacks what Panorama pushes | EXPORT |
 | `show config merged` is there "To view templates pushed from Panorama, along with the local running config on the firewall". Its output, like that of the other `show config` commands of the article, is "displayed in XML format" | KB-MERGED |
+| An element that a template of Panorama set has the attribute `src="tpl"`, and `ptpl` with the name of the template. The API guide shows `src` where it says "Use action=override to override a setting that was pushed to a firewall from a template."; the vendor's tests have an answer of a firewall with both (`<update-schedule ptpl="lab" src="tpl">`). No public file has either | OVERRIDE, UPGRADE-TESTS; **OBS** |
+| `deviceconfig system` says what manages the firewall: `panorama` has either `local-panorama` with `panorama-server` and `panorama-server-2`, or `cloud-service`. "Specify whether the firewall is managed by Panorama or by a Cloud Service."; the cloud service is Strata Cloud Manager: "Select the port used for firewall and Strata Cloud Manager communication." | CLI-11.1, CLI-11.2, MGMT-HELP |
+| Older files have `panorama-server` directly below `deviceconfig system`. Most files with `panorama` have an empty `local-panorama`: nothing manages these firewalls | **OBS** |
+| What Strata Cloud Manager sets is not part of the local configuration: "Local configuration version snapshots represent the local firewall running configuration only — they do not include the SCM-pushed configuration." | MASTER-KEY |
 | Outer element `<config version="11.2.0" urldb="paloaltonetworks" detail-version="11.2.7">`. `version` is the release family (`x.y.0` for every release of x.y); `detail-version` is the exact release, and most files before 10.1 have none | **OBS** |
 | Answer of the XML API: `<response status="success"><result><config …>`; an error has `status="error"` | **OBS** |
 | Below `<config>`: `mgt-config`, `shared`, and `devices/entry`, always named `localhost.localdomain`, with `network`, `deviceconfig` and `vsys/entry` | **OBS**; the elements are those of the command hierarchies |
@@ -95,6 +102,8 @@ There is no command hierarchy for 10.2 and older, and none for 11.0. CLI-11.1 an
 | The file does not name the firewall's model or serial number, and does not say whether FIPS-CC mode is on | **OBS** |
 | The built-in crypto profiles are part of the file (§2.2) | **OBS** |
 | Names are short: "Enter a Name to identify the gateway (up to 31 characters)." No name in the public files is longer than 63 characters. The reader refuses a file with one of more than 255 | GW-GENERAL; **OBS** |
+
+**A managed firewall.** When something manages the firewall and no element has the attribute `src="tpl"`, the file may lack settings. The extractor then assumes nothing about a service that names no profile, because the profile can come from there: its versions and algorithms are unknown, and the defaults of §3 are not used. A file with such an element counts as complete.
 
 **Secrets.** "The master key is required to decrypt all the passwords and private keys within the configuration." (OPERATIONS). In the file, such a value starts with `-AQ==`, followed by base64 data (**OBS**; the form is not documented). The reader takes a value for encrypted when it is a hyphen, one byte in base64 with `==`, and at least 16 base64 characters. It takes asterisks for a masked value, a PEM header for a key in PEM form, and anything else for plaintext. Only this form is kept, never the value.
 
@@ -172,6 +181,7 @@ Such a name can also stand in `dh-group`: in an IPsec profile the Kyber and othe
 | "RFC 9370 allows additional key exchange rounds to be skipped. For skipped rounds, they can be left blank or set to None." | PQ-9370 |
 | "IKEv2 backward compatibility allows fallback if the peer can't support the RFCs." | PQ-HOW |
 | An IPsec profile has one algorithm for each round, and both sides must have the same: "If there is a mismatch, the re-key operation fails." | PQ-9370 |
+| Gateways for peers with changing addresses must agree when they have one local address: "Dynamic peer IKE gateways on the same local IP address must have the same IKE Crypto profile and Enable NAT Traversal and IKEv2 Fragmentation settings." For `pq-kem enable`: "Select (or deselect) this option for all dynamic peer IKE gateways on the same local IP address." | PQ-9370 |
 | `block-vulnerable-cipher` does not refuse classical peers: "If this option is enabled, the firewall blocks all new IKEv2 peerings if it detects a vulnerable KEM is being used in the IKE Crypto profile." In LAB it refuses HQC at commit | PQ-9370, LAB |
 
 **A round is optional.** The documents name the fallback and, from 12.1 on, no setting that forbids it. Every round of an IKE profile is therefore recorded with the option `none`, also when the profile does not list it. The one exception is `pq-kem negotiation-mode mandatory`, which only 11.2 has. Its default is *unknown*, so a gateway without it counts as optional. A tunnel that asks for quantum resistance in every case can use a mandatory PPK (§2.3).
@@ -226,7 +236,7 @@ So `max` is TLS 1.2 up to 11.0, and TLS 1.3 from 11.1, but for the Authenticatio
 
 **No profile.** The web interface then "uses a predefined certificate" (MGMT-HELP), which is generated on the firewall: "You cannot view, modify, or delete the default certificate." (MGMT-CERT). It is not in the file. Up to 11.0 its TLS versions are 1.0 to 1.2, by the default of `tls-mode` (below): "allowing web management interface connections secured by either TLSv1.0, TLSv1.1, or TLSv1.2. This mode is the default configuration for PAN-OS 11.0 and maintains the functionality of previous releases." (NF-11.0). The lists of supported suites do not name TLS 1.0: "TLSv1.1 and TLSv1.2 cipher suites" (CIPHERS-10.1, CIPHERS-10.2); the CBOM follows NF-11.0, which speaks of the versions (§6). From 11.1 on they are not documented, and the CBOM has no version. The Authentication Portal "uses its local default certificate for SSL/TLS connections." (PORTAL-HELP-12.1, PORTAL-HELP-12.2).
 
-**`deviceconfig system tls-mode`** exists in 11.0 and 11.1 only, for the web interface: `tlsv1.3-only`, `mixed-mode` ("TLSv1.0-TLSv1.3") and `exclude-tlsv1.3` (CLI-11.1, NF-11.0). "(Default) exclude_tlsv1.3 disables TLSv1.3 support" (NF-11.0). In that mode the service profile applies; in the other two, `deviceconfig system certificate` names the certificate. In 11.1, where a profile can allow TLS 1.3 itself, two things are *unknown*: the default, and which of the two applies when a mode with TLS 1.3 and a profile are both set. In a file of another release the setting decides nothing.
+**`deviceconfig system tls-mode`** exists in 11.0 and 11.1 only, for the web interface: `tlsv1.3-only`, `mixed-mode` ("TLSv1.0-TLSv1.3") and `exclude-tlsv1.3` (CLI-11.1, NF-11.0). "(Default) exclude_tlsv1.3 disables TLSv1.3 support" (NF-11.0). In that mode the service profile applies; in the other two, `deviceconfig system certificate` names the certificate. In 11.1, where a profile can allow TLS 1.3 itself, two things are *unknown*: the default, and which of the two applies when a mode with TLS 1.3 and a profile are both set, or when a manager may have set the profile (§1). In a file of another release the setting decides nothing.
 
 ### 2.7 SSH to the firewall: `deviceconfig system ssh`
 
@@ -279,6 +289,7 @@ A default is used when the file leaves the setting out. The CBOM records it with
 | TLS `min-version` | `tls1-0` | SPEC `objects/profiles/ssl-tls-service.yaml` |
 | TLS `max-version` | up to 11.1 `max`. SPEC does not know `tls1-3`, which stands in its place from 11.2 on (§2.6), so for later releases the default is *unknown* | SPEC `objects/profiles/ssl-tls-service.yaml` |
 | TLS `keyxchg-algo-rsa`, `-dhe`, `-ecdhe` | yes: "By default, RSA, DHE, and ECDHE are enabled." | TLS-GUIDE |
+| Web interface `ssl-tls-service-profile` | none: "If you select none (default), the firewall or Panorama uses a predefined certificate." For the TLS versions see §2.6 | MGMT-HELP |
 | Web interface `tls-mode` in 11.0 | `exclude-tlsv1.3` (§2.6) | NF-11.0 |
 | `captive-portal enable-captive-portal` | yes: "Enable Authentication Portal (default is enabled)." | PORTAL |
 | Authentication Portal without a profile | "PAN-OS 12.1 and earlier: TLS 1.2 only", "PAN-OS 12.2 and later: TLS 1.2 or TLS 1.3" | PORTAL |
@@ -325,6 +336,7 @@ The commands of the change table were checked against the hierarchies, word by w
 
 ## 6. Unknown, or to be confirmed on a firewall
 
+- Whether the output of `show config merged` marks what a template set, as the XML API does, and whether it has what Strata Cloud Manager sets (§1).
 - Whether 12.1 and 12.2 refuse a classical peer when no round lists `none` (§2.4). The documents describe a fallback, so the CBOM assumes one.
 - The default of `pq-kem negotiation-mode` in 11.2.
 - What 12.1 lacks for the tunnel of LAB, which asks for 12.2.3, although the lists of 12.1 have ML-KEM.

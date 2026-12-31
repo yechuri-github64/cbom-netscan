@@ -296,16 +296,36 @@ func (w words) kex(p assess.ProtocolResult) string {
 	if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
 		return "No key exchange of its own (no PFS)"
 	}
-	if len(k.Offered) == 0 {
-		if k.Reason != "" {
-			return "Not recorded: " + w.text(k.Reason)
-		}
-		if p.Type == "tls" && k.Verdict == rules.VerdictClassical {
-			// TLS 1.2 and below: classical whatever the groups are.
-			return "Not recorded; classical before TLS 1.3"
-		}
-		return "Not recorded"
+	var s string
+	switch {
+	case len(k.Offered) > 0:
+		s = w.options(k)
+	case k.Reason != "":
+		s = "Not recorded: " + w.text(k.Reason)
+	case p.Type == "tls" && len(k.Facts) > 0:
+		s = "Not recorded; classical in this firmware" // its fact is among the notes
+	case p.Type == "tls" && k.Verdict == rules.VerdictClassical:
+		s = "Not recorded; classical before TLS 1.3" // whatever the groups are
+	default:
+		s = "Not recorded"
 	}
+	switch k.PPK {
+	case "required":
+		s += "; a post-quantum preshared key is required"
+	case "optional":
+		s += "; a post-quantum preshared key is optional"
+	case "not-applied":
+		s += "; a post-quantum preshared key is set but not applied"
+	}
+	if len(k.Offered) > 0 && k.Verdict == rules.VerdictUnknown && k.Reason != "" {
+		s += " (" + w.text(k.Reason) + ")"
+	}
+	return s
+}
+
+// options lists the key exchange options that are recorded, with those of each
+// additional round.
+func (w words) options(k assess.KexResult) string {
 	sep := ", "
 	if len(k.Rounds) > 0 {
 		sep = " or "
@@ -322,17 +342,6 @@ func (w words) kex(p assess.ProtocolResult) string {
 		if slices.Contains(round, model.KexNone) {
 			s += " (optional)"
 		}
-	}
-	switch k.PPK {
-	case "required":
-		s += "; a post-quantum preshared key is required"
-	case "optional":
-		s += "; a post-quantum preshared key is optional"
-	case "not-applied":
-		s += "; a post-quantum preshared key is set but not applied"
-	}
-	if k.Verdict == rules.VerdictUnknown && k.Reason != "" {
-		s += " (" + w.text(k.Reason) + ")"
 	}
 	return s
 }

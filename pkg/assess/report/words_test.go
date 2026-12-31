@@ -50,6 +50,32 @@ func TestPlaceholdersAreThoseOfTheChangeTables(t *testing.T) {
 	}
 }
 
+// What a row says of a key exchange when its options are not recorded, or not
+// all of them.
+func TestKexNotRecorded(t *testing.T) {
+	const why = "the profile is not in the file"
+	for _, tc := range []struct {
+		typ, version string
+		kex          assess.KexResult
+		want         string
+	}{
+		{"tls", "1.2", assess.KexResult{Verdict: rules.VerdictClassical}, "Not recorded; classical before TLS 1.3"},
+		{"tls", "1.3", assess.KexResult{Verdict: rules.VerdictClassical, Facts: []string{"f"}}, "Not recorded; classical in this firmware"},
+		{"tls", "", assess.KexResult{Verdict: rules.VerdictClassical, Facts: []string{"f"}}, "Not recorded; classical in this firmware"},
+		{"tls", "", assess.KexResult{Verdict: rules.VerdictUnknown, Reason: why}, "Not recorded: " + why},
+		{"tls", "1.3", assess.KexResult{Verdict: rules.VerdictUnknown, Reason: why, Offered: []string{"X25519"}}, "X25519 (" + why + ")"},
+		{"ssh", "", assess.KexResult{Verdict: rules.VerdictUnknown}, "Not recorded"},
+		{"ssh", "", assess.KexResult{Verdict: rules.VerdictClassical}, "Not recorded"},
+		{"ike", "2", assess.KexResult{Verdict: rules.VerdictPPK, PPK: "required"}, "Not recorded; a post-quantum preshared key is required"},
+		{"ike", "2", assess.KexResult{Verdict: rules.VerdictUnknown, Reason: why, PPK: "optional"}, "Not recorded: " + why + "; a post-quantum preshared key is optional"},
+		{"ike", "2", assess.KexResult{Verdict: rules.VerdictPPK, PPK: "required", Offered: []string{"ECP-384", "unknown"}}, "ECP-384, unknown; a post-quantum preshared key is required"},
+	} {
+		if got := web.kex(assess.ProtocolResult{Type: tc.typ, Version: tc.version, KeyExchange: tc.kex}); got != tc.want {
+			t.Errorf("%s %q, %+v: %q, want %q", tc.typ, tc.version, tc.kex, got, tc.want)
+		}
+	}
+}
+
 func TestReplaceText(t *testing.T) {
 	change := func(lines ...string) assess.ChangeResult {
 		return assess.ChangeResult{Commands: []assess.CommandResult{{Lines: []string{"config x"}}, {Lines: lines}}}

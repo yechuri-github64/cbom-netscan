@@ -60,6 +60,14 @@ func (v value) text() string {
 	return v.items[0].text
 }
 
+// why says why a setting is not known, "" when it is.
+func (v value) why() string {
+	if v.source != unknown {
+		return ""
+	}
+	return v.note
+}
+
 func (v value) texts() []string {
 	var out []string
 	for _, it := range v.items {

@@ -21,6 +21,17 @@ const (
 	authPortal    = "auth-portal-tls"
 )
 
+// tlsServers says from which release each has the TLS 1.3 and the post-quantum
+// groups that its profile allows (research notes §2.6).
+var tlsServers = map[string]struct {
+	name          string
+	tls13, groups since
+}{
+	adminHTTPS:    {"the web interface", since{11, 1, 0}, since{12, 1, 2}},
+	globalProtect: {"GlobalProtect", since{11, 1, 0}, since{12, 1, 8}},
+	authPortal:    {"the Authentication Portal", since{12, 2, 0}, since{12, 2, 0}},
+}
+
 // tlsService is a TLS server of the firewall.
 type tlsService struct {
 	kind     string      // adminHTTPS, globalProtect or authPortal
@@ -29,6 +40,7 @@ type tlsService struct {
 	n        *tree.Node  // where it is configured, or nil
 	settings []value     // its own settings
 	profile  *tlsProfile // what it offers
+	noTLS13  string      // why it has no TLS 1.3 even when the profile allows it
 }
 
 // tlsProfile is what an SSL/TLS service profile sets, or what a service without
@@ -58,7 +70,8 @@ func (x *extractor) tls() {
 
 // adminHTTPS adds the web interface. PAN-OS 11.0 and 11.1 have a second
 // setting for it, tls-mode: unless that is exclude-tlsv1.3, it takes the place
-// of the profile (research notes §2.6).
+// of the profile (research notes §2.6). In a file of another release it decides
+// nothing.
 func (x *extractor) adminHTTPS() {
 	if x.managementOff("https") {
 		x.disabled = append(x.disabled, "admin HTTPS")
@@ -67,16 +80,20 @@ func (x *extractor) adminHTTPS() {
 	system := func(name string) *tree.Node { return first(x.cfg.Device("deviceconfig/system/" + name)) }
 	s := tlsService{kind: adminHTTPS, name: "PAN-OS admin HTTPS"}
 	profile := system("ssl-tls-service-profile")
-	mode := x.read("tls-mode", of("tlsv1.3-only", "mixed-mode", "exclude-tlsv1.3"), "", system("tls-mode"))
+	const exclude = "exclude-tlsv1.3"
+	mode := x.read("tls-mode", of("tlsv1.3-only", "mixed-mode", exclude), "", system("tls-mode"))
 	if mode.source == configured {
 		s.settings = append(s.settings, mode)
 	}
 	switch from := map[string]string{"tlsv1.3-only": "tls1-3", "mixed-mode": "tls1-0"}[mode.text()]; {
-	case mode.source == unknown, mode.text() == "exclude-tlsv1.3":
-		x.setProfile(&s, profile, x.adminDefaults())
+	case mode.source == unknown, x.release.before(11, 0), x.release.from(11, 2):
+		x.setProfile(&s, profile, x.adminDefaults(false))
+	case mode.text() == exclude:
+		s.noTLS13 = "tls-mode " + exclude + " turns it off"
+		x.setProfile(&s, profile, x.adminDefaults(true))
 	case from == "":
 		s.profile = noTLSProfile("tls-mode has an unknown option")
-	case profile != nil && x.release.from(11, 1):
+	case profile != nil && !x.release.before(11, 1):
 		const why = "tls-mode and an SSL/TLS service profile are both set, and which of them applies is not documented"
 		s.settings = append(s.settings, x.name("ssl-tls-service-profile", "", profile))
 		s.profile = noTLSProfile(why)
@@ -94,10 +111,11 @@ func (x *extractor) adminHTTPS() {
 }
 
 // adminDefaults is what the web interface offers without a profile: TLS 1.0 to
-// 1.2 up to PAN-OS 11.0; for later releases it is not documented.
-func (x *extractor) adminDefaults() *tlsProfile {
+// 1.2 up to PAN-OS 11.0, and when tls-mode excludes TLS 1.3. For later releases
+// it is not documented.
+func (x *extractor) adminDefaults(exclude bool) *tlsProfile {
 	p := noTLSProfile("the web interface names no SSL/TLS service profile, and what this release offers then is not documented")
-	if x.release.before(11, 1) {
+	if exclude || x.release.before(11, 1) {
 		p.min = value{field: "min-version", source: unknown}.or(fallback{[]string{"tls1-0"}, docTLSMode})
 		p.max = value{field: "max-version", source: unknown}.or(fallback{[]string{"tls1-2"}, docTLSMode})
 	}
@@ -191,6 +209,9 @@ func (x *extractor) setProfile(s *tlsService, ref *tree.Node, without *tlsProfil
 		x.tlsProfiles[n] = x.tlsProfile(n, vsys)
 	}
 	s.profile = x.tlsProfiles[n]
+	if server := tlsServers[s.kind]; s.noTLS13 == "" && x.release.has(server.tls13) == no {
+		s.noTLS13 = fmt.Sprintf("a profile can do so for %s only from PAN-OS %s", server.name, server.tls13)
+	}
 }
 
 func (x *extractor) tlsProfile(n, vsys *tree.Node) *tlsProfile {
@@ -199,7 +220,7 @@ func (x *extractor) tlsProfile(n, vsys *tree.Node) *tlsProfile {
 	set := func(name string) value { return x.read(name, yesNo, in, settings.Get(name)) }
 	p := &tlsProfile{
 		min:         x.read("min-version", of(tlsVersions...), in, settings.Get("min-version")).or(defaultTLSMin),
-		max:         x.read("max-version", of(append([]string{newest}, tlsVersions...)...), in, settings.Get("max-version")).or(defaultTLSMax),
+		max:         x.read("max-version", of(append([]string{newest}, tlsVersions...)...), in, settings.Get("max-version")).or(x.defaultTLSMax()),
 		certificate: x.name("certificate", in, n.Get("certificate")),
 		keyExchange: map[string]value{},
 	}
@@ -232,48 +253,51 @@ func noTLSProfile(why string) *tlsProfile {
 	}
 }
 
-// versionsOf returns the TLS versions from min-version to max-version. "max" is
-// the newest that the service has: TLS 1.3 from PAN-OS 11.1, and for the
-// Authentication Portal from 12.2 (research notes §2.6). It returns nil when
-// they are not known.
-func (x *extractor) versionsOf(s tlsService) []string {
+// versionsOf returns the TLS versions from min-version to max-version, or why
+// they are not known. "max" is the newest that the service has. A version that
+// it may not have is not listed: when "max" can stand for TLS 1.3 or not, and
+// when max-version is not set and its default is not known, the list ends with
+// TLS 1.2, with a warning.
+func (x *extractor) versionsOf(s tlsService) (versions []string, why string) {
 	const tls12, tls13 = 2, 3
 	p := s.profile
+	name, server := s.name+x.suffix(s.vsys), tlsServers[s.kind]
 	from, to := slices.Index(tlsVersions, p.min.text()), slices.Index(tlsVersions, p.max.text())
-	major, minor := 11, 1
-	if s.kind == authPortal {
-		major, minor = 12, 2
-	}
-	if p.max.text() == newest {
-		switch {
-		case x.release.from(major, minor) || from == tls13:
-			to = tls13
-		case x.release.known:
-			to = tls12
-		default:
-			to = tls12
-			x.warn("tls-max-version-unknown", fmt.Sprintf("%s%s allows the newest TLS version, but the file does not say its PAN-OS release; TLS 1.3, which it has from %d.%d, is not listed", s.name, x.suffix(s.vsys), major, minor), p.max.at)
+	switch {
+	case from < 0:
+		return nil, cmp.Or(p.min.why(), "min-version is not known")
+	case to >= 0:
+	case p.max.source != unknown && p.max.text() != newest:
+		return nil, "max-version is not known"
+	case from == tls13, p.max.text() == newest && x.release.has(server.tls13) == yes:
+		to = tls13
+	case p.max.source == unknown:
+		to = tls12
+		if s.noTLS13 == "" {
+			x.warn("tls-max-version-unknown", fmt.Sprintf("%s: its SSL/TLS service profile does not set max-version, and %s; whether that allows TLS 1.3 is not known, so it is not listed", name, p.max.note), p.min.at)
+		}
+	default:
+		to = tls12
+		if !x.release.known {
+			x.warn("tls-max-version-unknown", fmt.Sprintf("%s allows the newest TLS version, but the file does not say its PAN-OS release; TLS 1.3, which it has from %s, is not listed", name, server.tls13), p.max.at)
 		}
 	}
-	if s.kind == authPortal && to == tls13 && x.release.before(major, minor) {
+	if to == tls13 && s.noTLS13 != "" {
 		at := p.max.at
 		if from == tls13 {
 			at = p.min.at
 		}
-		x.warn("tls13-not-available", fmt.Sprintf("%s%s: its SSL/TLS service profile allows TLS 1.3, which the portal has only from PAN-OS %d.%d; TLS 1.3 is not listed", s.name, x.suffix(s.vsys), major, minor), at)
+		x.warn("tls13-not-available", fmt.Sprintf("%s: its SSL/TLS service profile allows TLS 1.3, but %s; TLS 1.3 is not listed", name, s.noTLS13), at)
 		if from == tls13 {
-			return nil
+			return nil, "its SSL/TLS service profile allows only TLS 1.3, but " + s.noTLS13
 		}
 		to = tls12
 	}
-	switch {
-	case from < 0 || to < 0:
-		return nil
-	case from > to:
-		x.warn("tls-version-range-empty", fmt.Sprintf("%s%s: min-version %s is above max-version %s, so no TLS version is known", s.name, x.suffix(s.vsys), p.min.text(), p.max.text()), p.min.at)
-		return nil
+	if from > to {
+		x.warn("tls-version-range-empty", fmt.Sprintf("%s: min-version %s is above max-version %s, so no TLS version is known", name, p.min.text(), p.max.text()), p.min.at)
+		return nil, "min-version is above max-version"
 	}
-	return tlsVersions[from : to+1]
+	return tlsVersions[from : to+1], ""
 }
 
 // addTLS adds a component for each TLS version that a service offers. When the
@@ -282,16 +306,18 @@ func (x *extractor) addTLS(s tlsService) {
 	if x.full() {
 		return
 	}
-	versions := x.versionsOf(s)
+	versions, why := x.versionsOf(s)
 	if versions == nil {
-		versions = []string{""}
+		x.addTLSVersion(s, "", why)
 	}
 	for _, v := range versions {
-		x.addTLSVersion(s, v)
+		x.addTLSVersion(s, v, "")
 	}
 }
 
-func (x *extractor) addTLSVersion(s tlsService, version string) {
+// addTLSVersion adds the component of one version, or of a service whose
+// versions are not known, and why.
+func (x *extractor) addTLSVersion(s tlsService, version, why string) {
 	label := s.name + " TLS"
 	if version != "" {
 		label += " " + versionNames[version]
@@ -314,9 +340,9 @@ func (x *extractor) addTLSVersion(s tlsService, version string) {
 	x.tlsAlgorithms(a, p, version)
 	switch {
 	case version == "":
-		notKnown(a, cmp.Or(p.min.note, p.max.note, "its TLS version is not known"))
+		notKnown(a, why)
 	case p.keyExchange != nil:
-		x.tlsKeyExchange(a, p, version)
+		x.tlsKeyExchange(a, s, version)
 	case version == "tls1-3":
 		notKnown(a, "without an SSL/TLS service profile, what TLS 1.3 offers is not documented")
 	}
@@ -352,23 +378,11 @@ func (x *extractor) tlsAlgorithms(a *model.Asset, p *tlsProfile, version string)
 //
 // Up to TLS 1.2, keyxchg-algo-rsa lets a client encrypt the key with the
 // server's RSA key instead. That is recorded, but it is no key exchange option.
-func (x *extractor) tlsKeyExchange(a *model.Asset, p *tlsProfile, version string) {
+func (x *extractor) tlsKeyExchange(a *model.Asset, s tlsService, version string) {
+	p := s.profile
 	var names model.KexList
 	if version == "tls1-3" {
-		for _, v := range p.groups {
-			x.record(a, v)
-			if v.text() == no {
-				continue
-			}
-			group, ok := tlsGroups[v.field]
-			if !ok || v.text() != yes {
-				names.Add(model.KexUnknown)
-				notKnown(a, "the profile has the post-quantum group "+v.field+", or an option for it, that cbom-netscan does not know")
-				continue
-			}
-			add(&a.Proto.Refs, x.algorithm(group, v.items[0])...)
-			names.Add(group)
-		}
+		x.postQuantumGroups(a, s, &names)
 	} else {
 		x.record(a, p.keyExchange[keyxchgRSA])
 	}
@@ -393,5 +407,48 @@ func (x *extractor) tlsKeyExchange(a *model.Asset, p *tlsProfile, version string
 	}
 	if len(names) > 0 {
 		a.Properties[model.PropKexOptions] = names.String()
+	}
+}
+
+// postQuantumGroups records the post-quantum groups that the profile of a
+// service turns on, as options of its TLS 1.3. Services with one profile do not
+// all have them from the same release (tlsServers). Those that a service does
+// not have are left out, and if that is not known, neither are its options.
+func (x *extractor) postQuantumGroups(a *model.Asset, s tlsService, names *model.KexList) {
+	server := tlsServers[s.kind]
+	has := x.release.has(server.groups)
+	if has == unknown && s.kind == adminHTTPS {
+		has = yes // it is what the settings came with
+	}
+	var on *value
+	for i, v := range s.profile.groups {
+		x.record(a, v)
+		if v.text() == no {
+			continue
+		}
+		if on == nil {
+			on = &s.profile.groups[i]
+		}
+		group, ok := tlsGroups[v.field]
+		switch {
+		case has == no:
+			leaveOut(a, "post-quantum-cryptography", "post-quantum groups", fmt.Sprintf("%s has them only from PAN-OS %s", server.name, server.groups))
+		case has == unknown:
+			names.Add(model.KexUnknown)
+			notKnown(a, fmt.Sprintf("the profile turns on post-quantum groups, which %s has from PAN-OS %s, and the file does not name its release exactly", server.name, server.groups))
+		case !ok || v.text() != yes:
+			names.Add(model.KexUnknown)
+			notKnown(a, "the profile has the post-quantum group "+v.field+", or an option for it, that cbom-netscan does not know")
+		default:
+			add(&a.Proto.Refs, x.algorithm(group, v.items[0])...)
+			names.Add(group)
+		}
+	}
+	if on != nil && has != yes {
+		what := "they are not counted"
+		if has == unknown {
+			what = "the file does not name its release exactly, so whether they are used is not known"
+		}
+		x.warn("pq-groups-not-available", fmt.Sprintf("%s%s: its SSL/TLS service profile turns on post-quantum groups, which %s has only from PAN-OS %s; %s", s.name, x.suffix(s.vsys), server.name, server.groups, what), on.at)
 	}
 }

@@ -78,7 +78,7 @@ func everything(t *testing.T) string {
 		"shared certificate/web/public-key = "+certificate(t, "vpn-rsa"), "shared certificate/web/private-key = "+encrypted,
 		"shared certificate/broken/public-key = "+secret, "shared certificate/broken/private-key = "+secret,
 		"shared certificate-profile/peers/CA/root",
-		"shared ssl-tls-service-profile/tls/certificate = web", settings+"min-version = tls1-2", pqGroups+"x25519-mlkem768 = yes", settings+"enc-algo-3des = yes",
+		"shared ssl-tls-service-profile/tls/certificate = web", settings+"min-version = tls1-2", settings+"max-version = tls1-3", pqGroups+"x25519-mlkem768 = yes", settings+"enc-algo-3des = yes",
 		useTLS, "deviceconfig system snmp-setting access-setting version v3 users/u/authpwd = "+secret,
 		useSSH, server+"kex = [ ecdh-sha2-nistp384 ]", server+"ciphers = [ aes256-gcm aes128-cbc ]", server+"mac = [ hmac-sha1 ]",
 		gatewayKey, version+"ikev2-preferred", useProfile, kemOn, "network ike gateway/gw/protocol ikev1 ike-crypto-profile = p",

@@ -864,6 +864,8 @@ component has any default.
 | `panos:service` | TLS | `admin-https-tls`, `globalprotect-tls`, or `auth-portal-tls`. `assess` looks up firmware facts with it |
 | `panos:cipher-suites` = `unknown` | TLS | The list of suites is not known (§10.6) |
 | `panos:encryption:left-out`, `panos:dh-group:left-out`, `panos:pq-ppk:left-out` | IKE, IPsec | Options that the component cannot use and that it therefore does not reference, with the reason, for example `AES-GCM, because it needs IKEv2` |
+| `panos:post-quantum-cryptography:left-out` | TLS 1.3 | The same for the post-quantum groups of a profile that this service does not have in this release (§10.4) |
+| `panos:prf:source` = `unknown`, `panos:prf:unknown-reason` | IKE | With AES-GCM, the hash of the pseudorandom function follows from the DH group, and for group 21 and the post-quantum methods it is not documented |
 | `panos:ake:used`, `panos:ake:used-reason` | IKE and IPsec whose profile has additional key exchanges | `yes`, `no`, or `unknown`, and why when it is not `yes` |
 | `panos:ake:optional-reason` | the same | Why a peer may leave them out (§10.4) |
 | `panos:pre-shared-key`, `panos:pq-ppk-key` = `present`/`absent` | IKE | Whether the gateway has the key that its settings ask for |
@@ -904,15 +906,23 @@ TLS:
 - A service profile switches ECDHE and DHE on or off and does not name their
   groups, so the options are `ECDHE` and `DHE`: components of the primitive
   `key-agree` without a size. TLS 1.3 also has the post-quantum groups that the
-  profile switches on, which PAN-OS has from 12.1.2.
+  profile switches on: on the web interface from PAN-OS 12.1.2, for
+  GlobalProtect from 12.1.8, and on the Authentication Portal from 12.2. Before
+  that they are left out. When the file names only the family 12.1, or no
+  release, the options of GlobalProtect are `unknown`.
 - `keyxchg-algo-rsa` is recorded but is no key exchange option (§4.5).
-- The versions run from `min-version` to `max-version`. `max` stands for TLS
-  1.3 from 11.1 on, and before that for TLS 1.2; on the Authentication Portal,
-  TLS 1.3 begins with 12.2.
-- A service without a profile gets the versions that are documented for it: the
-  web interface up to 11.0 and the Authentication Portal. For the web interface
-  from 11.1 on, and for GlobalProtect, they are not documented, so one component
-  without a version stands for the service.
+- The versions run from `min-version` to `max-version`. A profile can allow TLS
+  1.3 from 11.1 on, and for the Authentication Portal from 12.2; before that,
+  `max` stands for TLS 1.2, and `tls1-3` is not counted. Without `max-version`
+  the default is `max` up to 11.1 and not documented after that: the versions
+  then end with TLS 1.2, unless the lowest one is TLS 1.3.
+- `tls-mode`, which 11.0 and 11.1 have for the web interface, takes the place of
+  the profile, except for `exclude-tlsv1.3`, which only turns TLS 1.3 off.
+- A service without a profile gets the versions that are documented for it: TLS
+  1.0 to 1.2 for the web interface up to 11.0, and TLS 1.2, from 12.2 also 1.3,
+  for the Authentication Portal. For the web interface from 11.1 on, and for
+  GlobalProtect, they are not documented, so one component without a version
+  stands for the service.
 
 The peer's authentication: PAN-OS has one setting for both sides, so
 `auth:remote` is the gateway's own method, `psk` or `signature`. For
@@ -933,8 +943,9 @@ to any of them. The profile's lines are among the evidence of the gateway.
 | `ppk-not-ikev2`, `ppk-without-key` | `pq-ppk` is on and not counted: the gateway uses IKEv1 only, or it has no activated key |
 | `qkd-not-assessed` | A gateway uses quantum key distribution, which the CBOM does not cover |
 | `plaintext-psk`, `plaintext-ppk`, `plaintext-private-key` | A secret is not encrypted in the file |
-| `tls-max-version-unknown` | A profile allows the newest TLS version, and the file does not say its release; TLS 1.3 is not listed |
-| `tls13-not-available` | An Authentication Portal's profile allows TLS 1.3, which the portal does not have in this release |
+| `tls-max-version-unknown` | A profile allows the newest TLS version, and the file does not say its release; or it has no `max-version`, and the default for this release is not documented. TLS 1.3 is not listed |
+| `tls13-not-available` | A profile allows TLS 1.3 for a service that does not get it in this release, or that `tls-mode` turns it off for |
+| `pq-groups-not-available` | A profile turns on post-quantum groups for a service that does not have them in this release, or for which the file does not name the release exactly enough |
 | `tls-version-range-empty` | `min-version` is above `max-version` |
 | `disabled-not-inventoried` | What is switched off and left out |
 | `managed-by-panorama` | A Panorama server manages the firewall, so the file may lack settings (§10.6) |

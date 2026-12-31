@@ -174,18 +174,25 @@ func (r *refs) apply(p *model.Protocol, ikev2 bool) {
 	}
 }
 
-// release is the PAN-OS release family of the file, such as 11.2. Without one
-// (known is false), neither before nor from holds.
+// release is the PAN-OS release of the file, such as 11.2.7. When the file names
+// only the release family, 11.2, exact is false. When it names none, known is
+// false as well, and neither before nor from holds.
 type release struct {
-	major, minor int
-	known        bool
+	major, minor, patch int
+	known, exact        bool
 }
 
 func releaseOf(cfg *tree.Config) release {
-	a, b, _ := strings.Cut(cfg.Branch(), ".")
-	major, err1 := strconv.Atoi(a)
-	minor, err2 := strconv.Atoi(b)
-	return release{major, minor, err1 == nil && err2 == nil}
+	text, _, _ := strings.Cut(cfg.Firmware(), "-") // without a hotfix, such as -h2
+	var n [3]int
+	parts := strings.Split(text, ".")
+	for i, part := range parts {
+		var err error
+		if n[i], err = strconv.Atoi(part); err != nil {
+			return release{}
+		}
+	}
+	return release{n[0], n[1], n[2], true, len(parts) == 3}
 }
 
 func (r release) before(major, minor int) bool {
@@ -193,6 +200,34 @@ func (r release) before(major, minor int) bool {
 }
 
 func (r release) from(major, minor int) bool { return r.known && !r.before(major, minor) }
+
+// since is the first release that has something.
+type since struct{ major, minor, patch int }
+
+func (s since) String() string {
+	if s.patch == 0 {
+		return fmt.Sprintf("%d.%d", s.major, s.minor)
+	}
+	return fmt.Sprintf("%d.%d.%d", s.major, s.minor, s.patch)
+}
+
+// has says whether the release is s or a later one: yes, no, or unknown when the
+// file does not name it exactly enough.
+func (r release) has(s since) string {
+	switch {
+	case !r.known:
+		return unknown
+	case r.before(s.major, s.minor):
+		return no
+	case r.major != s.major || r.minor != s.minor || s.patch == 0:
+		return yes
+	case !r.exact:
+		return unknown
+	case r.patch < s.patch:
+		return no
+	}
+	return yes
+}
 
 // table has the entries of a table by name. When the file has several of one
 // name, it is the last one, as for a repeated setting; the reader has warned.

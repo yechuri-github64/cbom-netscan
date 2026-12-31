@@ -218,15 +218,15 @@ Who uses a profile: `deviceconfig system ssl-tls-service-profile` (the web inter
 | GlobalProtect portals and gateways | 11.1 | RN-11.1-CERT |
 | Authentication Portal | 12.2: "Authentication Portal now supports TLSv1.3" ; before, without a profile, "TLS 1.2 only" | NF-12.2, PORTAL |
 
-So `max` is TLS 1.2 up to 11.0, and TLS 1.3 from 11.1, but for the Authentication Portal only from 12.2. (TLS-HELP-10.1 already lists TLSv1.3 as an option, although RN-11.1-CERT introduces it with 11.1.0; the release notes count.)
+So `max` is TLS 1.2 up to 11.0, and TLS 1.3 from 11.1, but for the Authentication Portal only from 12.2. (TLS-HELP-10.1 already lists TLSv1.3 as an option, although RN-11.1-CERT introduces it with 11.1.0; the release notes count.) A profile that allows TLS 1.3 for a service without it does not give it TLS 1.3.
 
-**Post-quantum key exchange for TLS:** "Starting in PAN-OS 12.1.2, you can enable post-quantum key exchange algorithms for TLSv1.3 sessions." (TLS-GUIDE). For GlobalProtect it needs "GlobalProtect 6.4.1 Innovation and PAN-OS 12.1.8 or later, and TLSv1.3 or later." (GP-CERT). For the Authentication Portal it needs TLS 1.3, which that has from 12.2. It is an offer beside the classical groups: "The NGFW or Panorama ensures interoperability by automatically negotiating a supported classical algorithm if a web browser doesn't support PQC." (RN-12.1-CERT). What happens when ECDHE and DHE are both switched off and only post-quantum groups are on is *unknown*; the CBOM then says so.
+**Post-quantum key exchange for TLS:** "Starting in PAN-OS 12.1.2, you can enable post-quantum key exchange algorithms for TLSv1.3 sessions." (TLS-GUIDE). For GlobalProtect it needs "GlobalProtect 6.4.1 Innovation and PAN-OS 12.1.8 or later, and TLSv1.3 or later." (GP-CERT). For the Authentication Portal it needs TLS 1.3, which that has from 12.2. So one profile can give post-quantum groups to one service and not to another. It is an offer beside the classical groups: "The NGFW or Panorama ensures interoperability by automatically negotiating a supported classical algorithm if a web browser doesn't support PQC." (RN-12.1-CERT). What happens when ECDHE and DHE are both switched off and only post-quantum groups are on is *unknown*; the CBOM then says so.
 
 **Cipher suites** "are automatically selected based on the protocol versions chosen. However, you can disable individual ciphers as needed." (TLS-GUIDE). Which ones a version has is not documented completely, so the suites are reported as unknown and only the algorithms that the file names are inventoried.
 
-**No profile.** The web interface then "uses a predefined certificate" (MGMT-HELP), which is generated on the firewall: "You cannot view, modify, or delete the default certificate." (MGMT-CERT). It is not in the file. Its TLS versions are not documented. Up to 11.0 all versions that it can have are classical; the CBOM lists TLS 1.0 to 1.2 for releases without TLS 1.3, and no version from 11.1 on. The Authentication Portal "uses its local default certificate for SSL/TLS connections." (PORTAL-HELP-12.1, PORTAL-HELP-12.2).
+**No profile.** The web interface then "uses a predefined certificate" (MGMT-HELP), which is generated on the firewall: "You cannot view, modify, or delete the default certificate." (MGMT-CERT). It is not in the file. Up to 11.0 its TLS versions are 1.0 to 1.2, by the default of `tls-mode` (below): "allowing web management interface connections secured by either TLSv1.0, TLSv1.1, or TLSv1.2. This mode is the default configuration for PAN-OS 11.0 and maintains the functionality of previous releases." (NF-11.0). The lists of supported suites do not name TLS 1.0: "TLSv1.1 and TLSv1.2 cipher suites" (CIPHERS-10.1, CIPHERS-10.2); the CBOM follows NF-11.0, which speaks of the versions (§6). From 11.1 on they are not documented, and the CBOM has no version. The Authentication Portal "uses its local default certificate for SSL/TLS connections." (PORTAL-HELP-12.1, PORTAL-HELP-12.2).
 
-**`deviceconfig system tls-mode`** exists in 11.0 and 11.1 only, for the web interface: `tlsv1.3-only`, `mixed-mode` ("TLSv1.0-TLSv1.3") and `exclude-tlsv1.3` (CLI-11.1, NF-11.0). "(Default) exclude_tlsv1.3 disables TLSv1.3 support" (NF-11.0). In that mode the service profile applies; in the other two, `deviceconfig system certificate` names the certificate.
+**`deviceconfig system tls-mode`** exists in 11.0 and 11.1 only, for the web interface: `tlsv1.3-only`, `mixed-mode` ("TLSv1.0-TLSv1.3") and `exclude-tlsv1.3` (CLI-11.1, NF-11.0). "(Default) exclude_tlsv1.3 disables TLSv1.3 support" (NF-11.0). In that mode the service profile applies; in the other two, `deviceconfig system certificate` names the certificate. In 11.1, where a profile can allow TLS 1.3 itself, two things are *unknown*: the default, and which of the two applies when a mode with TLS 1.3 and a profile are both set. In a file of another release the setting decides nothing.
 
 ### 2.7 SSH to the firewall: `deviceconfig system ssh`
 
@@ -277,9 +277,9 @@ A default is used when the file leaves the setting out. The CBOM records it with
 | IPsec tunnel `ipsec-crypto-profile` | `default` | SPEC `network/tunnels/ipsec.yaml` |
 | IPsec crypto profile `dh-group` | `group2` | SPEC `objects/profiles/ipsec-crypto-profile.yaml` |
 | TLS `min-version` | `tls1-0` | SPEC `objects/profiles/ssl-tls-service.yaml` |
-| TLS `max-version` | `max`. SPEC does not know `tls1-3`, so for 11.2 and later this is an assumption | SPEC `objects/profiles/ssl-tls-service.yaml` |
+| TLS `max-version` | up to 11.1 `max`. SPEC does not know `tls1-3`, which stands in its place from 11.2 on (§2.6), so for later releases the default is *unknown* | SPEC `objects/profiles/ssl-tls-service.yaml` |
 | TLS `keyxchg-algo-rsa`, `-dhe`, `-ecdhe` | yes: "By default, RSA, DHE, and ECDHE are enabled." | TLS-GUIDE |
-| Web interface `tls-mode` (11.0, 11.1) | `exclude-tlsv1.3` (§2.6) | NF-11.0 |
+| Web interface `tls-mode` in 11.0 | `exclude-tlsv1.3` (§2.6) | NF-11.0 |
 | `captive-portal enable-captive-portal` | yes: "Enable Authentication Portal (default is enabled)." | PORTAL |
 | Authentication Portal without a profile | "PAN-OS 12.1 and earlier: TLS 1.2 only", "PAN-OS 12.2 and later: TLS 1.2 or TLS 1.3" | PORTAL |
 | SSH algorithms and host key | §2.7 | SSH, CIPHERS-10.1 to CIPHERS-12.2 |
@@ -332,7 +332,11 @@ The commands of the change table were checked against the hierarchies, word by w
 - The default of `max-version` from 11.2 on (§3).
 - The hash that goes with AES-GCM and group 21, or with a post-quantum method as `dh-group`.
 - TLS 1.3 with ECDHE and DHE switched off (§2.6).
-- The TLS versions and cipher suites of the web interface without a service profile, and the complete list of suites for a version range.
+- The TLS versions of the web interface without a service profile from 11.1 on, and whether it really accepts TLS 1.0 before that (§2.6).
+- The suites that a profile with certain versions and algorithms offers.
+- In 11.1, the default of `tls-mode`, and whether it or a service profile applies when both are set (§2.6).
+- Whether SSH offers AES-CBC without a service profile (§2.7).
+- What a gateway or the web interface means by a certificate or profile that only virtual systems have (§2.8). The CBOM takes it from the only virtual system that has the name, and from none when several have it.
 - How the firewall marks FIPS-CC mode, which limits algorithms; the file does not say.
 - The numbers (transform IDs) that PAN-OS 11.2 uses for Kyber, BIKE, HQC, FrodoKEM, Classic McEliece and sntrup761.
 - The commands of the change table (§5).

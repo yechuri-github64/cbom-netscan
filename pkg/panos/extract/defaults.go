@@ -30,7 +30,6 @@ var (
 	defaultPPKMode        = fallback{[]string{"preferred"}, docGatewayHelp}
 	defaultPPKActive      = fallback{[]string{yes}, docGatewayHelp} // "New PPKs are activated by default"
 	defaultTLSMin         = fallback{[]string{"tls1-0"}, docTLSSpec}
-	defaultTLSMax         = fallback{[]string{newest}, docTLSSpec}
 	defaultTLSKeyExchange = fallback{[]string{yes}, docTLSGuide} // RSA, DHE and ECDHE
 	defaultPortal         = fallback{[]string{yes}, docPortal}
 	defaultHostKey        = fallback{[]string{"RSA 2048"}, docSSHProfile}
@@ -45,6 +44,15 @@ func (x *extractor) defaultIKEVersion() fallback {
 		return fallback{[]string{"ikev2"}, docIKEVersion}
 	}
 	return fallback{source: "the default is IKEv1 before PAN-OS 11.2 and IKEv2 from 11.2, and the file does not say its release"}
+}
+
+// defaultTLSMax is the newest version. From PAN-OS 11.2 on, max-version has no
+// such option, and no document gives the default.
+func (x *extractor) defaultTLSMax() fallback {
+	if x.release.before(11, 2) {
+		return fallback{[]string{newest}, docTLSSpec}
+	}
+	return fallback{source: "its default is documented only for releases before PAN-OS 11.2"}
 }
 
 // sshDefaults are what the SSH server offers without an SSH service profile,

@@ -46,11 +46,19 @@ func TestTLSVersions(t *testing.T) {
 		{"max on 11.0", "11.0", min + "tls1-2" + max + "max", "1.2", nil},
 		{"max on 10.2", "10.2.9", min + "tls1-1" + max + "max", "1.1 1.2", nil},
 		{"max without a release", "", min + "tls1-2" + max + "max", "1.2", []string{"tls-max-version-unknown"}},
-		{"max with the newest version as the lowest", "10.2.9", min + "tls1-3" + max + "max", "1.3", nil},
-		{"defaults on 12.1", "12.1.7", settings + "auth-algo-sha1 = no", "1.0 1.1 1.2 1.3", nil},
+		{"max with the newest version as the lowest", "11.1.4", min + "tls1-3" + max + "max", "1.3", nil},
+		{"up to TLS 1.3 on 11.0", "11.0", min + "tls1-2" + max + "tls1-3", "1.2", []string{"tls13-not-available"}},
+		{"only TLS 1.3 on 10.2", "10.2.9", min + "tls1-3" + max + "max", "unknown", []string{"tls13-not-available"}},
+		{"only TLS 1.3 without a release", "", min + "tls1-3" + max + "max", "1.3", nil},
 		{"defaults on 10.2", "10.2.9", settings + "auth-algo-sha1 = no", "1.0 1.1 1.2", nil},
+		{"defaults on 11.1", "11.1.4", settings + "auth-algo-sha1 = no", "1.0 1.1 1.2 1.3", nil},
+		{"defaults on 11.2", "11.2.7", settings + "auth-algo-sha1 = no", "1.0 1.1 1.2", []string{"tls-max-version-unknown"}},
+		{"defaults without a release", "", settings + "auth-algo-sha1 = no", "1.0 1.1 1.2", []string{"tls-max-version-unknown"}},
+		{"only a lowest version on 12.1", "12.1.7", min + "tls1-3", "1.3", nil},
 		{"the lowest is above the highest", "12.1.7", min + "tls1-2" + max + "tls1-1", "unknown", []string{"tls-version-range-empty"}},
-		{"an option that is not documented", "12.1.7", min + "tls1-4", "unknown", []string{"unknown-token"}},
+		{"a lowest that is not documented", "12.1.7", min + "tls1-4" + max + "tls1-3", "unknown", []string{"unknown-token"}},
+		{"a highest that is not documented", "12.1.7", min + "tls1-2" + max + "tls1-4", "unknown", []string{"unknown-token"}},
+		{"a highest that is not documented, above TLS 1.3", "12.1.7", min + "tls1-3" + max + "tls1-4", "unknown", []string{"unknown-token"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := run(t, firewall(tc.release, useTLS, tc.profile))
@@ -58,8 +66,16 @@ func TestTLSVersions(t *testing.T) {
 			if got := r.versions("PAN-OS admin HTTPS"); got != tc.want {
 				t.Errorf("versions = %q, want %q", got, tc.want)
 			}
+			if tc.want == "unknown" && r.asset("PAN-OS admin HTTPS TLS").Properties[model.PropKexUnknownReason] == "" {
+				t.Error("nothing says why the options are not known")
+			}
 		})
 	}
+	r := run(t, firewall("10.2.9", useTLS, min+"tls1-3"+max+"max"))
+	r.notKnown("PAN-OS admin HTTPS TLS", "its SSL/TLS service profile allows only TLS 1.3, but a profile can do so for the web interface only from PAN-OS 11.1")
+	r = run(t, firewall("12.1.7", useTLS, min+"tls1-2"))
+	r.props("PAN-OS admin HTTPS TLS 1.2", map[string]string{"max-version:source": "unknown", "max-version:value": "",
+		"max-version:unknown-reason": "its default is documented only for releases before PAN-OS 11.2"})
 }
 
 // TestAdminHTTPSWithoutProfile: up to PAN-OS 11.0 the default is documented.
@@ -100,6 +116,7 @@ func (r *result) notKnown(name, why string) {
 // interface takes the place of the profile.
 func TestTLSMode(t *testing.T) {
 	const mode = "deviceconfig system tls-mode = "
+	const upTo13 = useTLS + settings + "min-version = tls1-2" + settings + "max-version = tls1-3"
 	profile := useTLS + settings + "min-version = tls1-2" + settings + "max-version = tls1-2"
 	for _, tc := range []struct {
 		name, release string
@@ -113,8 +130,16 @@ func TestTLSMode(t *testing.T) {
 		{"every version, and a profile", "11.0", []string{mode + "mixed-mode", profile}, "1.0 1.1 1.2 1.3", "", nil},
 		{"without TLS 1.3", "11.0", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "", nil},
 		{"without TLS 1.3, and a profile", "11.0", []string{mode + "exclude-tlsv1.3", profile}, "1.2", "tls", nil},
+		{"without TLS 1.3 on 11.1", "11.1.4", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "", nil},
+		{"without TLS 1.3, and a profile that allows it", "11.1.4", []string{mode + "exclude-tlsv1.3", upTo13}, "1.2", "tls", []string{"tls13-not-available"}},
+		{"without TLS 1.3 and without a release", "", []string{mode + "exclude-tlsv1.3"}, "1.0 1.1 1.2", "", nil},
 		{"11.1", "11.1.4", []string{mode + "tlsv1.3-only"}, "1.3", "", nil},
 		{"11.1 with a profile", "11.1.4", []string{mode + "tlsv1.3-only", profile}, "unknown", "tls", nil},
+		{"without a release, and a profile", "", []string{mode + "mixed-mode", profile}, "unknown", "tls", nil},
+		{"without a release", "", []string{mode + "mixed-mode"}, "1.0 1.1 1.2 1.3", "", nil},
+		{"a release before the setting", "10.2.9", []string{mode + "tlsv1.3-only"}, "1.0 1.1 1.2", "", nil},
+		{"a release after the setting", "11.2.7", []string{mode + "tlsv1.3-only"}, "unknown", "", nil},
+		{"a release after the setting, and a profile", "12.1.7", []string{mode + "exclude-tlsv1.3", upTo13}, "1.2 1.3", "tls", nil},
 		{"not documented", "11.0", []string{mode + "tlsv1.4-only", profile}, "unknown", "", []string{"unknown-token"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -195,6 +220,51 @@ func TestTLSKeyExchange(t *testing.T) {
 	}
 }
 
+// TestGroupsByRelease: each service has the post-quantum groups of its profile
+// from another release. The options before that do not have them, and when the
+// file does not say the exact release, they are not all known.
+func TestGroupsByRelease(t *testing.T) {
+	const (
+		web, gateway, portal = "PAN-OS admin HTTPS", "PAN-OS GlobalProtect gateway g", "PAN-OS Authentication Portal"
+		yes, no, maybe       = "X25519MLKEM768 ECDHE DHE", "ECDHE DHE", "unknown ECDHE DHE"
+	)
+	use := map[string]string{web: useTLS, gateway: "vsys/vsys1/global-protect global-protect-gateway/g/ssl-tls-service-profile = tls",
+		portal: "vsys/vsys1/captive-portal ssl-tls-service-profile = tls"}
+	from := map[string]string{web: "the web interface has them only from PAN-OS 12.1.2", gateway: "GlobalProtect has them only from PAN-OS 12.1.8"}
+	for _, tc := range []struct{ service, release, want string }{
+		{web, "11.2.7", no}, {web, "12.1.1-h2", no}, {web, "12.1.2", yes}, {web, "12.1.2-h1", yes}, {web, "12.2.0", yes},
+		{web, "12.1", yes}, {web, "", yes}, // the setting came with them
+		{gateway, "11.1.4", no}, {gateway, "12.1.7-h3", no}, {gateway, "12.1.8", yes}, {gateway, "12.2.0", yes}, {gateway, "12.2", yes},
+		{gateway, "12.1", maybe}, {gateway, "", maybe},
+		{portal, "12.2.0", yes}, {portal, "12.2", yes}, {portal, "", maybe},
+	} {
+		r := run(t, firewall(tc.release, use[tc.service], settings+"min-version = tls1-2", settings+"max-version = tls1-3", pqGroups+"x25519-mlkem768 = yes", pqGroups+"mlkem768 = no"))
+		name := tc.service + " TLS 1.3"
+		if got := r.asset(name).Properties[model.PropKexOptions]; got != tc.want {
+			t.Errorf("%s, %q: options = %q, want %q", name, tc.release, got, tc.want)
+		}
+		left, warnings := "", []string(nil)
+		if tc.want == no {
+			left = "post-quantum groups, because " + from[tc.service]
+		}
+		if tc.want != yes {
+			warnings = []string{"pq-groups-not-available"}
+		}
+		r.warnings(warnings...)
+		r.props(name, map[string]string{"post-quantum-cryptography:left-out": left, "keyxchg-algo-x25519-mlkem768:value": "yes"})
+		r.props(tc.service+" TLS 1.2", map[string]string{"post-quantum-cryptography:left-out": "", "keyxchg-algo-x25519-mlkem768:value": ""})
+		if got := r.has("X25519MLKEM768"); got != (tc.want == yes) {
+			t.Errorf("%s, %q: the group is a component: %v", name, tc.release, got)
+		}
+	}
+	r := run(t, firewall("12.1", use[gateway], settings+"min-version = tls1-3", pqGroups+"x25519-mlkem768 = yes"))
+	r.notKnown(gateway+" TLS 1.3", "the profile turns on post-quantum groups, which GlobalProtect has from PAN-OS 12.1.8, and the file does not name its release exactly")
+	// Groups that are off need no release.
+	r = run(t, firewall("12.1.4", use[gateway], settings+"min-version = tls1-3", pqGroups+"x25519-mlkem768 = no"))
+	r.warnings()
+	r.props(gateway+" TLS 1.3", map[string]string{"post-quantum-cryptography:left-out": "", "keyxchg-algo-x25519-mlkem768:value": "no"})
+}
+
 // TestTLSAlgorithms: a cipher or hash that a profile turns on by name is
 // recorded for the versions that can use it.
 func TestTLSAlgorithms(t *testing.T) {
@@ -253,6 +323,21 @@ func TestGlobalProtect(t *testing.T) {
 		key := map[string]string{"1": "ECDSA-P256", "2": "RSA-2048"}[want]
 		if got := r.names(public.Mat.AlgorithmRef); got != key {
 			t.Errorf("%s: the certificate has a key for %s, want %s", name, got, key)
+		}
+	}
+}
+
+// TestGlobalProtectVersions: it has TLS 1.3 from PAN-OS 11.1.
+func TestGlobalProtectVersions(t *testing.T) {
+	const use = "vsys/vsys1/global-protect global-protect-gateway/g/ssl-tls-service-profile = tls" + settings + "min-version = tls1-2" + settings + "max-version = "
+	for _, tc := range []struct{ release, max, want, warning string }{
+		{"11.0", "tls1-3", "1.2", "tls13-not-available"}, {"11.0", "max", "1.2", ""},
+		{"11.1.0", "tls1-3", "1.2 1.3", ""}, {"11.1.0", "max", "1.2 1.3", ""},
+	} {
+		r := run(t, firewall(tc.release, use+tc.max))
+		r.warnings(strings.Fields(tc.warning)...)
+		if got := r.versions("PAN-OS GlobalProtect"); got != tc.want {
+			t.Errorf("%s, %s: versions = %q, want %q", tc.release, tc.max, got, tc.want)
 		}
 	}
 }

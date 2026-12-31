@@ -197,19 +197,34 @@ var (
 	}
 )
 
-// hostKeyTypes are the options of default-hostkey key-type. "all" stands for
-// every one of them. For RSA, the option is the size of the key only.
-var hostKeyTypes = []struct {
+// hostKey is an option of default-hostkey key-type: a type and a size. For RSA,
+// it is the size of the key only, and names no signature algorithm.
+type hostKey struct {
 	kind, size string
 	algorithm  string // of an ECDSA key
 	rsa        int    // the bits of an RSA key
-}{
+}
+
+func (k hostKey) option() string { return k.kind + " " + k.size }
+
+// hostKeyTypes are the options. "all" stands for every one of them.
+var hostKeyTypes = []hostKey{
 	{kind: "ECDSA", size: "256", algorithm: "ecdsa-sha2-nistp256"},
 	{kind: "ECDSA", size: "384", algorithm: "ecdsa-sha2-nistp384"},
 	{kind: "ECDSA", size: "521", algorithm: "ecdsa-sha2-nistp521"},
 	{kind: "RSA", size: "2048", rsa: 2048},
 	{kind: "RSA", size: "3072", rsa: 3072},
 	{kind: "RSA", size: "4096", rsa: 4096},
+}
+
+// hostKeyType returns the documented option with this text, or nil.
+func hostKeyType(option string) *hostKey {
+	for i := range hostKeyTypes {
+		if hostKeyTypes[i].option() == option {
+			return &hostKeyTypes[i]
+		}
+	}
+	return nil
 }
 
 // with returns the options of all sets.

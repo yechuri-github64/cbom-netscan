@@ -975,11 +975,13 @@ to any of them. The profile's lines are among the evidence of the gateway.
 - On a firewall that Panorama manages, an exported configuration lacks the
   settings that Panorama pushes; the output of `show config merged` has them.
   The configuration of a Panorama server itself is refused.
-- A service profile names ciphers and hashes, not suites, and the documents have
-  no complete list of the suites for a range of versions, so the CBOM has
-  `panos:cipher-suites` = `unknown`. A live scan (testssl.sh) can fill it.
-- What SSH offers without a service profile is documented for 10.2, 11.1, 11.2,
-  12.1, and 12.2. For other releases it is `unknown`.
+- A service profile names ciphers and hashes, not suites. The documents list the
+  suites that a release supports, and not which of them a profile leaves, so the
+  CBOM has `panos:cipher-suites` = `unknown`. A live scan (testssl.sh) can fill
+  it.
+- What SSH offers without a service profile is documented from 10.1 on, up to
+  12.2. For other releases it is `unknown`. The settings that SSH had before 10.0
+  are not read.
 - The file does not say whether the firewall is in FIPS-CC mode, which limits
   the algorithms.
 - Only the first certificate of a chain is read (§7.1).

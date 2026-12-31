@@ -5,6 +5,8 @@
 package extract
 
 import (
+	"fmt"
+
 	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/internal/certinfo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
@@ -15,6 +17,9 @@ import (
 // are those of the SSH service profile that ssh mgmt server-profile names; for
 // a list that the profile leaves out, and without a profile, they are all that
 // the release supports. A profile that is not named there has no effect.
+//
+// Releases before 10.0 have other settings instead. When the file has them, what
+// they choose is not known, not even the host key.
 func (x *extractor) ssh() {
 	if x.managementOff("ssh") {
 		x.disabled = append(x.disabled, "admin SSH")
@@ -24,6 +29,9 @@ func (x *extractor) ssh() {
 	name := x.name("server-profile", "", first(x.cfg.Device("deviceconfig/system/ssh/mgmt/server-profile")))
 	var profile *tree.Node
 	in, missing := "", ""
+	if name.source != configured && x.cfg.Has(tree.OldSSH) {
+		missing = "the file has the SSH settings of a release before PAN-OS 10.0, which cbom-netscan does not read"
+	}
 	if name.source == configured {
 		x.record(a, name)
 		profile = x.profile("deviceconfig/system/ssh/profiles/mgmt-profiles/server-profiles", name.text())
@@ -74,24 +82,37 @@ func (x *extractor) ssh() {
 	x.inv.Add(a)
 }
 
-// hostKeyTypes reads the default host key type of an SSH service profile.
+// hostKeyTypes reads the default host key type of an SSH service profile: an
+// element named after the type, with the size as its text, or "all". An option
+// that is not documented is flagged and kept, or dropped, as in read.
 func (x *extractor) hostKeyTypes(profile *tree.Node, in string) value {
-	keyType := profile.Get("default-hostkey/key-type")
 	v := value{field: "default-hostkey", source: unknown, sep: ", "}
-	set := func(kind, size string, at model.Evidence) {
+	keyType := profile.Get("default-hostkey/key-type")
+	if keyType == nil {
+		return v
+	}
+	for _, n := range keyType.Children {
+		if n.Text == "" && !n.Odd && n.Name != "all" {
+			continue // as if it were not there
+		}
+		at := x.at(n, in)
 		if v.source == unknown {
 			v.source, v.at = configured, at
 		}
-		v.items = append(v.items, item{kind + " " + size, at})
-	}
-	all := keyType.Get("all")
-	for _, t := range hostKeyTypes {
-		n := keyType.Get(t.kind)
-		switch {
-		case all != nil:
-			set(t.kind, t.size, x.at(all, in))
-		case n != nil && n.Text == t.size:
-			set(t.kind, t.size, x.at(n, in))
+		switch option := n.Name + " " + n.Text; {
+		case n.Name == "all":
+			v.items = nil
+			for _, t := range hostKeyTypes {
+				v.items = append(v.items, item{t.option(), at})
+			}
+			return v
+		case hostKeyType(option) != nil:
+			v.items = append(v.items, item{option, at})
+		case !n.Odd && optionRE.MatchString(n.Name) && optionRE.MatchString(n.Text):
+			x.warn("unknown-token", fmt.Sprintf("%s has unknown option %q; kept as unknown", n.Path, n.Text), at)
+			v.items = append(v.items, item{option, at})
+		default:
+			x.warn("unknown-token", keyType.Path+" has a value that is not a valid option; it was dropped and is not shown", at)
 		}
 	}
 	return v
@@ -102,14 +123,13 @@ func (x *extractor) hostKeyTypes(profile *tree.Node, in string) value {
 func (x *extractor) hostKeys(a *model.Asset, v value) {
 	x.record(a, v)
 	for _, it := range v.items {
-		for _, t := range hostKeyTypes {
-			switch {
-			case it.text != t.kind+" "+t.size:
-			case t.rsa > 0:
-				add(&a.Proto.Refs, x.addAlgorithm(certinfo.RSAKey(t.rsa), it))
-			default:
-				add(&a.Proto.Refs, x.algorithm(t.algorithm, it)...)
-			}
+		switch t := hostKeyType(it.text); {
+		case t == nil:
+			add(&a.Proto.Refs, x.addAlgorithm(algo.Unrecognised(it.text), it))
+		case t.rsa > 0:
+			add(&a.Proto.Refs, x.addAlgorithm(certinfo.RSAKey(t.rsa), it))
+		default:
+			add(&a.Proto.Refs, x.algorithm(t.algorithm, it)...)
 		}
 	}
 }

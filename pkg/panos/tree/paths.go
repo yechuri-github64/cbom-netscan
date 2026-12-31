@@ -60,7 +60,7 @@ var kept = slices.Concat(
 		"{ssl-tls-service-profile,tls-mode,certificate}",
 		"ssh/mgmt/server-profile",
 		"ssh/profiles/mgmt-profiles/server-profiles/*/{ciphers,kex,mac}/member",
-		"ssh/profiles/mgmt-profiles/server-profiles/*/default-hostkey/key-type/{ECDSA,RSA,all}",
+		"ssh/profiles/mgmt-profiles/server-profiles/*/default-hostkey/key-type/+",
 		"{panorama,panorama-server}?",
 	),
 	under("devices/*/vsys/*/",

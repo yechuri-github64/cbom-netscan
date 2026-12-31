@@ -23,6 +23,7 @@ All pages were read in December 2026.
 | OPERATIONS | Web interface help 10.2, Device > Setup > Operations | https://docs.paloaltonetworks.com/pan-os/10-2/pan-os-web-interface-help/device/device-setup-operations |
 | KB-MERGED | **KB** CLI Commands to View Panorama Pushed Configurations | https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000CmAYCA0 |
 | KB-LIST | **KB** How to Add/Delete Users from Ignore User List | https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0 |
+| KB-SSH | **KB** How to fix Weak Ciphers and Keys on the Management Interface for SSH Access | https://knowledgebase.paloaltonetworks.com/kcsArticleDetail?id=kA10g000000PN5b |
 | GW-GENERAL | Web interface help 11.1, IKE Gateway General Tab | https://docs.paloaltonetworks.com/ngfw/help/11-1/network/network-network-profiles/network-network-profiles-ike-gateways/ike-gateway-general-tab |
 | GW-11.1 | Web interface help 11.1, IKE Gateway Advanced Options Tab | https://docs.paloaltonetworks.com/ngfw/help/11-1/network/network-network-profiles/network-network-profiles-ike-gateways/ike-gateway-advanced-options-tab |
 | GW-11.2 | The same, 11.2 | https://docs.paloaltonetworks.com/ngfw/help/11-2/network/network-network-profiles/network-network-profiles-ike-gateways/ike-gateway-advanced-options-tab |
@@ -66,7 +67,10 @@ All pages were read in December 2026.
 | SUITES-IPSEC-11.2 | The same, 11.2 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-11-2/cipher-suites-supported-in-pan-os-11-2-ipsec |
 | SUITES-IPSEC-12.1 | The same, 12.1 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-12-1/cipher-suites-supported-in-pan-os-12-1-ipsec |
 | SUITES-IPSEC-12.2 | The same, 12.2 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-12-2/cipher-suites-supported-in-pan-os-12-2-ipsec |
-| CIPHERS-10.2 | Cipher Suites Supported in PAN-OS 10.2: Administrative Sessions | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-10-2/cipher-suites-supported-in-pan-os-10-2-admin-sessions |
+| CIPHERS-9.1 | Cipher Suites Supported in PAN-OS 9.1: Administrative Sessions | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-9-1/cipher-suites-supported-in-pan-os-9-1-admin-sessions |
+| CIPHERS-10.1 | The same, 10.1 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-10-1/cipher-suites-supported-in-pan-os-10-1-admin-sessions |
+| CIPHERS-10.2 | The same, 10.2 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-10-2/cipher-suites-supported-in-pan-os-10-2-admin-sessions |
+| CIPHERS-11.0 | The same, 11.0 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-11-0/cipher-suites-supported-in-pan-os-11-0-admin-sessions |
 | CIPHERS-11.1 | The same, 11.1 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-11-1/cipher-suites-supported-in-pan-os-11-1-admin-sessions |
 | CIPHERS-11.2 | The same, 11.2 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-11-2/cipher-suites-supported-in-pan-os-11-2-admin-sessions |
 | CIPHERS-12.1 | The same, 12.1 | https://docs.paloaltonetworks.com/compatibility-matrix/reference/supported-cipher-suites/cipher-suites-supported-in-pan-os-12-1/cipher-suites-supported-in-pan-os-12-1-admin-sessions |
@@ -238,13 +242,17 @@ So `max` is TLS 1.2 up to 11.0, and TLS 1.3 from 11.1, but for the Authenticatio
 
 Supported algorithms, that is, the defaults:
 
-| | 10.2 (CIPHERS-10.2) | 11.1, 11.2, 12.1, 12.2 (CIPHERS-11.1, CIPHERS-11.2, CIPHERS-12.1, CIPHERS-12.2) |
+| | 10.1, 10.2 (CIPHERS-10.1, CIPHERS-10.2) | 11.0, 11.1, 11.2, 12.1, 12.2 (CIPHERS-11.0, CIPHERS-11.1, CIPHERS-11.2, CIPHERS-12.1, CIPHERS-12.2) |
 |---|---|---|
 | Encryption | AES-128/192/256-CTR, AES-128/256-GCM, ChaCha20-Poly1305 | the same |
 | Key exchange | curve25519-sha256, diffie-hellman-group14-sha1, -group14-sha256, -group16-sha512, -group-exchange-sha256, ecdh-sha2-nistp256/384/521 | the same and diffie-hellman-group14-sha384 |
 | MAC | UMAC-64, UMAC-128, HMAC-SHA1, HMAC-SHA2-256, HMAC-SHA2-512 | the same and HMAC-SHA2-384 |
 
-For other releases there is no such list, so the defaults are unknown. No release up to 12.2 has a post-quantum key exchange for SSH.
+For 10.0 there is no such list, so the defaults are unknown. No release up to 12.2 has a post-quantum key exchange for SSH.
+
+SSH also has `aes128-cbc`, `aes192-cbc` and `aes256-cbc` as options of a profile. The lists from 10.1 on do not have them, so they are not among the defaults here (§6).
+
+**Up to 9.1** there are no service profiles. `ssh ciphers mgmt`, `ssh mac mgmt`, `ssh kex mgmt` and `ssh default-hostkey mgmt key-type` choose the algorithms ("PAN-OS 8.0, 9.0 and 9.1", KB-SSH), and what 9.1 supports is another list, with 3DES, ARCFOUR, Blowfish, CAST-128, AES-CBC, HMAC-MD5 and diffie-hellman-group1-sha1 (CIPHERS-9.1). These settings are not read: a file that has them gets a warning, and its SSH algorithms and host key are unknown.
 
 ### 2.8 Certificates: `shared certificate <name>` (also below a vsys)
 
@@ -274,7 +282,7 @@ A default is used when the file leaves the setting out. The CBOM records it with
 | Web interface `tls-mode` (11.0, 11.1) | `exclude-tlsv1.3` (§2.6) | NF-11.0 |
 | `captive-portal enable-captive-portal` | yes: "Enable Authentication Portal (default is enabled)." | PORTAL |
 | Authentication Portal without a profile | "PAN-OS 12.1 and earlier: TLS 1.2 only", "PAN-OS 12.2 and later: TLS 1.2 or TLS 1.3" | PORTAL |
-| SSH algorithms and host key | §2.7 | SSH, CIPHERS-10.2 to CIPHERS-12.2 |
+| SSH algorithms and host key | §2.7 | SSH, CIPHERS-10.1 to CIPHERS-12.2 |
 
 The default for the IKE version has one exception that a file does not show: RN-11.2 says that firewalls "running versions between 11.2.0 and 11.2.4 when they receive configurations from Panorama running version 11.2 or later versions" misread it.
 

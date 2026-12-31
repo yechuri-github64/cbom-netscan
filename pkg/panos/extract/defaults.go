@@ -63,16 +63,23 @@ var sshDefaults = func() map[string]sshLists {
 			"ecdh-sha2-nistp256", "ecdh-sha2-nistp384", "ecdh-sha2-nistp521"},
 		macs: []string{"umac-64", "umac-128", "hmac-sha1", "hmac-sha2-256", "hmac-sha2-384", "hmac-sha2-512"},
 	}
-	return map[string]sshLists{"10.2": old, "11.1": recent, "11.2": recent, "12.1": recent, "12.2": recent}
+	return map[string]sshLists{"10.1": old, "10.2": old, "11.0": recent, "11.1": recent, "11.2": recent, "12.1": recent, "12.2": recent}
 }()
 
 type sshLists struct{ ciphers, kex, macs []string }
 
-// sshDefault is the default for one of the lists.
+// sshDefault is the default for one of the lists. PAN-OS 9.1 and earlier have no
+// SSH service profiles, but other settings, which are not read.
 func (x *extractor) sshDefault(list func(sshLists) []string) fallback {
-	d, ok := sshDefaults[x.cfg.Branch()]
-	if !ok {
-		return fallback{source: "every algorithm that the release supports, but no list is published for this release"}
+	if d, ok := sshDefaults[x.cfg.Branch()]; ok {
+		return fallback{list(d), docSSHSupported}
 	}
-	return fallback{list(d), docSSHSupported}
+	const all = "every algorithm that the release supports, "
+	switch {
+	case !x.release.known:
+		return fallback{source: all + "but the file does not say its release"}
+	case x.release.before(10, 0):
+		return fallback{source: "before PAN-OS 10.0, SSH has settings that cbom-netscan does not read"}
+	}
+	return fallback{source: all + "but cbom-netscan has no list for this release"}
 }

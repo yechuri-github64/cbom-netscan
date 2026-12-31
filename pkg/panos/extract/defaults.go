@@ -28,6 +28,7 @@ var (
 	defaultPFSGroup       = fallback{[]string{"group2"}, docIPsecSpec}
 	defaultPQSwitch       = fallback{[]string{no}, docGatewayHelp} // pq-ppk and pq-kem
 	defaultPPKMode        = fallback{[]string{"preferred"}, docGatewayHelp}
+	defaultPPKActive      = fallback{[]string{yes}, docGatewayHelp} // "New PPKs are activated by default"
 	defaultTLSMin         = fallback{[]string{"tls1-0"}, docTLSSpec}
 	defaultTLSMax         = fallback{[]string{newest}, docTLSSpec}
 	defaultTLSKeyExchange = fallback{[]string{yes}, docTLSGuide} // RSA, DHE and ECDHE

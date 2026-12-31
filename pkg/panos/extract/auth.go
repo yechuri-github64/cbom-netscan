@@ -157,6 +157,7 @@ func (x *extractor) secretKey(name, field, code string, n *tree.Node) string {
 type ppk struct {
 	enabled, mode value
 	active        []string // the bom-refs of the keys that are activated
+	unsure        bool     // whether another key is activated is not known
 }
 
 // ppk reads pq-ppk and adds a component for each key, whether or not it is
@@ -172,9 +173,12 @@ func (x *extractor) ppk(label string, n *tree.Node) ppk {
 			continue
 		}
 		id := x.secretKey(label+" post-quantum preshared key "+k.Entry, "pq-ppk-key", "plaintext-ppk", key)
-		// "New PPKs are activated by default" (research notes §2.3).
-		if on := k.Get("enabled"); on == nil || on.Text != no {
+		switch x.read("enabled", yesNo, "", k.Get("enabled")).or(defaultPPKActive).text() {
+		case yes:
 			p.active = append(p.active, id)
+		case no:
+		default:
+			p.unsure = true
 		}
 	}
 	return p
@@ -207,7 +211,7 @@ func (p *ppk) apply(x *extractor, a *model.Asset, version string, onlyIKEv1 bool
 		return
 	}
 	x.record(a, p.mode)
-	if len(p.active) == 0 {
+	if len(p.active) == 0 && !p.unsure {
 		a.Properties[prefix+"pq-ppk-key"] = "absent"
 		x.warn("ppk-without-key", a.Name+" has pq-ppk enabled, but no post-quantum preshared key that is activated, so none is counted", p.enabled.at)
 		return
@@ -215,9 +219,11 @@ func (p *ppk) apply(x *extractor, a *model.Asset, version string, onlyIKEv1 bool
 	a.Properties[prefix+"pq-ppk-key"] = "present"
 	a.DependsOn = unique(append(a.DependsOn, p.active...))
 	switch mode := p.mode.text(); {
-	case version == "2" && mode == "mandatory":
+	case version != "2" || len(p.active) == 0:
+		a.Properties[model.PropKexPPK] = model.KexUnknown
+	case mode == "mandatory":
 		a.Properties[model.PropKexPPK] = "required"
-	case version == "2" && mode == "preferred":
+	case mode == "preferred":
 		a.Properties[model.PropKexPPK] = "optional"
 	default:
 		a.Properties[model.PropKexPPK] = model.KexUnknown

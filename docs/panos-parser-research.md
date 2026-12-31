@@ -330,7 +330,7 @@ The commands of the change table were checked against the hierarchies, word by w
 - What 12.1 lacks for the tunnel of LAB, which asks for 12.2.3, although the lists of 12.1 have ML-KEM.
 - What IKEv1 does with a profile whose groups all need IKEv2 (§2.2).
 - The default of `max-version` from 11.2 on (§3).
-- The hash that goes with AES-GCM and group 21.
+- The hash that goes with AES-GCM and group 21, or with a post-quantum method as `dh-group`.
 - TLS 1.3 with ECDHE and DHE switched off (§2.6).
 - The TLS versions and cipher suites of the web interface without a service profile, and the complete list of suites for a version range.
 - How the firewall marks FIPS-CC mode, which limits algorithms; the file does not say.

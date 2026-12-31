@@ -198,7 +198,8 @@ func (x *extractor) warnProfile(user string, n *tree.Node, name value, kind stri
 //   - A hash is the integrity algorithm of the CBC ciphers and the
 //     pseudorandom function of all. AES-GCM has its own integrity (RFC 5282).
 //   - With non-auth, the hash option for AES-GCM, PAN-OS takes the hash of the
-//     pseudorandom function from the DH group.
+//     pseudorandom function from the DH group. For some groups it is not
+//     documented; the setting "prf" records that.
 func (x *extractor) ikeAlgorithms(a *model.Asset, p *ikeProfile, version string, pq use, rs *refs) {
 	cbc, gcm := false, false
 	for _, it := range p.encryption.items {
@@ -222,10 +223,19 @@ func (x *extractor) ikeAlgorithms(a *model.Asset, p *ikeProfile, version string,
 		if it.text != nonAuth || !gcm {
 			continue
 		}
+		var missing []string
 		for _, group := range p.group.items {
 			if name, ok := prfs[groupHash[group.text]]; ok {
 				add(&rs.prf, x.algorithm(name, it)...)
+			} else {
+				missing = append(missing, group.text)
 			}
+		}
+		switch {
+		case len(p.group.items) == 0:
+			x.record(a, value{field: "prf", source: unknown, note: "with non-auth, its hash comes from the DH group, which is not known"})
+		case len(missing) > 0:
+			x.record(a, value{field: "prf", source: unknown, note: "with non-auth, its hash comes from the DH group, and is not documented for " + strings.Join(missing, ", ")})
 		}
 	}
 	kexOptions(a, p.group, x.keyExchanges(a, p.group, pq, &rs.ke))

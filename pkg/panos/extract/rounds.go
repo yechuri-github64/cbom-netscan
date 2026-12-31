@@ -74,12 +74,15 @@ func (g *gatewaySettings) roundsUse(version string, p *ikeProfile) use {
 // roundsOptional says why a peer may leave out the rounds of a gateway, or
 // nothing when it may not. Palo Alto Networks documents that the firewall
 // falls back when the peer does not support these RFCs; only PAN-OS 11.2 has a
-// setting that forbids it (research notes §2.4).
+// setting that forbids it (research notes §2.4), so the file must say that it
+// is from such a release.
 func (x *extractor) roundsOptional(g *gatewaySettings) string {
-	switch {
-	case g.kemMode.text() == "mandatory" && !x.release.from(12, 1):
+	switch mode := g.kemMode.text(); {
+	case mode == "mandatory" && x.release.before(12, 1):
 		return ""
-	case g.kemMode.text() == "preferred":
+	case mode == "mandatory" && !x.release.known:
+		return "only PAN-OS 11.2 has pq-kem negotiation-mode mandatory, and the file does not say its release"
+	case mode == "preferred":
 		return "pq-kem negotiation-mode is preferred"
 	}
 	return "PAN-OS falls back when the peer does not support RFC 9242 and RFC 9370"

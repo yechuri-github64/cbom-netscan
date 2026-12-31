@@ -156,7 +156,21 @@ func TestIKEAlgorithms(t *testing.T) {
 			encr: AES-256-GCM
 			ke: ECP-521
 			auth: ` + key + `
-			options: ECP-521` + peer, nil, nil},
+			options: ECP-521` + peer,
+			map[string]string{"prf:source": "unknown", "prf:unknown-reason": "with non-auth, its hash comes from the DH group, and is not documented for group21"}, nil},
+		{"the PRF for one of two groups", ikev2, ikeProfile("aes-256-gcm", "non-auth", "group21 group20"), `
+			PAN-OS IKE gateway gw: ike 2
+			encr: AES-256-GCM
+			prf: PRF-HMAC-SHA384
+			ke: ECP-521, ECP-384
+			auth: ` + key + `
+			options: ECP-521 ECP-384` + peer,
+			map[string]string{"prf:source": "unknown", "prf:unknown-reason": "with non-auth, its hash comes from the DH group, and is not documented for group21"}, nil},
+		{"the PRF without a group", ikev2, ikeProfile("aes-256-gcm", "non-auth", ""), `
+			PAN-OS IKE gateway gw: ike 2
+			encr: AES-256-GCM
+			auth: ` + key + peer,
+			map[string]string{"prf:source": "unknown", "prf:unknown-reason": "with non-auth, its hash comes from the DH group, which is not known"}, nil},
 		{"GCM and CBC", ikev2, ikeProfile("aes-256-gcm aes-256-cbc", "non-auth sha256", "group20"), `
 			PAN-OS IKE gateway gw: ike 2
 			encr: AES-256-GCM, AES-256-CBC
@@ -171,7 +185,7 @@ func TestIKEAlgorithms(t *testing.T) {
 			prf: PRF-HMAC-SHA512
 			ke: ECP-521
 			auth: ` + key + `
-			options: ECP-521` + peer, nil, nil},
+			options: ECP-521` + peer, map[string]string{"prf:source": ""}, nil},
 		{"IKEv1 cannot use GCM", ikev1, ikeProfile("aes-256-gcm aes-256-cbc", "sha256", "group14"), `
 			PAN-OS IKE gateway gw: ike 1
 			refs: AES-256-CBC, HMAC-SHA256, PRF-HMAC-SHA256, MODP-2048, ` + key + `

@@ -64,7 +64,10 @@ func TestRounds(t *testing.T) {
 		{"11.2, mandatory, with a round that may be skipped", "11.2.7", []string{ikev2, kemOn, kemMode + "mandatory", strong,
 			"network ike crypto-profiles ike-crypto-profiles/p/ake ake-1 = [ kyber-768 none ]"},
 			head + ", KYBER-768" + tail + "\nround 1: KYBER-768 none" + peer, nil, nil},
-		{"12.1 no longer has the mode", "12.1.7", []string{ikev2, kemOn, kemMode + "mandatory", strong + mlkem}, optional, nil, nil},
+		{"12.1 no longer has the mode", "12.1.7", []string{ikev2, kemOn, kemMode + "mandatory", strong + mlkem}, optional,
+			map[string]string{"ake:optional-reason": "PAN-OS falls back when the peer does not support RFC 9242 and RFC 9370"}, nil},
+		{"mandatory, without a release", "", []string{ikev2, kemOn, kemMode + "mandatory", strong + mlkem}, optional,
+			map[string]string{"ake:optional-reason": "only PAN-OS 11.2 has pq-kem negotiation-mode mandatory, and the file does not say its release"}, nil},
 		{"several rounds", "12.1.7", []string{ikev2, kemOn, strong,
 			"network ike crypto-profiles ike-crypto-profiles/p/ake ake-1 = [ ml-kem-512 ]",
 			"network ike crypto-profiles ike-crypto-profiles/p/ake ake-3 = [ hqc-256 none ]",
@@ -173,6 +176,10 @@ func TestKEMAsGroup(t *testing.T) {
 			r.props(gw, map[string]string{"dh-group:value": tc.groups, "dh-group:left-out": tc.leftOut})
 		})
 	}
+	// Which hash non-auth then stands for is documented for no such method.
+	r := run(t, firewall("12.1.7", gatewayKey, ikev2, kemOn, useProfile, ikeProfile("aes-256-gcm", "non-auth", "ml-kem-1024 group20 ml-kem-768")))
+	r.props(gw, map[string]string{"prf:source": "unknown",
+		"prf:unknown-reason": "with non-auth, its hash comes from the DH group, and is not documented for ml-kem-1024, ml-kem-768"})
 }
 
 // TestPPK: a post-quantum preshared key counts when pq-ppk is on, a key is
@@ -213,6 +220,10 @@ func TestPPK(t *testing.T) {
 		{"version not known", "", []string{on, mandatory, one}, "unknown", nameOne, nil, nil},
 		{"a mode that is not documented", "11.1.4", []string{ikev2, on, one, ppk + "negotiation-mode = always"}, "unknown", nameOne, nil, []string{"unknown-token"}},
 		{"a switch that is not documented", "11.1.4", []string{ikev2, one, ppk + "enabled = maybe"}, "unknown", "", nil, []string{"unknown-token"}},
+		{"a key's switch that is not documented", "11.1.4", []string{ikev2, on, mandatory, one, ppk + "keys/one/enabled = maybe"}, "unknown", "",
+			map[string]string{"pq-ppk-key": "present"}, []string{"unknown-token"}},
+		{"a key's switch that is not documented, and another key", "11.1.4", []string{ikev2, on, mandatory, one, ppk + "keys/one/enabled = maybe", two}, "required", nameTwo,
+			nil, []string{"unknown-token"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			useV1 := "network ike gateway/gw/protocol ikev1 ike-crypto-profile = p"

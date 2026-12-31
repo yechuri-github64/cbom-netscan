@@ -681,7 +681,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	if strings.Contains(page, `class="bar"`) || strings.Contains(page, `id="tunnels"`) {
 		t.Error("a page without protocols has a bar or a table of them")
 	}
-	if device, result := Headline(r); device != "" || result != noProtocols {
-		t.Errorf("Headline = %q, %q", device, result)
+	if device, result, incomplete := Headline(r); device != "" || result != noProtocols || incomplete != "" {
+		t.Errorf("Headline = %q, %q, %q", device, result, incomplete)
 	}
 }

@@ -65,6 +65,9 @@ func (p *htmlPage) short() string {
 	if p.Found != "" {
 		s += " Also found: " + p.Found + "."
 	}
+	if p.Answer != nil && p.Answer.Incomplete != "" {
+		s += " " + mayBeIncomplete + " The beginning says why."
+	}
 	return strings.TrimSpace(s)
 }
 
@@ -120,6 +123,9 @@ func (t *textWriter) answer(a *htmlAnswer) {
 	}
 	t.line("")
 	t.para(0, a.Summary)
+	if a.Incomplete != "" {
+		t.para(0, a.Incomplete)
+	}
 	t.para(0, "Traffic recorded today can be decrypted later if a large quantum computer can break its key exchange. This report says what the configuration allows, not what a peer negotiates.")
 	if len(a.Rows) == 0 {
 		return

@@ -65,6 +65,9 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 	w("  citing its source, and nothing more. A component that no rule matches is\n")
 	w("  not thereby strong.\n")
 	w("- **Treat it as confidential**, like the CBOM: it lists weak spots.\n")
+	if c := r.Coverage; c != nil && c.Incomplete != "" {
+		w("- **%s** %s\n", mayBeIncomplete, c.Incomplete)
+	}
 	if c := r.Coverage; c != nil && len(c.SectionsNotRead) > 0 {
 		w("- **Not covered:** the configuration also has %s, which %s cryptography\n", sectionList(c.SectionsNotRead), plural(len(c.SectionsNotRead), "holds", "hold"))
 		w("  this version does not read yet. Nothing in %s is assessed here; see\n", plural(len(c.SectionsNotRead), "it", "them"))

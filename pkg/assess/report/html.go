@@ -93,12 +93,13 @@ type htmlPage struct {
 // htmlAnswer is the pqc part: the answer in one line, how many protocols have
 // each verdict, and one row per protocol.
 type htmlAnswer struct {
-	Summary  string
-	Verdicts []htmlVerdict // worst first, only those that occur
-	Bar      string        // the bar in words
-	Rows     []htmlRow
-	IfChosen string // explains "if chosen", when a row says it
-	Notes    []htmlNote
+	Summary    string
+	Incomplete string        // why the configuration may lack settings, or ""
+	Verdicts   []htmlVerdict // worst first, only those that occur
+	Bar        string        // the bar in words
+	Rows       []htmlRow
+	IfChosen   string // explains "if chosen", when a row says it
+	Notes      []htmlNote
 }
 
 type htmlVerdict struct {
@@ -279,6 +280,9 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 			p.NotJudged = append(p.NotJudged, htmlLimits{rs.Title, rs.NotJudged})
 		}
 	}
+	if c := r.Coverage; p.Answer != nil && c != nil && c.Incomplete != "" {
+		p.Answer.Incomplete = mayBeIncomplete + " " + c.Incomplete
+	}
 	p.changes(r)
 	p.coverage(r.Coverage)
 	for _, n := range from.Notes {
@@ -292,12 +296,17 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 }
 
 // Headline is what a report says in short, for a terminal: the device, or ""
-// when the CBOM records none, and the post-quantum result in one line.
-func Headline(r *assess.Report) (device, result string) {
-	if len(r.Protocols) == 0 {
-		return web.device(r.Device), noProtocols
+// when the CBOM records none, the post-quantum result in one line, and why the
+// report may be incomplete, or "".
+func Headline(r *assess.Report) (device, result, incomplete string) {
+	device, result = web.device(r.Device), noProtocols
+	if len(r.Protocols) > 0 {
+		result = summary(r.Protocols)
 	}
-	return web.device(r.Device), summary(r.Protocols)
+	if c := r.Coverage; c != nil && c.Incomplete != "" {
+		incomplete = mayBeIncomplete + " " + c.Incomplete
+	}
+	return device, result, incomplete
 }
 
 const noProtocols = "No protocol was found."

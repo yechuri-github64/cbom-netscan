@@ -35,6 +35,9 @@ type platform struct {
 	// fallback is why no change makes a post-quantum key exchange that a
 	// protocol offers the only one that it accepts, or "".
 	fallback string
+	// managers are what can manage the firewall, by the name that its extractor
+	// records, and what a configuration without settings from there may lack.
+	managers map[string]string
 }
 
 var fortiOS = &platform{
@@ -58,6 +61,10 @@ var panOS = &platform{
 	certificate:     "PAN-OS certificate ",
 	missingNote:     rules.NoteCertNotInConfig,
 	fallback:        "PAN-OS has no documented setting that makes it the only one",
+	managers: map[string]string{
+		"Panorama":             "Panorama manages this firewall, and the configuration has no settings from a Panorama template. If there is a template for it, tunnels and settings are missing here. The output of the command show config merged has them.",
+		"Strata Cloud Manager": "Strata Cloud Manager manages this firewall, and the configuration marks no setting as coming from there. Tunnels and settings that Strata Cloud Manager sets may be missing here.",
+	},
 }
 
 // platforms are the operating systems that cbom-netscan reads.
@@ -110,6 +117,16 @@ func (p *platform) noCertificate(comp *Component) string {
 // platform's extractor recorded that, or "".
 func (p *platform) noHostKey(comp *Component) string {
 	return clip(p.property(comp.Properties, "default-hostkey:unknown-reason"), 200)
+}
+
+// incomplete says why the configuration that a CBOM was made from may lack
+// settings of the device, or is "": something manages the device, and the
+// configuration has nothing that came from there.
+func (p *platform) incomplete(props map[string]string) string {
+	if p.property(props, "template-settings") != "no" {
+		return ""
+	}
+	return p.managers[p.property(props, "managed-by")]
 }
 
 // origin is the platform of the device that a CBOM describes; it is nil when

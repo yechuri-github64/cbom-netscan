@@ -275,6 +275,9 @@ func TestCheck_PANOS(t *testing.T) {
 			if !strings.HasPrefix(stdout, name+".xml: PAN-OS "+name[len(name)-4:]) || !strings.Contains(stdout, "Report: "+name+"-report.html\n") {
 				t.Errorf("stdout %q", stdout)
 			}
+			if strings.Contains(stdout, ".\n  This report may be incomplete. Panorama manages this firewall, ") != (name == "kyber-11.2") {
+				t.Errorf("whether the report may be incomplete: stdout %q", stdout)
+			}
 			one, err := os.ReadFile(name + "-report.html")
 			if err != nil {
 				t.Fatal(err)

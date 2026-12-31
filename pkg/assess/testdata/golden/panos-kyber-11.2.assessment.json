@@ -30,6 +30,7 @@
       "network tunnel ipsec manual-key"
     ],
     "settingsNotAssessed": [],
+    "incomplete": "Panorama manages this firewall, and the configuration has no settings from a Panorama template. If there is a template for it, tunnels and settings are missing here. The output of the command show config merged has them.",
     "protocols": 11,
     "certificates": 2
   },

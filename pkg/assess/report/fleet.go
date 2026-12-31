@@ -328,7 +328,17 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 	b.WriteString("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
 	b.WriteString("- **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.\n")
 	b.WriteString("- **A NIST category with \"if chosen\"** " + ifChosenMeaning + "\n")
-	b.WriteString("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n\n")
+	b.WriteString("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n")
+	if slices.ContainsFunc(devs, mayLack) {
+		b.WriteString("- **\"May be incomplete\"** marks a device that something else manages, such as Panorama, and whose configuration has no settings from there. The report of the device says more.\n")
+	}
+	b.WriteString("\n")
+}
+
+// mayLack reports whether the configuration of a device may lack settings that
+// the device has.
+func mayLack(dev FleetDevice) bool {
+	return dev.Report != nil && dev.Report.Coverage != nil && dev.Report.Coverage.Incomplete != ""
 }
 
 // fleetDeviceTable lists every device, so that none is missing from the
@@ -336,11 +346,15 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 func fleetDeviceTable(b *bytes.Buffer, devs []FleetDevice) {
 	b.WriteString("## Devices\n\n| Device | Protocols | Classical only or unknown | Status |\n|---|---|---|---|\n")
 	for _, dev := range devs {
+		note := ""
+		if mayLack(dev) {
+			note = ", may be incomplete"
+		}
 		switch {
 		case dev.Report == nil:
 			fmt.Fprintf(b, "| %s | — | — | Not read: %s |\n", text(dev.Name), text(dev.Err))
 		case len(dev.Report.Protocols) == 0:
-			fmt.Fprintf(b, "| %s | 0 | — | No protocol in the CBOM |\n", text(dev.Name))
+			fmt.Fprintf(b, "| %s | 0 | — | No protocol in the CBOM%s |\n", text(dev.Name), note)
 		default:
 			weak := 0
 			for _, p := range dev.Report.Protocols {
@@ -348,7 +362,7 @@ func fleetDeviceTable(b *bytes.Buffer, devs []FleetDevice) {
 					weak++
 				}
 			}
-			fmt.Fprintf(b, "| %s | %d | %d | Read |\n", text(dev.Name), len(dev.Report.Protocols), weak)
+			fmt.Fprintf(b, "| %s | %d | %d | Read%s |\n", text(dev.Name), len(dev.Report.Protocols), weak, note)
 		}
 	}
 	b.WriteString("\n")

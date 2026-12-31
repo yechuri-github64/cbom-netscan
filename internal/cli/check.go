@@ -170,11 +170,14 @@ func runCheck(ctx context.Context, stdout, stderr io.Writer, in string, asText b
 // printHeadline writes the result in a few lines, for whoever ran the command,
 // and what to do with the report.
 func printHeadline(w io.Writer, backup, out, next string, r *assess.Report) error {
-	device, result := report.Headline(r)
+	device, result, incomplete := report.Headline(r)
 	if device != "" {
 		device = ": " + device
 	}
-	_, err := fmt.Fprintf(w, "%s%s\n\n  %s\n  Also found: %s.\n\nReport: %s\n%sIt lists the device's weak spots, so keep it private.\n",
-		terminalSafe(backup), terminalSafe(device), terminalSafe(result), report.Found(r), terminalSafe(out), next)
+	if incomplete != "" {
+		incomplete = "  " + incomplete + "\n"
+	}
+	_, err := fmt.Fprintf(w, "%s%s\n\n  %s\n  Also found: %s.\n%s\nReport: %s\n%sIt lists the device's weak spots, so keep it private.\n",
+		terminalSafe(backup), terminalSafe(device), terminalSafe(result), report.Found(r), incomplete, terminalSafe(out), next)
 	return err
 }

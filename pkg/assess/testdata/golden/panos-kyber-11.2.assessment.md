@@ -22,6 +22,7 @@
   citing its source, and nothing more. A component that no rule matches is
   not thereby strong.
 - **Treat it as confidential**, like the CBOM: it lists weak spots.
+- **This report may be incomplete.** Panorama manages this firewall, and the configuration has no settings from a Panorama template. If there is a template for it, tunnels and settings are missing here. The output of the command show config merged has them.
 - **Not covered:** the configuration also has `network tunnel ipsec manual-key`, which holds cryptography
   this version does not read yet. Nothing in it is assessed here; see
   Coverage.

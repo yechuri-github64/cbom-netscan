@@ -90,8 +90,12 @@ type Coverage struct {
 	// SettingsNotAssessed hold cryptographic settings, such as the TLS
 	// options of log forwarding, that the CBOM records by section name only.
 	SettingsNotAssessed []string `json:"settingsNotAssessed"`
-	Protocols           int      `json:"protocols"`    // protocol components in the CBOM
-	Certificates        int      `json:"certificates"` // certificate components in the CBOM
+	// Incomplete says why the configuration may lack settings that the device
+	// has, or is "": something manages the device, and what comes from there
+	// is not in the configuration.
+	Incomplete   string `json:"incomplete,omitempty"`
+	Protocols    int    `json:"protocols"`    // protocol components in the CBOM
+	Certificates int    `json:"certificates"` // certificate components in the CBOM
 }
 
 // RuleSetInfo names an applied rule set exactly.
@@ -273,6 +277,7 @@ func coverageOf(c *CBOM, p *platform) *Coverage {
 	cov.SectionsNotRead, ok2 = list("sections-not-inventoried")
 	cov.SettingsNotAssessed, ok3 = list("settings-not-inventoried")
 	cov.SectionsRecorded = ok1 || ok2 || ok3
+	cov.Incomplete = p.incomplete(c.Properties)
 	for _, comp := range c.Components {
 		switch comp.AssetType {
 		case "protocol":

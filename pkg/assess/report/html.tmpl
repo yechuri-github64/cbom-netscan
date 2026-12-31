@@ -39,6 +39,9 @@ is plain text, escaped by html/template; class names come only from html.go.
 {{- with .Answer}}
 <section class="answer" id="answer">
 <h2>{{.Summary}}</h2>
+{{- with .Incomplete}}
+<p><strong>{{.}}</strong></p>
+{{- end}}
 <p>Traffic recorded today can be decrypted later if a large quantum computer can break its key exchange. This page says what the configuration allows, not what a peer negotiates.</p>
 {{- if .Verdicts}}
 <svg class="bar" role="img" aria-label="{{.Bar}}">{{range .Verdicts}}<rect class="{{.Class}}" x="{{.X}}" y="-4" width="{{.Width}}" height="20"/>{{end}}</svg>

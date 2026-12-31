@@ -174,6 +174,7 @@ func TestFleetOfTwoMakers(t *testing.T) {
 	for _, want := range []string{
 		"| Fact table | `fortios-facts` version ", "| Fact table | `panos-facts` version ",
 		"- Firmware fact `" + forti + "`: ", "- Firmware fact `" + pan + "`: ",
+		"| cboms/panos-kyber-11.2.cdx.json | 11 | 9 | Read, may be incomplete |", "| cboms/panos-mlkem-12.1.cdx.json | 10 | 2 | Read |",
 	} {
 		if n := strings.Count(md, want); n != 1 {
 			t.Errorf("%q is in the summary %d times, want once", want, n)

@@ -104,6 +104,10 @@ func replaceText(changes []assess.ChangeResult) string {
 	return "In the commands, replace " + listed(parts) + "."
 }
 
+// mayBeIncomplete starts what a report says when the configuration may lack
+// settings of the device (assess.Coverage.Incomplete).
+const mayBeIncomplete = "This report may be incomplete."
+
 // listed joins the items of a sentence, as "a, b and c".
 func listed(items []string) string {
 	last := len(items) - 1

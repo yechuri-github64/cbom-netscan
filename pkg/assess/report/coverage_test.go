@@ -114,6 +114,64 @@ func TestCoverageNotCovered(t *testing.T) {
 	}
 }
 
+// What manages a firewall can have settings for it that its configuration does
+// not show. Every report says so near the top, and says nothing when the
+// configuration has such settings.
+func TestReportsSayWhenIncomplete(t *testing.T) {
+	const by, templates = "cbom-netscan:panos:managed-by", "cbom-netscan:panos:template-settings"
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name  string
+		props []string
+		want  string
+	}{
+		{"Panorama", []string{by, "Panorama", templates, "no"}, "Panorama manages this firewall, and the configuration has no settings from a Panorama template. If there is a template for it, tunnels and settings are missing here. The output of the command show config merged has them."},
+		{"Strata Cloud Manager", []string{by, "Strata Cloud Manager", templates, "no"}, "Strata Cloud Manager manages this firewall, and the configuration marks no setting as coming from there. Tunnels and settings that Strata Cloud Manager sets may be missing here."},
+		{"with the settings", []string{by, "Panorama", templates, "yes"}, ""},
+		{"not said", []string{by, "Panorama"}, ""},
+		{"nothing manages it", nil, ""},
+		{"something else", []string{by, "**evil** <b>", templates, "no"}, ""},
+		{"a FortiGate", []string{"cbom-netscan:fortios:managed-by", "Panorama", "cbom-netscan:fortios:template-settings", "no"}, ""},
+	} {
+		markdown, r := assessBoth(t, cbomWithMetadata(t, tc.props...))
+		if got := r.Coverage.Incomplete; got != tc.want {
+			t.Errorf("%s: incomplete = %q, want %q", tc.name, got, tc.want)
+		}
+		page, err := HTML(r, sets, Backup{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, headline := Headline(r)
+		devs := []FleetDevice{{Name: "fw", Report: r}}
+		plain := string(Text(r, sets, Backup{}))
+		if got := strings.Contains(plain, noProtocols+"\nTraffic recorded today"); got != (tc.want == "") {
+			t.Errorf("%s: nothing between the result and what it is about: %v", tc.name, got)
+		}
+		reports := map[string]string{"Markdown": markdown, "HTML": pageText(string(page)), "text": oneLine(plain), "headline": headline}
+		for kind, got := range reports {
+			if tc.want == "" {
+				if strings.Contains(got, "incomplete") {
+					t.Errorf("%s: the %s says that it may be incomplete", tc.name, kind)
+				}
+			} else if n := strings.Count(strings.ReplaceAll(got, "**", ""), "This report may be incomplete. "+tc.want); n != 1 {
+				t.Errorf("%s: the %s gives the reason %d times, want once", tc.name, kind, n)
+			}
+		}
+		if got := strings.HasSuffix(strings.TrimSpace(reports["text"]), "This report may be incomplete. The beginning says why."); got != (tc.want != "") {
+			t.Errorf("%s: the end of the text says that it may be incomplete: %v", tc.name, got)
+		}
+		fleet := string(FleetMarkdown(devs, sets[0], FleetMeta{}))
+		for _, s := range []string{"| fw | 0 | — | No protocol in the CBOM, may be incomplete |", "- **\"May be incomplete\"** marks a device"} {
+			if got := strings.Contains(fleet, s); got != (tc.want != "") {
+				t.Errorf("%s: the summary has %q: %v", tc.name, s, got)
+			}
+		}
+	}
+}
+
 // Metadata comes from the CBOM, which may be hostile: it cannot add
 // Markdown, links, HTML or table cells to the report.
 func TestCoverageHostileMetadata(t *testing.T) {

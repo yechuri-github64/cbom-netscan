@@ -76,6 +76,8 @@ var placeholders = [][2]string{
 	{"GATEWAY", "the IKE gateway's name"},
 	{"PROFILE", "the profile's name"},
 	{"CERTIFICATE", "the certificate's name"},
+	{"GROUP", "each group to delete"},
+	{"HASH", "each hash to delete"},
 	{"KEYID", "a name you choose for the key"},
 	{"SECRET", "a secret you choose"},
 }

@@ -83,7 +83,7 @@
           ]
         }
       ],
-      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a Palo Alto Networks peer needs PAN-OS 12.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so IKEv2 fragmentation has to be on at both ends. The IPSec crypto profile can have such a round too, with one algorithm: both ends need the same one, or the rekey fails.",
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a Palo Alto Networks peer needs PAN-OS 12.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so IKEv2 fragmentation has to be on at both ends. The IPSec crypto profile can have such a round too, with one algorithm: both ends need the same one, or the rekey fails. Gateways for peers with changing addresses that share a local address must all have the same IKE crypto profile and the same settings here. Palo Alto Networks lists ML-KEM for PAN-OS 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later.",
       "affected": [
         {
           "name": "PAN-OS IKE gateway backup-line",
@@ -119,7 +119,7 @@
       "id": "ipsec-ppk",
       "group": "post-quantum",
       "title": "Require a post-quantum preshared key",
-      "change": "Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses a peer without it, so nothing falls back to a classical exchange. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.",
+      "change": "Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses an IKEv2 peer without it, so nothing falls back to a classical exchange in IKEv2. A gateway in IKEv2 preferred mode still falls back to IKEv1, where the key does nothing, so set IKEv2 only there. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.",
       "commands": [
         {
           "lines": [
@@ -127,6 +127,8 @@
             "set network ike gateway GATEWAY protocol ikev2 pq-ppk negotiation-mode mandatory",
             "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID key SECRET",
             "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes",
+            "# only if the gateway has version ikev2-preferred, which still falls back to IKEv1:",
+            "set network ike gateway GATEWAY protocol version ikev2",
             "# SECRET: at least 64 random hexadecimal characters (256 bits), the same on both peers",
             "# KEYID: up to 31 characters, the same on both peers"
           ]
@@ -240,7 +242,7 @@
     "date": "2026-12-30",
     "title": "PAN-OS changes",
     "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
-    "sha256": "803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76"
+    "sha256": "6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176"
   },
   "protocols": [
     {

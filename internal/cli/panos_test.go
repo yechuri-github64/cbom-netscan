@@ -6,6 +6,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -13,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
 )
 
 // The configurations in this file are written by hand and dedicated to the
@@ -256,5 +259,114 @@ func TestPANOS_WeakFirewall(t *testing.T) {
 		if len(r.NoChange) != 2 || r.NoChange[0].Name != "PAN-OS admin SSH" || r.NoChange[1].Name != "Authentication" {
 			t.Errorf("%s: no change for %q", release, r.NoChange)
 		}
+	}
+}
+
+// A change that asks for a setting gets it from what the reader records: each
+// configuration has the changes for it, and not those for another.
+func TestPANOS_ChangesBySetting(t *testing.T) {
+	const (
+		deviceconfig = "<deviceconfig><system>%s</system></deviceconfig>"
+		// Admin HTTPS and SSH are off.
+		quiet = "<service><disable-https>yes</disable-https><disable-ssh>yes</disable-ssh></service>"
+		noSSH = "<service><disable-ssh>yes</disable-ssh></service>"
+
+		gateway = "<network><ike><gateway><entry name=\"gw\"><protocol><version>ikev2</version><ikev2><ike-crypto-profile>p</ike-crypto-profile>" +
+			"<pq-ppk><enabled>yes</enabled><negotiation-mode>mandatory</negotiation-mode><keys><entry name=\"k\"><key>-AQ==c3ludGhldGljLXNlY3JldC0wMQ==</key><enabled>yes</enabled></entry></keys></pq-ppk>" +
+			"</ikev2></protocol></entry></gateway>%s</ike></network>"
+		profile = "<crypto-profiles><ike-crypto-profiles><entry name=\"p\"><encryption><member>aes-256-cbc</member></encryption><hash><member>sha384</member></hash><dh-group><member>group20</member></dh-group></entry></ike-crypto-profiles></crypto-profiles>"
+
+		globalProtect = "<vsys><entry name=\"vsys1\"><global-protect><global-protect-gateway><entry name=\"gp\"><ssl-tls-service-profile>tls</ssl-tls-service-profile></entry></global-protect-gateway></global-protect>" +
+			"<ssl-tls-service-profile><entry name=\"tls\"><protocol-settings><min-version>tls1-3</min-version><max-version>tls1-3</max-version><post-quantum-cryptography>%s</post-quantum-cryptography></protocol-settings></entry></ssl-tls-service-profile></entry></vsys>"
+		x25519 = "<keyxchg-algo-x25519-mlkem768>yes</keyxchg-algo-x25519-mlkem768>"
+		p384   = "<keyxchg-algo-p384-mlkem1024>yes</keyxchg-algo-p384-mlkem1024>"
+	)
+	system := func(settings string) string { return fmt.Sprintf(deviceconfig, settings) }
+	recorded := map[string]map[string]bool{} // the values of each property
+	for _, tc := range []struct {
+		name, release, config string
+		changes               string // the changes, without precautions
+		reason                string // a part of the reason that there is none, for the first protocol
+	}{
+		{"no profile, 10.2", "10.2.9", system(noSSH), "admin-https-tls-min-1.2 admin-https-upgrade-12.1.2", ""},
+		{"no profile, 11.0", "11.0.4", system(noSSH), "admin-https-tls-min-1.2 admin-https-upgrade-12.1.2", ""},
+		{"every version", "11.0.4", system(noSSH + "<tls-mode>mixed-mode</tls-mode>"), "admin-https-tls-mode admin-https-upgrade-12.1.2", ""},
+		{"every version, 11.1", "11.1.6", system(noSSH + "<tls-mode>mixed-mode</tls-mode>"), "admin-https-tls-mode admin-https-upgrade-12.1.2", ""},
+		{"no TLS 1.3", "11.1.6", system(noSSH + "<tls-mode>exclude-tlsv1.3</tls-mode>"), "admin-https-tls-min-1.2 admin-https-upgrade-12.1.2", ""},
+		{"a mode that this release does not have", "12.1.4", system(noSSH + "<tls-mode>mixed-mode</tls-mode>"), "admin-https-own-profile", ""},
+		{"no profile, 12.1", "12.1.4", system(noSSH), "admin-https-own-profile", ""},
+		{"a profile that is not there", "12.1.4", system(noSSH + "<ssl-tls-service-profile>gone</ssl-tls-service-profile>"), "", "the SSL/TLS service profile is not in the file"},
+		{"no profile, but a manager", "12.1.4", system(noSSH + "<panorama><cloud-service/></panorama>"), "", "Strata Cloud Manager manages this firewall and can set one"},
+		{"GlobalProtect, one group", "12.1.8", system(quiet) + fmt.Sprintf(globalProtect, p384), "globalprotect-mlkem", ""},
+		{"GlobalProtect, its group off", "12.1.8", system(quiet) + fmt.Sprintf(globalProtect, strings.Replace(x25519, "yes", "no", 1)), "globalprotect-mlkem", ""},
+		{"GlobalProtect, its group", "12.1.8", system(quiet) + fmt.Sprintf(globalProtect, x25519), "", "a post-quantum key exchange is offered already"},
+		{"a preshared key", "12.1.4", system(quiet) + fmt.Sprintf(gateway, profile), "ipsec-mlkem", ""},
+		{"a preshared key, and no profile", "12.1.4", system(quiet) + fmt.Sprintf(gateway, ""), "", "is offered too is not known: the IKE crypto profile is not in the file"},
+	} {
+		dir := t.TempDir()
+		in, cbom := filepath.Join(dir, "fw.xml"), filepath.Join(dir, "fw.cdx.json")
+		writeFile(t, in, `<config version="`+tc.release[:4]+`.0" detail-version="`+tc.release+`"><devices><entry name="localhost.localdomain">`+tc.config+"</entry></devices></config>")
+		if _, stderr, err := run(t, "panos", in, "-o", cbom); err != nil {
+			t.Fatalf("%s: %v\n%s", tc.name, err, stderr)
+		}
+		out, _, err := run(t, "assess", "-r", "pqc,classical", "-f", "json", cbom)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var r struct {
+			Changes  []struct{ ID string }
+			NoChange []struct{ Reason string }
+		}
+		if err := json.Unmarshal([]byte(out), &r); err != nil {
+			t.Fatal(err)
+		}
+		var changes []string
+		for _, c := range r.Changes {
+			changes = append(changes, c.ID)
+		}
+		if got := strings.Join(changes, " "); got != tc.changes {
+			t.Errorf("%s: changes %q, want %q", tc.name, got, tc.changes)
+		}
+		if len(r.NoChange) == 0 || !strings.Contains(r.NoChange[0].Reason, tc.reason) {
+			t.Errorf("%s: without a change %+v, want the reason %q", tc.name, r.NoChange, tc.reason)
+		}
+		data, err := os.ReadFile(cbom)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b struct {
+			Components []struct {
+				Properties []struct{ Name, Value string }
+			}
+		}
+		if err := json.Unmarshal(data, &b); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range b.Components {
+			for _, p := range c.Properties {
+				name := strings.TrimPrefix(p.Name, "cbom-netscan:panos:")
+				if recorded[name] == nil {
+					recorded[name] = map[string]bool{}
+				}
+				recorded[name][p.Value] = true
+			}
+		}
+	}
+	table, err := rules.PANOSChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, c := range table.Changes {
+		for name, values := range c.When.Settings {
+			for _, v := range values {
+				if n++; v != "" && !recorded[name][v] {
+					t.Errorf("%s asks for %s = %s, which no CBOM here has", c.ID, name, v)
+				}
+			}
+		}
+	}
+	if n == 0 {
+		t.Error("no change asks for a setting")
 	}
 }

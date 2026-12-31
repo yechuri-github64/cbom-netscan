@@ -10,7 +10,7 @@
 | Rule set `pqc` | version 6 (2026-12-30), SHA-256 `43a319a0848d48a1030aa68fa1f5a9f535ea14ff73dcf504d4a43d67d01560de` |
 | Rule set `classical` | version 5 (2026-12-30), SHA-256 `61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
-| Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76` |
+| Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176` |
 | Fact table `panos-facts` | version 1 (2026-12-30), SHA-256 `480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc` |
 | Tool | cbom-netscan test |
 
@@ -161,7 +161,7 @@ Changes that remove what this report finds, from the change table `panos-changes
 Each is a suggestion to review, not a script to paste: a change that a peer
 or client does not support cuts the connection it protects. Make changes in a
 maintenance window, with console or out-of-band access.
-In the commands, replace GATEWAY with the IKE gateway's name, PROFILE with the profile's name, CERTIFICATE with the certificate's name and SECRET with a secret you choose.
+In the commands, replace GATEWAY with the IKE gateway's name, PROFILE with the profile's name, CERTIFICATE with the certificate's name, GROUP with each group to delete, HASH with each hash to delete and SECRET with a secret you choose.
 
 Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.
 
@@ -190,6 +190,8 @@ Raise the lowest TLS version in the SSL/TLS service profile of the web interface
 - **Needs:** The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.
 
 ```
+# if max-version is tls1-0 or tls1-1, raise it first:
+# set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-2
 set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2
 # only if the web interface has no profile yet, so that PROFILE is a new one:
 set shared ssl-tls-service-profile PROFILE certificate CERTIFICATE
@@ -197,7 +199,7 @@ set deviceconfig system ssl-tls-service-profile PROFILE
 # CERTIFICATE: a server certificate on the firewall, not a CA certificate
 ```
 
-- **Sources:** Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2); Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access; Palo Alto Networks, PAN-OS 11.1 Configure CLI Command Hierarchy, deviceconfig system (tls-mode tlsv1.3-only, mixed-mode or exclude-tlsv1.3).
+- **Sources:** Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2); Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access.
 
 #### 3. Allow only TLS 1.2 or later for GlobalProtect (`globalprotect-tls-min-1.2`)
 
@@ -207,6 +209,8 @@ Raise the lowest TLS version in the SSL/TLS service profiles of the GlobalProtec
 - **Needs:** Every GlobalProtect app, and every browser that opens the portal, supports TLS 1.2 or later.
 
 ```
+# if max-version is tls1-0 or tls1-1, raise it first:
+# set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-2
 set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2
 # for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared
 ```
@@ -249,15 +253,15 @@ delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption 
 
 #### 6. Use Diffie-Hellman group 20 instead of groups 1, 2 and 5 (`ipsec-replace-small-groups`)
 
-Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Use group 20 (NIST P-384). In an IKE crypto profile, add it and then delete every smaller group: one left in the list is one a peer can still pick. If the peer does not have group 20, use the longest group that both ends have, and at least group 14 (2048 bits).
+Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Use group 20 (NIST P-384). In an IKE crypto profile, add it and then delete the weaker groups: one left in the list is one a peer can still pick. If the peer does not have group 20, use the longest group that both ends have, and at least group 14 (2048 bits).
 
 - **Applies to:** PAN-OS IKE gateway head-office (IKE crypto profile default: line 126); PAN-OS IKE gateway partner (IKE crypto profile partner-ike: line 167); PAN-OS IPsec tunnel to-head-office (IPsec crypto profile default: line 189)
-- **Needs:** The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, but only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20. If the same tunnel also gets another change from this report, make them in one maintenance window.
+- **Needs:** The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, with IKEv2 only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20. If the same tunnel also gets another change from this report, make them in one maintenance window.
 
 ```
 set network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group20
-delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group2
-# the same delete for group1, group5, group14 and group19, if the list has them
+delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group GROUP
+# GROUP: each of group1, group2, group5, group14 and group19 that the list has
 ```
 
 
@@ -274,7 +278,7 @@ set network ike crypto-profiles ipsec-crypto-profiles PROFILE dh-group group20
 The IETF has deprecated IKEv1. Move the tunnel to IKEv2 only and, in the same change, add ML-KEM (PAN-OS 12.1 and later) or a post-quantum preshared key (PAN-OS 11.1 and later). PAN-OS has both for IKEv2 only, and before 11.1 it has neither: upgrade first. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does. IKEv2 preferred mode still falls back to IKEv1, so set IKEv2 only there too. On PAN-OS 11.1, set the post-quantum preshared key in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.
 
 - **Applies to:** PAN-OS IKE gateway head-office (line 234; IKE crypto profile default: lines 119–126; defaults 10.2); PAN-OS IKE gateway partner (lines 267–275; IKE crypto profile partner-ike: lines 162–171)
-- **Needs:** The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. With ML-KEM, IKEv2 fragmentation has to be on at both ends, because its messages are larger than one packet.
+- **Needs:** The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. With ML-KEM, IKEv2 fragmentation has to be on at both ends, because its messages are larger than one packet. Gateways for peers with changing addresses that share a local address must all have the same IKE crypto profile and the same settings here. Palo Alto Networks lists ML-KEM for PAN-OS 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later.
 - **Sources:** RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3; Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys; RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1; RFC 8784, section 2; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs; Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30); CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key); Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024); Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2).
 
 #### 8. Upgrade to PAN-OS 12.1.2 or later for post-quantum admin HTTPS (`admin-https-upgrade-12.1.2`)
@@ -304,15 +308,15 @@ In HMAC, no practical attack on MD5 or SHA-1 is known. But the IPsec standards h
 
 ```
 set network ike crypto-profiles ike-crypto-profiles PROFILE hash sha256
-delete network ike crypto-profiles ike-crypto-profiles PROFILE hash sha1
-# the same delete for md5, if the list has it
+delete network ike crypto-profiles ike-crypto-profiles PROFILE hash HASH
+# HASH: each of md5 and sha1 that the list has
 ```
 
 
 ```
 set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256
-delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha1
-# the same delete for md5, if the list has it
+delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication HASH
+# HASH: each of md5 and sha1 that the list has
 # in a profile with AH, write ah in place of esp
 ```
 

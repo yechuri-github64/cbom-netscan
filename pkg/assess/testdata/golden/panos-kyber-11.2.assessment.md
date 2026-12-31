@@ -10,7 +10,7 @@
 | Rule set `pqc` | version 6 (2026-12-30), SHA-256 `43a319a0848d48a1030aa68fa1f5a9f535ea14ff73dcf504d4a43d67d01560de` |
 | Rule set `classical` | version 5 (2026-12-30), SHA-256 `61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83` |
 | Rule set `precaution` | version 1 (2026-12-28), SHA-256 `d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2` |
-| Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76` |
+| Change table `panos-changes` | version 1 (2026-12-30), SHA-256 `6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176` |
 | Fact table `panos-facts` | version 1 (2026-12-30), SHA-256 `480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc` |
 | Tool | cbom-netscan test |
 
@@ -146,7 +146,7 @@ Changes that remove what this report finds, from the change table `panos-changes
 Each is a suggestion to review, not a script to paste: a change that a peer
 or client does not support cuts the connection it protects. Make changes in a
 maintenance window, with console or out-of-band access.
-In the commands, replace GATEWAY with the IKE gateway's name, PROFILE with the profile's name, KEYID with a name you choose for the key and SECRET with a secret you choose.
+In the commands, replace GATEWAY with the IKE gateway's name, PROFILE with the profile's name, GROUP with each group to delete, HASH with each hash to delete, KEYID with a name you choose for the key and SECRET with a secret you choose.
 
 Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.
 
@@ -168,15 +168,15 @@ delete network ike crypto-profiles ike-crypto-profiles PROFILE encryption 3des
 
 #### 2. Use Diffie-Hellman group 20 instead of groups 1, 2 and 5 (`ipsec-replace-small-groups`)
 
-Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Use group 20 (NIST P-384). In an IKE crypto profile, add it and then delete every smaller group: one left in the list is one a peer can still pick. If the peer does not have group 20, use the longest group that both ends have, and at least group 14 (2048 bits).
+Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Use group 20 (NIST P-384). In an IKE crypto profile, add it and then delete the weaker groups: one left in the list is one a peer can still pick. If the peer does not have group 20, use the longest group that both ends have, and at least group 14 (2048 bits).
 
 - **Applies to:** PAN-OS IKE gateway any-peer (IKEv1 fallback) (IKE crypto profile default: line 55)
-- **Needs:** The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, but only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20. If the same tunnel also gets another change from this report, make them in one maintenance window.
+- **Needs:** The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, with IKEv2 only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20. If the same tunnel also gets another change from this report, make them in one maintenance window.
 
 ```
 set network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group20
-delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group2
-# the same delete for group1, group5, group14 and group19, if the list has them
+delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group GROUP
+# GROUP: each of group1, group2, group5, group14 and group19 that the list has
 ```
 
 - **Sources:** NIST SP 800-131A Rev. 2, section 5, Table 4; RFC 8247, section 2.4, on group 2; Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys; Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles; Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ike-crypto-profiles (dh-group, a list; the same in 11.1, 12.1 and 12.2); Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list).
@@ -188,7 +188,7 @@ delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group2
 The IETF has deprecated IKEv1. Move the tunnel to IKEv2 only and, in the same change, add ML-KEM (PAN-OS 12.1 and later) or a post-quantum preshared key (PAN-OS 11.1 and later). PAN-OS has both for IKEv2 only, and before 11.1 it has neither: upgrade first. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does. IKEv2 preferred mode still falls back to IKEv1, so set IKEv2 only there too. On PAN-OS 11.1, set the post-quantum preshared key in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.
 
 - **Applies to:** PAN-OS IKE gateway any-peer (IKEv1 fallback) (lines 157–164; IKE crypto profile default: lines 48–55; defaults 11.2)
-- **Needs:** The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. With ML-KEM, IKEv2 fragmentation has to be on at both ends, because its messages are larger than one packet.
+- **Needs:** The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. With ML-KEM, IKEv2 fragmentation has to be on at both ends, because its messages are larger than one packet. Gateways for peers with changing addresses that share a local address must all have the same IKE crypto profile and the same settings here. Palo Alto Networks lists ML-KEM for PAN-OS 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later.
 
 ```
 set network ike gateway GATEWAY protocol ikev2 pq-ppk enabled yes
@@ -207,7 +207,7 @@ set network ike gateway GATEWAY protocol ikev2 ike-crypto-profile PROFILE
 
 #### 4. Require a post-quantum preshared key (`ipsec-ppk`)
 
-Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses a peer without it, so nothing falls back to a classical exchange. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.
+Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses an IKEv2 peer without it, so nothing falls back to a classical exchange in IKEv2. A gateway in IKEv2 preferred mode still falls back to IKEv1, where the key does nothing, so set IKEv2 only there. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.
 
 - **Applies to:** PAN-OS IKE gateway any-peer (lines 157–170; IKE crypto profile quantum: lines 60–74; defaults 11.2); PAN-OS IKE gateway data-centre (lines 117–130; IKE crypto profile quantum: lines 60–74; defaults 11.2); PAN-OS IKE gateway not-switched-on (lines 141–148; IKE crypto profile quantum: lines 60–74; defaults 11.2)
 - **Needs:** The peer supports RFC 8784 and has the same KeyID and secret, both active. Negotiation mode preferred lets you try this first, but it falls back to a classical exchange, so change it to mandatory once both ends have the key. PAN-OS does not show the secret again later, so store it safely. Gateways for peers with changing addresses that share a local address must all have the same settings here.
@@ -217,6 +217,8 @@ set network ike gateway GATEWAY protocol ikev2 pq-ppk enabled yes
 set network ike gateway GATEWAY protocol ikev2 pq-ppk negotiation-mode mandatory
 set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID key SECRET
 set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes
+# only if the gateway has version ikev2-preferred, which still falls back to IKEv1:
+set network ike gateway GATEWAY protocol version ikev2
 # SECRET: at least 64 random hexadecimal characters (256 bits), the same on both peers
 # KEYID: up to 31 characters, the same on both peers
 ```
@@ -228,7 +230,7 @@ set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes
 PAN-OS has the key exchange ML-KEM (FIPS 203) in its IKE crypto profiles from release 12.1. Release 11.2 has only its draft, Kyber, which is a different algorithm and does not work with a peer that has ML-KEM. After the upgrade, the next report gives the commands.
 
 - **Applies to:** PAN-OS IKE gateway any-peer (lines 157–170; IKE crypto profile quantum: lines 60–74; defaults 11.2); PAN-OS IKE gateway data-centre (lines 117–130; IKE crypto profile quantum: lines 60–74; defaults 11.2); PAN-OS IKE gateway not-switched-on (lines 141–148; IKE crypto profile quantum: lines 60–74; defaults 11.2)
-- **Needs:** An upgrade path for the model. Palo Alto Networks lists ML-KEM for 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later. Until the upgrade, a mandatory post-quantum preshared key protects the tunnel; it needs PAN-OS 11.1 or later.
+- **Needs:** An upgrade path for the model. Palo Alto Networks lists ML-KEM for PAN-OS 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later. Until the upgrade, a mandatory post-quantum preshared key protects the tunnel; it needs PAN-OS 11.1 or later.
 - **Sources:** Palo Alto Networks, PAN-OS 12.1 IKE and Web Certificate Cipher Suites, IKE - Post-Quantum Cryptographic Suites (compatibility matrix; the IPSec list is the same); Palo Alto Networks, PAN-OS 11.2 IKE and Web Certificate Cipher Suites, IKE - Post-Quantum Cryptographic Suites (compatibility matrix; the IPSec list is the same); Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key).
 
 #### 6. Upgrade to PAN-OS 12.1.2 or later for post-quantum admin HTTPS (`admin-https-upgrade-12.1.2`)
@@ -258,8 +260,8 @@ In HMAC, no practical attack on MD5 or SHA-1 is known. But the IPsec standards h
 
 ```
 set network ike crypto-profiles ike-crypto-profiles PROFILE hash sha256
-delete network ike crypto-profiles ike-crypto-profiles PROFILE hash sha1
-# the same delete for md5, if the list has it
+delete network ike crypto-profiles ike-crypto-profiles PROFILE hash HASH
+# HASH: each of md5 and sha1 that the list has
 ```
 
 - **Sources:** RFC 6151, section 2.3, on MD5 in HMAC; RFC 8221, section 6, on MD5 in ESP and AH; RFC 8247, section 2.3, on MD5 in IKEv2; NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15); RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3; Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles; Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles; Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2); Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list).

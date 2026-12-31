@@ -23,7 +23,7 @@ var pinnedChanges = map[string]map[int]string{
 		5: "883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70",
 	},
 	"panos-changes": {
-		1: "803d6d263623496d00e8260d00b78ae3a2329494850868f389df973664da9e76",
+		1: "6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176",
 	},
 }
 
@@ -163,12 +163,30 @@ func TestPANOSChanges(t *testing.T) {
 			}
 		}
 	}
-	// A gateway in IKEv2 preferred mode has a profile for IKEv2 already. The
-	// one for IKEv1 must not take its place.
-	for _, cmd := range byID["ipsec-ikev2"].Commands {
-		i := slices.IndexFunc(cmd.Lines, func(line string) bool { return strings.HasSuffix(line, " ikev2 ike-crypto-profile PROFILE") })
-		if i < 1 || !strings.HasPrefix(cmd.Lines[i-1], "# only if the gateway has no IKE crypto profile for IKEv2 yet") {
-			t.Errorf("ipsec-ikev2 sets the profile for IKEv2 without a condition: %q", cmd.Lines)
+	// What only some gateways need has a condition before it. One in IKEv2
+	// preferred mode has a profile for IKEv2 already, and the one for IKEv1
+	// must not take its place. It also falls back to IKEv1, where a required
+	// post-quantum key does nothing.
+	for id, line := range map[string][2]string{
+		"ipsec-ikev2": {" ikev2 ike-crypto-profile PROFILE", "# only if the gateway has no IKE crypto profile for IKEv2 yet"},
+		"ipsec-ppk":   {" protocol version ikev2", "# only if the gateway has version ikev2-preferred"},
+	} {
+		for _, cmd := range byID[id].Commands {
+			i := slices.IndexFunc(cmd.Lines, func(l string) bool { return strings.HasSuffix(l, line[0]) })
+			if i < 1 || !strings.HasPrefix(cmd.Lines[i-1], line[1]) {
+				t.Errorf("%s has no %q after %q: %q", id, line[0], line[1], cmd.Lines)
+			}
+		}
+	}
+	// A profile whose highest version is below the new lowest one is refused,
+	// so the highest version comes first.
+	for _, c := range cs.Changes {
+		for _, cmd := range c.Commands {
+			lowest := slices.IndexFunc(cmd.Lines, func(l string) bool { return strings.HasPrefix(l, "set ") && strings.Contains(l, " min-version ") })
+			highest := slices.IndexFunc(cmd.Lines, func(l string) bool { return strings.Contains(l, "PROFILE protocol-settings max-version ") })
+			if lowest >= 0 && (highest < 0 || highest > lowest) {
+				t.Errorf("%s raises the lowest TLS version before the highest: %q", c.ID, cmd.Lines)
+			}
 		}
 	}
 	for _, cmd := range byID["ipsec-ikev2"].CommandsFor("") {

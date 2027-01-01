@@ -153,7 +153,7 @@ func TestPANOS_Limits(t *testing.T) {
 // weak algorithm and version which the release offers and a rule covers.
 func weakFirewall(t *testing.T, release string) string {
 	t.Helper()
-	certificate, err := os.ReadFile("../../pkg/fortios/extract/certs/testdata/fgvm-rsa1024.pem")
+	pem, err := os.ReadFile("../../pkg/fortios/extract/certs/testdata/fgvm-rsa1024.pem")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,9 +164,12 @@ func weakFirewall(t *testing.T, release string) string {
 	if release == "10.1.14" || release == "11.1.6" {
 		oldTLS = "<enc-algo-3des>yes</enc-algo-3des><enc-algo-rc4>yes</enc-algo-rc4>"
 	}
-	gateway := func(name, protocol string) string {
-		return `<entry name="` + name + `"><authentication><pre-shared-key><key>-AQ==c3ludGhldGljLXNlY3JldC0wMQ==</key></pre-shared-key></authentication>` +
-			`<protocol>` + protocol + `</protocol></entry>` + "\n"
+	const (
+		psk         = `<pre-shared-key><key>-AQ==c3ludGhldGljLXNlY3JldC0wMQ==</key></pre-shared-key>`
+		certificate = `<certificate><local-certificate><name>web</name></local-certificate></certificate>`
+	)
+	gateway := func(name, authentication, protocol string) string {
+		return `<entry name="` + name + `"><authentication>` + authentication + `</authentication><protocol>` + protocol + `</protocol></entry>` + "\n"
 	}
 	tunnel := func(name, gateway, profile string) string {
 		return `<entry name="` + name + `"><auto-key><ike-gateway><entry name="` + gateway + `"/></ike-gateway>` +
@@ -175,7 +178,7 @@ func weakFirewall(t *testing.T, release string) string {
 	return `<?xml version="1.0"?>
 <config version="` + release[:4] + `.0" detail-version="` + release + `">
 <shared>
-<certificate><entry name="web"><public-key>` + string(certificate) + `</public-key></entry></certificate>
+<certificate><entry name="web"><public-key>` + string(pem) + `</public-key></entry></certificate>
 <ssl-tls-service-profile><entry name="web">
 <certificate>web</certificate>
 <protocol-settings><min-version>tls1-0</min-version><max-version>tls1-2</max-version>` + oldTLS + `
@@ -193,9 +196,10 @@ func weakFirewall(t *testing.T, release string) string {
 </system></deviceconfig>
 <network><ike>
 <gateway>
-` + gateway("aggressive", "<version>ikev1</version><ikev1><exchange-mode>aggressive</exchange-mode><ike-crypto-profile>weak</ike-crypto-profile></ikev1>") +
-		gateway("fallback", "<version>ikev2-preferred</version><ikev1><exchange-mode>auto</exchange-mode><ike-crypto-profile>weak</ike-crypto-profile></ikev1><ikev2><ike-crypto-profile>weak</ike-crypto-profile></ikev2>") +
-		gateway("new", "<version>ikev2</version><ikev2><ike-crypto-profile>weak</ike-crypto-profile></ikev2>") + `
+` + gateway("aggressive", psk, "<version>ikev1</version><ikev1><exchange-mode>aggressive</exchange-mode><ike-crypto-profile>weak</ike-crypto-profile></ikev1>") +
+		gateway("certificate", certificate, "<version>ikev1</version><ikev1><exchange-mode>auto</exchange-mode><ike-crypto-profile>weak</ike-crypto-profile></ikev1>") +
+		gateway("fallback", psk, "<version>ikev2-preferred</version><ikev1><exchange-mode>auto</exchange-mode><ike-crypto-profile>weak</ike-crypto-profile></ikev1><ikev2><ike-crypto-profile>weak</ike-crypto-profile></ikev2>") +
+		gateway("new", psk, "<version>ikev2</version><ikev2><ike-crypto-profile>weak</ike-crypto-profile></ikev2>") + `
 </gateway>
 <crypto-profiles>
 <ike-crypto-profiles><entry name="weak">
@@ -204,7 +208,7 @@ func weakFirewall(t *testing.T, release string) string {
 <dh-group><member>group1</member><member>group2</member><member>group5</member><member>group14</member></dh-group>
 </entry></ike-crypto-profiles>
 <ipsec-crypto-profiles>
-<entry name="weak-esp"><esp><encryption>` + des + `<member>3des</member></encryption><authentication><member>md5</member><member>sha1</member></authentication></esp><dh-group>group1</dh-group></entry>
+<entry name="weak-esp"><esp><encryption>` + des + `<member>3des</member><member>null</member></encryption><authentication><member>md5</member><member>sha1</member><member>none</member></authentication></esp><dh-group>group1</dh-group></entry>
 <entry name="weak-ah"><ah><authentication><member>md5</member><member>sha1</member></authentication></ah><dh-group>no-pfs</dh-group></entry>
 </ipsec-crypto-profiles>
 </crypto-profiles></ike>
@@ -228,10 +232,10 @@ func weakFirewall(t *testing.T, release string) string {
 // and certificates, for which PAN-OS has no post-quantum algorithms.
 func TestPANOS_WeakFirewall(t *testing.T) {
 	findings := []string{
-		"ffc-below-2048", "ffc-below-3072", "ikev1", "ikev1-aggressive-psk", "ikev1-auto-psk", "md5-mac",
-		"rsa-below-2048", "rsa-below-3072", "sha1-mac", "tdea", "tls-1.0", "tls-1.1",
+		"ah-alone", "ffc-below-2048", "ffc-below-3072", "ikev1", "ikev1-aggressive-cert", "ikev1-aggressive-psk", "ikev1-auto-psk",
+		"md5-mac", "no-encryption", "no-integrity", "rsa-below-2048", "rsa-below-3072", "sha1-mac", "tdea", "tls-1.0", "tls-1.1",
 	}
-	for release, more := range map[string][]string{"10.1.14": {"des"}, "11.1.6": nil, "11.2.7": nil, "12.1.4": nil, "12.2.1": nil} {
+	for release, more := range map[string][]string{"10.1.14": {"des", "rc4"}, "11.1.6": {"rc4"}, "11.2.7": nil, "12.1.4": nil, "12.2.1": nil} {
 		dir := t.TempDir()
 		in, cbom := filepath.Join(dir, "weak.xml"), filepath.Join(dir, "weak.cdx.json")
 		writeFile(t, in, weakFirewall(t, release))
@@ -253,7 +257,7 @@ func TestPANOS_WeakFirewall(t *testing.T) {
 		for _, f := range r.Findings {
 			found[f.Rule] = true
 		}
-		if got, want := slices.Sorted(maps.Keys(found)), append(more, findings...); !slices.Equal(got, want) {
+		if got, want := slices.Sorted(maps.Keys(found)), slices.Sorted(slices.Values(append(more, findings...))); !slices.Equal(got, want) {
 			t.Errorf("%s: findings %q, want %q", release, got, want)
 		}
 		if len(r.NoChange) != 2 || r.NoChange[0].Name != "PAN-OS admin SSH" || r.NoChange[1].Name != "Authentication" {

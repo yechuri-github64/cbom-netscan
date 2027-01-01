@@ -1,22 +1,94 @@
 {
   "id": "classical",
-  "version": 5,
-  "date": "2026-12-30",
+  "version": 6,
+  "date": "2027-01-01",
   "title": "Classical weaknesses",
-  "about": "Algorithms and protocol versions that a cited standard disallows or deprecates for classical, not quantum, reasons: TLS 1.0 and 1.1, DTLS 1.0, IKEv1 and its aggressive mode with a preshared key, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
+  "about": "IPsec traffic without encryption, and algorithms and protocol versions that a cited source disallows or deprecates for classical, not quantum, reasons: encryption without an integrity check, TLS 1.0 and 1.1, DTLS 1.0, IKEv1 and its aggressive mode, RC4, DES, 3DES, Blowfish, CAST-128, finite-field Diffie-Hellman groups and RSA or DSA keys below 2048 bits, elliptic curves below 224 bits, MD5 and SHA-1. Each finding names the rule and its source. A component that no rule matches is not thereby strong.",
   "statuses": {
+    "unencrypted": "Traffic with this setting is not encrypted, so whoever can see it can read it. The sources leave that only for traffic that needs no encryption.",
     "disallowed": "The source says it is no longer to be used to apply protection.",
     "deprecated": "The source still allows it, but says to move away from it."
   },
   "notJudged": [
     "Quantum risk: that is the pqc rule set.",
     "Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.",
-    "IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.",
+    "IKEv1 tunnels whose mode or authentication the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.",
     "Cipher suites the CBOM does not list, such as TLS 1.2 suites that a firewall's configuration does not record.",
-    "What a peer actually negotiates: the CBOM records the configuration.",
-    "IKEv1 aggressive mode with certificates, IPsec without encryption (null, or AH alone) or without integrity, RC4 in TLS and SSH, and Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules."
+    "What a peer actually negotiates: the CBOM records the configuration."
   ],
   "rules": [
+    {
+      "id": "no-encryption",
+      "status": "unencrypted",
+      "summary": "No encryption (NULL)",
+      "match": [
+        { "algorithm": { "names": ["NULL"] } }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 2410, §4 (ESP)",
+          "url": "https://www.rfc-editor.org/rfc/rfc2410#section-4",
+          "quote": "The NULL encryption algorithm offers no confidentiality nor does it offer any other security service.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "NIST SP 800-77 Rev. 1, Executive Summary (when it is allowed)",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "If only integrity protection is needed without encryption, the ESP protocol can use NULL encryption.",
+          "checked": "2027-01-01"
+        }
+      ]
+    },
+    {
+      "id": "ah-alone",
+      "status": "unencrypted",
+      "summary": "AH alone, which has no encryption",
+      "match": [
+        {
+          "protocol": {
+            "type": "ipsec",
+            "properties": [{ "name": "cbom-netscan:panos:ipsec-protocol:value", "token": "ah" }],
+            "settings": ["ah"]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §4.4",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "It offers only integrity algorithms and provides no confidentiality.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §4.5",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "AH has been obsoleted and should not be implemented or deployed.",
+          "checked": "2027-01-01"
+        }
+      ]
+    },
+    {
+      "id": "no-integrity",
+      "status": "disallowed",
+      "summary": "Encryption without an integrity check",
+      "match": [
+        { "algorithm": { "names": ["NULL-MAC"] } }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 8221, §4 (ESP)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8221#section-4",
+          "quote": "Encryption without authentication is not effective and MUST NOT be used.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "RFC 8221, §6 (ESP), on AUTH_NONE",
+          "url": "https://www.rfc-editor.org/rfc/rfc8221#section-6",
+          "quote": "The only case where AUTH_NONE is acceptable is when authenticated encryption algorithms are selected from Section 5. In all other cases, AUTH_NONE MUST NOT be selected.",
+          "checked": "2027-01-01"
+        }
+      ]
+    },
     {
       "id": "ikev1-aggressive-psk",
       "status": "disallowed",
@@ -111,6 +183,72 @@
       ]
     },
     {
+      "id": "ikev1-aggressive-cert",
+      "status": "disallowed",
+      "summary": "IKEv1 with certificates that uses or accepts aggressive mode",
+      "match": [
+        {
+          "protocol": {
+            "type": "ike",
+            "versions": ["1"],
+            "properties": [
+              { "name": "cbom-netscan:fortios:mode:value", "token": "aggressive" },
+              { "name": "cbom-netscan:fortios:authmethod:value", "token": "signature" }
+            ],
+            "settings": ["mode"]
+          }
+        },
+        {
+          "protocol": {
+            "type": "ike",
+            "versions": ["1"],
+            "properties": [
+              { "name": "cbom-netscan:panos:exchange-mode:value", "token": "aggressive" },
+              { "name": "cbom-netscan:panos:authentication:value", "token": "certificate" }
+            ],
+            "settings": ["protocol ikev1 exchange-mode"]
+          }
+        },
+        {
+          "protocol": {
+            "type": "ike",
+            "versions": ["1"],
+            "properties": [
+              { "name": "cbom-netscan:panos:exchange-mode:value", "token": "auto" },
+              { "name": "cbom-netscan:panos:authentication:value", "token": "certificate" }
+            ],
+            "settings": ["protocol ikev1 exchange-mode"]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1 with certificates)",
+          "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data",
+          "quote": "The use of Main Mode is mandatory. No other mode is acceptable.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "RFC 2408, §4.7 (aggressive exchange)",
+          "url": "https://www.rfc-editor.org/rfc/rfc2408#section-4.7",
+          "quote": "Identity protection is not provided because identities are exchanged before a common shared secret has been established and, therefore, encryption of the identities is not possible.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "NIST SP 800-77 Rev. 1, §7.2.6",
+          "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+          "quote": "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway (exchange mode auto, the default)",
+          "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway",
+          "quote": "When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode.",
+          "checked": "2026-12-30"
+        }
+      ]
+    },
+    {
       "id": "tls-1.0",
       "status": "disallowed",
       "summary": "TLS 1.0",
@@ -180,6 +318,28 @@
       ]
     },
     {
+      "id": "rc4",
+      "status": "disallowed",
+      "summary": "RC4",
+      "match": [
+        { "algorithm": { "oids": ["1.2.840.113549.3.4"], "names": ["RC4"], "namePrefixes": ["RC4-"] } }
+      ],
+      "sources": [
+        {
+          "cite": "RFC 7465, §2 (TLS)",
+          "url": "https://www.rfc-editor.org/rfc/rfc7465#section-2",
+          "quote": "TLS servers MUST NOT select an RC4 cipher suite when a TLS client sends such a cipher suite in the ClientHello message.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "RFC 8758, §2 (SSH)",
+          "url": "https://www.rfc-editor.org/rfc/rfc8758#section-2",
+          "quote": "Arcfour (and RC4) has known weaknesses [RFC7465] [RFC8429] and MUST NOT be used.",
+          "checked": "2027-01-01"
+        }
+      ]
+    },
+    {
       "id": "des",
       "status": "disallowed",
       "summary": "DES",
@@ -220,6 +380,34 @@
           "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2",
           "quote": "After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance.",
           "checked": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "blowfish-cast128",
+      "status": "deprecated",
+      "summary": "Blowfish or CAST-128, with blocks of 64 bits",
+      "match": [
+        { "algorithm": { "oids": ["1.3.6.1.4.1.3029.1.2", "1.2.840.113533.7.66.10"], "names": ["Blowfish-CBC", "CAST-128-CBC"] } }
+      ],
+      "sources": [
+        {
+          "cite": "BSI TR-02102-1 (2026-01), §3.1",
+          "url": "https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile",
+          "quote": "For new cryptographic applications, only block ciphers whose block size is at least 128 bits should be used.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "OpenSSH 7.6 release notes (2017)",
+          "url": "https://www.openssh.com/txt/release-7.6",
+          "quote": "ssh(1)/sshd(8): remove support for the arcfour, blowfish and CAST ciphers.",
+          "checked": "2027-01-01"
+        },
+        {
+          "cite": "Bhargavan and Leurent, Sweet32: Birthday attacks on 64-bit block ciphers in TLS and OpenVPN",
+          "url": "https://sweet32.info/",
+          "quote": "It is well-known in the cryptographic community that a short block size makes a block cipher vulnerable to birthday attacks, even if there are no cryptographic attacks against the block cipher itself.",
+          "checked": "2027-01-01"
         }
       ]
     },

@@ -45,10 +45,10 @@
     },
     {
       "id": "classical",
-      "version": 5,
-      "date": "2026-12-30",
+      "version": 6,
+      "date": "2027-01-01",
       "title": "Classical weaknesses",
-      "sha256": "61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83"
+      "sha256": "3729204904249909902fd36e9d2e1b9b7b8593b8b57a33f6155e0c55b1556cf3"
     },
     {
       "id": "precaution",
@@ -220,6 +220,46 @@
       "sources": [
         "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile",
         "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2)"
+      ]
+    },
+    {
+      "id": "ipsec-replace-ah",
+      "group": "exposed-now",
+      "title": "Use ESP instead of AH",
+      "change": "AH does not encrypt: it only shows that the traffic comes from the peer and that nobody has changed it, and whoever can see it can read it. NIST calls AH obsolete, and Palo Alto Networks advises to use ESP. Give the profile ESP with AES-256 and SHA-256 instead; it has either AH or ESP. If you left encryption out on purpose, for traffic that needs none, NIST advises ESP with null instead of AH.",
+      "commands": [
+        {
+          "lines": [
+            "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE ah",
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc",
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256"
+          ]
+        }
+      ],
+      "needs": "The peer changes to ESP with AES-256 and SHA-256 at the same time; the tunnel is down while the two ends differ. Every firewall between them lets ESP through, which is IP protocol 50; AH is 51. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IPsec tunnel to-partner",
+          "bomRef": "crypto/65f896cb03f4046e",
+          "profiles": [
+            {
+              "name": "IPsec crypto profile partner-ah",
+              "lines": {
+                "first": 209,
+                "last": 209
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 4.4, on AH",
+        "NIST SP 800-77 Rev. 1, section 4.5",
+        "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles",
+        "RFC 4303, IP Encapsulating Security Payload (ESP), section 2",
+        "RFC 4302, IP Authentication Header, section 2",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2)"
       ]
     },
     {
@@ -654,11 +694,11 @@
   ],
   "changeTable": {
     "id": "panos-changes",
-    "version": 1,
-    "date": "2026-12-30",
+    "version": 2,
+    "date": "2027-01-01",
     "title": "PAN-OS changes",
     "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
-    "sha256": "6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176"
+    "sha256": "c983958835f3f7f733d05a0f7fce8353f4d5605d7f6823228724f1d3d1559c93"
   },
   "protocols": [
     {
@@ -1274,6 +1314,29 @@
     }
   ],
   "findings": [
+    {
+      "ruleSet": "classical",
+      "rule": "ah-alone",
+      "status": "unencrypted",
+      "summary": "AH alone, which has no encryption",
+      "component": {
+        "bomRef": "crypto/65f896cb03f4046e",
+        "name": "PAN-OS IPsec tunnel to-partner",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 209,
+          "symbol": "network ike crypto-profiles ipsec-crypto-profiles/partner-ah/ah",
+          "context": "IPsec crypto profile partner-ah"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-77 Rev. 1, §4.4",
+        "NIST SP 800-77 Rev. 1, §4.5"
+      ]
+    },
     {
       "ruleSet": "classical",
       "rule": "ikev1-aggressive-psk",

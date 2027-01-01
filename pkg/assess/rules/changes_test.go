@@ -21,9 +21,11 @@ var pinnedChanges = map[string]map[int]string{
 		3: "22c4f1bd07d255cb263dee450d61aa58f214ff9fc02a6ecf99e95ccb2d96c9ab",
 		4: "0bc5e183fc13c2f48f943438636c4774308ddbca859c681f9243dc98ee0f3618",
 		5: "883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70",
+		6: "3ac74d8a5d72804f726f4ff475f4c9d437648e05b1191b38557356637d6c02cf",
 	},
 	"panos-changes": {
 		1: "6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176",
+		2: "c983958835f3f7f733d05a0f7fce8353f4d5605d7f6823228724f1d3d1559c93",
 	},
 }
 
@@ -109,7 +111,7 @@ func TestPANOSChanges(t *testing.T) {
 		byID[c.ID] = c
 		for _, cmd := range c.Commands {
 			var set []string // the settings that the lines before set
-			for _, line := range cmd.Lines {
+			for i, line := range cmd.Lines {
 				verb, rest, _ := strings.Cut(line, " ")
 				at := strings.LastIndex(rest, " ")
 				switch {
@@ -122,6 +124,12 @@ func TestPANOSChanges(t *testing.T) {
 						setting = rest[:at]
 					}
 					set = append(set, setting)
+				case verb == "delete" && strings.HasSuffix(rest, " ah"):
+					// A profile has AH or ESP, so ESP comes after it, complete.
+					esp := "set " + strings.TrimSuffix(rest, "ah") + "esp "
+					if after := cmd.Lines[i+1:]; len(after) != 2 || !strings.HasPrefix(after[0], esp+"encryption ") || !strings.HasPrefix(after[1], esp+"authentication ") {
+						t.Errorf("%s: %q is not followed by ESP with encryption and authentication", c.ID, line)
+					}
 				case verb == "delete":
 					// Never empty a list, not even for a moment.
 					if !slices.Contains(set, rest[:at]) {
@@ -144,6 +152,7 @@ func TestPANOSChanges(t *testing.T) {
 		"ipsec-ppk":          {"10.2.9": "-", "11.0.6": "-", "11.1.0": "", "11.1.10": "", "11.2.7": ppk, "12.1.8": ppk, "12.2.0": ppk, "12.3.0": "-", "": "-"},
 		"ipsec-upgrade-12.1": {"6.1.0": "", "10.2.9": "", "11.2.7": "", "11.2": "", "12.1.0": "-", "12.2.0": "-", "": "-"},
 		"tls-replace-3des":   {"10.2.9": "enc-algo-3des no", "11.1.4": "enc-algo-3des no", "11.2.7": "", "": "enc-algo-3des no"},
+		"tls-replace-rc4":    {"10.2.9": "enc-algo-rc4 no", "11.1.4": "enc-algo-rc4 no", "11.2.7": "", "": "enc-algo-rc4 no"},
 	} {
 		c := byID[id]
 		if c == nil {
@@ -223,10 +232,11 @@ func TestPANOSChanges(t *testing.T) {
 // A change names its findings by rule ID alone, so no two rule sets share one.
 // The status of the rule decides the group: only what a source disallows is
 // listed as exposed now, not what it still allows, and not a key that no
-// attack breaks. Two rules are exceptions: MD5 in HMAC is ruled out although
-// no practical attack on it is known, and the way out of IKEv1 is the change
-// that adds a post-quantum key exchange. Every rule that FortiOS can meet has
-// a change, and no command sets what its change is to replace.
+// attack breaks. Three rules are exceptions: MD5 in HMAC is ruled out although
+// no practical attack on it is known, aggressive mode with certificates shows
+// who the two ends are but not what they send, and the way out of IKEv1 is the
+// change that adds a post-quantum key exchange. Every rule that a system can
+// meet has a change, and no command sets what its change is to replace.
 func TestFindingChanges(t *testing.T) {
 	for _, tc := range []struct {
 		system string
@@ -236,24 +246,25 @@ func TestFindingChanges(t *testing.T) {
 		weak  *regexp.Regexp
 		short []string
 		least map[string]int // set commands to check, by group
+		never []string       // rules on algorithms that the system does not have
 	}{
 		{"fortios", FortiOSChanges,
-			regexp.MustCompile(`^(1|2|5|22|(3?des|.*-3?des)(-.*)?|.*md5.*|.*sha1(-.*)?|ssh-rsa|tls-?v?1-[01]|dtls1-0|aggressive)$`),
+			regexp.MustCompile(`^(1|2|5|22|null-.*|.*-null|(3?des|.*-3?des)(-.*)?|arcfour.*|blowfish-cbc|cast128-cbc|.*md5.*|.*sha1(-.*)?|ssh-rsa|tls-?v?1-[01]|dtls1-0|aggressive)$`),
 			[]string{"14", "19", "23", "24", "27", "28", "31", "X25519", "P-256", "P256", "curve25519-sha256@libssh.org", "ecdh-sha2-nistp256",
 				"diffie-hellman-group14-sha256", "ecdsa-sha2-nistp256", "ssh-ed25519"},
-			map[string]int{GroupExposed: 20, GroupOutdated: 14, GroupPrecaution: 6}},
+			map[string]int{GroupExposed: 22, GroupOutdated: 15, GroupPrecaution: 6}, nil},
 		{"panos", PANOSChanges,
 			regexp.MustCompile(`^(group[125]|3?des|null|none|non-auth|md5|sha1|hmac-sha1|diffie-hellman-group14-sha1|tls1-[01]|aggressive|auto|mixed-mode|ikev2-preferred|preferred|no-pfs)$`),
 			[]string{"group14", "group19", "ecdh-sha2-nistp256", "256", "2048"},
-			map[string]int{GroupExposed: 15, GroupOutdated: 8, GroupPrecaution: 5}},
+			map[string]int{GroupExposed: 20, GroupOutdated: 9, GroupPrecaution: 5}, []string{"blowfish-cast128"}},
 	} {
 		t.Run(tc.system, func(t *testing.T) {
-			checkFindingChanges(t, tc.system, tc.table, tc.weak, tc.short, tc.least)
+			checkFindingChanges(t, tc.system, tc.table, tc.weak, tc.short, tc.least, tc.never)
 		})
 	}
 }
 
-func checkFindingChanges(t *testing.T, system string, table func() (*ChangeSet, error), weak *regexp.Regexp, short []string, least map[string]int) {
+func checkFindingChanges(t *testing.T, system string, table func() (*ChangeSet, error), weak *regexp.Regexp, short []string, least map[string]int, never []string) {
 	sets, err := Builtin()
 	if err != nil {
 		t.Fatal(err)
@@ -267,13 +278,13 @@ func checkFindingChanges(t *testing.T, system string, table func() (*ChangeSet, 
 			if _, twice := group[r.ID]; twice {
 				t.Errorf("rule %s is in two rule sets", r.ID)
 			}
-			if !appliesTo(r, system) {
+			if !appliesTo(r, system) || slices.Contains(never, r.ID) {
 				continue
 			}
-			group[r.ID] = map[string]string{"disallowed": GroupExposed, "deprecated": GroupOutdated, "precaution": GroupPrecaution}[r.Status]
+			group[r.ID] = map[string]string{"unencrypted": GroupExposed, "disallowed": GroupExposed, "deprecated": GroupOutdated, "precaution": GroupPrecaution}[r.Status]
 		}
 	}
-	group["md5-mac"], group["ikev1"] = GroupOutdated, GroupPostQuantum
+	group["md5-mac"], group["ikev1-aggressive-cert"], group["ikev1"] = GroupOutdated, GroupOutdated, GroupPostQuantum
 	cs, err := table()
 	if err != nil {
 		t.Fatal(err)
@@ -353,7 +364,7 @@ func appliesTo(r Rule, system string) bool {
 }
 
 func TestAppliesTo(t *testing.T) {
-	want := map[string]string{"ikev1-auto-psk": "panos", "dtls-1.0": "fortios"}
+	want := map[string]string{"ikev1-auto-psk": "panos", "ah-alone": "panos", "dtls-1.0": "fortios"}
 	sets, err := Builtin()
 	if err != nil {
 		t.Fatal(err)

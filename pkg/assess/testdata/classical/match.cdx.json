@@ -1012,6 +1012,279 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/000000000000002b",
+      "type": "cryptographic-asset",
+      "name": "IKE 1 in main mode with a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "signature"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "main"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 43,
+            "symbol": "fixture/IKE 1 in main mode with a certificate"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000002c",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 1 in main mode with a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "certificate"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "main"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 44,
+            "symbol": "fixture/PAN-OS, IKE 1 in main mode with a certificate"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000002d",
+      "type": "cryptographic-asset",
+      "name": "NULL",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 45,
+            "symbol": "fixture/NULL"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000002e",
+      "type": "cryptographic-asset",
+      "name": "NULL-MAC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 46,
+            "symbol": "fixture/NULL-MAC"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000002f",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IPsec with AH",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "ah"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 47,
+            "symbol": "fixture/PAN-OS, IPsec with AH"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000030",
+      "type": "cryptographic-asset",
+      "name": "RC4",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "stream-cipher"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 48,
+            "symbol": "fixture/RC4"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000031",
+      "type": "cryptographic-asset",
+      "name": "RC4-128-drop1536",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "stream-cipher"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 49,
+            "symbol": "fixture/RC4-128-drop1536"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000032",
+      "type": "cryptographic-asset",
+      "name": "RC4 by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "stream-cipher"
+        },
+        "oid": "1.2.840.113549.3.4"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 50,
+            "symbol": "fixture/RC4 by OID"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000033",
+      "type": "cryptographic-asset",
+      "name": "Blowfish-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 51,
+            "symbol": "fixture/Blowfish-CBC"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000034",
+      "type": "cryptographic-asset",
+      "name": "Blowfish by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        },
+        "oid": "1.3.6.1.4.1.3029.1.2"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 52,
+            "symbol": "fixture/Blowfish by OID"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000035",
+      "type": "cryptographic-asset",
+      "name": "CAST-128-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 53,
+            "symbol": "fixture/CAST-128-CBC"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000036",
+      "type": "cryptographic-asset",
+      "name": "CAST-128 by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        },
+        "oid": "1.2.840.113533.7.66.10"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 54,
+            "symbol": "fixture/CAST-128 by OID"
+          }
+        ]
+      }
     }
   ]
 }

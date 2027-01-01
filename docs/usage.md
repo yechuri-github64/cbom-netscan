@@ -359,14 +359,19 @@ Three rule sets are built in, and all apply by default:
   IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
   does not say which options a peer can choose, or contradicts itself, the
   verdict is unknown, never a guess.
-- `classical` flags IKEv1 with a preshared key in aggressive mode, or in
-  PAN-OS's mode auto, which accepts aggressive mode too; TLS 1.0 and 1.1, DTLS
-  1.0, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys below
-  2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in signatures (all
-  disallowed); and IKEv1 and SHA-1 in HMAC, PRFs and key exchange
-  (deprecated). In the HTML and text reports, all tunnels with IKEv1 are one
-  entry, and so are all in aggressive mode; the Markdown and JSON reports have
-  a finding for each tunnel.
+- `classical` flags IPsec tunnels that can run without encryption: with null as
+  the encryption, or with AH alone (status `unencrypted`). That is allowed for
+  traffic that needs no encryption, so the report says what it found, and you
+  decide. It also flags what a source no longer allows (`disallowed`):
+  encryption without an integrity check, IKEv1 in aggressive mode, or in
+  PAN-OS's mode auto, which accepts aggressive mode too, TLS 1.0 and 1.1, DTLS
+  1.0, RC4, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys
+  below 2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in
+  signatures. And it flags what its source says to move away from
+  (`deprecated`): IKEv1, Blowfish, CAST-128, and SHA-1 in HMAC, PRFs and key
+  exchange. In the HTML and text reports, all tunnels with IKEv1 are one entry,
+  and so are all in aggressive mode, and all with AH alone; the Markdown and
+  JSON reports have a finding for each tunnel.
 - `precaution` lists keys that no practical public attack breaks, but that
   security agencies advise to replace with longer ones until post-quantum
   cryptography takes over: elliptic curves of 224 to 383 bits, such as
@@ -397,12 +402,13 @@ certificates to change with their configuration lines, what else must support
 the change, and its sources. The changes come in this order:
 
 1. **Exposed now:** what is weak today and no longer allowed, such as IKEv1
-   aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
-   and 5, and TLS 1.0.
+   aggressive mode with a preshared key, RC4, DES, 3DES, Diffie-Hellman groups
+   1, 2 and 5, and TLS 1.0, and tunnels without encryption.
 2. **Post-quantum key exchange:** what keeps traffic recorded today safe from
    a quantum computer. Moving a tunnel from IKEv1 to IKEv2 is part of it.
 3. **Outdated:** what the standards have given up, or soon will, although no
-   practical attack on it is known, such as MD5 and SHA-1 in HMAC.
+   practical attack on it is known, such as MD5 and SHA-1 in HMAC, and IKEv1
+   aggressive mode with certificates, which only shows who the two ends are.
 4. **As a precaution:** longer keys, for what the rule set `precaution` lists.
 
 What no sourced change covers is listed with the reason.

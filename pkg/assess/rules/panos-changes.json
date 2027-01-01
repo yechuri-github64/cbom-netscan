@@ -1,7 +1,7 @@
 {
   "id": "panos-changes",
-  "version": 1,
-  "date": "2026-12-30",
+  "version": 2,
+  "date": "2027-01-01",
   "title": "PAN-OS changes",
   "about": "Changes that remove what a report finds on a Palo Alto Networks firewall, each with the setting to change, what else must support it, and its sources; a change or a command that only some releases have is limited to those. They are suggestions to review, not commands to paste: a change that a peer or client does not support cuts the connection it protects. The commands come from Palo Alto Networks' own documents and have not been tried on a firewall yet.",
   "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
@@ -87,6 +87,60 @@
       ]
     },
     {
+      "id": "ipsec-replace-null",
+      "group": "exposed-now",
+      "title": "Replace null in the IPSec crypto profiles",
+      "when": {"findings": ["no-encryption"], "findingOn": ["ipsec"]},
+      "change": "With null in the list, the tunnel can run without encryption, and whoever can see the traffic can then read it. Add AES-256 to the profile, then delete null: an entry left in the list is one a peer can still pick. If the list has an AES entry that the peer has too, the delete is enough. If you left encryption out on purpose, for traffic that needs none, NIST allows that: then keep null, with sha256 or a longer hash as the authentication.",
+      "commands": [{"lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc", "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption null"]}],
+      "needs": "The peer has AES-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 2410, The NULL Encryption Algorithm and Its Use With IPsec, section 4", "url": "https://www.rfc-editor.org/rfc/rfc2410.html#section-4", "quote": "The NULL encryption algorithm offers no confidentiality nor does it offer any other security service.", "checked": "2027-01-01"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, Executive Summary", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "If only integrity protection is needed without encryption, the ESP protocol can use NULL encryption.", "checked": "2027-01-01"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "You can also select null (no encryption).", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "the peers negotiate the strongest supported algorithm to establish the tunnel", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "esp encryption [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-ah",
+      "group": "exposed-now",
+      "title": "Use ESP instead of AH",
+      "when": {"findings": ["ah-alone"], "findingOn": ["ipsec"]},
+      "alsoRemoves": ["md5-mac", "sha1-mac"],
+      "change": "AH does not encrypt: it only shows that the traffic comes from the peer and that nobody has changed it, and whoever can see it can read it. NIST calls AH obsolete, and Palo Alto Networks advises to use ESP. Give the profile ESP with AES-256 and SHA-256 instead; it has either AH or ESP. If you left encryption out on purpose, for traffic that needs none, NIST advises ESP with null instead of AH.",
+      "commands": [{"lines": ["delete network ike crypto-profiles ipsec-crypto-profiles PROFILE ah", "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc", "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256"]}],
+      "needs": "The peer changes to ESP with AES-256 and SHA-256 at the same time; the tunnel is down while the two ends differ. Every firewall between them lets ESP through, which is IP protocol 50; AH is 51. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 4.4, on AH", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "It offers only integrity algorithms and provides no confidentiality.", "checked": "2027-01-01"},
+        {"cite": "NIST SP 800-77 Rev. 1, section 4.5", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "AH has been obsoleted and should not be implemented or deployed.", "checked": "2027-01-01"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "As a best practice, select ESP (Encapsulating Security Payload) over AH (Authentication Header) because ESP offers both confidentiality and authentication for the connection whereas AH offers only authentication.", "checked": "2026-12-30"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 4.4, on AH", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "It is recommended that null encryption with the ESP protocol be used instead of the AH protocol when encryption is not desired.", "checked": "2027-01-01"},
+        {"cite": "RFC 4303, IP Encapsulating Security Payload (ESP), section 2", "url": "https://www.rfc-editor.org/rfc/rfc4303.html#section-2", "quote": "The (outer) protocol header (IPv4, IPv6, or Extension) that immediately precedes the ESP header SHALL contain the value 50 in its Protocol (IPv4) or Next Header (IPv6, Extension) field", "checked": "2027-01-01"},
+        {"cite": "RFC 4302, IP Authentication Header, section 2", "url": "https://www.rfc-editor.org/rfc/rfc4302.html#section-2", "quote": "The protocol header (IPv4, IPv6, or IPv6 Extension) immediately preceding the AH header SHALL contain the value 51 in its Protocol (IPv4) or Next Header (IPv6, Extension) fields [DH98].", "checked": "2027-01-01"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "esp encryption [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "ah authentication [", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-none",
+      "group": "exposed-now",
+      "title": "Replace none as the authentication in the IPSec crypto profiles",
+      "when": {"findings": ["no-integrity"], "findingOn": ["ipsec"]},
+      "change": "With none as the authentication, nothing checks that the traffic arrives unchanged, except with AES-GCM and AES-CCM, which have a check of their own. The IETF has ruled out encryption without one, and Palo Alto Networks advises against none. Add SHA-256 to the profile, then delete none: an entry left in the list is one a peer can still pick. If the list has a longer hash that the peer has too, the delete is enough.",
+      "commands": [{"lines": ["set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256", "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication none"]}],
+      "needs": "The peer has SHA-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 8221, section 4, on ESP", "url": "https://www.rfc-editor.org/rfc/rfc8221.html#section-4", "quote": "Encryption without authentication is not effective and MUST NOT be used.", "checked": "2027-01-01"},
+        {"cite": "RFC 8221, section 6, on AUTH_NONE in ESP", "url": "https://www.rfc-editor.org/rfc/rfc8221.html#section-6", "quote": "The only case where AUTH_NONE is acceptable is when authenticated encryption algorithms are selected from Section 5. In all other cases, AUTH_NONE MUST NOT be selected.", "checked": "2027-01-01"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "If you set the IPSec Protocol to ESP, you can also select none (no authentication).", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/define-cryptographic-profiles/define-ipsec-crypto-profiles", "quote": "Don't use SHA-1, MD5, or none.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "esp authentication [", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)", "url": "https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA10g000000ClZBCA0", "quote": "The following error will occur if multiple entries are specified.", "checked": "2026-12-30"}
+      ]
+    },
+    {
       "id": "ipsec-replace-des",
       "group": "exposed-now",
       "title": "Replace DES in the IKE and IPSec crypto profiles",
@@ -159,6 +213,19 @@
       "sources": [
         {"cite": "NIST SP 800-131A Rev. 2, section 2, Table 1", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance.", "checked": "2026-12-06"},
         {"cite": "Palo Alto Networks, PAN-OS 11.1 Configure CLI Command Hierarchy, shared ssl-tls-service-profile (yes or no; not in 11.2, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-1-configure-cli-command-hierarchy", "quote": "protocol-settings enc-algo-3des", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "tls-replace-rc4",
+      "group": "exposed-now",
+      "title": "Switch RC4 off in the SSL/TLS service profile",
+      "when": {"findings": ["rc4"], "findingOn": ["tls"]},
+      "change": "The IETF has ruled out RC4 for TLS, and the profile allows it by name. PAN-OS has this setting up to release 11.1 only.",
+      "commands": [{"firmware": [{"from": "7.0.0", "to": "7.0.x"}, {"from": "7.1.0", "to": "7.1.x"}, {"from": "8.0.0", "to": "8.0.x"}, {"from": "8.1.0", "to": "8.1.x"}, {"from": "9.0.0", "to": "9.0.x"}, {"from": "9.1.0", "to": "9.1.x"}, {"from": "10.0.0", "to": "10.0.x"}, {"from": "10.1.0", "to": "10.1.x"}, {"from": "10.2.0", "to": "10.2.x"}, {"from": "11.0.0", "to": "11.0.x"}, {"from": "11.1.0", "to": "11.1.x"}], "lines": ["set shared ssl-tls-service-profile PROFILE protocol-settings enc-algo-rc4 no", "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"]}],
+      "needs": "Every client of the service has a cipher suite with AES.",
+      "sources": [
+        {"cite": "RFC 7465, Prohibiting RC4 Cipher Suites, section 2", "url": "https://www.rfc-editor.org/rfc/rfc7465.html#section-2", "quote": "TLS servers MUST NOT select an RC4 cipher suite when a TLS client sends such a cipher suite in the ClientHello message.", "checked": "2027-01-01"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.1 Configure CLI Command Hierarchy, shared ssl-tls-service-profile (yes or no; not in 11.2, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-1-configure-cli-command-hierarchy", "quote": "protocol-settings enc-algo-rc4", "checked": "2026-12-30"}
       ]
     },
     {
@@ -435,6 +502,24 @@
         {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, captive-portal", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "captive-portal ssl-tls-service-profile", "checked": "2026-12-30"},
         {"cite": "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile", "url": "https://docs.paloaltonetworks.com/ngfw/administration/certificate-management/configure-ssl-tls-service-profile", "quote": "You can only attach SSL/TLS service profiles that allow TLSv1.3 to the settings for these services.", "checked": "2026-12-30"},
         {"cite": "Palo Alto Networks, New Features, PAN-OS 12.2, TLSv1.3 Support for Authentication Portal", "url": "https://docs.paloaltonetworks.com/ngfw/new-features/by-version/panos/12-2", "quote": "Authentication Portal now supports TLSv1.3 to ensure that redirected web traffic complies with modern security standards.", "checked": "2026-12-30"}
+      ]
+    },
+    {
+      "id": "ipsec-main-mode",
+      "group": "outdated",
+      "title": "Stop using IKEv1 aggressive mode with certificates",
+      "when": {"findings": ["ikev1-aggressive-cert"], "findingOn": ["ike"]},
+      "change": "In aggressive mode the two ends say who they are before anything is encrypted, so whoever can see the traffic learns it. Exchange mode auto, which is PAN-OS's default, answers in aggressive mode too when it is asked to. NIST calls it much weaker than main mode, and the NCSC (UK) allows IKEv1 in main mode only. IKEv2 has no aggressive mode, so the better fix is to move the tunnel to IKEv2: that change is further up. If the tunnel has to stay on IKEv1 for now, set main mode.",
+      "commands": [{"lines": ["set network ike gateway GATEWAY protocol ikev1 exchange-mode main"]}],
+      "needs": "The peer uses main mode too, or exchange mode auto; the tunnel is down while it asks for aggressive mode. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 2408, Internet Security Association and Key Management Protocol (ISAKMP), section 4.7 (aggressive exchange)", "url": "https://www.rfc-editor.org/rfc/rfc2408.html#section-4.7", "quote": "Identity protection is not provided because identities are exchanged before a common shared secret has been established and, therefore, encryption of the identities is not possible.", "checked": "2027-01-01"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 7.2.6", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode.", "checked": "2027-01-01"},
+        {"cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)", "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data", "quote": "The use of Main Mode is mandatory. No other mode is acceptable.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway", "url": "https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway", "quote": "When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode.", "checked": "2026-12-30"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Web Interface Help, IKE Gateway Advanced Options Tab, Exchange Mode (the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/help/11-2/network/network-network-profiles/network-network-profiles-ike-gateways/ike-gateway-advanced-options-tab", "quote": "In auto mode (default), the device can accept both main mode and aggressive mode negotiation requests", "checked": "2026-12-30"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 3.9 (main and aggressive mode)", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "With IKEv2, there is no choice of exchange methods, so this no longer needs to be explicitly configured.", "checked": "2026-12-29"},
+        {"cite": "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (exchange-mode auto, main or aggressive; the same in 11.1, 12.1 and 12.2)", "url": "https://docs.paloaltonetworks.com/ngfw/pan-os-cli-quick-start/cli-command-hierarchy/pan-os-11-2-configure-cli-command-hierarchy", "quote": "protocol ikev1 exchange-mode", "checked": "2026-12-30"}
       ]
     },
     {

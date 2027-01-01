@@ -289,8 +289,8 @@ func TestIPsecChanges(t *testing.T) {
 
 // The change for IKEv1 aggressive mode with a preshared key comes first, and
 // the move to IKEv2 that its text points to follows for the same tunnel, on
-// every firmware. A tunnel in main mode, or with certificates, has only the
-// second.
+// every firmware. With certificates, the change for the mode comes after the
+// move. A tunnel in main mode has only the move.
 func TestAggressiveModeChange(t *testing.T) {
 	sets, err := rules.Builtin()
 	if err != nil {
@@ -304,7 +304,8 @@ func TestAggressiveModeChange(t *testing.T) {
 		for _, c := range []struct{ version, mode, auth, want string }{
 			{"1", "aggressive", "psk", "ipsec-aggressive-mode ipsec-ikev2"},
 			{"1", "main", "psk", "ipsec-ikev2"},
-			{"1", "aggressive", "signature", "ipsec-ikev2"},
+			{"1", "aggressive", "signature", "ipsec-ikev2 ipsec-main-mode"},
+			{"1", "main", "signature", "ipsec-ikev2"},
 			{"1", "", "psk", "ipsec-ikev2"},
 		} {
 			props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-384", "cbom-netscan:fortios:authmethod:value": c.auth}
@@ -533,6 +534,62 @@ func TestChangesNameWhatUsesTheAlgorithm(t *testing.T) {
 		r := Run(assetsCBOM(t, "cbom-netscan", append(comps, tunnel)...), []*rules.RuleSet{classical(t)}, Meta{})
 		if len(r.Changes) != 1 || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Lines == nil || *r.Changes[0].Affected[0].Lines != want {
 			t.Errorf("%d weak groups: changes %q, want one tunnel with lines %v", n, changesOf(r), want)
+		}
+	}
+}
+
+// A tunnel that does not encrypt, or does not check what arrives, has a change
+// of its own. On FortiOS it sets the whole list of proposals, so nothing else
+// that is weak in the old one is listed again, and neither are the other weak
+// algorithms of an SSH list with RC4. On PAN-OS each list keeps its other
+// entries, and only ESP in place of AH takes the old hashes away.
+func TestChangesOfUnencryptedTunnels(t *testing.T) {
+	algorithms := []map[string]any{
+		at(algAsset("NULL", "other", "", ""), 10, 20),
+		at(algAsset("NULL-MAC", "mac", "", ""), 30),
+		at(algAsset("DES-CBC", "block-cipher", "", ""), 20, 40),
+		at(algAsset("HMAC-MD5", "mac", "", ""), 20, 51, 60, 70),
+		at(algAsset("RC4-128-drop1536", "stream-cipher", "", ""), 50, 80),
+		at(algAsset("Blowfish-CBC", "block-cipher", "", ""), 50, 60),
+	}
+	a := at(protoAsset("a", "ipsec", "", "NULL"), 9, 10)
+	b := at(protoAsset("b", "ipsec", "", "NULL", "DES-CBC", "HMAC-MD5"), 19, 20)
+	c := at(protoAsset("c", "ipsec", "", "NULL-MAC"), 29, 30)
+	d := at(protoAsset("d", "ipsec", "", "DES-CBC"), 39, 40)
+	e := at(protoAsset("e", "ssh", "", "RC4-128-drop1536", "Blowfish-CBC", "HMAC-MD5"), 49, 50, 51)
+	f := at(protoAsset("f", "ssh", "", "Blowfish-CBC", "HMAC-MD5"), 59, 60)
+	ah := at(protoAsset("ah", "ipsec", "", "HMAC-MD5"), 69, 70)
+	ah["evidence"].(map[string]any)["occurrences"].([]any)[1].(map[string]any)["symbol"] = "profile/ah"
+	tls := at(protoAsset("tls", "tls", "", "RC4-128-drop1536"), 79, 80)
+	profile := "network ike crypto-profiles ipsec-crypto-profiles PROFILE "
+	for _, tc := range []struct {
+		system, firmware string
+		tunnels          []map[string]any
+		want             []string
+	}{
+		{"fortios", "7.6.7", []map[string]any{a, b, c, d, e, f}, []string{
+			"ipsec-replace-null: a 10-10, b 20-20, c 30-30: vpn ipsec phase2-interface",
+			"ipsec-replace-des: d 40-40: vpn ipsec phase2-interface",
+			"admin-ssh-replace-weak: e 50-50: system ssh-config",
+			"admin-ssh-replace-md5-sha1: f 60-60: system ssh-config",
+		}},
+		{"panos", "11.1.4", []map[string]any{a, b, c, d, ah, tls}, []string{
+			"ipsec-replace-null: a 10-10, b 20-20: set " + profile + "esp encryption aes-256-cbc",
+			"ipsec-replace-ah: ah 70-70: delete " + profile + "ah",
+			"ipsec-replace-none: c 30-30: set " + profile + "esp authentication sha256",
+			"ipsec-replace-des: b 20-20, d 40-40: set " + profile + "esp encryption aes-256-cbc",
+			"tls-replace-rc4: tls 80-80: set shared ssl-tls-service-profile PROFILE protocol-settings enc-algo-rc4 no",
+			"ipsec-replace-md5-sha1: b 20-20: set " + profile + "esp authentication sha256",
+		}},
+	} {
+		for _, p := range tc.tunnels {
+			p["properties"] = []any{map[string]any{"name": "cbom-netscan:" + tc.system + ":ipsec-protocol:value", "value": p["name"]}}
+		}
+		cbom := assetsCBOM(t, "cbom-netscan", slices.Concat(algorithms, tc.tunnels)...)
+		cbom.Properties = map[string]string{"cbom-netscan:" + tc.system + ":firmware": tc.firmware}
+		r := Run(cbom, []*rules.RuleSet{classical(t)}, Meta{})
+		if got := changesOf(r); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: changes:\n got %s\nwant %s", tc.system, strings.Join(got, "\n     "), strings.Join(tc.want, "\n     "))
 		}
 	}
 }

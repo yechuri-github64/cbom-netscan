@@ -30,14 +30,22 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 - Reports say when they may be incomplete: Panorama or Strata Cloud Manager
   manages the firewall, and the configuration has no settings from there. In the
   JSON report that is `coverage.incomplete`, and `fleet` marks the device.
-- Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode
-  with a preshared key, which lets an attacker try keys offline. The rule set
-  `classical` is version 5, with the new rules `ikev1`,
+- Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode.
+  With a preshared key, that mode lets an attacker try keys offline; with a
+  certificate, it shows who the two ends are. The new rules are `ikev1`,
   `ikev1-aggressive-psk`, `ikev1-auto-psk` (for PAN-OS, whose mode auto accepts
-  aggressive mode too), `des`, `md5-mac` and `md5-signature`.
-- Suggested changes, with commands, for the weaknesses that had none: IKEv1
-  aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
-  and 5, MD5 and SHA-1, in IPsec tunnels and in admin SSH. For a certificate
+  aggressive mode too), `ikev1-aggressive-cert`, `des`, `md5-mac` and
+  `md5-signature`.
+- Reports now list IPsec tunnels that can run without encryption: with null as
+  the encryption, or with AH alone (PAN-OS). These findings have a status of
+  their own, `unencrypted`. Also new are findings for encryption without an
+  integrity check, for RC4 in TLS and SSH, and for Blowfish and CAST-128 in
+  SSH. The rules are `no-encryption`, `ah-alone`, `no-integrity`, `rc4` and
+  `blowfish-cast128`. The rule set `classical` is now version 6.
+- Suggested changes, with commands, for the weaknesses that had none: tunnels
+  without encryption or without an integrity check, IKEv1 aggressive mode,
+  RC4, DES, 3DES, Blowfish, CAST-128, Diffie-Hellman groups 1, 2 and 5, MD5 and
+  SHA-1, in IPsec tunnels and in admin SSH. For a certificate
   with a short key, or with an MD5 or SHA-1 signature, the report says what to
   replace it with. Each change names the tunnels, services and certificates it
   is for, with their configuration lines.
@@ -75,17 +83,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   because its firmware has no post-quantum groups, now reads "classical in this
   firmware". It read "classical before TLS 1.3". A tunnel whose key exchange is
   not recorded shows its post-quantum preshared key.
-- The list of what a report does not judge now names IPsec with AH alone, and
-  RC4 in TLS.
 - `fortios` says so when a file looks like the XML of a PAN-OS configuration.
 - The default limits keep peak memory near 3 GB, not 2 GB as
   [SECURITY.md](SECURITY.md#resource-limits) and the message about a limit said.
   That was measured with 0.1.2, and components have more properties now. The
   limits are the same.
 - The HTML and text reports list all tunnels with IKEv1 in one entry, which
-  counts as one weak setting. The same goes for tunnels in aggressive mode, and
-  for tunnels that allow signatures with SHA-1. The Markdown and JSON reports
-  have a finding for each tunnel.
+  counts as one weak setting. The same goes for tunnels in aggressive mode,
+  for tunnels with AH alone, and for tunnels that allow signatures with SHA-1.
+  The Markdown and JSON reports have a finding for each tunnel.
 - A finding on one setting of a tunnel, such as its IKE version, gives the
   line of that setting, or says that the value is the firmware's default. It
   gave all lines of the tunnel before.
@@ -97,7 +103,7 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   "No change suggested".
 - The commands for Diffie-Hellman group 20 are for phase 1, for phase 2 or for
   both, whichever the change is for.
-- The change table `fortios-changes` is now version 5.
+- The change table `fortios-changes` is now version 6.
 
 ### Security
 

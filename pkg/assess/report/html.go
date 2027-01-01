@@ -243,9 +243,11 @@ func verdictClass(verdict string) string {
 	return "none"
 }
 
-// statusClass is the look of a finding's status.
+// statusClass is the look of a finding's status: bad for what its source no
+// longer allows and for traffic that nothing encrypts.
 func statusClass(status string) string {
-	if status == "disallowed" {
+	switch status {
+	case "disallowed", "unencrypted":
 		return "bad"
 	}
 	return "warn"

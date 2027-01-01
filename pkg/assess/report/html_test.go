@@ -467,6 +467,22 @@ func TestHTMLVerdictsAreComplete(t *testing.T) {
 	}
 }
 
+// Every status that a built-in rule gives has its look.
+func TestHTMLStatuses(t *testing.T) {
+	want := map[string]string{"unencrypted": "bad", "disallowed": "bad", "deprecated": "warn", "precaution": "warn"}
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rs := range sets {
+		for status := range rs.Statuses {
+			if want[status] == "" || statusClass(status) != want[status] {
+				t.Errorf("status %s of rule set %s looks %q, want %q", status, rs.ID, statusClass(status), want[status])
+			}
+		}
+	}
+}
+
 func protocolsWith(verdicts ...string) []assess.ProtocolResult {
 	var ps []assess.ProtocolResult
 	for i, v := range verdicts {
@@ -623,7 +639,7 @@ func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
 	if !strings.Contains(page, "<summary>35 more</summary>") {
 		t.Error("the page does not fold the long list of tunnels")
 	}
-	const count = "4 of the 16 rules match, in 5 findings."
+	const count = "4 of the 22 rules match, in 5 findings."
 	if !strings.Contains(oneLine(pageText(page)), count) {
 		t.Errorf("the page lacks %q", count)
 	}
@@ -633,7 +649,7 @@ func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
 			t.Errorf("the text lacks %q", want)
 		}
 	}
-	const inMarkdown = "**4 of the 16 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
+	const inMarkdown = "**4 of the 22 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
 	if md := string(Markdown(r, sets)); !strings.Contains(md, inMarkdown) || strings.Count(md, "| `ikev1` | deprecated | ") != 41 {
 		t.Errorf("the Markdown report lacks %q or one of the 41 tunnels", inMarkdown)
 	}
@@ -673,7 +689,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	page := render(t, r, sets, Backup{File: "fw.conf"})
 	checkSafe(t, page, sets)
 	text := pageText(page)
-	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 16 rules matches.", "Nothing found: none of the 3 rules matches."} {
+	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 22 rules matches.", "Nothing found: none of the 3 rules matches."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the page lacks %q", want)
 		}

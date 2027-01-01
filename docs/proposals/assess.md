@@ -250,6 +250,12 @@ shape, warnings, location) no longer apply.
 | `ikev1` | deprecated | IKE protocol components of version 1 (since version 3) |
 | `ikev1-aggressive-psk` | disallowed | IKE protocol components of version 1 whose `cbom-netscan:fortios:mode:value` is `aggressive` and whose `cbom-netscan:fortios:authmethod:value` is `psk` (since version 4), or whose `cbom-netscan:panos:exchange-mode:value` is `aggressive` and whose `cbom-netscan:panos:authentication:value` is `pre-shared-key` (since version 5) |
 | `ikev1-auto-psk` | disallowed | The same with the PAN-OS exchange mode `auto`, which accepts aggressive mode too (since version 5) |
+| `ikev1-aggressive-cert` | disallowed | The same with a certificate: `cbom-netscan:fortios:authmethod:value` is `signature`, or `cbom-netscan:panos:authentication:value` is `certificate`; on PAN-OS also in exchange mode `auto` (since version 6) |
+| `no-encryption` | unencrypted | `NULL`, which stands for null encryption in ESP (since version 6) |
+| `ah-alone` | unencrypted | IPsec protocol components whose `cbom-netscan:panos:ipsec-protocol:value` is `ah` (since version 6) |
+| `no-integrity` | disallowed | `NULL-MAC`, which stands for encryption without an integrity algorithm in ESP (since version 6) |
+| `rc4` | disallowed | `RC4` and `RC4-*` (OID 1.2.840.113549.3.4) (since version 6) |
+| `blowfish-cast128` | deprecated | `Blowfish-CBC` (OID 1.3.6.1.4.1.3029.1.2) and `CAST-128-CBC` (OID 1.2.840.113533.7.66.10) (since version 6) |
 | `des` | disallowed | `DES-CBC` (OID 1.3.14.3.2.7) (since version 3) |
 | `tdea` | disallowed | `3DES-CBC` (OID 1.2.840.113549.3.7) |
 | `md5-signature` | disallowed | Signature algorithms with MD5 (`MD5-RSA`, by OID) (since version 3) |
@@ -263,6 +269,10 @@ shape, warnings, location) no longer apply.
 
 Some rules read a FortiOS or PAN-OS property; the rule file names it, so a
 reader sees which rules depend on cbom-netscan's own output.
+
+The status `unencrypted` is neither of the other two: NIST allows ESP with null
+encryption for traffic that needs no encryption (SP 800-77 Rev. 1), so such a
+tunnel can be right, but a report must not pass over it.
 
 **Added on 2026-12-28: the rule set `precaution`.** In December 2026 the NSA,
 the BSI, CERT-In and ANSSI advised to move from 256-bit elliptic curves to

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -175,7 +176,7 @@ func TestAssess_ListRuleSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(stdout, "pqc\tversion 6\t2026-12-30\tverdicts per protocol\tPost-quantum key exchange and authentication\tsha256:") ||
-		!strings.Contains(stdout, "\nclassical\tversion 5\t2026-12-30\t16 rules\tClassical weaknesses\tsha256:") ||
+		!strings.Contains(stdout, "\nclassical\tversion 6\t2027-01-01\t22 rules\tClassical weaknesses\tsha256:") ||
 		!strings.Contains(stdout, "\nprecaution\tversion 1\t2026-12-28\t3 rules\tPrecautions\tsha256:") {
 		t.Errorf("--list-rule-sets = %q", stdout)
 	}
@@ -340,7 +341,7 @@ func TestAssess_WhatToChange(t *testing.T) {
 		"- **Applies to:** FortiOS SSL VPN DTLS 1.0 (defaults 7.4)",
 		"    set dtls-min-proto-ver dtls1-2",
 		"### No change suggested",
-		"| Change table `fortios-changes` | version 5",
+		"| Change table `fortios-changes` | version 6",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("report lacks %q", want)
@@ -402,13 +403,23 @@ func setLines(t *testing.T, backup string, commands []string, names map[string]s
 	return backup
 }
 
-// An IKEv1 tunnel in aggressive mode with a preshared key, end to end: the
-// finding gives the line that sets the mode, and after the commands of its
-// change alone, the tunnel is in main mode and only IKEv1 itself is left.
+// An IKEv1 tunnel in aggressive mode, with a preshared key or a certificate,
+// end to end: the finding gives the line that sets the mode, and after the
+// commands of its change alone, the tunnel is in main mode and only IKEv1
+// itself is left.
 func TestAssess_AggressiveMode(t *testing.T) {
+	t.Run("psk", func(t *testing.T) {
+		aggressiveMode(t, "psksecret ENC SCRUBBED", "ikev1-aggressive-psk", "ipsec-aggressive-mode", "ipsec-aggressive-mode ipsec-ikev2")
+	})
+	t.Run("signature", func(t *testing.T) {
+		aggressiveMode(t, "authmethod signature", "ikev1-aggressive-cert", "ipsec-main-mode", "ipsec-ikev2 ipsec-main-mode")
+	})
+}
+
+func aggressiveMode(t *testing.T, authentication, rule, change, all string) {
 	backup := "#config-version=FGVMH6-7.4.10-FW-build2829-260601:opmode=0:vdom=0:user=admin\n" +
 		"config vpn ipsec phase1-interface\n    edit \"dial\"\n        set type dynamic\n        set interface \"port1\"\n        set mode aggressive\n" +
-		"        set peertype any\n        set proposal aes256-sha256\n        set dhgrp 20\n        set psksecret ENC SCRUBBED\n    next\nend\n"
+		"        set peertype any\n        set proposal aes256-sha256\n        set dhgrp 20\n        set " + authentication + "\n    next\nend\n"
 	type report struct {
 		Findings []struct {
 			Rule        string
@@ -420,7 +431,7 @@ func TestAssess_AggressiveMode(t *testing.T) {
 		}
 	}
 	for i, want := range []struct{ findings, changes string }{
-		{"ikev1-aggressive-psk:6 ikev1", "ipsec-aggressive-mode ipsec-ikev2"},
+		{rule + ":6 ikev1", all},
 		{"ikev1", "ipsec-ikev2"},
 	} {
 		dir := t.TempDir()
@@ -453,7 +464,9 @@ func TestAssess_AggressiveMode(t *testing.T) {
 		if got := strings.Join(changes, " "); got != want.changes {
 			t.Fatalf("report %d: changes %q, want %q", i, got, want.changes)
 		}
-		backup = setLines(t, backup, r.Changes[0].Commands[0].Lines, map[string]string{"TUNNEL": "dial"})
+		if n := slices.Index(changes, change); n >= 0 {
+			backup = setLines(t, backup, r.Changes[n].Commands[0].Lines, map[string]string{"TUNNEL": "dial"})
+		}
 	}
 }
 
@@ -487,16 +500,19 @@ func TestAssess_ChangesDoneAreGone(t *testing.T) {
 	weak := tunnels(
 		tunnel("lab", `interface "port1"`, "ike-version 2", "authmethod signature", "signature-hash-alg sha1 sha2-256", "proposal aes128gcm-prfsha1 aes256-sha1", "dhgrp 14 5")+
 			tunnel("dial", `interface "port1"`, "ike-version 1", "mode aggressive", "proposal aes256-sha256", "dhgrp 20", "psksecret ENC SCRUBBED")+
+			tunnel("cert", `interface "port1"`, "ike-version 1", "mode aggressive", "authmethod signature", "proposal aes256-sha256", "dhgrp 20")+
 			tunnel("old", `interface "port1"`, "proposal des-md5 3des-sha1 aes128-sha256", "dhgrp 2", "psksecret ENC SCRUBBED"),
 		tunnel("lab2", `phase1name "lab"`, "proposal 3des-md5 aes128-sha1", "dhgrp 5")+
 			tunnel("old2", `phase1name "old"`, "proposal des-sha256 3des-md5 aes256-sha1", "pfs disable")+
-			tunnel("old3", `phase1name "old"`, "proposal aes256-md5 aes256-sha256", "pfs disable"))
+			tunnel("old3", `phase1name "old"`, "proposal aes256-md5 aes256-sha256", "pfs disable")+
+			tunnel("clear", `phase1name "old"`, "proposal null-sha256 des-md5", "pfs disable")+
+			tunnel("unchecked", `phase1name "old"`, "proposal aes256-null", "pfs disable"))
 	sshLists := func(section, hostKeys string) string {
 		return "config system " + section + "\n    set ssh-kex-algo diffie-hellman-group1-sha1 diffie-hellman-group14-sha1 ecdh-sha2-nistp256\n" +
-			"    set ssh-enc-algo 3des-cbc aes256-ctr\n    set ssh-mac-algo hmac-md5 hmac-sha1 hmac-sha2-256\n" + hostKeys + "end\n"
+			"    set ssh-enc-algo arcfour arcfour256 3des-cbc blowfish-cbc cast128-cbc aes256-ctr\n    set ssh-mac-algo hmac-md5 hmac-sha1 hmac-sha2-256\n" + hostKeys + "end\n"
 	}
 	inGlobal, inConfig := sshLists("global", ""), sshLists("ssh-config", "    set ssh-hsk-algo ssh-rsa ssh-ed25519\n")
-	allShort, allWeak := []string{"lab", "lab2", ssh}, []string{"lab", "lab2", "dial", "old", "old2", "old3", ssh}
+	allShort, allWeak := []string{"lab", "lab2", ssh}, []string{"lab", "lab2", "dial", "cert", "old", "old2", "old3", "clear", "unchecked", ssh}
 	for _, c := range []struct {
 		version, groups string // groups of the SSL VPN, "" where there is no such setting
 		backup          string

@@ -24,11 +24,11 @@ For every IPsec tunnel, SSL VPN and admin service, the report says:
 
 1. **What you have:** its key exchange, authentication and config lines, and
    whether the key exchange is post-quantum, hybrid or classical only.
-2. **What is weak today:** IKEv1 and its aggressive mode, DES, 3DES, MD5,
-   SHA-1, small Diffie-Hellman groups and RSA keys, TLS 1.0 and 1.1. A
-   separate list shows the keys that agencies such as the NSA, the BSI and
-   CERT-In advise to lengthen as a precaution, for example Diffie-Hellman
-   groups 14 and 19.
+2. **What is weak today:** tunnels without encryption, IKEv1 and its
+   aggressive mode, RC4, DES, 3DES, MD5, SHA-1, small Diffie-Hellman groups
+   and RSA keys, TLS 1.0 and 1.1. A separate list shows the keys that agencies
+   such as the NSA, the BSI and CERT-In advise to lengthen as a precaution, for
+   example Diffie-Hellman groups 14 and 19.
 3. **What to change:** the setting, the commands for your firewall's version,
    and what the other end must support.
 

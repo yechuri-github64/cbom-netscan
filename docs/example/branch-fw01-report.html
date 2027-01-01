@@ -321,7 +321,7 @@ footer p { font-size: .875rem; color: var(--soft); }
 </section>
 <section id="weak-0">
 <h2>Classical weaknesses</h2>
-<p>Weak today, with no quantum computer needed. 6 of the 16 rules match, in 7 findings.</p>
+<p>Weak today, with no quantum computer needed. 6 of the 22 rules match, in 7 findings.</p>
 <div class="scroll"><table>
 <thead><tr><th scope="col">Found</th><th scope="col">Status</th><th scope="col">Where</th></tr></thead>
 <tbody>
@@ -583,10 +583,9 @@ end</code></pre>
 <ul>
 <li>Quantum risk: that is the pqc rule set.</li>
 <li>Keys and groups whose size the CBOM does not record: without a size, the size rules cannot apply.</li>
-<li>IKEv1 tunnels whose mode the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.</li>
+<li>IKEv1 tunnels whose mode or authentication the CBOM does not record, as in one made by an earlier version of cbom-netscan: they are listed for IKEv1 only.</li>
 <li>Cipher suites the CBOM does not list, such as TLS 1.2 suites that a firewall&#39;s configuration does not record.</li>
 <li>What a peer actually negotiates: the CBOM records the configuration.</li>
-<li>IKEv1 aggressive mode with certificates, IPsec without encryption (null, or AH alone) or without integrity, RC4 in TLS and SSH, and Blowfish and CAST-128 in SSH, which are weak too but not in this version of the rules.</li>
 </ul>
 <h3>Precautions</h3>
 <ul>
@@ -636,6 +635,15 @@ end</code></pre>
 </ul></details>
 <details class="long"><summary>Sources: Classical weaknesses</summary>
 <ul>
+<li>No encryption (NULL) (unencrypted)
+<blockquote>"The NULL encryption algorithm offers no confidentiality nor does it offer any other security service."<cite><a href="https://www.rfc-editor.org/rfc/rfc2410#section-4" rel="noreferrer noopener">RFC 2410, §4 (ESP)</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"If only integrity protection is needed without encryption, the ESP protocol can use NULL encryption."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, Executive Summary (when it is allowed)</a>, checked 2027-01-01</cite></blockquote></li>
+<li>AH alone, which has no encryption (unencrypted)
+<blockquote>"It offers only integrity algorithms and provides no confidentiality."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §4.4</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"AH has been obsoleted and should not be implemented or deployed."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §4.5</a>, checked 2027-01-01</cite></blockquote></li>
+<li>Encryption without an integrity check (disallowed)
+<blockquote>"Encryption without authentication is not effective and MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8221#section-4" rel="noreferrer noopener">RFC 8221, §4 (ESP)</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"The only case where AUTH_NONE is acceptable is when authenticated encryption algorithms are selected from Section 5. In all other cases, AUTH_NONE MUST NOT be selected."<cite><a href="https://www.rfc-editor.org/rfc/rfc8221#section-6" rel="noreferrer noopener">RFC 8221, §6 (ESP), on AUTH_NONE</a>, checked 2027-01-01</cite></blockquote></li>
 <li>IKEv1 aggressive mode with a preshared key (disallowed)
 <blockquote>"The use of Main Mode is mandatory. No other mode is acceptable."<cite><a href="https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data" rel="noreferrer noopener">NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)</a>, checked 2026-12-29</cite></blockquote>
 <blockquote>"It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks."<cite><a href="https://www.kb.cert.org/vuls/id/857035" rel="noreferrer noopener">CERT/CC, Vulnerability Note 857035</a>, checked 2026-12-29</cite></blockquote>
@@ -645,18 +653,30 @@ end</code></pre>
 <blockquote>"When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode."<cite><a href="https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway" rel="noreferrer noopener">Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway</a>, checked 2026-12-30</cite></blockquote>
 <blockquote>"It is well known, that the aggressive mode of IKEv1 PSK is vulnerable to offline dictionary or brute force attacks."<cite><a href="https://www.kb.cert.org/vuls/id/857035" rel="noreferrer noopener">CERT/CC, Vulnerability Note 857035</a>, checked 2026-12-29</cite></blockquote>
 <blockquote>"If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2026-12-29</cite></blockquote></li>
+<li>IKEv1 with certificates that uses or accepts aggressive mode (disallowed)
+<blockquote>"The use of Main Mode is mandatory. No other mode is acceptable."<cite><a href="https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data" rel="noreferrer noopener">NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1 with certificates)</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"Identity protection is not provided because identities are exchanged before a common shared secret has been established and, therefore, encryption of the identities is not possible."<cite><a href="https://www.rfc-editor.org/rfc/rfc2408#section-4.7" rel="noreferrer noopener">RFC 2408, §4.7 (aggressive exchange)</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode."<cite><a href="https://doi.org/10.6028/NIST.SP.800-77r1" rel="noreferrer noopener">NIST SP 800-77 Rev. 1, §7.2.6</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"When you set a firewall to use auto exchange mode, it can accept both main mode and aggressive mode negotiation requests; however, when possible, it will initiate exchanges in main mode."<cite><a href="https://docs.paloaltonetworks.com/network-security/ipsec-vpn/administration/set-up-site-to-site-vpn/set-up-an-ike-gateway" rel="noreferrer noopener">Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway (exchange mode auto, the default)</a>, checked 2026-12-30</cite></blockquote></li>
 <li>TLS 1.0 (disallowed)
 <blockquote>"TLS 1.0 MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8996#section-4" rel="noreferrer noopener">RFC 8996, §4</a>, checked 2026-12-06</cite></blockquote></li>
 <li>TLS 1.1 (disallowed)
 <blockquote>"TLS 1.1 MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8996#section-5" rel="noreferrer noopener">RFC 8996, §5</a>, checked 2026-12-06</cite></blockquote></li>
 <li>DTLS 1.0 (disallowed)
 <blockquote>"Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347] [RFC6347]."<cite><a href="https://www.rfc-editor.org/rfc/rfc8996#section-6" rel="noreferrer noopener">RFC 8996, §6</a>, checked 2026-12-06</cite></blockquote></li>
+<li>RC4 (disallowed)
+<blockquote>"TLS servers MUST NOT select an RC4 cipher suite when a TLS client sends such a cipher suite in the ClientHello message."<cite><a href="https://www.rfc-editor.org/rfc/rfc7465#section-2" rel="noreferrer noopener">RFC 7465, §2 (TLS)</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"Arcfour (and RC4) has known weaknesses [RFC7465] [RFC8429] and MUST NOT be used."<cite><a href="https://www.rfc-editor.org/rfc/rfc8758#section-2" rel="noreferrer noopener">RFC 8758, §2 (SSH)</a>, checked 2027-01-01</cite></blockquote></li>
 <li>DES (disallowed)
 <blockquote>"ENCR_DES can be brute-forced using off-the-shelf hardware. It provides no meaningful security whatsoever and, therefore, MUST NOT be implemented."<cite><a href="https://www.rfc-editor.org/rfc/rfc8247#section-2.1" rel="noreferrer noopener">RFC 8247, §2.1 (IKEv2)</a>, checked 2026-12-29</cite></blockquote>
 <blockquote>"| ENCR_DES                | MUST NOT   | No      | [RFC2405]      |"<cite><a href="https://www.rfc-editor.org/rfc/rfc8221#section-5" rel="noreferrer noopener">RFC 8221, §5 (ESP)</a>, checked 2026-12-29</cite></blockquote>
 <blockquote>"Withdrawn on May 19, 2005."<cite><a href="https://csrc.nist.gov/pubs/fips/46-3/final" rel="noreferrer noopener">NIST, FIPS 46-3, Data Encryption Standard (DES), publication page</a>, checked 2026-12-29</cite></blockquote></li>
 <li>3DES (TDEA) (disallowed)
 <blockquote>"After December 31, 2023, three-key TDEA is disallowed for encryption unless specifically allowed by other NIST guidance."<cite><a href="https://doi.org/10.6028/NIST.SP.800-131Ar2" rel="noreferrer noopener">NIST SP 800-131A Rev. 2, §2, Table 1</a>, checked 2026-12-06</cite></blockquote></li>
+<li>Blowfish or CAST-128, with blocks of 64 bits (deprecated)
+<blockquote>"For new cryptographic applications, only block ciphers whose block size is at least 128 bits should be used."<cite><a href="https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf?__blob=publicationFile" rel="noreferrer noopener">BSI TR-02102-1 (2026-01), §3.1</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"ssh(1)/sshd(8): remove support for the arcfour, blowfish and CAST ciphers."<cite><a href="https://www.openssh.com/txt/release-7.6" rel="noreferrer noopener">OpenSSH 7.6 release notes (2017)</a>, checked 2027-01-01</cite></blockquote>
+<blockquote>"It is well-known in the cryptographic community that a short block size makes a block cipher vulnerable to birthday attacks, even if there are no cryptographic attacks against the block cipher itself."<cite><a href="https://sweet32.info/" rel="noreferrer noopener">Bhargavan and Leurent, Sweet32: Birthday attacks on 64-bit block ciphers in TLS and OpenVPN</a>, checked 2027-01-01</cite></blockquote></li>
 <li>Finite-field Diffie-Hellman group below 2048 bits (disallowed)
 <blockquote>"The use of schemes that support a security strength less than 112 bits is disallowed, i.e., when using FIPS 186-type domain parameters where len(p) &lt; 2048 or len(q) &lt; 224."<cite><a href="https://doi.org/10.6028/NIST.SP.800-131Ar2" rel="noreferrer noopener">NIST SP 800-131A Rev. 2, §5, Table 4</a>, checked 2026-12-06</cite></blockquote>
 <blockquote>"Group 2 or the 1024-bit MODP Group has been downgraded from MUST- in RFC 4307 to SHOULD NOT. It is known to be weak against sufficiently funded attackers using commercially available mass-computing resources, so its security margin is considered too narrow. It is expected in the near future to be downgraded to MUST NOT."<cite><a href="https://www.rfc-editor.org/rfc/rfc8247#section-2.4" rel="noreferrer noopener">RFC 8247, §2.4</a>, checked 2026-12-06</cite></blockquote></li>
@@ -709,9 +729,9 @@ end</code></pre>
 <dl>
 <div><dt>Configuration backup</dt><dd>branch-fw01.conf<small>SHA-256 <code>5a6b03ad81fe72532f4a5b568c9ccf37f55f0999e135f35b9af5e149dc220b25</code></small></dd></div>
 <div><dt>Rule set pqc</dt><dd>version 6 (2026-12-30)<small>SHA-256 <code>43a319a0848d48a1030aa68fa1f5a9f535ea14ff73dcf504d4a43d67d01560de</code></small></dd></div>
-<div><dt>Rule set classical</dt><dd>version 5 (2026-12-30)<small>SHA-256 <code>61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83</code></small></dd></div>
+<div><dt>Rule set classical</dt><dd>version 6 (2027-01-01)<small>SHA-256 <code>3729204904249909902fd36e9d2e1b9b7b8593b8b57a33f6155e0c55b1556cf3</code></small></dd></div>
 <div><dt>Rule set precaution</dt><dd>version 1 (2026-12-28)<small>SHA-256 <code>d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2</code></small></dd></div>
-<div><dt>Change table fortios-changes</dt><dd>version 5 (2026-12-29)<small>SHA-256 <code>883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70</code></small></dd></div>
+<div><dt>Change table fortios-changes</dt><dd>version 6 (2027-01-01)<small>SHA-256 <code>3ac74d8a5d72804f726f4ff475f4c9d437648e05b1191b38557356637d6c02cf</code></small></dd></div>
 <div><dt>Fact table fortios-facts</dt><dd>version 1 (2026-12-26)<small>SHA-256 <code>fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299</code></small></dd></div>
 <div><dt>Tool</dt><dd>cbom-netscan</dd></div>
 </dl></details>

@@ -44,10 +44,10 @@
     },
     {
       "id": "classical",
-      "version": 5,
-      "date": "2026-12-30",
+      "version": 6,
+      "date": "2027-01-01",
       "title": "Classical weaknesses",
-      "sha256": "61ba0dce67b860cee625ddc63697e09d3cdb15a2812668230d185daac88afa83"
+      "sha256": "3729204904249909902fd36e9d2e1b9b7b8593b8b57a33f6155e0c55b1556cf3"
     },
     {
       "id": "precaution",
@@ -505,11 +505,11 @@
   ],
   "changeTable": {
     "id": "panos-changes",
-    "version": 1,
-    "date": "2026-12-30",
+    "version": 2,
+    "date": "2027-01-01",
     "title": "PAN-OS changes",
     "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
-    "sha256": "6a7036685edad36e69df5748f520dcd5f2c178a5cf1fefc66cb6664443bb6176"
+    "sha256": "c983958835f3f7f733d05a0f7fce8353f4d5605d7f6823228724f1d3d1559c93"
   },
   "protocols": [
     {

@@ -5,7 +5,20 @@ All notable changes to cbom-netscan are listed here. The format follows
 follow [Semantic Versioning](https://semver.org/); while the version is
 0.x, a minor release may change the output.
 
-## [Unreleased]
+## [0.9.0] - 2027-01-01
+
+cbom-netscan now also reads the configuration of Palo Alto Networks firewalls,
+as a beta. `cbom-netscan check` sees by itself which maker's firewall a file is
+from. For both makers, reports now find tunnels without encryption, IKEv1, DES,
+MD5, RC4 and other old settings, and say how to change them.
+
+**Check earlier reports for tunnels that may use null encryption.** Releases
+0.4.0 to 0.8.0 show them with a verdict such as "Hybrid", and with no finding
+(see Security).
+
+**A script that reads the JSON reports may meet new values:** the verdicts
+`unencrypted` and `encryption-optional`, the status `unencrypted`, and the group
+`outdated`.
 
 ### Added
 
@@ -980,6 +993,7 @@ never emitted until that commit. It should have been labelled `fix(emit)`.
 Tools that build release notes from commit types will file it under tests;
 this changelog is the reference. Published history is not rewritten.
 
+[0.9.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.9.0
 [0.8.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.8.0
 [0.7.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.7.0
 [0.6.0]: https://github.com/yechuri-github64/cbom-netscan/releases/tag/v0.6.0

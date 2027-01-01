@@ -62,7 +62,7 @@ type Backup struct {
 // the rule sets.
 func HTML(r *assess.Report, sets []*rules.RuleSet, from Backup) ([]byte, error) {
 	var b bytes.Buffer
-	if err := htmlPageTemplate.Execute(&b, newHTMLPage(web, r, sets, from)); err != nil {
+	if err := htmlPageTemplate.Execute(&b, newHTMLPage(web.forReport(r), r, sets, from)); err != nil {
 		return nil, err
 	}
 	return b.Bytes(), nil
@@ -77,6 +77,7 @@ type htmlPage struct {
 	StyleHash string
 
 	File, Device, Checked, Version string
+	OS                             string // the operating system that commands are for
 	Answer                         *htmlAnswer
 	Found                          string // what else there is, in numbers
 	Weak                           []htmlWeak
@@ -92,12 +93,13 @@ type htmlPage struct {
 // htmlAnswer is the pqc part: the answer in one line, how many protocols have
 // each verdict, and one row per protocol.
 type htmlAnswer struct {
-	Summary  string
-	Verdicts []htmlVerdict // worst first, only those that occur
-	Bar      string        // the bar in words
-	Rows     []htmlRow
-	IfChosen string // explains "if chosen", when a row says it
-	Notes    []htmlNote
+	Summary    string
+	Incomplete string        // why the configuration may lack settings, or ""
+	Verdicts   []htmlVerdict // worst first, only those that occur
+	Bar        string        // the bar in words
+	Rows       []htmlRow
+	IfChosen   string // explains "if chosen", when a row says it
+	Notes      []htmlNote
 }
 
 type htmlVerdict struct {
@@ -109,14 +111,20 @@ type htmlVerdict struct {
 type htmlRow struct {
 	Name, Kind       string
 	Class, Verdict   string
-	From, Category   string
+	From, Category   string // From is the phase 1 of a phase 2
+	OwnVerdict       bool   // the verdict is not that of From
 	Options, Groups  string
 	Notes            []int
 	Auth, AuthDetail string
 	Local, Remote    string // each side, when it says more than Auth
 	AuthNotes        []int
 	Lines, Defaults  string
+	Profiles         []htmlProfile
 }
+
+// htmlProfile is a profile that a protocol uses. Its lines are apart from its
+// name, so that a narrow column breaks between the two and not in the lines.
+type htmlProfile struct{ Name, Lines string }
 
 type htmlNote struct {
 	N    int
@@ -152,6 +160,7 @@ func newHTMLList(all []string) htmlList {
 type htmlChanges struct {
 	Count    int
 	Replace  string // what to put in place of the commands' placeholders
+	Note     string // what the change table says about all its commands
 	Groups   []htmlGroup
 	NoChange []htmlNoChange
 }
@@ -218,26 +227,32 @@ var shortMeaning = map[string]string{
 	rules.VerdictPQOptional: "Some options are post-quantum and some are not, so a connection can end up classical.",
 	rules.VerdictClassical:  "A quantum computer could break it: no option uses a NIST post-quantum algorithm.",
 	rules.VerdictUnknown:    "The options a peer can pick are not recorded, or not recognised.",
+
+	rules.VerdictEncryptionOptional: "A peer can pick no encryption, and then whoever can see the traffic can read it today.",
+	rules.VerdictUnencrypted:        "Nothing encrypts the traffic, so whoever can see it can read it today.",
 }
 
 // verdictClass is the look of a key exchange verdict: good when every
 // connection is protected, warn when some may be or the protection is not a
-// NIST standard, bad when none is, and none when it is not known.
+// NIST standard, bad when none is or one may not even be encrypted, and none
+// when it is not known.
 func verdictClass(verdict string) string {
 	switch verdict {
 	case rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictPPK:
 		return "good"
 	case rules.VerdictOtherPQ, rules.VerdictPQOptional:
 		return "warn"
-	case rules.VerdictClassical:
+	case rules.VerdictClassical, rules.VerdictEncryptionOptional, rules.VerdictUnencrypted:
 		return "bad"
 	}
 	return "none"
 }
 
-// statusClass is the look of a finding's status.
+// statusClass is the look of a finding's status: bad for what its source no
+// longer allows and for traffic that nothing encrypts.
 func statusClass(status string) string {
-	if status == "disallowed" {
+	switch status {
+	case "disallowed", "unencrypted":
 		return "bad"
 	}
 	return "warn"
@@ -250,6 +265,7 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 		StyleHash: htmlStyleHash,
 		File:      w.text(r.CBOM.File),
 		Device:    w.device(r.Device),
+		OS:        w.text(r.OS),
 		Checked:   htmlTime(r.AssessedAt),
 		Found:     Found(r),
 		Version:   w.text(r.Tool.Version),
@@ -275,6 +291,9 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 			p.NotJudged = append(p.NotJudged, htmlLimits{rs.Title, rs.NotJudged})
 		}
 	}
+	if c := r.Coverage; p.Answer != nil && c != nil && c.Incomplete != "" {
+		p.Answer.Incomplete = mayBeIncomplete + " " + c.Incomplete
+	}
 	p.changes(r)
 	p.coverage(r.Coverage)
 	for _, n := range from.Notes {
@@ -288,12 +307,17 @@ func newHTMLPage(w words, r *assess.Report, sets []*rules.RuleSet, from Backup) 
 }
 
 // Headline is what a report says in short, for a terminal: the device, or ""
-// when the CBOM records none, and the post-quantum result in one line.
-func Headline(r *assess.Report) (device, result string) {
-	if len(r.Protocols) == 0 {
-		return web.device(r.Device), noProtocols
+// when the CBOM records none, the post-quantum result in one line, and why the
+// report may be incomplete, or "".
+func Headline(r *assess.Report) (device, result, incomplete string) {
+	device, result = web.device(r.Device), noProtocols
+	if len(r.Protocols) > 0 {
+		result = summary(r.Protocols)
 	}
-	return web.device(r.Device), summary(r.Protocols)
+	if c := r.Coverage; c != nil && c.Incomplete != "" {
+		incomplete = mayBeIncomplete + " " + c.Incomplete
+	}
+	return device, result, incomplete
 }
 
 const noProtocols = "No protocol was found."
@@ -352,7 +376,6 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 	a := &htmlAnswer{Summary: noProtocols}
 	p.Answer = a
 	d := rs.PQC
-	facts, _ := rules.FortiOSFacts() // as in pqcSection
 	if len(protocols) > 0 {
 		a.Summary = summary(protocols)
 	}
@@ -397,12 +420,8 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 		var cites []rules.Source
 		if fid, ok := strings.CutPrefix(id, "fact:"); ok {
 			n.Text = "Firmware fact " + idOnly(fid)
-			if facts != nil {
-				for _, f := range facts.Facts {
-					if f.ID == fid {
-						n.Text, cites = f.Summary, f.Sources
-					}
-				}
+			if _, f := rules.FindFact(fid); f != nil {
+				n.Text, cites = f.Summary, f.Sources
 			}
 		} else {
 			rn, _ := d.Note(id)
@@ -422,8 +441,8 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 	p.Meanings = append(p.Meanings, kex, auth)
 }
 
-// worstFirst sorts protocols by verdict, and puts each phase 2 after its
-// phase 1, whose verdict it takes.
+// worstFirst sorts protocols by verdict, and puts each phase 2 that takes its
+// phase 1's verdict after that.
 func worstFirst(protocols []assess.ProtocolResult) []assess.ProtocolResult {
 	phase1 := map[string]int{}
 	for i, p := range protocols {
@@ -490,14 +509,18 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 	k, a := p.KeyExchange, p.Authentication
 	row := htmlRow{
 		Class: verdictClass(k.Verdict), Verdict: k.Label,
-		Category: categoryText(k.Verdict, k.NISTCategory),
-		Options:  w.kex(p),
-		Auth:     a.Label,
+		OwnVerdict: rules.InClear(k.Verdict),
+		Category:   categoryText(k.Verdict, k.NISTCategory),
+		Options:    w.kex(p),
+		Auth:       a.Label,
 	}
 	row.Name, row.Kind = splitName(w, p.Name, p.Type)
-	if p.FromPhase1 != "" {
-		row.From, _ = splitName(w, p.FromPhase1, "ike") // always in the phase 2's own VDOM
+	var from []string
+	for _, name := range p.Phase1s() {
+		own, _ := splitName(w, name, "ike") // always in the phase 2's own VDOM
+		from = append(from, own)
 	}
+	row.From = strings.Join(from, " or ")
 	if a.Local != nil && a.Remote != nil {
 		// Both sides saying no more than the verdict need no lines of their own.
 		if l, r := w.side(*a.Local), w.side(*a.Remote); l != a.Label || r != a.Label {
@@ -509,17 +532,18 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 	if p.Type == "ike" || p.Type == "ipsec" {
 		row.Groups = groupNumbers(k.Offered)
 	}
-	defaults := p.Defaults
-	p.Defaults = ""
 	if p.Lines != nil {
-		row.Lines = w.lines(p)
+		row.Lines = w.span(p.Lines)
 	}
-	row.Defaults = w.text(defaults)
+	for _, profile := range p.Profiles {
+		row.Profiles = append(row.Profiles, htmlProfile{w.text(profile.Name), w.lineSpan(profile.Lines)})
+	}
+	row.Defaults = w.text(p.Defaults)
 	return row
 }
 
-// ikeGroups are the IANA numbers of IKE's Diffie-Hellman groups. FortiOS shows
-// and sets a group by its number: "set dhgrp 14 19".
+// ikeGroups are the IANA numbers of IKE's Diffie-Hellman groups. A firewall
+// shows and sets a group by its number, as in FortiOS "set dhgrp 14 19".
 var ikeGroups = map[string]string{
 	"MODP-768": "1", "MODP-1024": "2", "MODP-1536": "5", "MODP-2048": "14", "MODP-3072": "15",
 	"MODP-4096": "16", "MODP-6144": "17", "MODP-8192": "18", "ECP-256": "19", "ECP-384": "20", "ECP-521": "21",
@@ -679,6 +703,9 @@ func (p *htmlPage) changes(r *assess.Report) {
 		return
 	}
 	c := &htmlChanges{Replace: replaceText(r.Changes)}
+	if len(r.Changes) > 0 {
+		c.Note = r.ChangeTable.Note
+	}
 	p.Changes = c
 	n := 0
 	for _, group := range rules.ChangeGroups {

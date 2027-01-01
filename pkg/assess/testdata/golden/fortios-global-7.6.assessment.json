@@ -12,6 +12,7 @@
     "generator": "cbom-netscan test"
   },
   "device": {
+    "os": "FortiOS",
     "model": "FGVMH6",
     "firmware": "7.6.7",
     "build": "3704",
@@ -33,17 +34,17 @@
   "ruleSets": [
     {
       "id": "pqc",
-      "version": 5,
-      "date": "2026-12-29",
+      "version": 7,
+      "date": "2027-01-01",
       "title": "Post-quantum key exchange and authentication",
-      "sha256": "e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14"
+      "sha256": "a2331892c785334ad285bb4f8eb57106ff938646ad9fbbfdb64ef0d62bda13f9"
     },
     {
       "id": "classical",
-      "version": 4,
-      "date": "2026-12-29",
+      "version": 6,
+      "date": "2027-01-01",
       "title": "Classical weaknesses",
-      "sha256": "e9cdc2d93e28a273ae61459628325fac8ae3293597b14872ea828980bb13a1ce"
+      "sha256": "3729204904249909902fd36e9d2e1b9b7b8593b8b57a33f6155e0c55b1556cf3"
     },
     {
       "id": "precaution",
@@ -144,10 +145,10 @@
   ],
   "changeTable": {
     "id": "fortios-changes",
-    "version": 5,
-    "date": "2026-12-29",
+    "version": 6,
+    "date": "2027-01-01",
     "title": "FortiOS changes",
-    "sha256": "883c5ccfa6c6ec12d6bb99ca953db75676c7d149bfea4d47c08d7fd2b7b9cb70"
+    "sha256": "3ac74d8a5d72804f726f4ff475f4c9d437648e05b1191b38557356637d6c02cf"
   },
   "protocols": [
     {

@@ -1,0 +1,1891 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "panos-branch-10.2.cdx.json",
+    "sha256": "07f887fc7833bf11b604a046240d4b753456d24d2271fe10ef99e99bb150fdee",
+    "serialNumber": "urn:uuid:96ec2c1f-2100-5a10-abd1-bab463accb02",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "device": {
+    "os": "PAN-OS",
+    "firmware": "10.2.9"
+  },
+  "coverage": {
+    "sectionsRecorded": true,
+    "sectionsRead": [
+      "certificate",
+      "ssl-tls-service-profile",
+      "global-protect global-protect-gateway",
+      "global-protect global-protect-portal",
+      "network ike crypto-profiles",
+      "network ike gateway",
+      "network tunnel ipsec"
+    ],
+    "sectionsNotRead": [
+      "network tunnel global-protect-gateway"
+    ],
+    "settingsNotAssessed": [
+      "server-profile"
+    ],
+    "protocols": 14,
+    "certificates": 2
+  },
+  "ruleSets": [
+    {
+      "id": "pqc",
+      "version": 7,
+      "date": "2027-01-01",
+      "title": "Post-quantum key exchange and authentication",
+      "sha256": "a2331892c785334ad285bb4f8eb57106ff938646ad9fbbfdb64ef0d62bda13f9"
+    },
+    {
+      "id": "classical",
+      "version": 6,
+      "date": "2027-01-01",
+      "title": "Classical weaknesses",
+      "sha256": "3729204904249909902fd36e9d2e1b9b7b8593b8b57a33f6155e0c55b1556cf3"
+    },
+    {
+      "id": "precaution",
+      "version": 1,
+      "date": "2026-12-28",
+      "title": "Precautions",
+      "advice": true,
+      "sha256": "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2"
+    }
+  ],
+  "factTable": {
+    "id": "panos-facts",
+    "version": 1,
+    "date": "2026-12-30",
+    "title": "PAN-OS firmware facts",
+    "sha256": "480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc"
+  },
+  "changes": [
+    {
+      "id": "ipsec-aggressive-mode",
+      "group": "exposed-now",
+      "title": "Stop using IKEv1 aggressive mode with a preshared key",
+      "change": "In aggressive mode the answering gateway sends a hash made from the preshared key, unencrypted and before the other end has proved who it is. Whoever has that hash can try keys offline until one fits. Exchange mode auto, which is PAN-OS's default, answers in aggressive mode too when it is asked to. Only a long random key withstands this, and the file does not show whether yours is one. IKEv2 has no aggressive mode, so the better fix is to move the tunnel to IKEv2: that change is further down. If the tunnel has to stay on IKEv1 for now, set main mode. Either way, set a new random key, because a hash of the old one may already have been recorded.",
+      "commands": [
+        {
+          "lines": [
+            "set network ike gateway GATEWAY protocol ikev1 exchange-mode main",
+            "set network ike gateway GATEWAY authentication pre-shared-key key SECRET",
+            "# SECRET: a new random key with at least 128 bits of entropy, the same on both peers"
+          ]
+        }
+      ],
+      "needs": "The peer gets main mode and the new key too; the tunnel is down while the two ends differ. With a preshared key, main mode can tell peers apart only by their IP address, so it may not work for a peer whose address changes. Move such a tunnel to IKEv2 instead. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway head-office",
+          "bomRef": "crypto/6dc2a15f504c9a44",
+          "defaults": "10.2"
+        },
+        {
+          "name": "PAN-OS IKE gateway partner",
+          "bomRef": "crypto/fa97e0b73a3c3e73",
+          "lines": {
+            "first": 274,
+            "last": 274
+          }
+        }
+      ],
+      "sources": [
+        "CERT/CC, Vulnerability Note 857035",
+        "Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway",
+        "Palo Alto Networks, PAN-OS 11.2 Web Interface Help, IKE Gateway Advanced Options Tab, Exchange Mode (the same in 11.1, 12.1 and 12.2)",
+        "RFC 2409, The Internet Key Exchange (IKE), section 5 (aggressive mode; the responder is the first to prove itself)",
+        "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 3.9 (main and aggressive mode)",
+        "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)",
+        "NIST SP 800-77 Rev. 1, section 3.3.4",
+        "RFC 7296, Internet Key Exchange Protocol Version 2 (IKEv2), section 2.15 (the same holds for a preshared key in IKEv2)",
+        "RFC 2409, section 5.4 (preshared keys)",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (exchange-mode auto, main or aggressive; the same in 11.1, 12.1 and 12.2)"
+      ]
+    },
+    {
+      "id": "admin-https-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 or later for admin HTTPS",
+      "change": "Raise the lowest TLS version in the SSL/TLS service profile of the web interface to 1.2. Up to PAN-OS 11.0, a web interface without such a profile accepts TLS 1.0 and 1.1 as well, so give it one.",
+      "commands": [
+        {
+          "lines": [
+            "# if max-version is tls1-0 or tls1-1, raise it first:",
+            "# set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-2",
+            "set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2",
+            "# only if the web interface has no profile yet, so that PROFILE is a new one:",
+            "set shared ssl-tls-service-profile PROFILE certificate CERTIFICATE",
+            "set deviceconfig system ssl-tls-service-profile PROFILE",
+            "# CERTIFICATE: a server certificate on the firewall, not a CA certificate"
+          ]
+        }
+      ],
+      "needs": "The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "PAN-OS admin HTTPS TLS 1.0",
+          "bomRef": "crypto/8a1d16489a912f02",
+          "defaults": "10.2"
+        },
+        {
+          "name": "PAN-OS admin HTTPS TLS 1.1",
+          "bomRef": "crypto/7e119dafc3af46d2",
+          "defaults": "10.2"
+        }
+      ],
+      "sources": [
+        "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2)",
+        "Palo Alto Networks, PAN-OS 11.0 New Features, TLSv1.3 Support for Management Access"
+      ]
+    },
+    {
+      "id": "globalprotect-tls-min-1.2",
+      "group": "exposed-now",
+      "title": "Allow only TLS 1.2 or later for GlobalProtect",
+      "change": "Raise the lowest TLS version in the SSL/TLS service profiles of the GlobalProtect portals and gateways to 1.2.",
+      "commands": [
+        {
+          "lines": [
+            "# if max-version is tls1-0 or tls1-1, raise it first:",
+            "# set shared ssl-tls-service-profile PROFILE protocol-settings max-version tls1-2",
+            "set shared ssl-tls-service-profile PROFILE protocol-settings min-version tls1-2",
+            "# for a profile of one virtual system, such as vsys1, write vsys vsys1 in place of shared"
+          ]
+        }
+      ],
+      "needs": "Every GlobalProtect app, and every browser that opens the portal, supports TLS 1.2 or later.",
+      "affected": [
+        {
+          "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.0",
+          "bomRef": "crypto/3ca33482df818d1d",
+          "profiles": [
+            {
+              "name": "SSL/TLS service profile remote-access",
+              "lines": {
+                "first": 67,
+                "last": 67
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.1",
+          "bomRef": "crypto/b156c6a56c780602",
+          "profiles": [
+            {
+              "name": "SSL/TLS service profile remote-access",
+              "lines": {
+                "first": 67,
+                "last": 67
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS GlobalProtect portal remote-users TLS 1.0",
+          "bomRef": "crypto/0f9ae348120c176f",
+          "profiles": [
+            {
+              "name": "SSL/TLS service profile remote-access",
+              "lines": {
+                "first": 67,
+                "last": 67
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS GlobalProtect portal remote-users TLS 1.1",
+          "bomRef": "crypto/42298c52986251ac",
+          "profiles": [
+            {
+              "name": "SSL/TLS service profile remote-access",
+              "lines": {
+                "first": 67,
+                "last": 67
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, shared ssl-tls-service-profile, protocol-settings (min-version tls1-0 to tls1-3; the same in 11.1 up to tls1-2)"
+      ]
+    },
+    {
+      "id": "ipsec-replace-ah",
+      "group": "exposed-now",
+      "title": "Use ESP instead of AH",
+      "change": "AH does not encrypt: it only shows that the traffic comes from the peer and that nobody has changed it, and whoever can see it can read it. NIST calls AH obsolete, and Palo Alto Networks advises to use ESP. Give the profile ESP with AES-256 and SHA-256 instead; it has either AH or ESP. If you left encryption out on purpose, for traffic that needs none, NIST advises ESP with null instead of AH.",
+      "commands": [
+        {
+          "lines": [
+            "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE ah",
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc",
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256"
+          ]
+        }
+      ],
+      "needs": "The peer changes to ESP with AES-256 and SHA-256 at the same time; the tunnel is down while the two ends differ. Every firewall between them lets ESP through, which is IP protocol 50; AH is 51. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IPsec tunnel to-partner",
+          "bomRef": "crypto/65f896cb03f4046e",
+          "profiles": [
+            {
+              "name": "IPsec crypto profile partner-ah",
+              "lines": {
+                "first": 209,
+                "last": 209
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 4.4, on AH",
+        "NIST SP 800-77 Rev. 1, section 4.5",
+        "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles",
+        "RFC 4303, IP Encapsulating Security Payload (ESP), section 2",
+        "RFC 4302, IP Authentication Header, section 2",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2)"
+      ]
+    },
+    {
+      "id": "ipsec-replace-des",
+      "group": "exposed-now",
+      "title": "Replace DES in the IKE and IPSec crypto profiles",
+      "change": "DES can be broken by trying every key, with off-the-shelf hardware, so it protects nothing. Add AES-256 to the profile, then delete des: an entry left in the list is one a peer can still pick. If the list has an AES entry that the peer has too, the delete is enough.",
+      "commands": [
+        {
+          "lines": [
+            "set network ike crypto-profiles ike-crypto-profiles PROFILE encryption aes-256-cbc",
+            "delete network ike crypto-profiles ike-crypto-profiles PROFILE encryption des"
+          ]
+        }
+      ],
+      "needs": "The peer has AES-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway partner",
+          "bomRef": "crypto/fa97e0b73a3c3e73",
+          "profiles": [
+            {
+              "name": "IKE crypto profile partner-ike",
+              "lines": {
+                "first": 171,
+                "last": 171
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "RFC 8247, section 2.1, on DES in IKEv2",
+        "RFC 8221, section 5, table row, on DES in ESP",
+        "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)",
+        "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)"
+      ]
+    },
+    {
+      "id": "ipsec-replace-3des",
+      "group": "exposed-now",
+      "title": "Replace 3DES in the IKE and IPSec crypto profiles",
+      "change": "NIST has not allowed 3DES for encryption since the end of 2023. Add AES-256 to the profile, then delete 3des: an entry left in the list is one a peer can still pick. If the list has an AES entry that the peer has too, the delete is enough.",
+      "commands": [
+        {
+          "lines": [
+            "set network ike crypto-profiles ike-crypto-profiles PROFILE encryption aes-256-cbc",
+            "delete network ike crypto-profiles ike-crypto-profiles PROFILE encryption 3des"
+          ]
+        },
+        {
+          "lines": [
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption aes-256-cbc",
+            "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp encryption 3des"
+          ]
+        }
+      ],
+      "needs": "The peer has AES-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway head-office",
+          "bomRef": "crypto/6dc2a15f504c9a44",
+          "profiles": [
+            {
+              "name": "IKE crypto profile default",
+              "lines": {
+                "first": 120,
+                "last": 120
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS IPsec tunnel to-head-office",
+          "bomRef": "crypto/686aecb38aecb484",
+          "profiles": [
+            {
+              "name": "IPsec crypto profile default",
+              "lines": {
+                "first": 183,
+                "last": 183
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, section 2, Table 1",
+        "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles",
+        "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp encryption, a list; the same in 11.1, 12.1 and 12.2)",
+        "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)"
+      ]
+    },
+    {
+      "id": "ipsec-replace-small-groups",
+      "group": "exposed-now",
+      "title": "Use Diffie-Hellman group 20 instead of groups 1, 2 and 5",
+      "change": "Groups 1, 2 and 5 have fewer than 2048 bits, which NIST no longer allows. Use group 20 (NIST P-384). In an IKE crypto profile, add it and then delete the weaker groups: one left in the list is one a peer can still pick. If the peer does not have group 20, use the longest group that both ends have, and at least group 14 (2048 bits).",
+      "commands": [
+        {
+          "lines": [
+            "set network ike crypto-profiles ike-crypto-profiles PROFILE dh-group group20",
+            "delete network ike crypto-profiles ike-crypto-profiles PROFILE dh-group GROUP",
+            "# GROUP: each of group1, group2, group5, group14 and group19 that the list has"
+          ]
+        },
+        {
+          "lines": [
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE dh-group group20"
+          ]
+        }
+      ],
+      "needs": "The peer has group 20. In the IKE crypto profile, add it on both ends before you delete anything. The IPSec crypto profile holds one group only, so change both ends together: with different groups the tunnel fails, with IKEv2 only at a later rekey. In an IKE crypto profile, aes-128-gcm goes with group 19 only: if the list has it, replace it with aes-256-gcm, which goes with group 20. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway head-office",
+          "bomRef": "crypto/6dc2a15f504c9a44",
+          "profiles": [
+            {
+              "name": "IKE crypto profile default",
+              "lines": {
+                "first": 126,
+                "last": 126
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS IKE gateway partner",
+          "bomRef": "crypto/fa97e0b73a3c3e73",
+          "profiles": [
+            {
+              "name": "IKE crypto profile partner-ike",
+              "lines": {
+                "first": 167,
+                "last": 167
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS IPsec tunnel to-head-office",
+          "bomRef": "crypto/686aecb38aecb484",
+          "profiles": [
+            {
+              "name": "IPsec crypto profile default",
+              "lines": {
+                "first": 189,
+                "last": 189
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, section 5, Table 4",
+        "RFC 8247, section 2.4, on group 2",
+        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys",
+        "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles",
+        "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ike-crypto-profiles (dh-group, a list; the same in 11.1, 12.1 and 12.2)",
+        "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)"
+      ]
+    },
+    {
+      "id": "ipsec-ikev2",
+      "group": "post-quantum",
+      "title": "Move the tunnel to IKEv2",
+      "change": "The IETF has deprecated IKEv1. Move the tunnel to IKEv2 only and, in the same change, add ML-KEM (PAN-OS 12.1 and later) or a post-quantum preshared key (PAN-OS 11.1 and later). PAN-OS has both for IKEv2 only, and before 11.1 it has neither: upgrade first. Do not stop at IKEv2 alone: in IKEv1 a strong preshared key protects the keys from a quantum computer, and in IKEv2 it no longer does. IKEv2 preferred mode still falls back to IKEv1, so set IKEv2 only there too. On PAN-OS 11.1, set the post-quantum preshared key in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.",
+      "needs": "The peer supports IKEv2 and what you add to it, and both ends change together; the tunnel is down while they differ. With ML-KEM, IKEv2 fragmentation has to be on at both ends, because its messages are larger than one packet. Gateways for peers with changing addresses that share a local address must all have the same IKE crypto profile and the same settings here. Palo Alto Networks lists ML-KEM for PAN-OS 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway head-office",
+          "bomRef": "crypto/6dc2a15f504c9a44",
+          "lines": {
+            "first": 234,
+            "last": 234
+          },
+          "profiles": [
+            {
+              "name": "IKE crypto profile default",
+              "lines": {
+                "first": 119,
+                "last": 126
+              }
+            }
+          ],
+          "defaults": "10.2"
+        },
+        {
+          "name": "PAN-OS IKE gateway partner",
+          "bomRef": "crypto/fa97e0b73a3c3e73",
+          "lines": {
+            "first": 267,
+            "last": 275
+          },
+          "profiles": [
+            {
+              "name": "IKE crypto profile partner-ike",
+              "lines": {
+                "first": 162,
+                "last": 171
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "RFC 9395, Deprecation of the Internet Key Exchange Version 1 (IKEv1) Protocol and Obsoleted Algorithms, section 3",
+        "Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks",
+        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys",
+        "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 1",
+        "RFC 8784, section 2",
+        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
+        "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+        "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
+        "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)",
+        "Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024)",
+        "Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike gateway (version ikev1, ikev2 or ikev2-preferred; the same in 11.1, 12.1 and 12.2)"
+      ]
+    },
+    {
+      "id": "admin-https-upgrade-12.1.2",
+      "group": "post-quantum",
+      "title": "Upgrade to PAN-OS 12.1.2 or later for post-quantum admin HTTPS",
+      "change": "From PAN-OS 12.1.2, an SSL/TLS service profile can have post-quantum groups, for TLS 1.3 only. After the upgrade, the next report gives the commands.",
+      "needs": "An upgrade path for the model. Browsers without post-quantum groups still connect, with a classical exchange.",
+      "affected": [
+        {
+          "name": "PAN-OS admin HTTPS TLS 1.2",
+          "bomRef": "crypto/07be40640f59b3b1",
+          "defaults": "10.2"
+        }
+      ],
+      "sources": [
+        "Palo Alto Networks, NGFW Administration, Configure an SSL/TLS Service Profile",
+        "Palo Alto Networks, PAN-OS 12.1 Release Notes, Certificate Management Features, Quantum-Resistant TLSv1.3 for the Management Plane (introduced in PAN-OS 12.1.2)"
+      ]
+    },
+    {
+      "id": "globalprotect-upgrade-12.1.8",
+      "group": "post-quantum",
+      "title": "Upgrade to PAN-OS 12.1.8 or later for post-quantum GlobalProtect",
+      "change": "From PAN-OS 12.1.8, GlobalProtect portals and gateways can have a post-quantum group, for TLS 1.3 only. After the upgrade, the next report gives the commands.",
+      "needs": "An upgrade path for the model, and the GlobalProtect 6.4.1 Innovation app on the devices of the users; Palo Alto Networks gives access to that release on request.",
+      "affected": [
+        {
+          "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.2",
+          "bomRef": "crypto/37b6f3d3afe817b8",
+          "lines": {
+            "first": 420,
+            "last": 420
+          },
+          "profiles": [
+            {
+              "name": "SSL/TLS service profile remote-access",
+              "lines": {
+                "first": 67,
+                "last": 70
+              }
+            }
+          ],
+          "defaults": "10.2"
+        },
+        {
+          "name": "PAN-OS GlobalProtect portal remote-users TLS 1.2",
+          "bomRef": "crypto/bd8ed3f17a85e170",
+          "lines": {
+            "first": 411,
+            "last": 411
+          },
+          "profiles": [
+            {
+              "name": "SSL/TLS service profile remote-access",
+              "lines": {
+                "first": 67,
+                "last": 70
+              }
+            }
+          ],
+          "defaults": "10.2"
+        }
+      ],
+      "sources": [
+        "Palo Alto Networks, GlobalProtect Administration, Deploy Server Certificates to the GlobalProtect Components"
+      ]
+    },
+    {
+      "id": "ipsec-replace-md5-sha1",
+      "group": "outdated",
+      "title": "Replace MD5 or SHA-1 in the IKE and IPSec crypto profiles",
+      "change": "In HMAC, no practical attack on MD5 or SHA-1 is known. But the IPsec standards have ruled out MD5, NIST moves away from SHA-1 by the end of 2030, and Palo Alto Networks recommends neither. Add SHA-256 to the profile, then delete md5 and sha1. If the list has a longer hash that the peer has too, the delete is enough.",
+      "commands": [
+        {
+          "lines": [
+            "set network ike crypto-profiles ike-crypto-profiles PROFILE hash sha256",
+            "delete network ike crypto-profiles ike-crypto-profiles PROFILE hash HASH",
+            "# HASH: each of md5 and sha1 that the list has"
+          ]
+        },
+        {
+          "lines": [
+            "set network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication sha256",
+            "delete network ike crypto-profiles ipsec-crypto-profiles PROFILE esp authentication HASH",
+            "# HASH: each of md5 and sha1 that the list has",
+            "# in a profile with AH, write ah in place of esp"
+          ]
+        }
+      ],
+      "needs": "The peer has SHA-256. Add the new entry on both ends before you delete anything, so that they always have one in common. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway head-office",
+          "bomRef": "crypto/6dc2a15f504c9a44",
+          "profiles": [
+            {
+              "name": "IKE crypto profile default",
+              "lines": {
+                "first": 123,
+                "last": 123
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS IKE gateway partner",
+          "bomRef": "crypto/fa97e0b73a3c3e73",
+          "profiles": [
+            {
+              "name": "IKE crypto profile partner-ike",
+              "lines": {
+                "first": 162,
+                "last": 162
+              }
+            }
+          ]
+        },
+        {
+          "name": "PAN-OS IPsec tunnel to-head-office",
+          "bomRef": "crypto/686aecb38aecb484",
+          "profiles": [
+            {
+              "name": "IPsec crypto profile default",
+              "lines": {
+                "first": 186,
+                "last": 186
+              }
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "RFC 6151, section 2.3, on MD5 in HMAC",
+        "RFC 8221, section 6, on MD5 in ESP and AH",
+        "RFC 8247, section 2.3, on MD5 in IKEv2",
+        "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)",
+        "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3",
+        "Palo Alto Networks, IPSec VPN Administration, Define IKE Crypto Profiles",
+        "Palo Alto Networks, IPSec VPN Administration, Define IPSec Crypto Profiles",
+        "Palo Alto Networks, PAN-OS 11.2 Configure CLI Command Hierarchy, network ike crypto-profiles, ipsec-crypto-profiles (esp authentication and ah authentication, each a list; the same in 11.1, 12.1 and 12.2)",
+        "Palo Alto Networks, Knowledge Base, How to Add/Delete Users from Ignore User List (what set and delete do to a list)"
+      ]
+    },
+    {
+      "id": "admin-ssh-replace-sha1",
+      "group": "outdated",
+      "title": "Give admin SSH a profile without SHA-1",
+      "change": "In HMAC, no practical attack on SHA-1 is known, but NIST moves away from it by the end of 2030, in the SSH key exchange too. Without an SSH service profile, PAN-OS offers every algorithm it has. Give SSH a profile with strong algorithms and a longer host key.",
+      "commands": [
+        {
+          "lines": [
+            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE ciphers [ aes256-gcm aes256-ctr ]",
+            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE kex [ ecdh-sha2-nistp384 ecdh-sha2-nistp521 ]",
+            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac [ hmac-sha2-256 hmac-sha2-512 ]",
+            "set deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE default-hostkey key-type ECDSA 384",
+            "set deviceconfig system ssh mgmt server-profile PROFILE",
+            "# PROFILE: a name for a new profile; in one that you have, delete every other entry of these lists as well, such as:",
+            "# delete deviceconfig system ssh profiles mgmt-profiles server-profiles PROFILE mac hmac-sha1",
+            "# after the commit, leave configuration mode and restart SSH: set ssh service-restart mgmt"
+          ]
+        }
+      ],
+      "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. The firewall gets a new host key, so each of them asks about it, or refuses to connect, until it is accepted. Keep another way in, such as the console, while you change it.",
+      "affected": [
+        {
+          "name": "PAN-OS admin SSH",
+          "bomRef": "crypto/bda1e7ab41122d7c",
+          "defaults": "10.2"
+        }
+      ],
+      "sources": [
+        "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)",
+        "RFC 6194, Security Considerations for the SHA-0 and SHA-1 Message-Digest Algorithms, section 3.3",
+        "Palo Alto Networks, PAN-OS CLI Quick Start, Refresh SSH Keys and Configure Key Options for Management Interface Connection",
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, ECDH key exchange"
+      ]
+    },
+    {
+      "id": "certificate-longer-key",
+      "group": "precaution",
+      "title": "Give certificates a longer key when you renew them",
+      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. The key of a CA certificate can only be changed by whoever runs the CA.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
+      "affected": [
+        {
+          "name": "PAN-OS certificate vpn.example.com",
+          "bomRef": "crypto/e8b6c374fc1782e2",
+          "lines": {
+            "first": 42,
+            "last": 42
+          }
+        }
+      ],
+      "sources": [
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures"
+      ]
+    }
+  ],
+  "noChange": [
+    {
+      "name": "PAN-OS admin SSH",
+      "reason": "no sourced post-quantum change for this protocol on PAN-OS 10.2.9 in this version"
+    },
+    {
+      "name": "Authentication",
+      "reason": "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"
+    }
+  ],
+  "changeTable": {
+    "id": "panos-changes",
+    "version": 2,
+    "date": "2027-01-01",
+    "title": "PAN-OS changes",
+    "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
+    "sha256": "c983958835f3f7f733d05a0f7fce8353f4d5605d7f6823228724f1d3d1559c93"
+  },
+  "protocols": [
+    {
+      "bomRef": "crypto/3ca33482df818d1d",
+      "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.0",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.0",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate vpn.example.com"
+        ]
+      },
+      "lines": {
+        "first": 420,
+        "last": 420
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile remote-access",
+          "lines": {
+            "first": 67,
+            "last": 70
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/b156c6a56c780602",
+      "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.1",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.1",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate vpn.example.com"
+        ]
+      },
+      "lines": {
+        "first": 420,
+        "last": 420
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile remote-access",
+          "lines": {
+            "first": 67,
+            "last": 70
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/37b6f3d3afe817b8",
+      "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.2",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate vpn.example.com"
+        ]
+      },
+      "lines": {
+        "first": 420,
+        "last": 420
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile remote-access",
+          "lines": {
+            "first": 67,
+            "last": 70
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/0f9ae348120c176f",
+      "name": "PAN-OS GlobalProtect portal remote-users TLS 1.0",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.0",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate vpn.example.com"
+        ]
+      },
+      "lines": {
+        "first": 411,
+        "last": 411
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile remote-access",
+          "lines": {
+            "first": 67,
+            "last": 70
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/42298c52986251ac",
+      "name": "PAN-OS GlobalProtect portal remote-users TLS 1.1",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.1",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate vpn.example.com"
+        ]
+      },
+      "lines": {
+        "first": 411,
+        "last": 411
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile remote-access",
+          "lines": {
+            "first": 67,
+            "last": 70
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/bd8ed3f17a85e170",
+      "name": "PAN-OS GlobalProtect portal remote-users TLS 1.2",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate vpn.example.com"
+        ]
+      },
+      "lines": {
+        "first": 411,
+        "last": 411
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile remote-access",
+          "lines": {
+            "first": 67,
+            "last": 70
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/6dc2a15f504c9a44",
+      "name": "PAN-OS IKE gateway head-office",
+      "type": "ike",
+      "version": "1",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "MODP-1024"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "MODP-1024"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "ikev1-psk"
+        ]
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "lines": {
+        "first": 234,
+        "last": 234
+      },
+      "profiles": [
+        {
+          "name": "IKE crypto profile default",
+          "lines": {
+            "first": 119,
+            "last": 126
+          }
+        }
+      ],
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/fa97e0b73a3c3e73",
+      "name": "PAN-OS IKE gateway partner",
+      "type": "ike",
+      "version": "1",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "MODP-2048",
+          "MODP-1536"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "MODP-2048"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "MODP-1536"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "ikev1-psk"
+        ]
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "lines": {
+        "first": 267,
+        "last": 275
+      },
+      "profiles": [
+        {
+          "name": "IKE crypto profile partner-ike",
+          "lines": {
+            "first": 162,
+            "last": 171
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/686aecb38aecb484",
+      "name": "PAN-OS IPsec tunnel to-head-office",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "MODP-1024"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "MODP-1024"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "ikev1-psk"
+        ]
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "fromPhase1": "PAN-OS IKE gateway head-office",
+      "fromPhase1Ref": "crypto/6dc2a15f504c9a44",
+      "lines": {
+        "first": 307,
+        "last": 309
+      },
+      "profiles": [
+        {
+          "name": "IPsec crypto profile default",
+          "lines": {
+            "first": 180,
+            "last": 189
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/65f896cb03f4046e",
+      "name": "PAN-OS IPsec tunnel to-partner",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "unencrypted",
+        "label": "Not encrypted",
+        "offered": [
+          "none"
+        ],
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "fromPhase1": "PAN-OS IKE gateway partner",
+      "fromPhase1Ref": "crypto/fa97e0b73a3c3e73",
+      "lines": {
+        "first": 319,
+        "last": 321
+      },
+      "profiles": [
+        {
+          "name": "IPsec crypto profile partner-ah",
+          "lines": {
+            "first": 209,
+            "last": 214
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/8a1d16489a912f02",
+      "name": "PAN-OS admin HTTPS TLS 1.0",
+      "type": "tls",
+      "service": "admin-https-tls",
+      "version": "1.0",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "without an SSL/TLS service profile, PAN-OS uses a predefined certificate, which the file does not have"
+      },
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/7e119dafc3af46d2",
+      "name": "PAN-OS admin HTTPS TLS 1.1",
+      "type": "tls",
+      "service": "admin-https-tls",
+      "version": "1.1",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "without an SSL/TLS service profile, PAN-OS uses a predefined certificate, which the file does not have"
+      },
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/07be40640f59b3b1",
+      "name": "PAN-OS admin HTTPS TLS 1.2",
+      "type": "tls",
+      "service": "admin-https-tls",
+      "version": "1.2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "options": [],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "unknown",
+        "label": "Unknown",
+        "algorithms": [],
+        "reason": "without an SSL/TLS service profile, PAN-OS uses a predefined certificate, which the file does not have"
+      },
+      "defaults": "10.2"
+    },
+    {
+      "bomRef": "crypto/bda1e7ab41122d7c",
+      "name": "PAN-OS admin SSH",
+      "type": "ssh",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "curve25519-sha256",
+          "diffie-hellman-group14-sha1",
+          "diffie-hellman-group14-sha256",
+          "diffie-hellman-group16-sha512",
+          "diffie-hellman-group-exchange-sha256",
+          "ecdh-sha2-nistp256",
+          "ecdh-sha2-nistp384",
+          "ecdh-sha2-nistp521"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "curve25519-sha256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group14-sha1"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group14-sha256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group16-sha512"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "diffie-hellman-group-exchange-sha256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp256"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp384"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp521"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "RSA-2048"
+        ]
+      },
+      "defaults": "10.2"
+    }
+  ],
+  "findings": [
+    {
+      "ruleSet": "classical",
+      "rule": "ah-alone",
+      "status": "unencrypted",
+      "summary": "AH alone, which has no encryption",
+      "component": {
+        "bomRef": "crypto/65f896cb03f4046e",
+        "name": "PAN-OS IPsec tunnel to-partner",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 209,
+          "symbol": "network ike crypto-profiles ipsec-crypto-profiles/partner-ah/ah",
+          "context": "IPsec crypto profile partner-ah"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-77 Rev. 1, §4.4",
+        "NIST SP 800-77 Rev. 1, §4.5"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ikev1-aggressive-psk",
+      "status": "disallowed",
+      "summary": "IKEv1 aggressive mode with a preshared key",
+      "component": {
+        "bomRef": "crypto/fa97e0b73a3c3e73",
+        "name": "PAN-OS IKE gateway partner",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 274,
+          "symbol": "network ike gateway/partner/protocol ikev1 exchange-mode"
+        }
+      ],
+      "sources": [
+        "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)",
+        "CERT/CC, Vulnerability Note 857035",
+        "NIST SP 800-77 Rev. 1, §7.2.6"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ikev1-auto-psk",
+      "status": "disallowed",
+      "summary": "IKEv1 with a preshared key in exchange mode auto, which also accepts aggressive mode",
+      "component": {
+        "bomRef": "crypto/6dc2a15f504c9a44",
+        "name": "PAN-OS IKE gateway head-office",
+        "type": "protocol"
+      },
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)",
+        "Palo Alto Networks, IPSec VPN Administration, Set Up an IKE Gateway",
+        "CERT/CC, Vulnerability Note 857035",
+        "NIST SP 800-77 Rev. 1, §7.2.6"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.0",
+      "status": "disallowed",
+      "summary": "TLS 1.0",
+      "component": {
+        "bomRef": "crypto/3ca33482df818d1d",
+        "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.0",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 67,
+          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
+          "context": "SSL/TLS service profile remote-access"
+        }
+      ],
+      "sources": [
+        "RFC 8996, §4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.0",
+      "status": "disallowed",
+      "summary": "TLS 1.0",
+      "component": {
+        "bomRef": "crypto/0f9ae348120c176f",
+        "name": "PAN-OS GlobalProtect portal remote-users TLS 1.0",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 67,
+          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
+          "context": "SSL/TLS service profile remote-access"
+        }
+      ],
+      "sources": [
+        "RFC 8996, §4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.0",
+      "status": "disallowed",
+      "summary": "TLS 1.0",
+      "component": {
+        "bomRef": "crypto/8a1d16489a912f02",
+        "name": "PAN-OS admin HTTPS TLS 1.0",
+        "type": "protocol"
+      },
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "RFC 8996, §4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.1",
+      "status": "disallowed",
+      "summary": "TLS 1.1",
+      "component": {
+        "bomRef": "crypto/b156c6a56c780602",
+        "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.1",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 67,
+          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
+          "context": "SSL/TLS service profile remote-access"
+        }
+      ],
+      "sources": [
+        "RFC 8996, §5"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.1",
+      "status": "disallowed",
+      "summary": "TLS 1.1",
+      "component": {
+        "bomRef": "crypto/42298c52986251ac",
+        "name": "PAN-OS GlobalProtect portal remote-users TLS 1.1",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 67,
+          "symbol": "shared ssl-tls-service-profile/remote-access/protocol-settings min-version",
+          "context": "SSL/TLS service profile remote-access"
+        }
+      ],
+      "sources": [
+        "RFC 8996, §5"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tls-1.1",
+      "status": "disallowed",
+      "summary": "TLS 1.1",
+      "component": {
+        "bomRef": "crypto/7e119dafc3af46d2",
+        "name": "PAN-OS admin HTTPS TLS 1.1",
+        "type": "protocol"
+      },
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "RFC 8996, §5"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "des",
+      "status": "disallowed",
+      "summary": "DES",
+      "component": {
+        "bomRef": "crypto/89da891326f6c692",
+        "name": "DES-CBC",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 171,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/partner-ike/encryption",
+          "context": "IKE crypto profile partner-ike"
+        }
+      ],
+      "sources": [
+        "RFC 8247, §2.1 (IKEv2)",
+        "RFC 8221, §5 (ESP)",
+        "NIST, FIPS 46-3, Data Encryption Standard (DES), publication page"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "tdea",
+      "status": "disallowed",
+      "summary": "3DES (TDEA)",
+      "component": {
+        "bomRef": "crypto/77db69a5a54580a4",
+        "name": "3DES-CBC",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 120,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/default/encryption",
+          "context": "IKE crypto profile default"
+        },
+        {
+          "location": "branch-10.2.xml",
+          "line": 183,
+          "symbol": "network ike crypto-profiles ipsec-crypto-profiles/default/esp encryption",
+          "context": "IPsec crypto profile default"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §2, Table 1"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ffc-below-2048",
+      "status": "disallowed",
+      "summary": "Finite-field Diffie-Hellman group below 2048 bits",
+      "component": {
+        "bomRef": "crypto/4c69ca45bf032059",
+        "name": "MODP-1024",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 126,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/default/dh-group",
+          "context": "IKE crypto profile default"
+        },
+        {
+          "location": "branch-10.2.xml",
+          "line": 189,
+          "symbol": "network ike crypto-profiles ipsec-crypto-profiles/default/dh-group",
+          "context": "IPsec crypto profile default"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §5, Table 4",
+        "RFC 8247, §2.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ffc-below-2048",
+      "status": "disallowed",
+      "summary": "Finite-field Diffie-Hellman group below 2048 bits",
+      "component": {
+        "bomRef": "crypto/4a6d0e540e59e419",
+        "name": "MODP-1536",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 167,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/partner-ike/dh-group",
+          "context": "IKE crypto profile partner-ike"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-131A Rev. 2, §5, Table 4",
+        "RFC 8247, §2.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "md5-mac",
+      "status": "disallowed",
+      "summary": "MD5 in HMAC or PRF",
+      "component": {
+        "bomRef": "crypto/53f8df4369e6ae98",
+        "name": "HMAC-MD5",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 162,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/partner-ike/hash",
+          "context": "IKE crypto profile partner-ike"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-77 Rev. 1, §7.2.3",
+        "RFC 8221, §6 (ESP and AH), on AUTH_HMAC_MD5_96",
+        "RFC 8247, §2.2 (IKEv2)",
+        "RFC 6151, §2.3 (no practical attack on HMAC-MD5 is known)"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "md5-mac",
+      "status": "disallowed",
+      "summary": "MD5 in HMAC or PRF",
+      "component": {
+        "bomRef": "crypto/b84edd4351742063",
+        "name": "PRF-HMAC-MD5",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 162,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/partner-ike/hash",
+          "context": "IKE crypto profile partner-ike"
+        }
+      ],
+      "sources": [
+        "NIST SP 800-77 Rev. 1, §7.2.3",
+        "RFC 8221, §6 (ESP and AH), on AUTH_HMAC_MD5_96",
+        "RFC 8247, §2.2 (IKEv2)",
+        "RFC 6151, §2.3 (no practical attack on HMAC-MD5 is known)"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/5ae0f98695adb35b",
+        "name": "HMAC-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 123,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/default/hash",
+          "context": "IKE crypto profile default"
+        },
+        {
+          "location": "branch-10.2.xml",
+          "line": 186,
+          "symbol": "network ike crypto-profiles ipsec-crypto-profiles/default/esp authentication",
+          "context": "IPsec crypto profile default"
+        }
+      ],
+      "defaults": "10.2",
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/7e07673ffa3ea6af",
+        "name": "PRF-HMAC-SHA1",
+        "type": "algorithm"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 123,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/default/hash",
+          "context": "IKE crypto profile default"
+        }
+      ],
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "sha1-mac",
+      "status": "deprecated",
+      "summary": "SHA-1 in HMAC, PRF or key exchange",
+      "component": {
+        "bomRef": "crypto/e6e636b62d0e644b",
+        "name": "diffie-hellman-group14-sha1",
+        "type": "algorithm"
+      },
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "NIST, \"NIST Transitioning Away from SHA-1 for All Applications\" (2022-12-15)",
+        "NIST SP 800-131A Rev. 3, initial public draft (October 2024; not final), §13",
+        "RFC 8247, §2.3",
+        "RFC 9142, §3.4"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ikev1",
+      "status": "deprecated",
+      "summary": "IKEv1",
+      "component": {
+        "bomRef": "crypto/6dc2a15f504c9a44",
+        "name": "PAN-OS IKE gateway head-office",
+        "type": "protocol"
+      },
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "RFC 9395, §3",
+        "NIST SP 800-77 Rev. 1, §7.2.6",
+        "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)"
+      ]
+    },
+    {
+      "ruleSet": "classical",
+      "rule": "ikev1",
+      "status": "deprecated",
+      "summary": "IKEv1",
+      "component": {
+        "bomRef": "crypto/fa97e0b73a3c3e73",
+        "name": "PAN-OS IKE gateway partner",
+        "type": "protocol"
+      },
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 272,
+          "symbol": "network ike gateway/partner/protocol version"
+        }
+      ],
+      "sources": [
+        "RFC 9395, §3",
+        "NIST SP 800-77 Rev. 1, §7.2.6",
+        "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "component": {
+        "bomRef": "crypto/bda1e7ab41122d7c",
+        "name": "PAN-OS admin SSH",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "curve25519-sha256",
+        "ecdh-sha2-nistp256"
+      ],
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "CERT-In Advisory CIAD-2026-0063, the same section",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ffc-below-3072",
+      "status": "precaution",
+      "summary": "Finite-field Diffie-Hellman group below 3072 bits",
+      "component": {
+        "bomRef": "crypto/fa97e0b73a3c3e73",
+        "name": "PAN-OS IKE gateway partner",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "MODP-2048"
+      ],
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 166,
+          "symbol": "network ike crypto-profiles ike-crypto-profiles/partner-ike/dh-group",
+          "context": "IKE crypto profile partner-ike"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526)",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "ffc-below-3072",
+      "status": "precaution",
+      "summary": "Finite-field Diffie-Hellman group below 3072 bits",
+      "component": {
+        "bomRef": "crypto/bda1e7ab41122d7c",
+        "name": "PAN-OS admin SSH",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "diffie-hellman-group14-sha1",
+        "diffie-hellman-group14-sha256"
+      ],
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, Diffie-Hellman key exchange (RFC 3526)",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "rsa-below-3072",
+      "status": "precaution",
+      "summary": "RSA key below 3072 bits",
+      "component": {
+        "bomRef": "crypto/bda1e7ab41122d7c",
+        "name": "PAN-OS admin SSH",
+        "type": "protocol"
+      },
+      "algorithms": [
+        "RSA-2048"
+      ],
+      "occurrences": [],
+      "defaults": "10.2",
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
+      ]
+    },
+    {
+      "ruleSet": "precaution",
+      "rule": "rsa-below-3072",
+      "status": "precaution",
+      "summary": "RSA key below 3072 bits",
+      "component": {
+        "bomRef": "crypto/e8b6c374fc1782e2",
+        "name": "PAN-OS certificate vpn.example.com",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "RSA-2048"
+      ],
+      "occurrences": [
+        {
+          "location": "branch-10.2.xml",
+          "line": 42,
+          "symbol": "shared certificate/vpn.example.com/public-key"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: where a direct move to post-quantum cryptography is not possible soon, use longer keys with classical public-key methods)"
+      ]
+    }
+  ],
+  "warnings": []
+}

@@ -10,8 +10,10 @@ package extract_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -324,6 +326,95 @@ end
 	for _, a := range inv.Assets {
 		if a.Type == model.AssetTypeProtocol && len(a.DependsOn) != 0 {
 			t.Errorf("%s depends on %v; the certificate is not in the backup", a.Name, a.DependsOn)
+		}
+	}
+}
+
+// extractAll runs every extractor on a backup, with a limit on the evidence,
+// and returns how much memory they allocated.
+func extractAll(t *testing.T, cfg string, limit int) (*model.Inventory, uint64) {
+	t.Helper()
+	tr, err := tree.Parse(strings.NewReader(cfg))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv := model.NewInventory()
+	inv.Limits.Evidence = limit
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	global.Extract(tr, "fw.conf", inv)
+	certs.Extract(tr, "fw.conf", inv, time.Unix(1791676800, 0))
+	ipsec.Extract(tr, "fw.conf", inv)
+	sslvpn.Extract(tr, "fw.conf", inv)
+	runtime.ReadMemStats(&after)
+	return inv, after.TotalAlloc - before.TotalAlloc
+}
+
+// certNames are n certificate names, and entries has one table entry for each,
+// with a format that gets its number.
+func certNames(n int) string {
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, " c%d", i)
+	}
+	return b.String()
+}
+
+func entries(n int, format string) string {
+	var b strings.Builder
+	for i := range n {
+		b.WriteString(strings.ReplaceAll(format, "#", fmt.Sprint(i)))
+	}
+	return b.String()
+}
+
+// TestLookupsScale: to find a certificate or a peer must not go through its
+// whole table each time, or a small crafted backup could keep the extractors
+// busy for hours.
+func TestLookupsScale(t *testing.T) {
+	allocated := func(n int) uint64 {
+		inv, size := extractAll(t, "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=1:user=admin\n"+
+			"config global\nconfig system global\nset admin-server-cert"+certNames(n)+"\nend\n"+
+			"config vpn certificate local\n"+entries(n, "edit c#\nnext\n")+"end\n"+
+			"config vpn certificate ca\n"+entries(n, "edit ca#\nnext\n")+"end\nend\n"+
+			"config vdom\nedit root\n"+
+			"config vpn certificate local\n"+entries(n, "edit c#\nset range global\nnext\n")+"end\n"+
+			"config user peer\n"+entries(n, "edit p#\nset ca ca#\nnext\n")+"end\n"+
+			"config vpn ipsec phase1-interface\n"+entries(n, "edit t#\nset authmethod signature\nset certificate c#\nset peertype peer\nset peer p#\nnext\n")+"end\n"+
+			"config vpn ssl settings\nset servercert"+certNames(n)+"\nend\nend\n", model.NoLimit)
+		tunnels := 0
+		for _, a := range inv.Assets {
+			if a.Type == model.AssetTypeProtocol && a.Proto.Type == "ike" && len(a.DependsOn) == 1 && a.Properties["cbom-netscan:fortios:peer-ca"] != "" {
+				tunnels++
+			}
+		}
+		// The only warnings are that the certificates are empty.
+		if tunnels != n || len(inv.Warnings) != 2*n {
+			t.Fatalf("%d of %d tunnels have their certificate and CA, with %d warnings; want %d", tunnels, n, len(inv.Warnings), 2*n)
+		}
+		return size
+	}
+	allocated(10) // what is allocated once
+	if small, large := allocated(500), allocated(2000); large > 6*small {
+		t.Errorf("four times the entries need %.1f times the memory, want about 4", float64(large)/float64(small))
+	}
+}
+
+// TestCertificateLinks: every certificate in a list counts toward the evidence
+// limit, although the list is one line, or a file of a few MB could give a
+// CBOM with millions of links.
+func TestCertificateLinks(t *testing.T) {
+	const hdr = "#config-version=FGVMH6-7.6.7-FW-build3704-260601:opmode=0:vdom=0:user=admin\n"
+	local := "config vpn certificate local\n" + entries(100, "edit c#\nnext\n") + "end\n"
+	for name, use := range map[string]string{
+		"tunnels": "config vpn ipsec phase1-interface\n" + entries(3, "edit t#\nset authmethod signature\nset certificate"+certNames(100)+"\nnext\n") + "end\n",
+		"SSL VPN": "config vpn ssl settings\nset servercert" + certNames(100) + "\nend\n",
+	} {
+		if inv, _ := extractAll(t, hdr+local, 250); inv.Exceeded() != nil {
+			t.Fatalf("the certificates alone: %v", inv.Exceeded())
+		}
+		if inv, _ := extractAll(t, hdr+local+use, 250); inv.Exceeded() == nil {
+			t.Errorf("%s: 100 certificates and their links are within a limit of 250", name)
 		}
 	}
 }

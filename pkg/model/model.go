@@ -206,7 +206,7 @@ type Inventory struct {
 // number, and NewInventory starts with NoLimit in both. Zero allows nothing;
 // it never means "no limit", so a limit computed down to zero fails closed.
 //
-// Components are the costly part: each needs about 20 KB at peak once the
+// Components are the costly part: each needs 17 to 32 KB at peak once the
 // CBOM is emitted. Evidence occurrences and warnings are counted separately
 // (about 1.2 KB each), because repeating one name in a backup grows them
 // without adding components.

@@ -29,7 +29,7 @@ func TestGoldenReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cboms, err := filepath.Glob("../../testdata/golden/fortios-*.cdx.json")
+	cboms, err := filepath.Glob("../../testdata/golden/*os-*.cdx.json")
 	if err != nil || len(cboms) == 0 {
 		t.Fatalf("no golden CBOMs: %v", err)
 	}
@@ -106,7 +106,7 @@ func hostile(t *testing.T) (*assess.Report, []*rules.RuleSet) {
 			RuleSet: advice.ID, Rule: "ffc-below-3072", Status: "precaution", Summary: "Finite-field Diffie-Hellman group below 3072 bits",
 			Component:   assess.ComponentRef{BOMRef: "p", Name: name, Type: "protocol"},
 			Algorithms:  []string{name, name},
-			Occurrences: []assess.Occurrence{{Location: name, Symbol: name, Context: name}, {Location: "x", Line: 4, Symbol: "a|b", Context: name}},
+			Occurrences: []assess.Occurrence{{Location: name, Symbol: name, Context: name}, {Location: "x", Line: 4, Symbol: "a|b", Context: "IKE crypto profile " + name}},
 			Defaults:    name,
 			Sources:     []string{"S"},
 		}},
@@ -216,7 +216,7 @@ func TestMarkdownEscapesPQCRows(t *testing.T) {
 			Name: evil, Type: "ipsec", FromPhase1: evil,
 			KeyExchange:    assess.KexResult{Verdict: "hybrid", Label: "Hybrid", Offered: []string{evil}, Rounds: [][]string{{"none", evil}}, Notes: []string{"addke-responder"}},
 			Authentication: assess.AuthResult{Verdict: "classical", Label: "Classical", Algorithms: []string{evil}, Certificates: []string{evil}},
-			Defaults:       evil,
+			Place:          assess.Place{Profiles: []assess.Profile{{Name: evil, Lines: &assess.LineRange{First: 1, Last: 2}}}, Defaults: evil},
 		}},
 	}
 	out := string(Markdown(r, []*rules.RuleSet{rs}))

@@ -424,8 +424,9 @@ func TestRootHelp_OnlyExistingFeatures(t *testing.T) {
 	if strings.Contains(strings.ToLower(stdout), "testssl") {
 		t.Errorf("root help mentions testssl.sh, which is not implemented:\n%s", stdout)
 	}
-	// Every extractor the fortios command runs is described.
-	for _, want := range []string{"fortios", "version", "config system ssh-config", "config vpn ipsec", "config vpn certificate", "config vpn ssl settings", "no live TLS scanning"} {
+	// Every extractor the fortios command runs is described, and what panos
+	// reads.
+	for _, want := range []string{"fortios", "panos", "version", "IKE gateways and IPsec tunnels", "GlobalProtect", "Authentication Portal", "config system ssh-config", "config vpn ipsec", "config vpn certificate", "config vpn ssl settings", "no live TLS scanning"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("root help missing %q", want)
 		}
@@ -740,7 +741,7 @@ func TestFortiOS_StderrEscapesControlCharacters(t *testing.T) {
 // stdout is not protected like -o files, and that the output is not a
 // compliance certification.
 func TestHelp_MisuseGuidance(t *testing.T) {
-	for _, args := range [][]string{{"--help"}, {"fortios", "--help"}} {
+	for _, args := range [][]string{{"--help"}, {"fortios", "--help"}, {"panos", "--help"}} {
 		stdout, _, err := run(t, args...)
 		if err != nil {
 			t.Fatal(err)
@@ -749,6 +750,9 @@ func TestHelp_MisuseGuidance(t *testing.T) {
 			if !strings.Contains(strings.Join(strings.Fields(stdout), " "), want) {
 				t.Errorf("%v help lacks %q", args, want)
 			}
+		}
+		if (args[0] != "fortios") != strings.Contains(stdout, "beta") {
+			t.Errorf("%v help: PAN-OS, and only that, is a beta", args)
 		}
 	}
 }

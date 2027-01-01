@@ -6,8 +6,9 @@ Every command of cbom-netscan, with its options. To start, see the
 
 | Command | What it does |
 |---|---|
-| [`check`](#check) | a FortiGate backup to a report for your browser, in one step |
+| [`check`](#check) | a firewall's backup to a report for your browser, in one step |
 | [`fortios`](#fortios) | a FortiGate backup to an inventory of its cryptography (a CBOM) |
+| [`panos`](#panos) | the configuration of a Palo Alto Networks firewall to a CBOM (beta) |
 | [`assess`](#assess) | a CBOM to a report: Markdown, HTML or JSON |
 | [`diff`](#diff) | what changed between two CBOMs of one device |
 | [`fleet`](#fleet) | one table for the CBOMs of many devices |
@@ -40,11 +41,23 @@ From a FortiOS standard configuration backup (the text file that starts with
   including post-quantum hybrids such as X25519MLKEM768, and the server
   certificate (`config vpn ssl settings`).
 
+From the configuration of a Palo Alto Networks firewall (PAN-OS, a beta), the
+XML file that it exports:
+
+- **IKE gateways and IPsec tunnels**: IKE version, ciphers, hashes and DH
+  groups of the crypto profiles they use, additional key exchanges (ML-KEM,
+  Kyber and others) and post-quantum preshared keys, and authentication by
+  preshared key or certificate.
+- **TLS**: versions, key exchange, post-quantum groups and the certificate of
+  the web interface, of GlobalProtect portals and gateways, and of the
+  Authentication Portal.
+- **SSH** to the firewall, and **certificates**, as above.
+
 Each algorithm is one component referenced by every protocol that uses it,
 with `nistQuantumSecurityLevel` set (0 for RSA, ECDH, ECDSA, …), so
 quantum-vulnerable crypto is easy to find. Every value says whether it was
 configured, is the documented default for that firmware, or is unknown.
-Multi-VDOM backups are supported.
+Backups with several VDOMs or virtual systems are supported.
 
 **Secrets never reach the output.** Pre-shared keys, `ENC` values, passwords,
 and private keys are reported as present (and in which form), never by
@@ -63,7 +76,7 @@ other standard, and it does not show what a device negotiates at run time.
 ## check
 
 ```text
-cbom-netscan check <backup.conf | -> [flags]
+cbom-netscan check <backup | -> [flags]
 
   -o, --output string   write the report to this file (- means stdout; default:
                         named after the backup, in the current folder)
@@ -74,7 +87,8 @@ cbom-netscan check <backup.conf | -> [flags]
                         as for fortios, below
 ```
 
-`check` is `fortios` and `assess` in one step. `check fw01.conf` writes
+`check` is `fortios` or [`panos`](#panos), and `assess`, in one step; it sees
+which maker's firewall the file is from. `check fw01.conf` writes
 `fw01-report.html` to the current folder, with mode `0600`, and prints the
 result in a few lines. It refuses to overwrite a file unless you add
 `--force`. The exit status is zero when the report is written, whatever it
@@ -133,8 +147,7 @@ cbom-netscan fortios <backup.conf | -> [flags]
 
 The three `--max-` options are memory limits: a backup is untrusted input, and a small
 one can describe a huge inventory. The defaults keep peak memory around
-2 GB (up to about 2.2 GB in our measurements; it varies between runs),
-enough for about 33,000 IPsec tunnels with phase2 and a
+3 GB (it varies between runs), enough for about 33,000 IPsec tunnels with a
 pre-shared key, which covers Fortinet's documented maximum of 20,000
 policy-based tunnels on FortiGate 1800F-class models (interface-mode
 tunnels have no fixed maximum in Fortinet's table). A backup over a limit
@@ -257,6 +270,52 @@ rename over an existing file is not guaranteed atomic, it is best-effort.
 On every platform a failed write leaves the old file intact, and a symlink
 at the output path is replaced rather than followed.
 
+## panos
+
+```text
+cbom-netscan panos <config.xml | -> [flags]
+
+  -o, --output, --force, --reproducible, --max-size, --max-components,
+  --max-evidence
+                        as for fortios, above
+```
+
+`panos` does for a Palo Alto Networks firewall what `fortios` does for a
+FortiGate. **It is a beta:** it follows the documentation and was tested with
+published configuration files, but its results have not been compared with a
+running firewall yet. If you find something wrong or missing, please use the
+[feedback form](https://github.com/yechuri-github64/cbom-netscan/issues/new?template=feedback.yml),
+without attaching a configuration.
+
+It reads the configuration as XML:
+
+- In the web interface, go to **Device > Setup > Operations** and choose
+  **Export named configuration snapshot**.
+- If a Panorama server manages the firewall, that file lacks the settings that
+  Panorama pushes. Use the output of the CLI command `show config merged`
+  instead, without the prompt and the command line before it.
+
+When Panorama or Strata Cloud Manager manages the firewall and the file has no
+settings from there, there is a warning, and the report starts by saying that it
+may be incomplete. Tunnels can be missing then, and what the web interface, SSH
+and the Authentication Portal offer is unknown unless the file names their
+profile.
+
+```sh
+cbom-netscan panos running-config.xml -o pa01.cdx.json
+cbom-netscan check running-config.xml            # or straight to the report
+```
+
+Set commands, a device state bundle and the configuration of a Panorama server
+are refused, with a message that says what to use instead.
+
+PAN-OS keeps algorithms in profiles. The CBOM shows them on the gateways,
+tunnels and services that use a profile, and leaves out profiles that nothing
+uses, and whatever is switched off. When a setting is not in the file, its
+default is only used if Palo Alto Networks documents it; otherwise it is
+reported as unknown. [MAPPING.md §10](../MAPPING.md#10-pan-os-beta) has the
+details, the warnings, and what is not read yet.
+
 ## assess
 
 ```text
@@ -287,26 +346,32 @@ Three rule sets are built in, and all apply by default:
 - `pqc` gives each protocol (IPsec phase 1 and 2, TLS version, SSH) a key
   exchange verdict (post-quantum, hybrid, post-quantum but not
   NIST-standardised, classical with a required post-quantum preshared key,
-  post-quantum optional, classical only, or unknown) with its NIST
-  category, and an authentication verdict. Key exchange comes first: it
-  decides whether traffic recorded today can be decrypted once a quantum
-  computer exists. Only ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204 and
-  205) count as NIST post-quantum; pre-hash ML-DSA and the stateful
-  hash-based LMS and XMSS (SP 800-208) are not counted yet. Other
-  post-quantum KEMs, such as sntrup761 or FrodoKEM, are
-  named in a note, and
-  give their own verdict when every option has one. A phase 2 takes
-  its phase 1's verdict: in IKEv2 its first child SA's keys come from the
-  IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
-  does not say which options a peer can choose, or contradicts itself, the
-  verdict is unknown, never a guess.
-- `classical` flags IKEv1 aggressive mode with a preshared key, TLS 1.0 and
-  1.1, DTLS 1.0, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA
-  keys below 2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in
-  signatures (all disallowed), and IKEv1 and SHA-1 in HMAC, PRFs and key
-  exchange (deprecated). In the HTML and text reports, all tunnels with IKEv1
-  are one entry, and so are all in aggressive mode; the Markdown and JSON
-  reports have a finding for each tunnel.
+  post-quantum optional, classical only, encryption optional, not encrypted, or
+  unknown) with its NIST category, and an authentication verdict. Key exchange
+  comes first: it decides whether traffic recorded today can be decrypted once a
+  quantum computer exists. Only ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204 and
+  205) count as NIST post-quantum; pre-hash ML-DSA and the stateful hash-based
+  LMS and XMSS (SP 800-208) are not counted yet. Other post-quantum KEMs, such as
+  sntrup761 or FrodoKEM, are named in a note, and give their own verdict when
+  every option has one. A phase 2 takes its phase 1's verdict: in IKEv2 its first
+  child SA's keys come from the IKE SA alone, and IKEv1 has no post-quantum key
+  exchange. Only a phase 2 that can send its traffic without encryption has a
+  verdict of its own, "Not encrypted" or "Encryption optional": no key exchange
+  protects that traffic. When the CBOM does not say which options a peer can
+  choose, or contradicts itself, the verdict is unknown, never a guess.
+- `classical` flags IPsec tunnels that can run without encryption: with null as
+  the encryption, or with AH alone (status `unencrypted`). That is allowed for
+  traffic that needs no encryption, so the report says what it found, and you
+  decide. It also flags what a source no longer allows (`disallowed`):
+  encryption without an integrity check, IKEv1 in aggressive mode, or in
+  PAN-OS's mode auto, which accepts aggressive mode too, TLS 1.0 and 1.1, DTLS
+  1.0, RC4, DES, 3DES, finite-field Diffie-Hellman groups and RSA or DSA keys
+  below 2048 bits, elliptic curves below 224 bits, MD5, and SHA-1 in
+  signatures. And it flags what its source says to move away from
+  (`deprecated`): IKEv1, Blowfish, CAST-128, and SHA-1 in HMAC, PRFs and key
+  exchange. In the HTML and text reports, all tunnels with IKEv1 are one entry,
+  and so are all in aggressive mode, and all with AH alone; the Markdown and
+  JSON reports have a finding for each tunnel.
 - `precaution` lists keys that no practical public attack breaks, but that
   security agencies advise to replace with longer ones until post-quantum
   cryptography takes over: elliptic curves of 224 to 383 bits, such as
@@ -331,18 +396,19 @@ finds. The report is as confidential as the CBOM: `-o` writes it with mode
 [pkg/assess/testdata/golden/](../pkg/assess/testdata/golden/), and the design is
 in [proposals/assess.md](proposals/assess.md).
 
-The report's "What to change" section gives, for what it finds, the FortiOS
-setting to change with the commands for the device's firmware, the tunnels,
-services and certificates to change with their configuration lines, what else
-must support the change, and its sources. The changes come in this order:
+The report's "What to change" section gives, for what it finds, the setting to
+change with the commands for the device's firmware, the tunnels, services and
+certificates to change with their configuration lines, what else must support
+the change, and its sources. The changes come in this order:
 
 1. **Exposed now:** what is weak today and no longer allowed, such as IKEv1
-   aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
-   and 5, and TLS 1.0.
+   aggressive mode with a preshared key, RC4, DES, 3DES, Diffie-Hellman groups
+   1, 2 and 5, and TLS 1.0, and tunnels without encryption.
 2. **Post-quantum key exchange:** what keeps traffic recorded today safe from
    a quantum computer. Moving a tunnel from IKEv1 to IKEv2 is part of it.
 3. **Outdated:** what the standards have given up, or soon will, although no
-   practical attack on it is known, such as MD5 and SHA-1 in HMAC.
+   practical attack on it is known, such as MD5 and SHA-1 in HMAC, and IKEv1
+   aggressive mode with certificates, which only shows who the two ends are.
 4. **As a precaution:** longer keys, for what the rule set `precaution` lists.
 
 What no sourced change covers is listed with the reason.
@@ -361,7 +427,9 @@ others under "No change suggested".
 
 The coverage section names the device and firmware the backup comes from, the
 configuration sections that were read, and any that hold cryptography this
-version does not read yet.
+version does not read yet. When the configuration may lack settings because
+something else manages the firewall, the report says so at the beginning. In
+JSON that is `coverage.incomplete`.
 
 How each verdict is decided is on one page: [verdicts.md](verdicts.md).
 
@@ -406,19 +474,26 @@ A directory stands for the `*.cdx.json` files directly in it, and the
 device column shows each CBOM's path, so name the CBOMs after the devices.
 Every device appears: one that cannot be read, or has no protocol, gets its
 own row and makes the exit status non-zero or a warning; the others are
-still summarised. Rows come worst first. In the CSV, every field is quoted,
-unprintable characters are escaped, and a field a spreadsheet could run as
-a formula gets a leading apostrophe; `nist_category` is filled only where
-every option has that category (Post-quantum, Hybrid), and
-`nist_category_offered` gives the category of optional post-quantum
-options, so a filter on the first does not count optional protection.
+still summarised. One whose configuration may lack settings from Panorama or
+Strata Cloud Manager is marked "may be incomplete". Rows come worst first.
+
+In the CSV, every field is quoted, unprintable characters are escaped, and a
+field a spreadsheet could run as a formula gets a leading apostrophe;
+`nist_category` is filled only where every option has that category
+(Post-quantum, Hybrid), and `nist_category_offered` gives the category of
+optional post-quantum options, so a filter on the first does not count optional
+protection.
 `firmware_facts` names the facts a verdict rests on, from the table in
 `fact_table`. An example is
 [pkg/assess/testdata/golden/fleet.md](../pkg/assess/testdata/golden/fleet.md).
 
 ## Limitations
 
-- FortiOS configuration backups only; no other vendors yet.
+- FortiOS configuration backups and, as a beta, PAN-OS configurations; no other
+  vendors yet.
+- The results for PAN-OS follow the documentation of Palo Alto Networks and have
+  not been compared with a running firewall yet.
+  [MAPPING.md §10.6](../MAPPING.md#106-limitations) lists what is not read.
 - It reads the configuration and never scans a live device, so it shows
   what a device allows, not what a peer negotiates: a tunnel that offers
   post-quantum options can still end up classical with a peer that lacks

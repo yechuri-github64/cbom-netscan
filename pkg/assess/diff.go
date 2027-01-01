@@ -93,7 +93,7 @@ type VerdictDetail struct {
 func detail(p ProtocolResult) *VerdictDetail {
 	return &VerdictDetail{
 		KeyExchange: p.KeyExchange.Verdict, KeyExchangeLabel: p.KeyExchange.Label, NISTCategory: p.KeyExchange.NISTCategory,
-		Notes: slices.Clone(p.KeyExchange.Notes), PPK: p.KeyExchange.PPK, Reason: p.KeyExchange.Reason, FromPhase1: p.FromPhase1,
+		Notes: slices.Clone(p.KeyExchange.Notes), PPK: p.KeyExchange.PPK, Reason: p.KeyExchange.Reason, FromPhase1: strings.Join(p.Phase1s(), " or "),
 		Authentication: p.Authentication.Verdict, AuthenticationLabel: p.Authentication.Label,
 		AuthenticationCategory: p.Authentication.NISTCategory, AuthenticationReason: p.Authentication.Reason,
 	}

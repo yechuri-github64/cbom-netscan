@@ -35,6 +35,7 @@ package lexer
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -306,7 +307,7 @@ func (l *Lexer) headerless() (bool, error) {
 	}
 	if !strings.HasPrefix(first, "config ") {
 		// As in readHeader, only a classification is reported, never input bytes.
-		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first line is not a config block (%s)", l.classify(first))
+		return false, fmt.Errorf("fortios lexer: not FortiOS configuration output: the first line is not a config block (%w)", l.classify(first))
 	}
 	// The lines before the first config block are consumed here, so Next()
 	// starts at that block (it does not take ! lines for comments); line
@@ -328,9 +329,20 @@ var promptRE = regexp.MustCompile(`^[^\s#$]+(\s+\([^)]*\))?\s*[#$]\s+\S`)
 
 var yamlKeyRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*:\s*$`)
 
+// ErrUnrecognised is what a rejected file looks like when its first line fits
+// nothing that the lexer knows. Every other rejected file is named.
+var ErrUnrecognised = errors.New("unrecognised format")
+
 // classify names what a rejected file looks like from its first line. The
 // result is one of a fixed set of phrases and never contains input bytes.
-func (l *Lexer) classify(first string) string {
+func (l *Lexer) classify(first string) error {
+	if kind := l.kind(first); kind != "" {
+		return errors.New(kind)
+	}
+	return ErrUnrecognised
+}
+
+func (l *Lexer) kind(first string) string {
 	t := strings.TrimSpace(first)
 	switch {
 	case strings.HasPrefix(first, "\xFF\xFE") || strings.HasPrefix(first, "\xFE\xFF"):
@@ -351,9 +363,10 @@ func (l *Lexer) classify(first string) string {
 		strings.HasPrefix(t, "ssh-rsa "), strings.HasPrefix(t, "ssh-ed25519 "),
 		strings.HasPrefix(t, "ecdsa-sha2-"), strings.HasPrefix(t, "PuTTY-User-Key-File-"):
 		return "looks like a PEM/key file"
-	default:
-		return "unrecognised format"
+	case strings.HasPrefix(t, "<"):
+		return "looks like XML, as a PAN-OS configuration is"
 	}
+	return ""
 }
 
 // restIsBlank reports whether everything after the first line is whitespace.
@@ -420,7 +433,7 @@ func (l *Lexer) readHeader() error {
 	if !strings.HasPrefix(first, prefix) {
 		// Only a classification is reported, never input bytes: a file passed
 		// by mistake may be a private key or a credentials file.
-		return fmt.Errorf("fortios lexer: not a FortiOS config backup: %s", l.classify(first))
+		return fmt.Errorf("fortios lexer: not a FortiOS config backup: %w", l.classify(first))
 	}
 
 	fields := strings.Split(first[len(prefix):], ":")

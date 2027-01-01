@@ -5,6 +5,7 @@
 package assess
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -27,28 +28,32 @@ type ProtocolResult struct {
 	BOMRef string `json:"bomRef"`
 	Name   string `json:"name"`
 	Type   string `json:"type"`
-	// Service is the FortiOS TLS service, ssl-vpn-tls or admin-https-tls,
+	// Service is the TLS service, such as ssl-vpn-tls or admin-https-tls,
 	// when the protocol's settings tell it.
 	Service        string     `json:"service,omitempty"`
 	Version        string     `json:"version,omitempty"`
 	KeyExchange    KexResult  `json:"keyExchange"`
 	Authentication AuthResult `json:"authentication"`
-	// FromPhase1 and FromPhase1Ref name the phase 1 whose verdict an IPsec
-	// phase 2 takes (§4.4), when it does.
-	FromPhase1    string     `json:"fromPhase1,omitempty"`
-	FromPhase1Ref string     `json:"fromPhase1Ref,omitempty"`
-	Lines         *LineRange `json:"lines,omitempty"`
-	// Defaults names the firmware defaults table the protocol's settings
-	// come from, when the CBOM records one and no line is configured.
-	Defaults string `json:"defaults,omitempty"`
+	// FromPhase1 and FromPhase1Ref name the phase 1 whose verdicts an IPsec
+	// phase 2 takes (§4.4), when it does. One that can send its traffic without
+	// encryption takes only that of authentication. Where any one of several can
+	// create its keys, OrPhase1 are the others, and the verdicts are those of all.
+	FromPhase1    string         `json:"fromPhase1,omitempty"`
+	FromPhase1Ref string         `json:"fromPhase1Ref,omitempty"`
+	OrPhase1      []ComponentRef `json:"orPhase1,omitempty"`
+	Place
 
 	comp *Component // the protocol's component in the CBOM
 }
 
-// LineRange is the first and last configuration line of a protocol.
-type LineRange struct {
-	First int `json:"first"`
-	Last  int `json:"last"`
+// Phase1s are the names of the phase 1s that an IPsec phase 2 takes its verdicts
+// from; any one of them can create its keys.
+func (p *ProtocolResult) Phase1s() []string {
+	names := []string{p.FromPhase1}
+	for _, other := range p.OrPhase1 {
+		names = append(names, other.Name)
+	}
+	return slices.DeleteFunc(names, func(name string) bool { return name == "" })
 }
 
 // KexResult is the key exchange verdict of a protocol.
@@ -67,8 +72,8 @@ type KexResult struct {
 	Options []KexOption `json:"options"`
 	Notes   []string    `json:"notes"`
 	Reason  string      `json:"reason,omitempty"`
-	// Facts are the IDs of the firmware facts (fortios-facts.json) the
-	// verdict rests on, for what a backup does not show.
+	// Facts are the IDs of the firmware facts (such as fortios-facts.json)
+	// the verdict rests on, for what a backup does not show.
 	Facts []string `json:"facts,omitempty"`
 	// OfferedSource is "firmware-fact" when Offered comes from a fact (the
 	// options the firmware offers at least) rather than the configuration.
@@ -77,6 +82,9 @@ type KexResult struct {
 	// final marks an unknown verdict that no firmware fact may settle: the
 	// CBOM contradicts itself, or its options were too many to read.
 	final bool
+	// unsure is why it is not known what the options are, on a tunnel that
+	// has its verdict all the same, from a required preshared key.
+	unsure string
 }
 
 // KexOption is one combination a peer can negotiate.
@@ -219,10 +227,11 @@ type pqcRun struct {
 	auth      map[*Component]AuthResult
 	names     map[*Component]map[string][]*Component
 	bySubject map[string][]*Component
-	// facts, firmware and fipsCC decide what the firmware can offer at all:
-	// the fact table, the CBOM's firmware version, and its FIPS-CC mode
-	// ("on", "off", or "" when not known). fipsRaw is the recorded value,
-	// "" when none.
+	// on, facts, firmware and fipsCC decide what the firmware can offer at
+	// all: the platform of the CBOM's device, its fact table, its firmware
+	// version, and its FIPS-CC mode ("on", "off", or "" when not known).
+	// fipsRaw is the recorded value, "" when none.
+	on       origin
 	facts    *rules.FactSet
 	firmware string
 	fipsCC   string
@@ -248,14 +257,14 @@ func ownCBOM(c *CBOM) bool {
 
 // runPQC gives every protocol component its verdicts, ordered by name and
 // bom-ref.
-func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
+func runPQC(c *CBOM, rs *rules.RuleSet, on origin, facts *rules.FactSet) []ProtocolResult {
 	r := &pqcRun{
 		c: c, d: rs.PQC, own: ownCBOM(c),
 		kex:   map[*Component]KexResult{},
 		auth:  map[*Component]AuthResult{},
 		names: map[*Component]map[string][]*Component{},
-		facts: facts, firmware: c.Properties["cbom-netscan:fortios:firmware"],
-		fipsRaw: c.Properties["cbom-netscan:fortios:fips-cc:value"],
+		on:    on, facts: facts, firmware: on.property(c.Properties, "firmware"),
+		fipsRaw: on.property(c.Properties, "fips-cc:value"),
 	}
 	switch r.fipsRaw {
 	case "enable":
@@ -270,16 +279,20 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 		}
 		res := ProtocolResult{BOMRef: comp.Ref, Name: comp.Name, Type: comp.ProtoType, Version: comp.ProtoVer, comp: comp}
 		if comp.ProtoType == "ipsec" {
-			var parent *Component
-			res.KeyExchange, res.Authentication, parent = r.phase2(comp)
-			if parent != nil {
-				res.FromPhase1, res.FromPhase1Ref = parent.Name, parent.Ref
+			var parents []*Component
+			res.KeyExchange, res.Authentication, parents = r.phase2(comp)
+			for i, parent := range parents {
+				if i == 0 {
+					res.FromPhase1, res.FromPhase1Ref = parent.Name, parent.Ref
+				} else {
+					res.OrPhase1 = append(res.OrPhase1, ComponentRef{BOMRef: parent.Ref, Name: parent.Name, Type: parent.AssetType})
+				}
 			}
 		} else {
 			res.KeyExchange, res.Authentication = r.kexFor(comp), r.authFor(comp)
 		}
 		if comp.ProtoType == "tls" {
-			res.Service = tlsService(comp)
+			res.Service = serviceOf(comp)
 		}
 		res.KeyExchange.Label = rules.Label(r.d.KeyExchange, res.KeyExchange.Verdict)
 		res.Authentication.Label = rules.Label(r.d.Authentication, res.Authentication.Verdict)
@@ -288,7 +301,7 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 				side.Label = rules.Label(r.d.Authentication, side.Verdict)
 			}
 		}
-		res.Lines, res.Defaults = lines(comp)
+		res.Place = placeOf(comp.Occurrences, defaultsTable(comp))
 		out = append(out, res)
 	}
 	slices.SortStableFunc(out, func(a, b ProtocolResult) int {
@@ -303,7 +316,11 @@ func runPQC(c *CBOM, rs *rules.RuleSet, facts *rules.FactSet) []ProtocolResult {
 // touchesDuplicate reports whether p, or anything it references, uses a
 // bom-ref that more than one component has: which one is meant is unknown.
 func (r *pqcRun) touchesDuplicate(p *Component) bool {
-	for _, list := range [][]string{{p.Ref}, p.Refs, p.IKEKE, p.IKEAuth, p.DependsOn} {
+	lists := [][]string{{p.Ref}, p.Refs, p.IKEKE, p.IKEAuth, p.DependsOn}
+	if p.ProtoType == "ipsec" {
+		lists = append(lists, p.IKEEncr) // whether it encrypts counts too
+	}
+	for _, list := range lists {
 		if slices.ContainsFunc(list, r.c.Duplicated) {
 			return true
 		}
@@ -371,7 +388,7 @@ func (r *pqcRun) directAlgorithms(p *Component) []*Component {
 // contributes, looking only among the protocol's direct references.
 func (r *pqcRun) resolve(p *Component, name string) piece {
 	if name == model.KexUnknown {
-		return piece{unrec: true, names: []string{name}, why: "an option is not recognised by the tool that made the CBOM"}
+		return piece{unrec: true, names: []string{name}, why: whyUnknown(p, "an option is not recognised by the tool that made the CBOM")}
 	}
 	idx, ok := r.names[p]
 	if !ok {
@@ -387,6 +404,12 @@ func (r *pqcRun) resolve(p *Component, name string) piece {
 	return piece{unrec: true, names: []string{clip(name, 80)}, why: fmt.Sprintf("option %s matches %d of the protocol's references, not one", clip(name, 80), len(idx[name]))}
 }
 
+// whyUnknown is why a protocol's key exchange options are not known: what the
+// CBOM says (model.PropKexUnknownReason), or else otherwise.
+func whyUnknown(p *Component, otherwise string) string {
+	return cmp.Or(clip(strings.TrimSpace(p.Properties[model.PropKexUnknownReason]), 200), otherwise)
+}
+
 // kexFor computes, once per protocol, its own key exchange verdict.
 func (r *pqcRun) kexFor(p *Component) KexResult {
 	if k, ok := r.kex[p]; ok {
@@ -398,35 +421,6 @@ func (r *pqcRun) kexFor(p *Component) KexResult {
 	}
 	r.kex[p] = k
 	return k
-}
-
-// tlsService names the FortiOS service a TLS protocol belongs to, from the
-// settings a FortiOS CBOM records on it: "admin-https-tls" (admin-server-cert,
-// admin-https-*), "ssl-vpn-tls" (servercert, tls-groups, ssl-*-proto-ver), or
-// "" when it cannot tell.
-func tlsService(p *Component) string {
-	const prefix = "cbom-netscan:fortios:"
-	var admin, sslvpn bool
-	for k := range p.Properties {
-		rest, ok := strings.CutPrefix(k, prefix)
-		if !ok {
-			continue
-		}
-		switch {
-		case strings.HasPrefix(rest, "admin-server-cert:"), strings.HasPrefix(rest, "admin-https-"):
-			admin = true
-		case strings.HasPrefix(rest, "servercert:"), strings.HasPrefix(rest, "tls-groups:"),
-			strings.HasPrefix(rest, "ssl-min-proto-ver:"), strings.HasPrefix(rest, "ssl-max-proto-ver:"):
-			sslvpn = true
-		}
-	}
-	switch {
-	case admin && !sslvpn:
-		return "admin-https-tls"
-	case sslvpn && !admin:
-		return "ssl-vpn-tls"
-	}
-	return ""
 }
 
 // fipsModeUnknown handles a firmware whose facts depend on the FIPS-CC mode
@@ -452,12 +446,12 @@ func (r *pqcRun) fipsModeUnknown(service string, k KexResult) KexResult {
 	}
 	if recordsPQ(k) && len(ids) > 0 {
 		k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
-		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " FortiOS " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
+		k.Reason = "the CBOM records post-quantum options, but by firmware fact " + strings.Join(ids, ", ") + " " + r.on.os + " " + clip(r.firmware, 20) + " offers none for this service in FIPS-CC mode, and " + mode("that mode")
 		k.Facts = ids
 		return k
 	}
 	if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
-		k.Reason += "; the firmware facts for FortiOS " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, and " + mode("it")
+		k.Reason += "; the firmware facts for " + r.on.os + " " + clip(r.firmware, 20) + " depend on the FIPS-CC mode, and " + mode("it")
 	}
 	return k
 }
@@ -481,8 +475,8 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 	if r.facts == nil || legacyTLS(p.ProtoVer) || r.firmware == "" || k.final {
 		return k
 	}
-	service := tlsService(p)
-	if service == "" {
+	service := serviceOf(p)
+	if service == "" || !r.on.has(p) {
 		return k
 	}
 	var held []*rules.Fact
@@ -501,7 +495,7 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 			return r.fipsModeUnknown(service, k)
 		}
 		if k.Verdict == rules.VerdictUnknown && len(k.Offered) == 0 {
-			k.Reason += "; no firmware fact covers FortiOS " + clip(r.firmware, 20) + " for this service"
+			k.Reason += "; no firmware fact covers " + r.on.os + " " + clip(r.firmware, 20) + " for this service"
 		}
 		return k
 	}
@@ -515,7 +509,7 @@ func (r *pqcRun) withFacts(p *Component, k KexResult) KexResult {
 	case "classical":
 		if recordsPQ(k) && f.FIPSCC != "on" {
 			k.Verdict, k.NISTCategory, k.Notes = rules.VerdictUnknown, 0, []string{}
-			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " FortiOS " + clip(r.firmware, 20) + " offers none for this service"
+			k.Reason = "the CBOM records post-quantum options, but by firmware fact " + f.ID + " " + r.on.os + " " + clip(r.firmware, 20) + " offers none for this service"
 			k.Facts = ids
 			return k
 		}
@@ -632,7 +626,7 @@ func (c *kexCalc) tooMany(reason string) KexResult {
 // whatever is negotiated.
 func (c *kexCalc) unknown(reason string) KexResult {
 	if c.k.PPK == "required" {
-		c.k.Verdict, c.k.Reason = rules.VerdictPPK, ""
+		c.k.Verdict, c.k.Reason, c.k.unsure = rules.VerdictPPK, "", reason
 		c.k.Notes = append(c.k.Notes, rules.NotePPK)
 		return c.k
 	}
@@ -678,10 +672,10 @@ func (c *kexCalc) ikeExtensions() (roundProps []string, res KexResult, done bool
 // for nothing. When the CBOM does not record the firmware, whether the PPK
 // applies is unknown.
 func (c *kexCalc) ppkWithEAP() {
-	if c.k.PPK == "" || c.p.Properties["cbom-netscan:fortios:eap"] != "enable" {
+	if c.k.PPK == "" || fortiOS.property(c.p.Properties, "eap") != "enable" {
 		return
 	}
-	switch before, known := rules.FirmwareBefore(c.r.firmware, "8.0.0"); {
+	switch before, known := rules.FirmwareBefore(fortiOS.property(c.r.c.Properties, "firmware"), "8.0.0"); {
 	case !known:
 		c.k.PPK = model.KexUnknown
 		c.ppkWhy = "before 8.0.0 FortiOS does not apply a post-quantum preshared key with EAP, and the CBOM does not record the firmware"
@@ -758,7 +752,7 @@ func (c *kexCalc) referencedPieces() ([]piece, KexResult, bool) {
 		// cbom-netscan records kex:options wherever it knows them. (A CBOM
 		// with any cbom-netscan property counts as its own, so additional
 		// rounds without options always end here.)
-		return nil, c.unknown("the CBOM does not record the key exchange options"), true
+		return nil, c.unknown(whyUnknown(c.p, "the CBOM does not record the key exchange options")), true
 	case hasPQ:
 		return nil, c.unknown("the CBOM lists post-quantum or hybrid key exchange but not which options a peer can choose (no cbom-netscan:kex:options)"), true
 	case unclear:
@@ -920,29 +914,81 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 	if c.ike && c.ver == "1" && k.Verdict == rules.VerdictClassical && c.r.authFor(c.p).Verdict == rules.VerdictPSK {
 		k.Notes = append(k.Notes, rules.NoteIKEv1PSK)
 	}
-	if (k.Verdict == rules.VerdictHybrid || k.Verdict == rules.VerdictPQ || k.Verdict == rules.VerdictOtherPQ) && mandatoryRound {
+	if needsEveryRound(k.Verdict) && mandatoryRound {
 		k.Notes = append(k.Notes, rules.NoteAddKEResponder)
+	}
+	// The rounds of a PAN-OS gateway are optional without saying so.
+	if c.ike && k.Verdict == rules.VerdictPQOptional && s.anyStd && panOS.property(c.p.Properties, "ake:optional-reason") != "" {
+		k.Notes = append(k.Notes, rules.NoteAddKEFallback)
 	}
 }
 
-// phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1
-// it takes them from, if any. A phase 2 takes its phase 1's verdict. In
+// phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1s
+// it takes them from, if any. Where it can send its traffic without encryption,
+// that is its key exchange verdict, even when nothing is known of the phase 1:
+// no key exchange protects that traffic.
+func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, []*Component) {
+	k, auth, phase1s := r.fromPhase1(p)
+	if v := r.inClear(p); v != "" {
+		k.Verdict, k.Reason, k.NISTCategory, k.Notes = v, "", 0, []string{}
+	}
+	return k, auth, phase1s
+}
+
+// ciphers are the primitives of an algorithm that encrypts, or may: one that the
+// CBOM's tool did not recognise is unknown.
+var ciphers = []string{"ae", "block-cipher", "stream-cipher", "unknown"}
+
+// inClear returns the verdict of an IPsec phase 2 that can send its traffic
+// without encryption, or "" when the CBOM lists no such option. Which algorithm a
+// repeated bom-ref means is not known, so that verdict stays unknown.
+func (r *pqcRun) inClear(p *Component) string {
+	if r.touchesDuplicate(p) {
+		return ""
+	}
+	if r.d.EncryptsNothing(p.subject()) {
+		return rules.VerdictUnencrypted
+	}
+	none, other := false, false
+	for _, ref := range slices.Concat(p.Refs, p.IKEEncr) {
+		c := r.c.Get(ref)
+		switch {
+		case c == nil:
+		case r.d.EncryptsNothing(c.subject()):
+			none = true
+		case slices.Contains(ciphers, c.Primitive):
+			other = true
+		}
+	}
+	switch {
+	case none && other:
+		return rules.VerdictEncryptionOptional
+	case none:
+		return rules.VerdictUnencrypted
+	}
+	return ""
+}
+
+// fromPhase1 gives an IPsec phase 2 that encrypts its verdicts, and returns the
+// phase 1s it takes them from. A phase 2 takes its phase 1's verdict. In
 // IKEv2 its first child SA is created in IKE_AUTH with keys from SK_d alone
 // (RFC 7296 §2.17), so its own PFS and additional rounds protect only later
 // child SAs. In IKEv1 its own PFS exchange is classical (RFC 9370 exists for
 // IKEv2 only), so it cannot raise the verdict; a KEM or round recorded on an
-// IKEv1 phase 2 is a contradiction. Several phase 1s must agree.
+// IKEv1 phase 2 is a contradiction. Several phase 1s must agree, unless the
+// CBOM says that any one of them can create the keys (anyOf). When one of them
+// is missing from the CBOM (model.UnknownPhase1), nothing is known.
 //
 // childless-ike (RFC 6023) can move the first child SA out of IKE_AUTH, into
 // an exchange that uses the phase 2's own key exchange. That takes a peer
 // that does it too, which one configuration does not show, so it is noted
 // and never raises the verdict.
-func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
+func (r *pqcRun) fromPhase1(p *Component) (KexResult, AuthResult, []*Component) {
 	unknownAuth := func(reason string) AuthResult {
 		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}
 	own := r.kexFor(p)
-	fail := func(reason string, auth AuthResult) (KexResult, AuthResult, *Component) {
+	fail := func(reason string, auth AuthResult) (KexResult, AuthResult, []*Component) {
 		own.Verdict, own.Reason, own.NISTCategory, own.Notes = rules.VerdictUnknown, reason, 0, []string{}
 		return own, auth, nil
 	}
@@ -958,18 +1004,29 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 	if len(parents) == 0 {
 		return fail("the phase 1 is not in the CBOM", unknownAuth("the phase 1 is not in the CBOM"))
 	}
+	if p.Properties[model.PropIPsecPhase1] == model.UnknownPhase1 {
+		const reason = "one of the phase 1s that can create its keys is not in the CBOM"
+		return fail(reason, unknownAuth(reason))
+	}
+	choice := len(parents) > 1 && p.Properties[model.PropIPsecPhase1] == model.AnyPhase1
+	if choice {
+		slices.SortStableFunc(parents, func(a, b *Component) int { return strings.Compare(a.Name, b.Name) })
+	}
 	parent := parents[0]
 	p1, auth := r.kexFor(parent), r.authFor(parent)
-	for _, other := range parents[1:] {
-		o := r.kexFor(other)
-		if oa := r.authFor(other); ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || oa.Verdict != auth.Verdict || !sameSides(oa, auth) {
-			return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
+	if choice {
+		p1, auth = r.anyOf(parents)
+	} else {
+		for _, other := range parents[1:] {
+			o := r.kexFor(other)
+			if oa := r.authFor(other); ikeVersion(other.ProtoVer) != ikeVersion(parent.ProtoVer) || o.Verdict != p1.Verdict || oa.Verdict != auth.Verdict || !sameSides(oa, auth) {
+				return fail("the phase 2 depends on more than one phase 1, and they differ", unknownAuth("the phase 2 depends on more than one phase 1, and they differ"))
+			}
+			p1.NISTCategory = lowerCategory(p1.NISTCategory, o.NISTCategory)
 		}
-		if o.NISTCategory != 0 && (p1.NISTCategory == 0 || o.NISTCategory < p1.NISTCategory) {
-			p1.NISTCategory = o.NISTCategory
-		}
+		parents = parents[:1]
 	}
-	if ikeVersion(parent.ProtoVer) == "1" {
+	if !slices.ContainsFunc(parents, func(c *Component) bool { return ikeVersion(c.ProtoVer) != "1" }) {
 		hasKEM := slices.ContainsFunc(own.Options, func(o KexOption) bool { return o.Class != ClassClassical && o.Class != ClassUnrecognised })
 		if len(own.Rounds) > 0 || hasKEM {
 			return fail("an IKEv1 phase 2 records an RFC 9370 round or a KEM, which IKEv1 does not have", auth)
@@ -979,7 +1036,93 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 		p1.Notes = append(slices.Clone(p1.Notes), rules.NoteChildlessIKE)
 	}
 	p1.Offered, p1.Rounds, p1.Options, p1.noOwn = own.Offered, own.Rounds, own.Options, own.noOwn
-	return p1, auth, parent
+	return p1, auth, parents
+}
+
+// anyOf gives the verdicts of a phase 2 whose keys any one of several phase 1s
+// can create (model.PropIPsecPhase1): IKEv2 with a fallback to IKEv1, or more
+// than one gateway. Which one it is depends on the peer, or on an attacker who
+// blocks the others. So its options are those of all of them, its key exchange
+// verdict is the one that a single phase 1 with all these options would have,
+// and its authentication is that of the weakest.
+func (r *pqcRun) anyOf(phase1s []*Component) (KexResult, AuthResult) {
+	auth := r.authFor(phase1s[0])
+	for _, c := range phase1s[1:] {
+		if a := r.authFor(c); authRank[a.Verdict] < authRank[auth.Verdict] {
+			auth = a
+		}
+	}
+	// KeyExchangeVerdicts runs from the best verdict to classical, then unknown.
+	rank := func(verdict string) int { return slices.Index(rules.KeyExchangeVerdicts, verdict) }
+	k := KexResult{Verdict: rules.VerdictPQ, Notes: []string{}}
+	alone := false // some option has a NIST KEM and no classical exchange
+	ppks := map[string]bool{}
+	for _, c := range phase1s {
+		p := r.kexFor(c)
+		if p.Verdict == rules.VerdictUnknown {
+			return KexResult{Verdict: rules.VerdictUnknown, Notes: []string{},
+				Reason: "any one of its phase 1s can create its keys, and that of " + clip(c.Name, 80) + " is unknown: " + p.Reason}, auth
+		}
+		if rank(p.Verdict) > rank(k.Verdict) {
+			k.Verdict = p.Verdict
+		}
+		alone = alone || p.Verdict == rules.VerdictPQ
+		category := p.NISTCategory
+		if p.Verdict == rules.VerdictOtherPQ { // some of its options may still have one
+			for _, o := range p.Options {
+				category = lowerCategory(category, o.NISTCategory)
+			}
+		}
+		k.NISTCategory = lowerCategory(k.NISTCategory, category)
+		k.PPK = p.PPK
+		ppks[p.PPK] = true
+		for _, n := range p.Notes {
+			if !slices.Contains(k.Notes, n) {
+				k.Notes = append(k.Notes, n)
+			}
+		}
+	}
+	someKey := ppks["required"] || ppks["optional"]
+	switch {
+	case len(ppks) == 1:
+	case ppks[model.KexUnknown]:
+		k.PPK = model.KexUnknown
+	case someKey:
+		k.PPK = "optional"
+	default:
+		k.PPK = ppkNotApplied
+	}
+	switch k.Verdict {
+	case rules.VerdictHybrid:
+		if alone {
+			k.Verdict = rules.VerdictPQ
+		}
+	case rules.VerdictOtherPQ:
+		k.NISTCategory = 0
+	case rules.VerdictPQOptional, rules.VerdictClassical:
+		k.Verdict = rules.VerdictClassical
+		if k.NISTCategory > 0 || someKey {
+			k.Verdict = rules.VerdictPQOptional
+		}
+	}
+	if !needsEveryRound(k.Verdict) {
+		k.Notes = slices.DeleteFunc(k.Notes, func(n string) bool { return n == rules.NoteAddKEResponder })
+	}
+	return k, auth
+}
+
+// needsEveryRound reports whether a verdict rests on the additional key
+// exchanges of every connection.
+func needsEveryRound(verdict string) bool {
+	return verdict == rules.VerdictHybrid || verdict == rules.VerdictPQ || verdict == rules.VerdictOtherPQ
+}
+
+// lowerCategory is the lower one of two NIST categories, of which 0 is none.
+func lowerCategory(a, b int) int {
+	if a == 0 || b == 0 {
+		return max(a, b)
+	}
+	return min(a, b)
 }
 
 // childlessMayHelp reports whether a phase 2 may be better protected than
@@ -987,7 +1130,7 @@ func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, *Component) {
 // and the phase 2's own key exchange has a post-quantum option and a better
 // verdict than the phase 1's.
 func childlessMayHelp(phase1 *Component, own, p1 string) bool {
-	if ikeVersion(phase1.ProtoVer) != "2" || phase1.Properties["cbom-netscan:fortios:childless-ike"] != "enable" {
+	if ikeVersion(phase1.ProtoVer) != "2" || fortiOS.property(phase1.Properties, "childless-ike") != "enable" {
 		return false
 	}
 	// KeyExchangeVerdicts runs from the best verdict to classical, then
@@ -1027,11 +1170,14 @@ func (r *pqcRun) computeAuth(p *Component) AuthResult {
 		missing, where := missingCertificates(p, certs)
 		if len(certs) == 0 {
 			if len(missing) > 0 {
-				return certsNotInBackup(missing, where)
+				return certsNotInBackup(p, missing, where)
+			}
+			if why := p.from.noCertificate(p); why != "" {
+				return unknown(why)
 			}
 			return none
 		}
-		return withMissing(r.certAuth(certs, nil), missing, where)
+		return withMissing(p, r.certAuth(certs, nil), missing, where)
 	case "ssh":
 		return r.sshAuth(p)
 	}
@@ -1065,17 +1211,17 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 	var a AuthResult
 	switch {
 	case len(certs) > 0:
-		a = withMissing(r.certAuth(certs, algs), missing, where)
+		a = withMissing(p, r.certAuth(certs, algs), missing, where)
 	case len(algs) > 0:
 		a = r.algAuth(algs, nil)
 		if a.Verdict == rules.VerdictPQ {
 			a = unknown("a post-quantum key is recorded without its certificate, so its chain cannot be checked")
 		}
-		a = withMissing(a, missing, where)
+		a = withMissing(p, a, missing, where)
 	case psk:
 		return AuthResult{Verdict: rules.VerdictPSK, Algorithms: []string{}}
 	case len(missing) > 0:
-		return certsNotInBackup(missing, where)
+		return certsNotInBackup(p, missing, where)
 	default:
 		return unknown("no authentication is recorded, for example a certificate that is not in the backup")
 	}
@@ -1091,8 +1237,8 @@ func (r *pqcRun) ikeLocal(p *Component, certs []*Component) AuthResult {
 // ikeRemote judges how an IKE peer authenticates, from model.PropAuthRemote
 // and model.PropAuthRemoteRefs. Without them (other tools, or cbom-netscan
 // before 0.5.0) the peer's side is unknown. A remote pre-shared key is psk;
-// a remote signature is classical only when the CA its certificate must chain
-// to is classical, and otherwise unknown, since the peer's own certificate is
+// a remote signature is classical only when a CA its certificate can chain to
+// is classical, and otherwise unknown, since the peer's own certificate is
 // never in a configuration; EAP is unknown.
 func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	method := p.Properties[model.PropAuthRemote]
@@ -1123,11 +1269,13 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	case model.AuthSignature:
 		// The CA is taken as the trust anchor for the peer's certificate
 		// (MAPPING.md §4.6): its own key bounds the peer, not the signature
-		// on it.
-		for _, c := range refs {
-			if c.AssetType != "certificate" {
-				continue
-			}
+		// on it. Of several CAs, any one will do, for an impostor too.
+		cas := slices.DeleteFunc(refs, func(c *Component) bool { return c.AssetType != "certificate" })
+		can := "must"
+		if len(cas) > 1 {
+			can = "can"
+		}
+		for _, c := range cas {
 			var key *Component
 			if m := r.c.Get(c.CertKey); m != nil {
 				key = r.c.Get(m.MaterialAlg)
@@ -1137,7 +1285,7 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 			}
 			if class, _ := r.algClass(key); class == rules.VerdictClassical {
 				return AuthResult{Verdict: rules.VerdictClassical, Algorithms: []string{clip(key.Name, 80)}, Certificates: []string{clip(c.Name, 80)}, Method: method,
-					Reason: fmt.Sprintf("the peer's certificate must chain to %s, whose key is classical", clip(c.Name, 80))}
+					Reason: fmt.Sprintf("the peer's certificate %s chain to %s, whose key is classical", can, clip(c.Name, 80))}
 			}
 		}
 		return unknown("the peer's certificate is not in the configuration")
@@ -1147,23 +1295,22 @@ func (r *pqcRun) ikeRemote(p *Component) AuthResult {
 	return unknown("how the peer authenticates is not known")
 }
 
-// certificateProps are the properties in which a FortiOS CBOM records the
-// local certificates a protocol names: an IKE tunnel's certificate, the SSL
-// VPN's servercert, and admin HTTPS's admin-server-cert.
-var certificateProps = []string{"certificate", "servercert", "admin-server-cert"}
-
 // missingCertificates returns the certificate names the configuration gives
 // p that no certificate it depends on has, and where the names are set, such
-// as "line 146" or "a firmware default". A certificate component of a FortiOS
-// CBOM is named "FortiOS certificate local NAME", with a scope suffix such as
-// " (global)"; the names it covers are removed from the configured list, word
-// by word, so a name with spaces is matched too. A name that cannot be
-// matched counts as missing, which makes the verdict unknown, never better.
+// as "line 146" or "a firmware default". A certificate component is named as
+// its platform names it, such as "FortiOS certificate local NAME", with a
+// scope suffix such as " (global)"; the names it covers are removed from the
+// configured list, word by word, so a name with spaces is matched too. A name
+// that cannot be matched counts as missing, which makes the verdict unknown,
+// never better.
 func missingCertificates(p *Component, certs []*Component) (missing []string, where string) {
-	const prefix = "cbom-netscan:fortios:"
+	on := p.from
+	if on == nil {
+		return nil, ""
+	}
 	var key string
-	for _, k := range certificateProps {
-		if strings.TrimSpace(p.Properties[prefix+k+":value"]) != "" {
+	for _, k := range on.ownCertificates {
+		if strings.TrimSpace(on.property(p.Properties, k+":value")) != "" {
 			key = k
 			break
 		}
@@ -1171,37 +1318,39 @@ func missingCertificates(p *Component, certs []*Component) (missing []string, wh
 	if key == "" {
 		return nil, ""
 	}
-	words := strings.Fields(p.Properties[prefix+key+":value"])
+	found := map[string]int{} // the words of the certificates' names, and how often
 	for _, c := range certs {
-		name, ok := strings.CutPrefix(c.Name, "FortiOS certificate local ")
-		if !ok {
-			continue
-		}
-		name = strings.TrimSuffix(name, scopeSuffix(name))
-		for _, w := range strings.Fields(name) {
-			if i := slices.Index(words, w); i >= 0 {
-				words = slices.Delete(words, i, i+1)
+		if name, ok := strings.CutPrefix(c.Name, on.certificate); ok {
+			for _, w := range strings.Fields(strings.TrimSuffix(name, scopeSuffix(name))) {
+				found[w]++
 			}
 		}
 	}
-	switch {
-	case p.Properties[prefix+key+":source"] == "default":
-		where = "a firmware default"
-	case p.Properties[prefix+key+":line"] != "":
-		where = "line " + p.Properties[prefix+key+":line"]
+	for _, w := range strings.Fields(on.property(p.Properties, key+":value")) {
+		if found[w] == 0 {
+			missing = append(missing, w)
+		} else {
+			found[w]--
+		}
 	}
-	if s := p.Properties[prefix+"scope"]; s != "" {
+	switch {
+	case on.property(p.Properties, key+":source") == "default":
+		where = "a firmware default"
+	case on.property(p.Properties, key+":line") != "":
+		where = "line " + on.property(p.Properties, key+":line")
+	}
+	if s := on.property(p.Properties, "scope"); s != "" {
 		if where != "" {
 			where += ", "
 		}
 		where += s
 	}
-	return words, where
+	return missing, where
 }
 
 // scopeSuffix returns the trailing " (...)" groups of a certificate
-// component's name that cbom-netscan adds: a scope such as " (global)" or
-// " (vdom branch)", and " (line N)" for a split duplicate.
+// component's name that cbom-netscan adds: a scope such as " (global)",
+// " (vdom branch)" or " (vsys vsys2)", and " (line N)" for a split duplicate.
 func scopeSuffix(name string) string {
 	out := ""
 	for {
@@ -1210,7 +1359,7 @@ func scopeSuffix(name string) string {
 			return out
 		}
 		inner := name[i+2 : len(name)-1]
-		if inner != "global" && !strings.HasPrefix(inner, "vdom ") && !strings.HasPrefix(inner, "line ") {
+		if inner != "global" && !slices.ContainsFunc([]string{"vdom ", "vsys ", "line "}, func(s string) bool { return strings.HasPrefix(inner, s) }) {
 			return out
 		}
 		out = name[i:] + out
@@ -1218,11 +1367,11 @@ func scopeSuffix(name string) string {
 	}
 }
 
-// certsNotInBackup is the authentication of a protocol whose configured
+// certsNotInBackup is the authentication of a protocol p whose configured
 // certificates are all missing from the backup: unknown, naming them.
-func certsNotInBackup(missing []string, where string) AuthResult {
+func certsNotInBackup(p *Component, missing []string, where string) AuthResult {
 	return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: missingText(missing, where, ""),
-		Notes: []string{rules.NoteCertNotInBackup}}
+		Notes: []string{p.from.missingNote}}
 }
 
 // withMissing takes the verdict from the certificates found and adds the
@@ -1230,7 +1379,7 @@ func certsNotInBackup(missing []string, where string) AuthResult {
 // than unknown (post-quantum) becomes unknown; classical or unknown stays,
 // since a missing certificate cannot make it better. The reason names the
 // missing ones in either case.
-func withMissing(a AuthResult, missing []string, where string) AuthResult {
+func withMissing(p *Component, a AuthResult, missing []string, where string) AuthResult {
 	if len(missing) == 0 {
 		return a
 	}
@@ -1243,8 +1392,8 @@ func withMissing(a AuthResult, missing []string, where string) AuthResult {
 	default:
 		a.Reason = missingText(missing, where, "")
 	}
-	if !slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
-		a.Notes = append(a.Notes, rules.NoteCertNotInBackup)
+	if !slices.Contains(a.Notes, p.from.missingNote) {
+		a.Notes = append(a.Notes, p.from.missingNote)
 	}
 	return a
 }
@@ -1271,14 +1420,16 @@ func missingText(missing []string, where, tail string) string {
 	return what + " " + verb + " not in the backup" + tail
 }
 
+// authRank orders the authentication verdicts, the weakest first.
+var authRank = map[string]int{rules.VerdictClassical: 0, rules.VerdictUnknown: 1, rules.VerdictPSK: 2, rules.VerdictPQ: 3}
+
 // combineSides gives an IKE tunnel's verdict from its two directions. RFC
 // 7296 §2.15 lets each side authenticate with its own method and keys; since
 // impersonating either side is enough, the weaker holds: classical, then
 // unknown, then psk, then pq. The peer's side is never pq.
 func combineSides(local, remote AuthResult) AuthResult {
-	rank := map[string]int{rules.VerdictClassical: 0, rules.VerdictUnknown: 1, rules.VerdictPSK: 2, rules.VerdictPQ: 3}
 	out := local
-	if rank[remote.Verdict] < rank[local.Verdict] {
+	if authRank[remote.Verdict] < authRank[local.Verdict] {
 		out = remote
 		out.Method = ""
 	}
@@ -1303,7 +1454,8 @@ func sameSides(a, b AuthResult) bool {
 	return side(a.Local) == side(b.Local) && side(a.Remote) == side(b.Remote)
 }
 
-// sshAuth judges SSH by its host-key signature algorithms.
+// sshAuth judges SSH by its host-key algorithms: a signature algorithm, or the
+// key alone where that is all the configuration says, as for RSA in PAN-OS.
 func (r *pqcRun) sshAuth(p *Component) AuthResult {
 	unknown := func(reason string) AuthResult {
 		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
@@ -1315,13 +1467,16 @@ func (r *pqcRun) sshAuth(p *Component) AuthResult {
 		c := r.c.Get(ref)
 		switch {
 		case c == nil:
-		case c.Primitive == "signature":
+		case c.Primitive == "signature" || c.Primitive == "pke":
 			keys = append(keys, c)
 		case c.Primitive == "unknown" || c.Primitive == "" || c.Primitive == "other":
 			unrecognised = true // might be a host-key algorithm
 		}
 	}
 	if len(keys) == 0 {
+		if why := p.from.noHostKey(p); why != "" {
+			return unknown(why)
+		}
 		return none
 	}
 	a := r.algAuth(keys, nil)
@@ -1357,8 +1512,10 @@ func (r *pqcRun) algAuth(algs []*Component, incomplete error) AuthResult {
 	a := AuthResult{Algorithms: []string{}}
 	var classical, unknownAlg bool
 	var unknownName string
+	named := map[string]bool{}
 	for _, c := range algs {
-		if n := clip(c.Name, 80); !slices.Contains(a.Algorithms, n) {
+		if n := clip(c.Name, 80); !named[n] {
+			named[n] = true
 			a.Algorithms = append(a.Algorithms, n)
 		}
 		switch class, cat := r.algClass(c); class {
@@ -1489,27 +1646,4 @@ func (r *pqcRun) issuer(cert *Component, seen map[*Component]bool, depth int, w 
 		return nil, false
 	}
 	return issuers[0], true
-}
-
-// lines returns a protocol's configuration lines and the defaults table its
-// other values come from. A protocol can have both: an SSL VPN DTLS version
-// that comes from the firmware defaults still records the servercert line.
-func lines(p *Component) (*LineRange, string) {
-	var lr *LineRange
-	for _, o := range p.Occurrences {
-		if o.Line <= 0 {
-			continue
-		}
-		if lr == nil {
-			lr = &LineRange{First: o.Line, Last: o.Line}
-		}
-		lr.First, lr.Last = min(lr.First, o.Line), max(lr.Last, o.Line)
-	}
-	return lr, defaultsTable(p)
-}
-
-// defaultsTable is the firmware defaults table some of a component's values
-// come from, or "" when every value is configured or unknown.
-func defaultsTable(p *Component) string {
-	return p.Properties["cbom-netscan:fortios:defaults-table"]
 }

@@ -67,7 +67,7 @@ body:
     id: vendors
     attributes:
       label: Which other devices or vendors should it read?
-      description: For example Check Point, Palo Alto, Cisco, Juniper, F5, or a FortiOS section it does not inventory yet.
+      description: For example Check Point, Cisco, Juniper, F5, or a section of FortiOS or PAN-OS it does not inventory yet.
   - type: textarea
     id: other
     attributes:

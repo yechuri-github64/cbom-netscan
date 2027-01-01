@@ -29,10 +29,10 @@ body:
     validations:
       required: true
   - type: input
-    id: fortios
+    id: firmware
     attributes:
-      label: FortiOS version of the backup
-      description: From the backup's first line, for example 7.6.7 build 3704. The version only, not the line.
+      label: Firmware of the firewall
+      description: For example FortiOS 7.6.7 build 3704 (from the first line of the backup) or PAN-OS 12.1.8 (from the version in the config element). The version only, not the line.
   - type: textarea
     id: what
     attributes:

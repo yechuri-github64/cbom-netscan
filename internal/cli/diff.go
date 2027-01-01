@@ -33,7 +33,7 @@ func newDiffCmd(version string) *cobra.Command {
 		Use:   "diff <old.cdx.json> <new.cdx.json>",
 		Short: "Compare two CBOMs of the same device",
 		Long: `Compares two CycloneDX 1.6 CBOMs of the same device, such as last
-quarter's and this quarter's from "cbom-netscan fortios", and writes what
+quarter's and this quarter's from fortios or panos, and writes what
 changed: the post-quantum summary before and after, the protocols whose pqc
 result changed (verdicts, categories, notes, PPK, the reason for an unknown
 verdict), and the components added, removed and changed. Markdown, the

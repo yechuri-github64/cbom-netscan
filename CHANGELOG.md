@@ -9,13 +9,43 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Added
 
-- Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode
-  with a preshared key, which lets an attacker try keys offline. The rule set
-  `classical` is version 4, with the new rules `ikev1`,
-  `ikev1-aggressive-psk`, `des`, `md5-mac` and `md5-signature`.
-- Suggested changes, with commands, for the weaknesses that had none: IKEv1
-  aggressive mode with a preshared key, DES, 3DES, Diffie-Hellman groups 1, 2
-  and 5, MD5 and SHA-1, in IPsec tunnels and in admin SSH. For a certificate
+- Palo Alto Networks firewalls (PAN-OS), as a **beta**. `check` sees by itself
+  which maker's firewall a file is from, and the new command `panos` writes a
+  CBOM from the XML configuration that such a firewall exports. The CBOM has
+  the IKE gateways and IPsec tunnels with the settings of their crypto
+  profiles, the TLS of the web interface, of GlobalProtect and of the
+  Authentication Portal, the SSH server, and the certificates. The reports
+  judge it by the same rules as a FortiGate, and suggest changes with the
+  commands for PAN-OS. All of it follows Palo Alto Networks' documentation,
+  which [docs/panos-parser-research.md](docs/panos-parser-research.md) quotes;
+  the results and the commands have not been tried on a running firewall yet.
+  The [usage guide](docs/usage.md#panos) says how to export the file, and
+  [MAPPING.md §10](MAPPING.md#10-pan-os-beta) what is read and what is not.
+- `assess` can judge a tunnel that may use any one of several phase 1s, such as
+  IKEv2 with a fallback to IKEv1: `cbom-netscan:ipsec:phase1` = `any` in the
+  CBOM. [docs/verdicts.md](docs/verdicts.md) has the rows for it. A FortiOS
+  tunnel has one phase 1.
+- When a CBOM says why the options of a key exchange are not known
+  (`cbom-netscan:kex:unknown-reason`), the reports give that reason.
+- Reports say when they may be incomplete: Panorama or Strata Cloud Manager
+  manages the firewall, and the configuration has no settings from there. In the
+  JSON report that is `coverage.incomplete`, and `fleet` marks the device.
+- Reports now also list IKEv1, DES and MD5 as weak, and IKEv1 aggressive mode.
+  With a preshared key, that mode lets an attacker try keys offline; with a
+  certificate, it shows who the two ends are. The new rules are `ikev1`,
+  `ikev1-aggressive-psk`, `ikev1-auto-psk` (for PAN-OS, whose mode auto accepts
+  aggressive mode too), `ikev1-aggressive-cert`, `des`, `md5-mac` and
+  `md5-signature`.
+- Reports now list IPsec tunnels that can run without encryption: with null as
+  the encryption, or with AH alone (PAN-OS). These findings have a status of
+  their own, `unencrypted`. Also new are findings for encryption without an
+  integrity check, for RC4 in TLS and SSH, and for Blowfish and CAST-128 in
+  SSH. The rules are `no-encryption`, `ah-alone`, `no-integrity`, `rc4` and
+  `blowfish-cast128`. The rule set `classical` is now version 6.
+- Suggested changes, with commands, for the weaknesses that had none: tunnels
+  without encryption or without an integrity check, IKEv1 aggressive mode,
+  RC4, DES, 3DES, Blowfish, CAST-128, Diffie-Hellman groups 1, 2 and 5, MD5 and
+  SHA-1, in IPsec tunnels and in admin SSH. For a certificate
   with a short key, or with an MD5 or SHA-1 signature, the report says what to
   replace it with. Each change names the tunnels, services and certificates it
   is for, with their configuration lines.
@@ -26,13 +56,42 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   given up, or soon will, although no practical attack on it is known, such
   as MD5 and SHA-1 in HMAC. It comes after the post-quantum changes. In the
   JSON report, the `group` of a change can now be `outdated`.
+- The JSON report names the operating system of the device, as `device.os`.
 
 ### Changed
 
+- The rule set `pqc` is now version 7. Its new notes `addke-fallback` and
+  `cert-not-in-config` are for PAN-OS, and what it says about a classical
+  authentication fits a peer with more than one possible CA. For a FortiGate, only
+  a tunnel that can run without encryption gets another verdict (see Security).
+- A finding about TLS 1.0, TLS 1.1 or DTLS 1.0 gives the line of the setting for
+  the lowest version. It gave every line of the service before.
+- A finding about an algorithm that comes from a default of the firmware says
+  which setting has that default. It said before that the CBOM has no location
+  for it.
+- A suggested change lists each of its sources once.
+- The Markdown report lists the sources of the notes that it has, not of all
+  notes of the rule set.
+- When a CBOM does not say that it comes from a firewall that the suggested
+  changes are for, the reason under "No change suggested" names both FortiOS
+  and PAN-OS.
+- "No change suggested" also says when a change depends on the exact release and
+  the CBOM has only its branch, when the version is not the name of a release,
+  and when a tunnel that requires a post-quantum preshared key offers a
+  post-quantum key exchange too.
+- A TLS 1.3 service whose key exchange is not recorded, and that is classical
+  because its firmware has no post-quantum groups, now reads "classical in this
+  firmware". It read "classical before TLS 1.3". A tunnel whose key exchange is
+  not recorded shows its post-quantum preshared key.
+- `fortios` says so when a file looks like the XML of a PAN-OS configuration.
+- The default limits keep peak memory near 3 GB, not 2 GB as
+  [SECURITY.md](SECURITY.md#resource-limits) and the message about a limit said.
+  That was measured with 0.1.2, and components have more properties now. The
+  limits are the same.
 - The HTML and text reports list all tunnels with IKEv1 in one entry, which
-  counts as one weak setting. The same goes for tunnels in aggressive mode, and
-  for tunnels that allow signatures with SHA-1. The Markdown and JSON reports
-  have a finding for each tunnel.
+  counts as one weak setting. The same goes for tunnels in aggressive mode,
+  for tunnels with AH alone, and for tunnels that allow signatures with SHA-1.
+  The Markdown and JSON reports have a finding for each tunnel.
 - A finding on one setting of a tunnel, such as its IKE version, gives the
   line of that setting, or says that the value is the firmware's default. It
   gave all lines of the tunnel before.
@@ -44,11 +103,28 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   "No change suggested".
 - The commands for Diffie-Hellman group 20 are for phase 1, for phase 2 or for
   both, whichever the change is for.
-- The change table `fortios-changes` is now version 5.
+- The change table `fortios-changes` is now version 6.
 
 ### Security
 
-- A small crafted backup could still need a lot of memory. The CBOM repeats the
+- **Check your reports if a tunnel may use null encryption.** From 0.4.0 to 0.8.0,
+  an IPsec phase 2 with null among its proposals, such as `null-sha256`, had the
+  verdict of its phase 1, such as "Hybrid", and no finding. But whoever can see
+  traffic that is not encrypted can read it today, whatever the key exchange is.
+  Such a tunnel now has the verdict "Not encrypted", or "Encryption optional"
+  when a peer can pick encryption too, and a finding with the change to make. A
+  CBOM that you already have is enough: run `assess` or `fleet` on it again.
+- A small crafted backup could keep cbom-netscan busy for a very long time,
+  because it read a certificate again for each tunnel that uses it. With 250
+  copies of one certificate and 3,000 tunnels, a backup of 363 KB took 18 s
+  (`fortios`), and takes 0.4 s now. Each certificate that a tunnel or service
+  uses also counts toward `--max-evidence` now: a backup of 15 MB could have
+  3 million of them, which needed 900 MB of memory.
+- The same was possible with many copies of one crafted name: 2,000 tunnels
+  (132 KB) took 21 s, and take 0.5 s now.
+- And with a very long list of SSH algorithms or certificates: 40,000 names of
+  algorithms (258 KB) took 7 s, and take 0.7 s now.
+- A small crafted backup could also need a lot of memory. The CBOM repeats the
   name of a VDOM, tunnel or certificate for each of its settings, and nothing
   limited the length of such a name: 78 KB with a long VDOM name needed about
   700 MB. A backup is now refused when one of these names, or a config path, is

@@ -124,6 +124,23 @@ func TestLimitsZeroAllowsNothing(t *testing.T) {
 	}
 }
 
+// TestCountEvidence: places that are not stored, because they are the same as
+// one that is, count toward the evidence limit too.
+func TestCountEvidence(t *testing.T) {
+	inv := NewInventory()
+	inv.Limits.Evidence = 5
+	inv.Add(tunnel(0))
+	inv.CountEvidence(4)
+	if err := inv.Exceeded(); err != nil {
+		t.Fatalf("at the limit: %v", err)
+	}
+	inv.CountEvidence(1)
+	var le *LimitError
+	if err := inv.Exceeded(); !errors.As(err, &le) || le.Kind != "evidence" || le.Limit != 5 {
+		t.Fatalf("Exceeded() = %v, want an evidence LimitError at 5", err)
+	}
+}
+
 // TestCountExternalWarnings: warnings kept outside the inventory count
 // toward the evidence limit without being stored, and a LimitError reports
 // the configured limit.

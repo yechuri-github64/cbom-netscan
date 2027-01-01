@@ -1,0 +1,971 @@
+{
+  "reportFormat": "cbom-netscan/assessment/v1",
+  "tool": {
+    "name": "cbom-netscan",
+    "version": "test"
+  },
+  "cbom": {
+    "file": "panos-mlkem-12.1.cdx.json",
+    "sha256": "0e237c44658e676336473c478ae37fb3542df47ed9ff99c6319d0ec4f53b702b",
+    "serialNumber": "urn:uuid:9d5ecedf-1c62-5bab-9db7-dad5cd361221",
+    "timestamp": "2026-10-11T00:00:00Z",
+    "generator": "cbom-netscan test"
+  },
+  "device": {
+    "os": "PAN-OS",
+    "firmware": "12.1.8"
+  },
+  "coverage": {
+    "sectionsRecorded": true,
+    "sectionsRead": [
+      "certificate",
+      "certificate-profile",
+      "ssl-tls-service-profile",
+      "deviceconfig system ssh",
+      "deviceconfig system ssl-tls-service-profile",
+      "global-protect global-protect-gateway",
+      "global-protect global-protect-portal",
+      "network ike crypto-profiles",
+      "network ike gateway",
+      "network tunnel ipsec"
+    ],
+    "sectionsNotRead": [],
+    "settingsNotAssessed": [],
+    "protocols": 10,
+    "certificates": 2
+  },
+  "ruleSets": [
+    {
+      "id": "pqc",
+      "version": 7,
+      "date": "2027-01-01",
+      "title": "Post-quantum key exchange and authentication",
+      "sha256": "a2331892c785334ad285bb4f8eb57106ff938646ad9fbbfdb64ef0d62bda13f9"
+    },
+    {
+      "id": "classical",
+      "version": 6,
+      "date": "2027-01-01",
+      "title": "Classical weaknesses",
+      "sha256": "3729204904249909902fd36e9d2e1b9b7b8593b8b57a33f6155e0c55b1556cf3"
+    },
+    {
+      "id": "precaution",
+      "version": 1,
+      "date": "2026-12-28",
+      "title": "Precautions",
+      "advice": true,
+      "sha256": "d686db049597cef4132e704fec5aeba6c7c359699c9fd73a05291c3cd2501cf2"
+    }
+  ],
+  "factTable": {
+    "id": "panos-facts",
+    "version": 1,
+    "date": "2026-12-30",
+    "title": "PAN-OS firmware facts",
+    "sha256": "480eb124657e195fc2a4735c6b8186c2b0239014101662dbe9963825e42d83dc"
+  },
+  "changes": [
+    {
+      "id": "ipsec-mlkem",
+      "group": "post-quantum",
+      "title": "Add an ML-KEM key exchange to the tunnel",
+      "change": "Add ML-KEM-1024 as an additional key exchange (RFC 9370) after the classical one. ML-KEM-1024 is the highest of the three ML-KEM levels; ML-KEM-768, NIST's default, comes second for a peer that does not have it. The gateway uses the round only when it is enabled there too. PAN-OS falls back to a classical exchange with a peer that supports none of this, so the next report says Post-quantum optional, and a mandatory post-quantum preshared key closes that gap. The command show vpn ike-sa, outside configuration mode, shows what a tunnel really uses.",
+      "commands": [
+        {
+          "lines": [
+            "set network ike crypto-profiles ike-crypto-profiles PROFILE ake ake-1 [ ml-kem-1024 ml-kem-768 ]",
+            "set network ike gateway GATEWAY protocol ikev2 pq-kem enable yes",
+            "set network ike gateway GATEWAY protocol ikev2 ikev2-fragment enable yes",
+            "# if ake-1 has an older algorithm, such as kyber-768, delete it once both ends have ML-KEM:",
+            "# delete network ike crypto-profiles ike-crypto-profiles PROFILE ake ake-1 kyber-768",
+            "# if the profile has ake enabled no: set network ike crypto-profiles ike-crypto-profiles PROFILE ake enabled yes"
+          ]
+        }
+      ],
+      "needs": "The peer supports IKEv2 additional key exchanges with ML-KEM-1024 (IANA transform 37) or ML-KEM-768 (36); a Palo Alto Networks peer needs PAN-OS 12.1 or later. An ML-KEM-1024 key is 1568 bytes, more than one packet holds on most networks, so IKEv2 fragmentation has to be on at both ends. The IPSec crypto profile can have such a round too, with one algorithm: both ends need the same one, or the rekey fails. Gateways for peers with changing addresses that share a local address must all have the same IKE crypto profile and the same settings here. Palo Alto Networks lists ML-KEM for PAN-OS 12.1, but its own lab guide for such a tunnel asks for 12.2.3 or later.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway backup-line",
+          "bomRef": "crypto/59a8a2737c65fe32",
+          "lines": {
+            "first": 220,
+            "last": 227
+          },
+          "profiles": [
+            {
+              "name": "IKE crypto profile classical",
+              "lines": {
+                "first": 108,
+                "last": 114
+              }
+            }
+          ],
+          "defaults": "12.1"
+        }
+      ],
+      "sources": [
+        "Palo Alto Networks, google-cloud-nsi-pqc, a lab for PAN-OS 12.1.2 and later (IPsec: 12.2.3 and later), module 5 (its commands for an IPsec tunnel with ML-KEM and a post-quantum preshared key)",
+        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 9242 and RFC 9370 Hybrid Keys",
+        "Palo Alto Networks, Quantum Security Administration, How RFC 9242 and RFC 9370 Resist Quantum Computing Threats",
+        "Palo Alto Networks, New Set Commands in PAN-OS 12.1, ike-crypto-profiles and ipsec-crypto-profiles (the first release with ml-kem-512, ml-kem-768 and ml-kem-1024)",
+        "Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (2026-11-30)",
+        "CERT-In Advisory CIAD-2026-0063, Suggested Algorithms for Migration, key establishment - ML-KEM-1024 (2026-12-04)",
+        "NIST FIPS 203, section 8",
+        "NIST FIPS 203, table 3 (ML-KEM-1024: encapsulation key and ciphertext of 1568 bytes each)"
+      ]
+    },
+    {
+      "id": "ipsec-ppk",
+      "group": "post-quantum",
+      "title": "Require a post-quantum preshared key",
+      "change": "Require an RFC 8784 post-quantum preshared key with at least 256 bits of entropy, besides the tunnel's own key or certificate. In mandatory mode the firewall refuses an IKEv2 peer without it, so nothing falls back to a classical exchange in IKEv2. A gateway in IKEv2 preferred mode still falls back to IKEv1, where the key does nothing, so set IKEv2 only there. It protects the keys of the IPsec traffic; it does not protect the initial IKE SA, which carries the peers' identities, and it does not make the authentication post-quantum. On PAN-OS 11.1, set it in the web interface: Network, Network Profiles, IKE Gateways, Advanced Options, IKEv2, PQ PPK.",
+      "commands": [
+        {
+          "lines": [
+            "set network ike gateway GATEWAY protocol ikev2 pq-ppk enabled yes",
+            "set network ike gateway GATEWAY protocol ikev2 pq-ppk negotiation-mode mandatory",
+            "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID key SECRET",
+            "set network ike gateway GATEWAY protocol ikev2 pq-ppk keys KEYID enabled yes",
+            "# only if the gateway has version ikev2-preferred, which still falls back to IKEv1:",
+            "set network ike gateway GATEWAY protocol version ikev2",
+            "# SECRET: at least 64 random hexadecimal characters (256 bits), the same on both peers",
+            "# KEYID: up to 31 characters, the same on both peers"
+          ]
+        }
+      ],
+      "needs": "The peer supports RFC 8784 and has the same KeyID and secret, both active. Negotiation mode preferred lets you try this first, but it falls back to a classical exchange, so change it to mandatory once both ends have the key. PAN-OS does not show the secret again later, so store it safely. Gateways for peers with changing addresses that share a local address must all have the same settings here.",
+      "affected": [
+        {
+          "name": "PAN-OS IKE gateway backup-line",
+          "bomRef": "crypto/59a8a2737c65fe32",
+          "lines": {
+            "first": 220,
+            "last": 227
+          },
+          "profiles": [
+            {
+              "name": "IKE crypto profile classical",
+              "lines": {
+                "first": 108,
+                "last": 114
+              }
+            }
+          ],
+          "defaults": "12.1"
+        },
+        {
+          "name": "PAN-OS IKE gateway certificates",
+          "bomRef": "crypto/1bfb0923c1da5218",
+          "lines": {
+            "first": 197,
+            "last": 210
+          },
+          "profiles": [
+            {
+              "name": "certificate profile vpn-peers",
+              "lines": {
+                "first": 48,
+                "last": 48
+              }
+            },
+            {
+              "name": "IKE crypto profile quantum",
+              "lines": {
+                "first": 88,
+                "last": 99
+              }
+            }
+          ],
+          "defaults": "12.1"
+        }
+      ],
+      "sources": [
+        "Palo Alto Networks, Quantum Security Administration, Best Practices for Resisting Post-Quantum Attacks",
+        "Palo Alto Networks, Quantum Security Administration, Configure Post-Quantum IKEv2 VPNs with RFC 8784 PPKs",
+        "Palo Alto Networks, New Set Commands in PAN-OS 11.2, network ike gateway",
+        "RFC 8784, Mixing Preshared Keys in IKEv2 for Post-quantum Security, section 6",
+        "RFC 8784, section 6"
+      ]
+    },
+    {
+      "id": "certificate-longer-key",
+      "group": "precaution",
+      "title": "Give certificates a longer key when you renew them",
+      "change": "Create the key of the next certificate as ECDSA P-384, or as RSA with 3072 bits or more. The key of a CA certificate can only be changed by whoever runs the CA.",
+      "needs": "Whoever checks the certificate supports the new key: current browsers accept both kinds, while an older VPN peer may accept only RSA.",
+      "affected": [
+        {
+          "name": "PAN-OS certificate gw.example.net",
+          "bomRef": "crypto/e9cb44869c4a0b15",
+          "lines": {
+            "first": 27,
+            "last": 27
+          }
+        }
+      ],
+      "sources": [
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), Table II, RSA for digital signatures"
+      ]
+    }
+  ],
+  "noChange": [
+    {
+      "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.3",
+      "reason": "a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one"
+    },
+    {
+      "name": "PAN-OS GlobalProtect portal remote-users TLS 1.3",
+      "reason": "a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one"
+    },
+    {
+      "name": "PAN-OS IKE gateway shared-key",
+      "reason": "a post-quantum preshared key is required, and a post-quantum key exchange is offered too"
+    },
+    {
+      "name": "PAN-OS admin HTTPS TLS 1.3",
+      "reason": "a post-quantum key exchange is offered already, and PAN-OS has no documented setting that makes it the only one"
+    },
+    {
+      "name": "PAN-OS admin SSH",
+      "reason": "no sourced post-quantum change for this protocol on PAN-OS 12.1.8 in this version"
+    },
+    {
+      "name": "Authentication",
+      "reason": "no change in this version; post-quantum authentication, with ML-DSA or SLH-DSA certificates, is the step after key exchange"
+    }
+  ],
+  "changeTable": {
+    "id": "panos-changes",
+    "version": 2,
+    "date": "2027-01-01",
+    "title": "PAN-OS changes",
+    "note": "Enter the commands in configuration mode, check them with validate full, and commit after the last one: before that, nothing changes. They come from Palo Alto Networks' own documents and have not been tried on a firewall yet. In a list, set adds an entry and delete removes one. A change to a profile reaches every gateway, tunnel and service that uses the profile. If Panorama manages this firewall, change its template there instead.",
+    "sha256": "c983958835f3f7f733d05a0f7fce8353f4d5605d7f6823228724f1d3d1559c93"
+  },
+  "protocols": [
+    {
+      "bomRef": "crypto/1baf587c41daecae",
+      "name": "PAN-OS GlobalProtect gateway remote-users TLS 1.3",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.3",
+      "keyExchange": {
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "X25519MLKEM768",
+          "SecP384r1MLKEM1024",
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "X25519MLKEM768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "SecP384r1MLKEM1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          },
+          {
+            "algorithms": [
+              "ECDHE"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "DHE"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate gw.example.net"
+        ]
+      },
+      "lines": {
+        "first": 326,
+        "last": 326
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile quantum",
+          "lines": {
+            "first": 56,
+            "last": 64
+          }
+        }
+      ],
+      "defaults": "12.1"
+    },
+    {
+      "bomRef": "crypto/305c756fbf7974ea",
+      "name": "PAN-OS GlobalProtect portal remote-users TLS 1.3",
+      "type": "tls",
+      "service": "globalprotect-tls",
+      "version": "1.3",
+      "keyExchange": {
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "X25519MLKEM768",
+          "SecP384r1MLKEM1024",
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "X25519MLKEM768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "SecP384r1MLKEM1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          },
+          {
+            "algorithms": [
+              "ECDHE"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "DHE"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate gw.example.net"
+        ]
+      },
+      "lines": {
+        "first": 320,
+        "last": 320
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile quantum",
+          "lines": {
+            "first": 56,
+            "last": 64
+          }
+        }
+      ],
+      "defaults": "12.1"
+    },
+    {
+      "bomRef": "crypto/59a8a2737c65fe32",
+      "name": "PAN-OS IKE gateway backup-line",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ECP-384"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "lines": {
+        "first": 220,
+        "last": 227
+      },
+      "profiles": [
+        {
+          "name": "IKE crypto profile classical",
+          "lines": {
+            "first": 108,
+            "last": 114
+          }
+        }
+      ],
+      "defaults": "12.1"
+    },
+    {
+      "bomRef": "crypto/1bfb0923c1da5218",
+      "name": "PAN-OS IKE gateway certificates",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-384"
+        ],
+        "additionalRounds": [
+          [
+            "ML-KEM-1024",
+            "ML-KEM-768",
+            "none"
+          ]
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          },
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "addke-fallback"
+        ]
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate gw.example.net"
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "ECDSA-P256",
+            "ECDSA-SHA384",
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "PAN-OS certificate gw.example.net"
+          ]
+        },
+        "remote": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "PAN-OS certificate lab-root-ca"
+          ],
+          "reason": "the peer's certificate must chain to PAN-OS certificate lab-root-ca, whose key is classical",
+          "method": "signature"
+        }
+      },
+      "lines": {
+        "first": 197,
+        "last": 210
+      },
+      "profiles": [
+        {
+          "name": "certificate profile vpn-peers",
+          "lines": {
+            "first": 48,
+            "last": 48
+          }
+        },
+        {
+          "name": "IKE crypto profile quantum",
+          "lines": {
+            "first": 88,
+            "last": 99
+          }
+        }
+      ],
+      "defaults": "12.1"
+    },
+    {
+      "bomRef": "crypto/0ebe380e241c3b72",
+      "name": "PAN-OS IKE gateway shared-key",
+      "type": "ike",
+      "version": "2",
+      "keyExchange": {
+        "verdict": "ppk",
+        "label": "Classical + post-quantum preshared key",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-384"
+        ],
+        "additionalRounds": [
+          [
+            "ML-KEM-1024",
+            "ML-KEM-768",
+            "none"
+          ]
+        ],
+        "ppk": "required",
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          },
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "ppk"
+        ]
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "lines": {
+        "first": 160,
+        "last": 177
+      },
+      "profiles": [
+        {
+          "name": "IKE crypto profile quantum",
+          "lines": {
+            "first": 88,
+            "last": 99
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/084b13cc542e7441",
+      "name": "PAN-OS IPsec tunnel certificates",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "none"
+        ],
+        "options": [],
+        "notes": [
+          "addke-fallback"
+        ]
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate gw.example.net"
+        ],
+        "local": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "ECDSA-P256",
+            "ECDSA-SHA384",
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "PAN-OS certificate gw.example.net"
+          ]
+        },
+        "remote": {
+          "verdict": "classical",
+          "label": "Classical",
+          "algorithms": [
+            "ECDSA-P384"
+          ],
+          "certificates": [
+            "PAN-OS certificate lab-root-ca"
+          ],
+          "reason": "the peer's certificate must chain to PAN-OS certificate lab-root-ca, whose key is classical",
+          "method": "signature"
+        }
+      },
+      "fromPhase1": "PAN-OS IKE gateway certificates",
+      "fromPhase1Ref": "crypto/1bfb0923c1da5218",
+      "lines": {
+        "first": 250,
+        "last": 252
+      },
+      "profiles": [
+        {
+          "name": "IPsec crypto profile no-pfs",
+          "lines": {
+            "first": 145,
+            "last": 153
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/383793ea558f0f33",
+      "name": "PAN-OS IPsec tunnel shared-key",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "ppk",
+        "label": "Classical + post-quantum preshared key",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-384"
+        ],
+        "additionalRounds": [
+          [
+            "ML-KEM-1024"
+          ]
+        ],
+        "ppk": "required",
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384",
+              "ML-KEM-1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          }
+        ],
+        "notes": [
+          "ppk"
+        ]
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "fromPhase1": "PAN-OS IKE gateway shared-key",
+      "fromPhase1Ref": "crypto/0ebe380e241c3b72",
+      "lines": {
+        "first": 241,
+        "last": 243
+      },
+      "profiles": [
+        {
+          "name": "IPsec crypto profile quantum",
+          "lines": {
+            "first": 120,
+            "last": 131
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/2e6d3c6ce3c2114b",
+      "name": "PAN-OS IPsec tunnel two-lines",
+      "type": "ipsec",
+      "keyExchange": {
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "ECP-384"
+        ],
+        "ppk": "optional",
+        "options": [
+          {
+            "algorithms": [
+              "ECP-384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": [
+          "ppk"
+        ]
+      },
+      "authentication": {
+        "verdict": "psk",
+        "label": "Pre-shared key",
+        "algorithms": [],
+        "local": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": []
+        },
+        "remote": {
+          "verdict": "psk",
+          "label": "Pre-shared key",
+          "algorithms": [],
+          "method": "psk"
+        }
+      },
+      "fromPhase1": "PAN-OS IKE gateway backup-line",
+      "fromPhase1Ref": "crypto/59a8a2737c65fe32",
+      "orPhase1": [
+        {
+          "bomRef": "crypto/0ebe380e241c3b72",
+          "name": "PAN-OS IKE gateway shared-key",
+          "type": "protocol"
+        }
+      ],
+      "lines": {
+        "first": 259,
+        "last": 262
+      },
+      "profiles": [
+        {
+          "name": "IPsec crypto profile classical",
+          "lines": {
+            "first": 134,
+            "last": 142
+          }
+        }
+      ]
+    },
+    {
+      "bomRef": "crypto/b575d1f05bcd6fcf",
+      "name": "PAN-OS admin HTTPS TLS 1.3",
+      "type": "tls",
+      "service": "admin-https-tls",
+      "version": "1.3",
+      "keyExchange": {
+        "verdict": "pq-optional",
+        "label": "Post-quantum optional",
+        "nistCategory": 3,
+        "offered": [
+          "X25519MLKEM768",
+          "SecP384r1MLKEM1024",
+          "ECDHE",
+          "DHE"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "X25519MLKEM768"
+            ],
+            "class": "hybrid",
+            "nistCategory": 3
+          },
+          {
+            "algorithms": [
+              "SecP384r1MLKEM1024"
+            ],
+            "class": "hybrid",
+            "nistCategory": 5
+          },
+          {
+            "algorithms": [
+              "ECDHE"
+            ],
+            "class": "classical"
+          },
+          {
+            "algorithms": [
+              "DHE"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ECDSA-P256",
+          "ECDSA-SHA384",
+          "ECDSA-P384"
+        ],
+        "certificates": [
+          "PAN-OS certificate gw.example.net"
+        ]
+      },
+      "lines": {
+        "first": 272,
+        "last": 272
+      },
+      "profiles": [
+        {
+          "name": "SSL/TLS service profile quantum",
+          "lines": {
+            "first": 56,
+            "last": 64
+          }
+        }
+      ],
+      "defaults": "12.1"
+    },
+    {
+      "bomRef": "crypto/bda1e7ab41122d7c",
+      "name": "PAN-OS admin SSH",
+      "type": "ssh",
+      "keyExchange": {
+        "verdict": "classical",
+        "label": "Classical only",
+        "offered": [
+          "ecdh-sha2-nistp384"
+        ],
+        "options": [
+          {
+            "algorithms": [
+              "ecdh-sha2-nistp384"
+            ],
+            "class": "classical"
+          }
+        ],
+        "notes": []
+      },
+      "authentication": {
+        "verdict": "classical",
+        "label": "Classical",
+        "algorithms": [
+          "ecdsa-sha2-nistp384"
+        ]
+      },
+      "lines": {
+        "first": 275,
+        "last": 275
+      },
+      "profiles": [
+        {
+          "name": "SSH service profile strict",
+          "lines": {
+            "first": 282,
+            "last": 293
+          }
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "ruleSet": "precaution",
+      "rule": "ec-below-384",
+      "status": "precaution",
+      "summary": "Elliptic curve below 384 bits",
+      "component": {
+        "bomRef": "crypto/e9cb44869c4a0b15",
+        "name": "PAN-OS certificate gw.example.net",
+        "type": "certificate"
+      },
+      "algorithms": [
+        "ECDSA-P256"
+      ],
+      "occurrences": [
+        {
+          "location": "mlkem-12.1.xml",
+          "line": 27,
+          "symbol": "shared certificate/gw.example.net/public-key"
+        }
+      ],
+      "sources": [
+        "NSA, Immediate Actions to Push Toward Post-Quantum (PP-26-4956, December 2026), §1",
+        "CERT-In Advisory CIAD-2026-0063, Additional Measures for Website Operators, Hosting Providers and Certification Authorities (2026-12-04)",
+        "CERT-In Advisory CIAD-2026-0063, the same section",
+        "BSI, Auswirkungen fortschrittlicher KI-Modelle auf Kryptografie, update of 2026-12-18 (in German: replace 256-bit curves with curves of at least 384 bits soon, as a precaution)",
+        "BSI, the same update (in German: the attacks described are probably not practical in their present form, even for attackers with very large resources)",
+        "ANSSI, annex on communication protocols to its notice of 2026-12-18, IPsec key exchange (in French: ML-KEM together with one of the curves above 256 bits)",
+        "CISA, NSA and the Office of the National Cyber Director, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026-12-02; it writes SI for Super Intelligence)"
+      ]
+    }
+  ],
+  "warnings": []
+}

@@ -5,6 +5,7 @@
 package report
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -26,7 +27,7 @@ const textWidth = 80
 // It has no colors, and no character of its own outside ASCII. Names from the
 // CBOM go through visible, so none can act on the terminal.
 func Text(r *assess.Report, sets []*rules.RuleSet, from Backup) []byte {
-	p := newHTMLPage(term, r, sets, from)
+	p := newHTMLPage(term.forReport(r), r, sets, from)
 	t := &textWriter{}
 	t.para(0, p.File)
 	if p.Device != "" {
@@ -40,7 +41,7 @@ func Text(r *assess.Report, sets []*rules.RuleSet, from Backup) []byte {
 	for _, w := range p.Weak {
 		t.weak(w)
 	}
-	t.changes(p.Changes)
+	t.changes(p.Changes, p.OS)
 	t.coverage(p.Coverage)
 	if len(p.Warnings) > 0 {
 		t.title("Warnings", len(p.Warnings))
@@ -64,6 +65,9 @@ func (p *htmlPage) short() string {
 	}
 	if p.Found != "" {
 		s += " Also found: " + p.Found + "."
+	}
+	if p.Answer != nil && p.Answer.Incomplete != "" {
+		s += " " + mayBeIncomplete + " The beginning says why."
 	}
 	return strings.TrimSpace(s)
 }
@@ -120,6 +124,9 @@ func (t *textWriter) answer(a *htmlAnswer) {
 	}
 	t.line("")
 	t.para(0, a.Summary)
+	if a.Incomplete != "" {
+		t.para(0, a.Incomplete)
+	}
 	t.para(0, "Traffic recorded today can be decrypted later if a large quantum computer can break its key exchange. This report says what the configuration allows, not what a peer negotiates.")
 	if len(a.Rows) == 0 {
 		return
@@ -186,6 +193,8 @@ func textRow(r htmlRow) [3]string {
 		kind = "Phase 2 of " + r.From
 	case strings.HasPrefix(kind, "IPsec phase2"):
 		kind = "Phase 2"
+	case r.From != "" && r.OwnVerdict:
+		kind = cmp.Or(kind, "Phase 2") + " of " + r.From
 	case r.From != "":
 		kind = strings.TrimPrefix(kind+", from phase 1 "+r.From, ", ")
 	}
@@ -208,7 +217,11 @@ func textRow(r htmlRow) [3]string {
 	case r.Defaults != "":
 		lines = "defaults"
 	}
-	return [3]string{name, options + textNotes(r.Notes), lines}
+	about := []string{options + textNotes(r.Notes)}
+	for _, p := range r.Profiles {
+		about = append(about, p.Name+": "+p.Lines)
+	}
+	return [3]string{name, strings.Join(about, "\n"), lines}
 }
 
 // textNotes refers to notes, such as " [1] [3]".
@@ -220,8 +233,8 @@ func textNotes(ns []int) string {
 	return s
 }
 
-// table writes rows in three columns, the middle one wrapped. A name too long
-// for its column has a line of its own.
+// table writes rows in three columns, each line of the middle one wrapped. A
+// name too long for its column has a line of its own.
 func (t *textWriter) table(rows [][3]string) {
 	const maxName, gap = 28, 2
 	name, last := 0, 0
@@ -239,7 +252,11 @@ func (t *textWriter) table(rows [][3]string) {
 			t.line("  " + own)
 			own = ""
 		}
-		for i, l := range wrap(r[1], middle) {
+		var lines []string
+		for _, l := range strings.Split(r[1], "\n") {
+			lines = append(lines, wrap(l, middle)...)
+		}
+		for i, l := range lines {
 			end := ""
 			if i == 0 {
 				end = r[2]
@@ -276,7 +293,7 @@ func (t *textWriter) weak(w htmlWeak) {
 	}
 }
 
-func (t *textWriter) changes(c *htmlChanges) {
+func (t *textWriter) changes(c *htmlChanges, os string) {
 	if c == nil {
 		return
 	}
@@ -290,6 +307,10 @@ func (t *textWriter) changes(c *htmlChanges) {
 		intro += " " + c.Replace
 	}
 	t.para(0, intro)
+	if c.Note != "" {
+		t.line("")
+		t.para(0, c.Note)
+	}
 	for _, g := range c.Groups {
 		t.line("")
 		t.para(0, strings.ToUpper(g.Title))
@@ -306,7 +327,7 @@ func (t *textWriter) changes(c *htmlChanges) {
 				t.line("")
 				if cmd.Firmware != "" {
 					// The ranges are the change table's own text.
-					t.para(in, "On FortiOS "+strings.ReplaceAll(cmd.Firmware, "–", term.dash)+":")
+					t.para(in, "On "+os+" "+strings.ReplaceAll(cmd.Firmware, "–", term.dash)+":")
 				}
 				for _, l := range strings.Split(cmd.Lines, "\n") {
 					t.line(strings.Repeat(" ", in+4) + l)

@@ -85,8 +85,25 @@ func TestClassicalFixtures(t *testing.T) {
 		"IKE IKEv1":                          {"ikev1"},
 		"IKE 1 in aggressive mode with a preshared key":         {"ikev1", "ikev1-aggressive-psk"},
 		"IKE 1 in main mode with a preshared key":               {"ikev1"},
-		"IKE 1 in aggressive mode with a certificate":           {"ikev1"},
+		"IKE 1 in aggressive mode with a certificate":           {"ikev1", "ikev1-aggressive-cert"},
+		"IKE 1 in main mode with a certificate":                 {"ikev1"},
 		"IKE 1 in aggressive mode, authentication not recorded": {"ikev1"},
+		"PAN-OS, IKE 1 in aggressive mode with a preshared key": {"ikev1", "ikev1-aggressive-psk"},
+		"PAN-OS, IKE 1 in auto mode with a preshared key":       {"ikev1", "ikev1-auto-psk"},
+		"PAN-OS, IKE 1 in main mode with a preshared key":       {"ikev1"},
+		"PAN-OS, IKE 1 in aggressive mode with a certificate":   {"ikev1", "ikev1-aggressive-cert"},
+		"PAN-OS, IKE 1 in auto mode with a certificate":         {"ikev1", "ikev1-aggressive-cert"},
+		"PAN-OS, IKE 1 in main mode with a certificate":         {"ikev1"},
+		"NULL":                  {"no-encryption"},
+		"NULL-MAC":              {"no-integrity"},
+		"PAN-OS, IPsec with AH": {"ah-alone"},
+		"RC4":                   {"rc4"},
+		"RC4-128-drop1536":      {"rc4"},
+		"RC4 by OID":            {"rc4"},
+		"Blowfish-CBC":          {"blowfish-cast128"},
+		"Blowfish by OID":       {"blowfish-cast128"},
+		"CAST-128-CBC":          {"blowfish-cast128"},
+		"CAST-128 by OID":       {"blowfish-cast128"},
 	}
 	r := Run(readFile(t, "testdata/classical/match.cdx.json"), []*rules.RuleSet{rs}, Meta{})
 	got := findings(r)
@@ -114,7 +131,8 @@ func TestClassicalFixtures(t *testing.T) {
 	}
 
 	// The near misses: same names with sizes at the threshold, SHA-2
-	// versions, DTLS 1.2, IKEv2, a size or version not recorded, ML-DSA.
+	// versions, DTLS 1.2, IKEv2, ESP, ciphers and OIDs like the weak ones, a
+	// size or version not recorded, ML-DSA.
 	r = Run(readFile(t, "testdata/classical/nomatch.cdx.json"), []*rules.RuleSet{rs}, Meta{})
 	if len(r.Findings) != 0 {
 		t.Errorf("near misses matched: %v", findings(r))
@@ -136,9 +154,12 @@ func TestRunOrderAndContent(t *testing.T) {
 			t.Errorf("finding %d (%s %s) is before %d (%s %s)", i-1, a.Rule, a.Component.Name, i, b.Rule, b.Component.Name)
 		}
 	}
-	f := r.Findings[0]
-	if f.Rule != "ikev1-aggressive-psk" || f.Status != "disallowed" || f.Summary != "IKEv1 aggressive mode with a preshared key" || f.RuleSet != "classical" {
+	if f := r.Findings[0]; f.Rule != "no-encryption" || f.Status != "unencrypted" {
 		t.Errorf("first finding = %+v", f)
+	}
+	f := r.Findings[slices.IndexFunc(r.Findings, func(f Finding) bool { return f.Rule == "ikev1-aggressive-psk" })]
+	if f.Rule != "ikev1-aggressive-psk" || f.Status != "disallowed" || f.Summary != "IKEv1 aggressive mode with a preshared key" || f.RuleSet != "classical" {
+		t.Errorf("finding = %+v", f)
 	}
 	if len(f.Occurrences) != 1 || f.Occurrences[0].Context != "vdom root" || f.Occurrences[0].Line == 0 {
 		t.Errorf("occurrences = %+v", f.Occurrences)

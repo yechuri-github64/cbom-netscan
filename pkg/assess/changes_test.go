@@ -7,6 +7,7 @@ package assess
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -255,6 +256,8 @@ func TestIPsecChanges(t *testing.T) {
 		// Every variant, each with the firmware it is for.
 		{name: "IKEv1 on an unknown firmware", version: "1", change: "ipsec-ikev2", commands: map[string]string{
 			"7.0.14–7.0.19, 7.2.8–7.2.14, 7.4.4–7.4.14, 7.6.0": "set ppk require", "7.6.1–7.6.6": "set addke1 37", "7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-1024"}},
+		{name: "IKEv1 where only the branch is known", firmware: "8.0", version: "1", change: "ipsec-ikev2", commands: map[string]string{
+			"7.6.7–7.6.9, 8.0.0–8.0.3": "set addke1 ml-kem-1024"}},
 	}
 	for _, c := range cases {
 		props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-256"}
@@ -287,8 +290,8 @@ func TestIPsecChanges(t *testing.T) {
 
 // The change for IKEv1 aggressive mode with a preshared key comes first, and
 // the move to IKEv2 that its text points to follows for the same tunnel, on
-// every firmware. A tunnel in main mode, or with certificates, has only the
-// second.
+// every firmware. With certificates, the change for the mode comes after the
+// move. A tunnel in main mode has only the move.
 func TestAggressiveModeChange(t *testing.T) {
 	sets, err := rules.Builtin()
 	if err != nil {
@@ -302,7 +305,8 @@ func TestAggressiveModeChange(t *testing.T) {
 		for _, c := range []struct{ version, mode, auth, want string }{
 			{"1", "aggressive", "psk", "ipsec-aggressive-mode ipsec-ikev2"},
 			{"1", "main", "psk", "ipsec-ikev2"},
-			{"1", "aggressive", "signature", "ipsec-ikev2"},
+			{"1", "aggressive", "signature", "ipsec-ikev2 ipsec-main-mode"},
+			{"1", "main", "signature", "ipsec-ikev2"},
 			{"1", "", "psk", "ipsec-ikev2"},
 		} {
 			props := map[string]string{"cbom-netscan:fortios:interface": "wan1", "cbom-netscan:kex:options": "ECP-384", "cbom-netscan:fortios:authmethod:value": c.auth}
@@ -366,11 +370,11 @@ func TestChangesLeaveNothingOut(t *testing.T) {
 	}
 }
 
-// The commands are for FortiOS, so another device's protocols get none, with
-// the reason; and the report says changes [], not null. A FortiOS tunnel in a
-// CBOM without device metadata, such as a merged one, still gets its change,
-// however the CBOM writes the IKE version.
-func TestChangesOnlyForFortiOS(t *testing.T) {
+// The commands are for FortiOS and PAN-OS, so another device's protocols get
+// none, with the reason; and the report says changes [], not null. A FortiOS
+// tunnel in a CBOM without device metadata, such as a merged one, still gets its
+// change, however the CBOM writes the IKE version.
+func TestChangesOnlyForKnownDevices(t *testing.T) {
 	sets, err := rules.Builtin()
 	if err != nil {
 		t.Fatal(err)
@@ -389,13 +393,38 @@ func TestChangesOnlyForFortiOS(t *testing.T) {
 	for _, n := range r.NoChange {
 		if strings.HasPrefix(n.Name, "other vendor") {
 			reasons++
-			if !strings.Contains(n.Reason, "the change table covers FortiOS only") {
+			if !strings.Contains(n.Reason, "there are changes for FortiOS and PAN-OS only, and the CBOM does not say that this comes from such a device") {
 				t.Errorf("%s: reason %q", n.Name, n.Reason)
 			}
 		}
 	}
 	if reasons != 4 { // two protocols, each with a finding
 		t.Errorf("no change for %+v, want both protocols, and the findings IKEv1 and TLS 1.0", r.NoChange)
+	}
+
+	// Next to a known device's protocol, the reason names that device's system.
+	tunnel := func(name, property string) map[string]any {
+		return map[string]any{"name": name, "ref": name, "type": "ike", "version": "1", "props": map[string]string{property: "y", "cbom-netscan:kex:options": "ECP-256"}}
+	}
+	fromFortiOS, fromPANOS, unnamed := tunnel("FortiOS", "cbom-netscan:fortios:x"), tunnel("PAN-OS", "cbom-netscan:panos:x"), tunnel("unnamed", "x")
+	for _, pair := range [][2]map[string]any{{fromFortiOS, unnamed}, {fromPANOS, unnamed}, {fromFortiOS, fromPANOS}, {fromPANOS, fromFortiOS}} {
+		r := Run(protocolsCBOM(t, nil, pair[0], pair[1]), sets, Meta{})
+		known, foreign := pair[0]["name"].(string), pair[1]["name"].(string)
+		why := "the change table covers " + known + " only, and the CBOM does not say that this comes from a " + known + " device"
+		var got []NoChange
+		for _, n := range r.NoChange {
+			if n.Name == foreign {
+				got = append(got, n)
+			}
+		}
+		if want := []NoChange{{foreign, why}, {foreign, "finding ikev1: " + why}}; !slices.Equal(got, want) {
+			t.Errorf("%s next to %s: without a change %+v, want %+v", foreign, known, got, want)
+		}
+		for _, ch := range r.Changes {
+			if len(ch.Affected) != 1 || ch.Affected[0].Name != known {
+				t.Errorf("%s next to %s: the change %s is for %+v", foreign, known, ch.ID, ch.Affected)
+			}
+		}
 	}
 
 	// By the verdict, by the finding, or by both, it is one change.
@@ -407,6 +436,18 @@ func TestChangesOnlyForFortiOS(t *testing.T) {
 				t.Errorf("IKE version %q, rule sets %d: changes %+v, want ipsec-ikev2 for the FortiOS tunnel only", version, i, r.Changes)
 			}
 		}
+	}
+}
+
+// A change that quotes a document more than once lists it once.
+func TestChangeSources(t *testing.T) {
+	c := goldenWith(t, "panos-branch-10.2", nil)
+	r := Run(c, []*rules.RuleSet{classical(t)}, Meta{})
+	set := &rules.ChangeSet{Changes: []rules.Change{{ID: "x", Group: rules.GroupExposed, When: rules.ChangeWhen{Findings: []string{"ikev1"}},
+		Sources: []rules.Source{{Cite: "a", Quote: "1"}, {Cite: "b", Quote: "2"}, {Cite: "a", Quote: "3"}}}}}
+	changes, _ := changesFor(c, r, originOf(c), set, targetsOf(c, r.Findings))
+	if len(changes) != 1 || !slices.Equal(changes[0].Sources, []string{"a", "b"}) {
+		t.Errorf("changes %+v, want one with the sources a and b", changes)
 	}
 }
 
@@ -494,6 +535,96 @@ func TestChangesNameWhatUsesTheAlgorithm(t *testing.T) {
 		r := Run(assetsCBOM(t, "cbom-netscan", append(comps, tunnel)...), []*rules.RuleSet{classical(t)}, Meta{})
 		if len(r.Changes) != 1 || len(r.Changes[0].Affected) != 1 || r.Changes[0].Affected[0].Lines == nil || *r.Changes[0].Affected[0].Lines != want {
 			t.Errorf("%d weak groups: changes %q, want one tunnel with lines %v", n, changesOf(r), want)
+		}
+	}
+}
+
+// A tunnel that does not encrypt, or does not check what arrives, has a change
+// of its own. On FortiOS it sets the whole list of proposals, so nothing else
+// that is weak in the old one is listed again, and neither are the other weak
+// algorithms of an SSH list with RC4. On PAN-OS each list keeps its other
+// entries, and only ESP in place of AH takes the old hashes away.
+func TestChangesOfUnencryptedTunnels(t *testing.T) {
+	algorithms := []map[string]any{
+		at(algAsset("NULL", "other", "", ""), 10, 20),
+		at(algAsset("NULL-MAC", "mac", "", ""), 30),
+		at(algAsset("DES-CBC", "block-cipher", "", ""), 20, 40),
+		at(algAsset("HMAC-MD5", "mac", "", ""), 20, 51, 60, 70),
+		at(algAsset("RC4-128-drop1536", "stream-cipher", "", ""), 50, 80),
+		at(algAsset("Blowfish-CBC", "block-cipher", "", ""), 50, 60),
+	}
+	a := at(protoAsset("a", "ipsec", "", "NULL"), 9, 10)
+	b := at(protoAsset("b", "ipsec", "", "NULL", "DES-CBC", "HMAC-MD5"), 19, 20)
+	c := at(protoAsset("c", "ipsec", "", "NULL-MAC"), 29, 30)
+	d := at(protoAsset("d", "ipsec", "", "DES-CBC"), 39, 40)
+	e := at(protoAsset("e", "ssh", "", "RC4-128-drop1536", "Blowfish-CBC", "HMAC-MD5"), 49, 50, 51)
+	f := at(protoAsset("f", "ssh", "", "Blowfish-CBC", "HMAC-MD5"), 59, 60)
+	ah := at(protoAsset("ah", "ipsec", "", "HMAC-MD5"), 69, 70)
+	ah["evidence"].(map[string]any)["occurrences"].([]any)[1].(map[string]any)["symbol"] = "profile/ah"
+	tls := at(protoAsset("tls", "tls", "", "RC4-128-drop1536"), 79, 80)
+	profile := "network ike crypto-profiles ipsec-crypto-profiles PROFILE "
+	for _, tc := range []struct {
+		system, firmware string
+		tunnels          []map[string]any
+		want             []string
+	}{
+		{"fortios", "7.6.7", []map[string]any{a, b, c, d, e, f}, []string{
+			"ipsec-replace-null: a 10-10, b 20-20, c 30-30: vpn ipsec phase2-interface",
+			"ipsec-replace-des: d 40-40: vpn ipsec phase2-interface",
+			"admin-ssh-replace-weak: e 50-50: system ssh-config",
+			"admin-ssh-replace-md5-sha1: f 60-60: system ssh-config",
+		}},
+		{"panos", "11.1.4", []map[string]any{a, b, c, d, ah, tls}, []string{
+			"ipsec-replace-null: a 10-10, b 20-20: set " + profile + "esp encryption aes-256-cbc",
+			"ipsec-replace-ah: ah 70-70: delete " + profile + "ah",
+			"ipsec-replace-none: c 30-30: set " + profile + "esp authentication sha256",
+			"ipsec-replace-des: b 20-20, d 40-40: set " + profile + "esp encryption aes-256-cbc",
+			"tls-replace-rc4: tls 80-80: set shared ssl-tls-service-profile PROFILE protocol-settings enc-algo-rc4 no",
+			"ipsec-replace-md5-sha1: b 20-20: set " + profile + "esp authentication sha256",
+		}},
+	} {
+		for _, p := range tc.tunnels {
+			p["properties"] = []any{map[string]any{"name": "cbom-netscan:" + tc.system + ":ipsec-protocol:value", "value": p["name"]}}
+		}
+		cbom := assetsCBOM(t, "cbom-netscan", slices.Concat(algorithms, tc.tunnels)...)
+		cbom.Properties = map[string]string{"cbom-netscan:" + tc.system + ":firmware": tc.firmware}
+		r := Run(cbom, []*rules.RuleSet{classical(t)}, Meta{})
+		if got := changesOf(r); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: changes:\n got %s\nwant %s", tc.system, strings.Join(got, "\n     "), strings.Join(tc.want, "\n     "))
+		}
+	}
+}
+
+// The verdict on a tunnel without encryption comes from the rule set pqc, and its
+// change from a finding of classical. A report without classical lists the tunnel
+// without a change and says why, so that none is passed over.
+func TestUnencryptedTunnelWithoutClassical(t *testing.T) {
+	cbom := assetsCBOM(t, "cbom-netscan",
+		at(algAsset("NULL", "other", "", ""), 10, 20), at(algAsset("AES-256-CBC", "block-cipher", "", ""), 20, 30),
+		at(protoAsset("clear", "ipsec", "none", "NULL"), 9, 10),
+		at(protoAsset("either", "ipsec", "none", "NULL", "AES-256-CBC"), 19, 20),
+		at(protoAsset("encrypted", "ipsec", "none", "AES-256-CBC"), 29, 30),
+	)
+	const why = "the tunnel can run without encryption; the rule set classical, which this report does not apply, finds that and has the change"
+	for _, tc := range []struct {
+		name string
+		sets []*rules.RuleSet
+		want map[string]string // the tunnels without a change, and why
+		has  []string          // the changes
+	}{
+		{"pqc", []*rules.RuleSet{pqcRuleSet(t)}, map[string]string{"clear": why, "either": why}, nil},
+		{"pqc and classical", []*rules.RuleSet{pqcRuleSet(t), classical(t)}, map[string]string{},
+			[]string{"ipsec-replace-null: clear 10-10, either 20-20: vpn ipsec phase2-interface"}},
+	} {
+		r := Run(cbom, tc.sets, Meta{})
+		got := map[string]string{}
+		for _, n := range r.NoChange {
+			if n.Name != "encrypted" && n.Name != "Authentication" {
+				got[n.Name] = n.Reason
+			}
+		}
+		if !maps.Equal(got, tc.want) || !slices.Equal(changesOf(r), tc.has) {
+			t.Errorf("%s: without a change %q, changes %q; want %q and %q", tc.name, got, changesOf(r), tc.want, tc.has)
 		}
 	}
 }
@@ -614,7 +745,7 @@ func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
 	}
 	r := Run(c, []*rules.RuleSet{pqc, classical(t), precaution(t)}, Meta{})
 	cipher := &rules.ChangeSet{Changes: []rules.Change{{ID: "cipher", Group: rules.GroupExposed, When: rules.ChangeWhen{Findings: []string{"tdea"}, FindingOn: []string{"tls"}}}}}
-	if r.Changes, _ = changesFor(c, r, cipher); !slices.Equal(changesOf(r), []string{"cipher: vpn: "}) {
+	if r.Changes, _ = changesFor(c, r, originOf(c), cipher, targetsOf(c, r.Findings)); !slices.Equal(changesOf(r), []string{"cipher: vpn: "}) {
 		t.Fatalf("changes %q, want the one for the cipher", changesOf(r))
 	}
 	table, err := rules.FortiOSChanges()
@@ -622,9 +753,114 @@ func TestChangesLeaveKeyExchangeOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, set := range []*rules.ChangeSet{cipher, table} {
-		changes, open := changesFor(c, r, set)
+		changes, open := changesFor(c, r, originOf(c), set, targetsOf(c, r.Findings))
 		if len(changes) != 1 || len(open) == 0 || open[0].Name != "vpn" || !strings.HasPrefix(open[0].Reason, "the key exchange is unknown") {
 			t.Errorf("changes %+v, without a change %+v; want one change, and the key exchange still open", changes, open)
+		}
+	}
+}
+
+// A change that adds ML-KEM is not for a tunnel that offers it already, whatever
+// its verdict, or that may do so, and one for a TLS service whose versions are
+// unknown is for no other.
+func TestChangeConditions(t *testing.T) {
+	version := func(a map[string]any, v string) map[string]any {
+		a["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = v
+		return a
+	}
+	tunnel := func(name, kem string) map[string]any {
+		a := protoAsset(name, "ike", "ECP-384", "ECP-384")
+		if kem != "" {
+			a = protoAsset(name, "ike", "ECP-384", "ECP-384", kem)
+			a["properties"] = append(a["properties"].([]any), map[string]any{"name": model.PropKexAdditional(1), "value": kem + " none"})
+		}
+		return version(a, "2")
+	}
+	// Of a required preshared key comes a verdict, whatever the options are.
+	keyed := func(name, options string) map[string]any {
+		a := version(protoAsset(name, "ike", options, "ECP-384"), "2")
+		setProperty(a, model.PropKexPPK, "required")
+		return a
+	}
+	c := assetsCBOM(t, "cbom-netscan", algAsset("ECP-384", "key-agree", "secp384r1", ""), algAsset("ML-KEM-1024", "kem", "", "1024"), algAsset("Kyber768", "kem", "", "768"),
+		tunnel("optional", "ML-KEM-1024"), tunnel("plain", ""), tunnel("other", "Kyber768"),
+		keyed("keyed", "ECP-384"), keyed("keyed, no options", ""), keyed("keyed, an unknown option", "ECP-384 "+model.KexUnknown),
+		version(protoAsset("newest", "tls", ""), "1.3"), version(protoAsset("older", "tls", ""), "1.2"), protoAsset("some", "tls", ""))
+	pqc, err := rules.Get("pqc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Run(c, []*rules.RuleSet{pqc}, Meta{})
+	for name, class := range map[string]string{"optional": ClassHybrid, "other": ClassOtherKEM, "plain": ClassClassical, "keyed": ClassClassical} {
+		if k := protocolNamed(t, r, name).KeyExchange; k.Options[0].Class != class {
+			t.Fatalf("%s has the options %+v, want %s", name, k.Options, class)
+		}
+	}
+	set := &rules.ChangeSet{Changes: []rules.Change{
+		{ID: "all", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "ike", KeyExchange: rules.KeyExchangeVerdicts}},
+		{ID: "add", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "ike", KeyExchange: rules.KeyExchangeVerdicts, KEM: "none"}},
+		{ID: "unknown", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "tls", KeyExchange: rules.KeyExchangeVerdicts, TLSVersions: []string{rules.VersionUnknown}}},
+		{ID: "tls-1.3", Group: rules.GroupPostQuantum, When: rules.ChangeWhen{Protocol: "tls", KeyExchange: rules.KeyExchangeVerdicts, TLSVersions: []string{"1.3"}}},
+	}}
+	r.Changes, _ = changesFor(c, r, origin{fortiOS, true}, set, targetsOf(c, r.Findings))
+	var got []string
+	for _, ch := range r.Changes {
+		for _, a := range ch.Affected {
+			got = append(got, ch.ID+" "+a.Name)
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"add keyed", "add other", "add plain", "all keyed", "all keyed, an unknown option", "all keyed, no options", "all optional", "all other", "all plain", "tls-1.3 newest", "unknown some"}; !slices.Equal(got, want) {
+		t.Errorf("changes for %q, want %q", got, want)
+	}
+}
+
+// A change can ask for what the CBOM says about settings, whether it is for a
+// verdict or for a finding. The value "" is for what the CBOM does not have.
+func TestChangeSettings(t *testing.T) {
+	const profile, mode = "ssl-tls-service-profile:source", "tls-mode:value"
+	service := func(name, prefix string, props ...string) map[string]any {
+		a := protoAsset(name, "tls", "")
+		a["cryptoProperties"].(map[string]any)["protocolProperties"].(map[string]any)["version"] = "1.0"
+		setProperty(a, prefix+"service", "admin-https-tls")
+		for i := 0; i < len(props); i += 2 {
+			setProperty(a, prefix+props[i], props[i+1])
+		}
+		return a
+	}
+	const pan, forti = "cbom-netscan:panos:", "cbom-netscan:fortios:"
+	c := assetsCBOM(t, "cbom-netscan", service("default", pan, profile, "default"), service("mixed", pan, profile, "configured", mode, "mixed-mode"),
+		service("both", pan, profile, "default", mode, "mixed-mode"), service("silent", pan), service("another system", forti, profile, "default"))
+	c.Properties = map[string]string{} // a merged CBOM says no device
+	for what, tc := range map[string]struct {
+		settings map[string][]string
+		want     string
+	}{
+		"no condition":  {nil, "both default mixed silent"},
+		"one value":     {map[string][]string{profile: {"default"}}, "both default"},
+		"two values":    {map[string][]string{profile: {"default", "configured"}}, "both default mixed"},
+		"not recorded":  {map[string][]string{mode: {""}}, "default silent"},
+		"that or none":  {map[string][]string{profile: {"", "configured"}}, "mixed silent"},
+		"two settings":  {map[string][]string{profile: {"default"}, mode: {"mixed-mode"}}, "both"},
+		"nothing meets": {map[string][]string{mode: {"exclude-tlsv1.3"}}, ""},
+	} {
+		for kind, when := range map[string]rules.ChangeWhen{
+			"verdict": {Protocol: "tls", KeyExchange: []string{rules.VerdictClassical}, Settings: tc.settings},
+			"finding": {Findings: []string{"tls-1.0"}, Settings: tc.settings},
+		} {
+			r := Run(c, []*rules.RuleSet{pqcRuleSet(t), classical(t)}, Meta{})
+			set := &rules.ChangeSet{Changes: []rules.Change{{ID: "x", Group: rules.GroupExposed, When: when}}}
+			changes, _ := changesFor(c, r, origin{panOS, false}, set, targetsOf(c, r.Findings))
+			var got []string
+			for _, ch := range changes {
+				for _, a := range ch.Affected {
+					got = append(got, a.Name)
+				}
+			}
+			slices.Sort(got)
+			if strings.Join(got, " ") != tc.want {
+				t.Errorf("%s, by %s: for %q, want %q", what, kind, got, tc.want)
+			}
 		}
 	}
 }

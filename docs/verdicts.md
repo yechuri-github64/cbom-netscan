@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
-This page holds the whole logic of the `pqc` rule set, `pqc` version 5
-(2026-12-29), on one page, so that people who know IKE, TLS and SSH can
+This page holds the whole logic of the `pqc` rule set, `pqc` version 7
+(2027-01-01), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -34,9 +34,9 @@ it.
 ## 2. Key exchange
 
 The order of the verdicts, best first, is
-`pq > hybrid > other-pq > ppk > pq-optional > classical`; `unknown` is
-outside it. The rows are checked from the top, and the first that holds
-applies.
+`pq > hybrid > other-pq > ppk > pq-optional > classical > encryption-optional > unencrypted`;
+`unknown` is outside it. The rows are checked from the top, and the first that
+holds applies. The last two verdicts are for an IPsec phase 2 only (below).
 
 | # | Condition | Verdict |
 |---|---|---|
@@ -52,6 +52,10 @@ applies.
 | 10 | IKE with `kex:ppk` = `unknown`, or with any PPK when the IKE version is unknown (RFC 8784 applies only to IKEv2) | `unknown` |
 | 11 | Some option has a NIST KEM, or `kex:ppk` = `optional` | `pq-optional` |
 | 12 | Otherwise | `classical` |
+
+For an `unknown` verdict in row 4, the report gives the reason that the CBOM
+has (`cbom-netscan:kex:unknown-reason`), such as a crypto profile that is not in
+the file.
 
 **A PPK with EAP (FortiOS).** Before version 8.0.0, FortiOS silently leaves
 the PPK out of an IKEv2 tunnel that uses EAP, even with `ppk require` (the
@@ -93,6 +97,17 @@ on a fact, and the fact's sources. Facts that hold together never disagree:
 the table's loader refuses two that could hold for the same service,
 firmware and FIPS-CC mode but say different things.
 
+**Firmware facts (PAN-OS TLS).** `pkg/assess/rules/panos-facts.json` has the
+facts for Palo Alto Networks firewalls, all of them `classical`: the web
+interface has no post-quantum group before PAN-OS 12.1.2, GlobalProtect before
+12.1.8, and the Authentication Portal before 12.2. The service comes from
+`cbom-netscan:panos:service`, and the release from
+`cbom-netscan:panos:firmware`. A file can name only the release branch, such as
+`11.2`; a fact then applies when it holds for every release of that branch. In
+later releases the service's SSL/TLS profile lists the groups that are switched
+on, and the rows above decide. When the file does not have the profile, for
+example because Panorama sets it, no options are recorded, and rows 2 and 4 apply.
+
 **TLS of unknown version:** when a TLS version is neither 1.3 nor 1.2 or
 below (not recorded, or not readable), a verdict from rows 6 to 11 becomes
 `unknown`, since it may be TLS 1.2, where no KEM applies; `classical`
@@ -104,17 +119,56 @@ option has no NIST category. Only `pq` and `hybrid` promise theirs: with any
 other verdict a peer may also pick an option without a NIST KEM, so reports
 write "3 if chosen".
 
-**IPsec phase 2** takes its phase 1's verdict (RFC 7296 §2.17: a child
-SA's keys are derived from SK_d and the nonces, which are public, plus
+**IPsec without encryption.** A key exchange keeps nothing secret that is then
+sent without encryption (RFC 2410 §4, NIST SP 800-77 Rev. 1 §4.4), so a phase 2
+that can do that has a verdict of its own, and not its phase 1's:
+
+| The phase 2 | Verdict |
+|---|---|
+| uses AH alone (`cbom-netscan:panos:ipsec-protocol:value` = `ah`) | `unencrypted` |
+| has NULL encryption (an algorithm named `NULL`) and no cipher | `unencrypted` |
+| has NULL encryption, and also a cipher or an algorithm that is not recognised | `encryption-optional` |
+
+It then has no NIST category, no notes and no reason, and it holds whatever its
+phase 1 is, even when that is not in the CBOM. Only row 1 comes before it, because
+which algorithm a repeated bom-ref means is not known. The authentication is still
+that of the phase 1, and the phase 1 keeps its own verdict, since IKE always
+encrypts its own messages. A phase 2 whose ciphers the CBOM does not record has
+its phase 1's verdict, which is about the key exchange only.
+
+**An IPsec phase 2 that encrypts** takes its phase 1's verdict (RFC 7296 §2.17:
+a child SA's keys are derived from SK_d and the nonces, which are public, plus
 with PFS a fresh Diffie-Hellman secret, which is classical, so against a
 quantum attacker they are as strong as SK_d; in IKEv1 the Quick Mode PFS
 exchange is classical). Its own PFS groups are shown but do not change
-the verdict. It is `unknown` when its phase 1 is not in the CBOM, when it
+the verdict. It is `unknown` when its phase 1 is not in the CBOM, when one of
+several is not, which `cbom-netscan:ipsec:phase1` = `unknown` says, when it
 references a duplicated bom-ref, when several phase 1s differ in IKE
 version, key exchange verdict or authentication verdict, or when an IKEv1
 phase 2 records an RFC 9370 round or a KEM. With several phase 1s that
 agree, its category is the lowest of theirs and its notes are the first
 one's. Its authentication is its phase 1's.
+
+**A choice of phase 1s.** When a phase 2 records
+`cbom-netscan:ipsec:phase1` = `any`, any one of its phase 1s can create its
+keys, so they need not agree: IKEv2 with a fallback to IKEv1, or a tunnel
+with more than one gateway. Which one it is depends on the peer, or on an
+attacker who blocks the others. The rows above then apply to the options of
+all its phase 1s together, each option with the PPK of its own phase 1:
+
+| Its phase 1s | Verdict |
+|---|---|
+| One of them is `unknown` | `unknown` |
+| Every option has a NIST KEM | `pq` if at least one has no classical part, otherwise `hybrid` |
+| Every option has a post-quantum KEM | `other-pq` |
+| Every option has a post-quantum KEM or a required PPK | `ppk` |
+| Some option has a NIST KEM or a PPK | `pq-optional` |
+| Otherwise | `classical` |
+
+Its PPK shows as `required` only when every phase 1 requires one, and its
+notes are those of all. Its authentication is that of the weakest phase 1, in
+the order of §3. An RFC 9370 round or a KEM on it is a contradiction only when
+all its phase 1s are IKEv1.
 
 `childless-ike enable` on an IKEv2 phase 1 does not change that verdict. It
 lets the first child SA be made in an exchange of its own (RFC 6023), with
@@ -134,8 +188,10 @@ be better protected than shown, never worse.
 | `ppk-eap` | A PPK is set on a tunnel that uses EAP, before FortiOS 8.0.0: the firmware does not apply it, so it is not counted |
 | `ikev1-psk` | An IKEv1 tunnel with a pre-shared key is `classical`: a strong key would protect it (RFC 8784 §1), but the CBOM cannot show its strength |
 | `addke-responder` | A `pq`, `hybrid` or `other-pq` verdict rests on a mandatory additional round; whether the device as responder refuses a peer without it is not verified |
+| `addke-fallback` | The additional rounds of a PAN-OS gateway are optional although the configuration does not say so, because the firewall falls back for a peer without them (`cbom-netscan:panos:ake:optional-reason`), and the verdict is `pq-optional` |
 | `childless-ike` | A phase 2's own options have a post-quantum KEM and would give a better verdict than its phase 1's, and the phase 1 is IKEv2 with `cbom-netscan:fortios:childless-ike` = `enable` |
 | `cert-not-in-backup` | An authentication note: the configuration names a certificate the backup does not hold (§3), for example a default certificate the device generated on first boot. The note says where the device shows its key |
+| `cert-not-in-config` | The same for PAN-OS, where Panorama may have the certificate. The note names the command that gives both configurations |
 
 ## 3. Authentication
 
@@ -144,7 +200,7 @@ be better protected than shown, never worse.
 | IKE | Both directions, each judged on its own; the verdict is the weaker (below). This device: the certificates the tunnel depends on, with its authentication algorithms; without a certificate, its algorithms, but a post-quantum result is `unknown`, since the chain cannot be checked; only a pre-shared key, `psk`; a pre-shared key next to a post-quantum chain, `psk`. The peer: see below |
 | TLS | The certificate chain only |
 | Other protocol types | Nothing: `unknown` |
-| SSH | The host-key signature algorithms. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
+| SSH | The host-key algorithms: signature algorithms, or an RSA key alone where the configuration names no more. A post-quantum result is `unknown` if an unrecognised algorithm is also referenced, since it may be a host-key algorithm |
 
 A certificate chain is followed from subject to issuer up to a
 self-signed certificate (subject equal to issuer) in the CBOM. Every key on
@@ -154,7 +210,7 @@ signature. Then:
 
 | # | Condition | Verdict |
 |---|---|---|
-| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property), the reason names it and where it is set, with note `cert-not-in-backup` | `unknown` |
+| 1 | Nothing is recorded, for example a factory certificate that is not in the backup. When the configuration names a certificate the backup does not hold (a FortiOS CBOM's `certificate`, `servercert` or `admin-server-cert` property, or a PAN-OS CBOM's `certificate`), the reason names it and where it is set, with note `cert-not-in-backup`, or `cert-not-in-config` for PAN-OS. A PAN-OS service without a profile uses a certificate that the file does not have, and the reason says so. When a PAN-OS CBOM says why the certificate or the SSH host key is not known, that is the reason | `unknown` |
 | 2 | Any key or signature is classical (RSA, ECDSA, EdDSA, DSA, matched by OID, or by name when there is no OID) | `classical` |
 | 3 | Any algorithm is not recognised, including composite signatures, or ML-DSA or SLH-DSA recorded with a primitive other than `signature` | `unknown` |
 | 4 | The chain is incomplete: a certificate's key or signature algorithm is not recorded, an issuer is missing, there is a cycle, two certificates share the issuer's subject, or the chain is longer than 8 | `unknown` |
@@ -162,12 +218,13 @@ signature. Then:
 
 **Some named certificates missing.** When a protocol names several
 certificates and only some are in the backup, the verdict comes from those
-found, and the reason names the missing ones, with note `cert-not-in-backup`. A
+found, and the reason names the missing ones, with the same note. A
 missing certificate could have any key, so a `pq` verdict becomes `unknown`;
 `classical` or `unknown` stays, since a missing certificate cannot make it
-better. A FortiOS certificate component is matched to a configured name by
-its component name ("FortiOS certificate local NAME" and a scope suffix); a
-name that cannot be matched counts as missing, which errs towards `unknown`.
+better. A certificate component is matched to a configured name by its
+component name ("FortiOS certificate local NAME" or "PAN-OS certificate NAME",
+and a suffix for its VDOM or virtual system); a name that cannot be matched
+counts as missing, which errs towards `unknown`.
 
 A pre-shared key alone is `psk`: symmetric, so not broken by Shor's
 algorithm, but its strength depends on the key, which the CBOM does not
@@ -184,7 +241,7 @@ authenticates, and how its peer does, in the order `classical`, `unknown`,
 | Peer | Verdict of the peer's side |
 |---|---|
 | Pre-shared key, recorded | `psk` |
-| Signature, and the CA its certificate must chain to has a classical key (only the CA's key counts, taking that CA as the trust anchor: MAPPING.md §4.6) | `classical` |
+| Signature, and the CA its certificate must chain to, or one of several it can chain to, has a classical key (only the CA's key counts, taking that CA as the trust anchor: MAPPING.md §4.6) | `classical` |
 | Signature otherwise: the peer's own certificate is never in a configuration | `unknown` |
 | EAP, a pre-shared key that is not recorded, a method this version does not know, or not recorded at all (other tools, or cbom-netscan before 0.5.0) | `unknown` |
 
@@ -209,7 +266,12 @@ from the code. In the order of §2 they also check that:
 - weakening a PPK from `required` to `optional` to none never improves a
   verdict, and an optional PPK only turns `classical` into `pq-optional`;
 - the order in which options are listed does not change the result;
-- a phase 2 has its phase 1's verdict.
+- a phase 2 that always encrypts has its phase 1's verdict, and one with a choice
+  of phase 1s has the verdict that the oracle gives for all their options
+  together;
+- a phase 2 with NULL encryption among its algorithms, or with AH alone, has
+  `encryption-optional` or `unencrypted`, whatever its phase 1s are and wherever
+  the CBOM lists its algorithms.
 
 ## 5. Labels
 
@@ -222,9 +284,11 @@ from the code. In the order of §2 they also check that:
 | `pq-optional` | Post-quantum optional |
 | `classical` | Classical only |
 | `unknown` | Unknown |
+| `encryption-optional` | Encryption optional |
+| `unencrypted` | Not encrypted |
 
 Authentication: `pq` Post-quantum, `classical` Classical, `psk`
 Pre-shared key, `unknown` Unknown. The meaning of each label, and the
-quoted sources (FIPS 203 and 204, RFC 7296, 8784 and 9370, the NIST
-selected-algorithms page, the Cryptography Incident Review Group), are
-printed in every report and kept in `pkg/assess/rules/pqc.json`.
+quoted sources (FIPS 203 and 204, RFC 2410, 7296, 8784 and 9370, NIST SP
+800-77, the NIST selected-algorithms page, the Cryptography Incident Review
+Group), are printed in every report and kept in `pkg/assess/rules/pqc.json`.

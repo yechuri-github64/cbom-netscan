@@ -117,8 +117,9 @@ type ProtocolMatch struct {
 	Type       string          `json:"type"`
 	Versions   []string        `json:"versions,omitempty"`
 	Properties []PropertyMatch `json:"properties,omitempty"`
-	// Settings are the FortiOS settings that decide whether a protocol
-	// matches. A finding gives the lines of these, not all of the protocol's.
+	// Settings are the settings of FortiOS and PAN-OS that decide whether a
+	// protocol matches. A finding gives the lines of these, not all of the
+	// protocol's.
 	Settings []string `json:"settings,omitempty"`
 }
 
@@ -280,6 +281,9 @@ func Parse(data []byte) (*RuleSet, error) {
 var (
 	idRE  = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{0,39}$`)
 	oidRE = regexp.MustCompile(`^[0-9]+(\.[0-9]+)+$`)
+	// settingRE is a setting as the last part of a symbol names it: one word
+	// in FortiOS, and the words below the entry in PAN-OS.
+	settingRE = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*( [a-z0-9][a-z0-9.-]*)*$`)
 )
 
 func validDate(s string) bool {
@@ -435,8 +439,8 @@ func (m Matcher) validate() error {
 			}
 		}
 		for _, name := range m.Protocol.Settings {
-			if !idRE.MatchString(name) {
-				return fmt.Errorf("setting %q is not a FortiOS setting name", name)
+			if !settingRE.MatchString(name) || strings.HasPrefix(name, "set ") {
+				return fmt.Errorf("setting %q is not the name of a setting, such as ike-version or protocol version", name)
 			}
 		}
 	case m.Property != nil:

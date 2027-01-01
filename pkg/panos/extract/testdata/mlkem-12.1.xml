@@ -1,0 +1,334 @@
+<?xml version="1.0"?>
+<!-- Written by hand for tests, with made-up names, addresses and secrets. Not a real firewall. -->
+<config version="12.1.0" urldb="paloaltonetworks" detail-version="12.1.8">
+  <shared>
+    <certificate>
+      <entry name="lab-root-ca">
+        <common-name>Example Lab Root CA</common-name>
+        <ca>yes</ca>
+        <public-key>-----BEGIN CERTIFICATE-----
+MIIB1zCCAVygAwIBAgIBATAKBggqhkjOPQQDAzA0MRQwEgYDVQQKEwtFeGFtcGxl
+IExhYjEcMBoGA1UEAxMTRXhhbXBsZSBMYWIgUm9vdCBDQTAeFw0yNTAxMDEwMDAw
+MDBaFw0zNTAxMDEwMDAwMDBaMDQxFDASBgNVBAoTC0V4YW1wbGUgTGFiMRwwGgYD
+VQQDExNFeGFtcGxlIExhYiBSb290IENBMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE
+O5oIfyv3QJtZc8/XElWMPOMDaqWcnrx1RraJKhxI03m0Fm1EN+0Emb/AiembbZmn
+bAKcR2EOhL5ISTb7NldCvio+JWmjynQJc0veBhv51FRJqbLfGuwwXbIRPlJJrqO5
+o0IwQDAOBgNVHQ8BAf8EBAMCAoQwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQU
+HJQIrm8DETY9RWDzoDtoUxXfpfowCgYIKoZIzj0EAwMDaQAwZgIxAPHoyteEVz4i
+VvlsTo34QPrp0F8/x+cqopj6NaU3Y760EOCCi51a2MYJoxWFB+wWzAIxAJpdiwLv
+KmtfJ9BQSsr5SXdJT5pc/kaL6sI+4ytLFP2UkWbVWg6Vodv/3Ir+W6fgWw==
+-----END CERTIFICATE-----
+</public-key>
+        <algorithm>EC</algorithm>
+      </entry>
+      <entry name="gw.example.net">
+        <common-name>gw.example.net</common-name>
+        <ca>no</ca>
+        <public-key>-----BEGIN CERTIFICATE-----
+MIIB4zCCAWmgAwIBAgIBAzAKBggqhkjOPQQDAzA0MRQwEgYDVQQKEwtFeGFtcGxl
+IExhYjEcMBoGA1UEAxMTRXhhbXBsZSBMYWIgUm9vdCBDQTAeFw0yNjA5MTUwMDAw
+MDBaFw0yNzAzMTQwMDAwMDBaMC8xFDASBgNVBAoTC0V4YW1wbGUgTGFiMRcwFQYD
+VQQDEw5ndy5leGFtcGxlLm5ldDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABImK
+RbmyYoPzZjHjVE+EBpg+W1fdeY7Ekw2r8/PsGWb/WzO4F3JM/EUcRk4sLzn3pNTS
+g1qJfI1JTH4YSP4yg46jcTBvMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggr
+BgEFBQcDATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFByUCK5vAxE2PUVg86A7
+aFMV36X6MBkGA1UdEQQSMBCCDmd3LmV4YW1wbGUubmV0MAoGCCqGSM49BAMDA2gA
+MGUCMQCt3d+rEnmGmVD8pie6HGCVc5hsiRvVfaruwrhLf7ZQ7/QbRe3rIPuyWUdG
+zGADWmcCMBaXfaMwTUh8pSlQJ9E7VDAupgoE8fIhm2E/fkvdHPe4RpgfVtM9nxdg
+ojOogd1wVw==
+-----END CERTIFICATE-----
+</public-key>
+        <algorithm>EC</algorithm>
+        <private-key>-AQ==c3ludGhldGljLWd3LWtleQ==</private-key>
+      </entry>
+    </certificate>
+    <certificate-profile>
+      <entry name="vpn-peers">
+        <CA>
+          <entry name="lab-root-ca"/>
+        </CA>
+        <use-crl>no</use-crl>
+      </entry>
+    </certificate-profile>
+    <ssl-tls-service-profile>
+      <entry name="quantum">
+        <protocol-settings>
+          <min-version>tls1-3</min-version>
+          <max-version>tls1-3</max-version>
+          <post-quantum-cryptography>
+            <keyxchg-algo-x25519-mlkem768>yes</keyxchg-algo-x25519-mlkem768>
+            <keyxchg-algo-p384-mlkem1024>yes</keyxchg-algo-p384-mlkem1024>
+            <keyxchg-algo-mlkem512>no</keyxchg-algo-mlkem512>
+          </post-quantum-cryptography>
+        </protocol-settings>
+        <certificate>gw.example.net</certificate>
+      </entry>
+    </ssl-tls-service-profile>
+  </shared>
+  <devices>
+    <entry name="localhost.localdomain">
+      <network>
+        <ike>
+          <crypto-profiles>
+            <ike-crypto-profiles>
+              <entry name="default">
+                <encryption>
+                  <member>aes-128-cbc</member>
+                  <member>3des</member>
+                </encryption>
+                <hash>
+                  <member>sha1</member>
+                </hash>
+                <dh-group>
+                  <member>group2</member>
+                </dh-group>
+              </entry>
+              <entry name="quantum">
+                <hash>
+                  <member>non-auth</member>
+                </hash>
+                <dh-group>
+                  <member>group20</member>
+                </dh-group>
+                <encryption>
+                  <member>aes-256-gcm</member>
+                </encryption>
+                <ake>
+                  <ake-1>
+                    <member>ml-kem-1024</member>
+                    <member>ml-kem-768</member>
+                  </ake-1>
+                </ake>
+                <lifetime>
+                  <hours>8</hours>
+                </lifetime>
+              </entry>
+              <entry name="classical">
+                <hash>
+                  <member>sha384</member>
+                </hash>
+                <dh-group>
+                  <member>group20</member>
+                </dh-group>
+                <encryption>
+                  <member>aes-256-cbc</member>
+                </encryption>
+              </entry>
+            </ike-crypto-profiles>
+            <ipsec-crypto-profiles>
+              <entry name="quantum">
+                <esp>
+                  <authentication>
+                    <member>none</member>
+                  </authentication>
+                  <encryption>
+                    <member>aes-256-gcm</member>
+                  </encryption>
+                </esp>
+                <ake>
+                  <ake-1>ml-kem-1024</ake-1>
+                </ake>
+                <dh-group>group20</dh-group>
+              </entry>
+              <entry name="classical">
+                <esp>
+                  <authentication>
+                    <member>sha384</member>
+                  </authentication>
+                  <encryption>
+                    <member>aes-256-cbc</member>
+                  </encryption>
+                </esp>
+                <dh-group>group20</dh-group>
+              </entry>
+              <entry name="no-pfs">
+                <esp>
+                  <authentication>
+                    <member>none</member>
+                  </authentication>
+                  <encryption>
+                    <member>aes-256-gcm</member>
+                  </encryption>
+                </esp>
+                <dh-group>no-pfs</dh-group>
+              </entry>
+            </ipsec-crypto-profiles>
+          </crypto-profiles>
+          <gateway>
+            <entry name="shared-key">
+              <authentication>
+                <pre-shared-key>
+                  <key>-AQ==c3ludGhldGljLXNoYXJlZA==</key>
+                </pre-shared-key>
+              </authentication>
+              <protocol>
+                <version>ikev2</version>
+                <ikev2>
+                  <ike-crypto-profile>quantum</ike-crypto-profile>
+                  <ikev2-fragment>
+                    <enable>yes</enable>
+                  </ikev2-fragment>
+                  <pq-kem>
+                    <enable>yes</enable>
+                    <block-vulnerable-cipher>yes</block-vulnerable-cipher>
+                  </pq-kem>
+                  <pq-ppk>
+                    <enabled>yes</enabled>
+                    <negotiation-mode>mandatory</negotiation-mode>
+                    <keys>
+                      <entry name="ppk-1">
+                        <key>-AQ==c3ludGhldGljLXBway0x</key>
+                        <enabled>yes</enabled>
+                      </entry>
+                      <entry name="ppk-2">
+                        <key>-AQ==c3ludGhldGljLXBway0y</key>
+                        <enabled>no</enabled>
+                      </entry>
+                    </keys>
+                  </pq-ppk>
+                </ikev2>
+              </protocol>
+              <peer-address>
+                <ip>203.0.113.30</ip>
+              </peer-address>
+            </entry>
+            <entry name="certificates">
+              <authentication>
+                <certificate>
+                  <local-certificate>
+                    <name>gw.example.net</name>
+                  </local-certificate>
+                  <certificate-profile>vpn-peers</certificate-profile>
+                  <strict-validation-revocation>no</strict-validation-revocation>
+                </certificate>
+              </authentication>
+              <protocol>
+                <version>ikev2</version>
+                <ikev2>
+                  <ike-crypto-profile>quantum</ike-crypto-profile>
+                  <pq-kem>
+                    <enable>yes</enable>
+                  </pq-kem>
+                </ikev2>
+              </protocol>
+              <peer-address>
+                <ip>203.0.113.31</ip>
+              </peer-address>
+            </entry>
+            <entry name="backup-line">
+              <authentication>
+                <pre-shared-key>
+                  <key>-AQ==c3ludGhldGljLWJhY2t1cA==</key>
+                </pre-shared-key>
+              </authentication>
+              <protocol>
+                <version>ikev2</version>
+                <ikev2>
+                  <ike-crypto-profile>classical</ike-crypto-profile>
+                </ikev2>
+              </protocol>
+              <peer-address>
+                <ip>203.0.113.32</ip>
+              </peer-address>
+            </entry>
+          </gateway>
+        </ike>
+        <tunnel>
+          <ipsec>
+            <entry name="shared-key">
+              <auto-key>
+                <ike-gateway>
+                  <entry name="shared-key"/>
+                </ike-gateway>
+                <ipsec-crypto-profile>quantum</ipsec-crypto-profile>
+              </auto-key>
+              <tunnel-interface>tunnel.30</tunnel-interface>
+            </entry>
+            <entry name="certificates">
+              <auto-key>
+                <ike-gateway>
+                  <entry name="certificates"/>
+                </ike-gateway>
+                <ipsec-crypto-profile>no-pfs</ipsec-crypto-profile>
+              </auto-key>
+              <tunnel-interface>tunnel.31</tunnel-interface>
+            </entry>
+            <entry name="two-lines">
+              <auto-key>
+                <ike-gateway>
+                  <entry name="shared-key"/>
+                  <entry name="backup-line"/>
+                </ike-gateway>
+                <ipsec-crypto-profile>classical</ipsec-crypto-profile>
+              </auto-key>
+              <tunnel-interface>tunnel.32</tunnel-interface>
+            </entry>
+          </ipsec>
+        </tunnel>
+      </network>
+      <deviceconfig>
+        <system>
+          <hostname>quantum-fw</hostname>
+          <ssl-tls-service-profile>quantum</ssl-tls-service-profile>
+          <ssh>
+            <mgmt>
+              <server-profile>strict</server-profile>
+            </mgmt>
+            <profiles>
+              <mgmt-profiles>
+                <server-profiles>
+                  <entry name="strict">
+                    <ciphers>
+                      <member>aes256-gcm</member>
+                      <member>aes256-ctr</member>
+                    </ciphers>
+                    <kex>
+                      <member>ecdh-sha2-nistp384</member>
+                    </kex>
+                    <mac>
+                      <member>hmac-sha2-512</member>
+                    </mac>
+                    <default-hostkey>
+                      <key-type>
+                        <ECDSA>384</ECDSA>
+                      </key-type>
+                    </default-hostkey>
+                  </entry>
+                  <entry name="not-used">
+                    <ciphers>
+                      <member>aes128-cbc</member>
+                    </ciphers>
+                    <kex>
+                      <member>diffie-hellman-group14-sha1</member>
+                    </kex>
+                    <mac>
+                      <member>hmac-sha1</member>
+                    </mac>
+                  </entry>
+                </server-profiles>
+              </mgmt-profiles>
+            </profiles>
+          </ssh>
+        </system>
+      </deviceconfig>
+      <vsys>
+        <entry name="vsys1">
+          <global-protect>
+            <global-protect-portal>
+              <entry name="remote-users">
+                <portal-config>
+                  <ssl-tls-service-profile>quantum</ssl-tls-service-profile>
+                </portal-config>
+              </entry>
+            </global-protect-portal>
+            <global-protect-gateway>
+              <entry name="remote-users">
+                <ssl-tls-service-profile>quantum</ssl-tls-service-profile>
+              </entry>
+            </global-protect-gateway>
+          </global-protect>
+        </entry>
+      </vsys>
+    </entry>
+  </devices>
+</config>

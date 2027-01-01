@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,34 +58,60 @@ type Fact struct {
 	Sources []Source `json:"sources"`
 }
 
-// FirmwareRange is an inclusive range of FortiOS versions within one release
-// branch, such as 7.6.0 to 7.6.4. A document about one branch says nothing
-// about another, so a range never crosses branches.
+// FirmwareRange is an inclusive range of releases within one release branch,
+// such as 7.6.0 to 7.6.4, or 12.1.2 to 12.1.x when it goes on to the end of the
+// branch. A document about one branch says nothing about another, so a range
+// never crosses branches.
 type FirmwareRange struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 }
 
 // FactServices are the services a fact can be about.
-var FactServices = []string{"ssl-vpn-tls", "admin-https-tls"}
+var FactServices = []string{"ssl-vpn-tls", "admin-https-tls", "globalprotect-tls", "auth-portal-tls"}
 
 // factKeyExchanges are the values of Fact.KeyExchange.
 var factKeyExchanges = []string{"classical", "pq-optional"}
 
+// factTables are the built-in fact tables, one for each operating system.
+var factTables = []string{"fortios-facts", "panos-facts"}
+
 // FortiOSFacts loads and validates the built-in FortiOS fact table.
-func FortiOSFacts() (*FactSet, error) {
-	data, err := files.ReadFile("fortios-facts.json")
+func FortiOSFacts() (*FactSet, error) { return builtinFacts("fortios-facts") }
+
+// PANOSFacts loads and validates the built-in PAN-OS fact table.
+func PANOSFacts() (*FactSet, error) { return builtinFacts("panos-facts") }
+
+func builtinFacts(id string) (*FactSet, error) {
+	data, err := files.ReadFile(id + ".json")
 	if err != nil {
 		return nil, err
 	}
 	fs, err := ParseFacts(data)
 	if err != nil {
-		return nil, fmt.Errorf("fact table fortios-facts: %w", err)
+		return nil, fmt.Errorf("fact table %s: %w", id, err)
 	}
-	if fs.ID != "fortios-facts" {
-		return nil, fmt.Errorf("fact table file fortios-facts.json has id %q", fs.ID)
+	if fs.ID != id {
+		return nil, fmt.Errorf("fact table file %s.json has id %q", id, fs.ID)
 	}
 	return fs, nil
+}
+
+// FindFact returns the built-in fact with the given ID, which only one table
+// has, and that table; both are nil when there is none.
+func FindFact(id string) (*FactSet, *Fact) {
+	for _, table := range factTables {
+		fs, err := builtinFacts(table)
+		if err != nil {
+			continue // embedded and tested, so this does not happen
+		}
+		for i := range fs.Facts {
+			if fs.Facts[i].ID == id {
+				return fs, &fs.Facts[i]
+			}
+		}
+	}
+	return nil, nil
 }
 
 // ParseFacts decodes and validates one fact table. Unknown fields are
@@ -229,11 +256,14 @@ func (f *Fact) Holds(service, version, fipsCC string) bool {
 	if f.FIPSCC != "" && f.FIPSCC != fipsCC {
 		return false
 	}
+	return holdOn(f.Firmware, version)
+}
+
+// holdOn reports whether one of the ranges has every release that a device
+// with this firmware version can run.
+func holdOn(rs []FirmwareRange, version string) bool {
 	v, err := parseFirmware(version)
-	if err != nil {
-		return false
-	}
-	return slices.ContainsFunc(f.Firmware, func(r FirmwareRange) bool { return r.contains(v) })
+	return err == nil && slices.ContainsFunc(rs, func(r FirmwareRange) bool { return r.has(v) })
 }
 
 func (r FirmwareRange) String() string {
@@ -244,71 +274,123 @@ func (r FirmwareRange) String() string {
 }
 
 func (r FirmwareRange) validate() error {
-	from, err := parseFirmware(r.From)
-	if err != nil {
-		return err
-	}
-	to, err := parseFirmware(r.To)
-	if err != nil {
-		return err
-	}
+	s, err := r.span()
 	switch {
-	case from[0] != to[0] || from[1] != to[1]:
+	case err != nil:
+		return err
+	case s.first[0] != s.last[0] || s.first[1] != s.last[1]:
 		return fmt.Errorf("%s crosses release branches", r)
-	case compareFirmware(from, to) > 0:
+	case slices.Compare(s.first[:], s.last[:]) > 0:
 		return fmt.Errorf("%s ends before it starts", r)
 	}
 	return nil
 }
 
-func (r FirmwareRange) contains(v [3]int) bool {
-	from, err1 := parseFirmware(r.From)
-	to, err2 := parseFirmware(r.To)
-	return err1 == nil && err2 == nil && compareFirmware(from, v) <= 0 && compareFirmware(v, to) <= 0
+// span reads the range, whose end can be the end of a branch, as in 12.1.x.
+func (r FirmwareRange) span() (span, error) {
+	from, err := parseRelease(r.From)
+	if err != nil {
+		return span{}, err
+	}
+	if branch, ok := strings.CutSuffix(r.To, ".x"); ok {
+		to, err := parseBranch(branch)
+		return span{from, to.last}, err
+	}
+	to, err := parseRelease(r.To)
+	return span{from, to}, err
+}
+
+// has reports whether the range has all of the releases in v.
+func (r FirmwareRange) has(v span) bool {
+	s, err := r.span()
+	return err == nil && slices.Compare(s.first[:], v.first[:]) <= 0 && slices.Compare(v.last[:], s.last[:]) <= 0
 }
 
 func (r FirmwareRange) overlaps(q FirmwareRange) bool {
-	rf, _ := parseFirmware(r.From)
-	rt, _ := parseFirmware(r.To)
-	qf, _ := parseFirmware(q.From)
-	qt, _ := parseFirmware(q.To)
-	return compareFirmware(rf, qt) <= 0 && compareFirmware(qf, rt) <= 0
+	s, err := q.span()
+	return err == nil && r.meets(s)
 }
 
-// parseFirmware reads a FortiOS version "major.minor.patch".
-func parseFirmware(s string) ([3]int, error) {
+// meets reports whether the range has some of the releases in v.
+func (r FirmwareRange) meets(v span) bool {
+	s, err := r.span()
+	return err == nil && slices.Compare(s.first[:], v.last[:]) <= 0 && slices.Compare(v.first[:], s.last[:]) <= 0
+}
+
+// span is all the releases from first to last.
+type span struct{ first, last [3]int }
+
+// parseFirmware reads the firmware version of a device: "7.6.4", or "10.2" when
+// only the release branch is known, and so any release in it can be the one. A
+// hotfix, as in "11.2.7-h3", is left out: the documents that the tables rest on
+// go by releases.
+func parseFirmware(s string) (span, error) {
+	if strings.Count(s, ".") == 1 {
+		return parseBranch(s)
+	}
+	release, hotfix, ok := strings.Cut(s, "-h")
+	if _, err := parseNumber(hotfix); ok && err != nil {
+		return span{}, notVersion(s)
+	}
+	v, err := parseRelease(release)
+	return span{v, v}, err
+}
+
+// NamesRelease reports whether a firmware version names a release or a branch, so
+// that the tables can say what holds on it. The name of a beta does not.
+func NamesRelease(version string) bool {
+	_, err := parseFirmware(version)
+	return err == nil
+}
+
+// parseRelease reads a release, "major.minor.patch".
+func parseRelease(s string) ([3]int, error) {
 	var v [3]int
 	parts := strings.Split(s, ".")
-	if len(parts) != 3 {
-		return v, fmt.Errorf("version %q is not major.minor.patch", s)
+	if len(parts) != len(v) {
+		return v, notVersion(s)
 	}
 	for i, p := range parts {
-		n, err := strconv.Atoi(p)
-		if err != nil || n < 0 || p != strconv.Itoa(n) {
-			return v, fmt.Errorf("version %q is not major.minor.patch", s)
+		n, err := parseNumber(p)
+		if err != nil {
+			return [3]int{}, notVersion(s)
 		}
 		v[i] = n
 	}
 	return v, nil
 }
 
-// FirmwareBefore reports whether FortiOS version is older than limit; known is
-// false when version is not a FortiOS version, such as one a CBOM does not
+// parseBranch reads a release branch, "major.minor", as all of its releases.
+func parseBranch(s string) (span, error) {
+	first, err := parseRelease(s + ".0")
+	if err != nil {
+		return span{}, notVersion(s)
+	}
+	last := first
+	last[2] = math.MaxInt
+	return span{first, last}, nil
+}
+
+// parseNumber reads a number without a sign or a leading zero.
+func parseNumber(s string) (int, error) {
+	n, err := strconv.Atoi(s)
+	if err == nil && (n < 0 || s != strconv.Itoa(n)) {
+		err = strconv.ErrSyntax
+	}
+	return n, err
+}
+
+func notVersion(s string) error { return fmt.Errorf("version %q is not major.minor.patch", s) }
+
+// FirmwareBefore reports whether firmware version is older than release limit;
+// known is false when version does not tell, such as one that a CBOM does not
 // record.
 func FirmwareBefore(version, limit string) (before, known bool) {
 	v, err1 := parseFirmware(version)
-	l, err2 := parseFirmware(limit)
+	l, err2 := parseRelease(limit)
 	if err1 != nil || err2 != nil {
 		return false, false
 	}
-	return compareFirmware(v, l) < 0, true
-}
-
-func compareFirmware(a, b [3]int) int {
-	for i := range a {
-		if a[i] != b[i] {
-			return a[i] - b[i]
-		}
-	}
-	return 0
+	before = slices.Compare(v.last[:], l[:]) < 0
+	return before, before || slices.Compare(v.first[:], l[:]) >= 0
 }

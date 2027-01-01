@@ -5,6 +5,9 @@
 package model
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
@@ -118,6 +121,13 @@ func (inv *Inventory) CountExternalWarnings(n int) {
 	inv.countEvidence(n)
 }
 
+// CountEvidence counts n places toward Limits.Evidence that are not stored,
+// because they are the same as one that is, such as several values on one
+// line. Each can still make a component larger.
+func (inv *Inventory) CountEvidence(n int) {
+	inv.countEvidence(n)
+}
+
 // countEvidence adds n stored evidence occurrences or warnings and notes when
 // Limits.Evidence is passed.
 func (inv *Inventory) countEvidence(n int) {
@@ -216,7 +226,7 @@ func (inv *Inventory) merge(existing, a *Asset) {
 			inv.conflict(existing, a, fmt.Sprintf("property %s was set to %q and to %q; kept %q", k, lo, hi, lo))
 		}
 	}
-	existing.DependsOn = union(existing.DependsOn, a.DependsOn)
+	existing.DependsOn = Unique(slices.Concat(existing.DependsOn, a.DependsOn))
 	if !reflect.DeepEqual(existing.Alg, a.Alg) || !reflect.DeepEqual(existing.Proto, a.Proto) ||
 		!reflect.DeepEqual(existing.Cert, a.Cert) || !reflect.DeepEqual(existing.Mat, a.Mat) {
 		inv.conflict(existing, a, "two copies have different algorithm, protocol, certificate, or material details; kept the first")
@@ -242,18 +252,21 @@ func splitDuplicate(existing, a *Asset) bool {
 }
 
 // disambiguate names a split duplicate after the line of the entry that
-// defines it (Asset.Line), or else its first evidence occurrence.
+// defines it (Asset.Line), or else its first evidence occurrence. Without a
+// line, or with a name that has one already, as for a third copy on one line,
+// it is named after its details: a counter would have to pass every earlier
+// copy, and a crafted backup can have thousands.
 func disambiguate(a *Asset) string {
-	suffix := " (duplicate)"
-	if a.Line > 0 {
-		suffix = " (line " + strconv.Itoa(a.Line) + ")"
-	} else if ev := firstEvidence(a); ev.Line > 0 {
-		suffix = " (line " + strconv.Itoa(ev.Line) + ")"
+	line := a.Line
+	if line == 0 {
+		line = firstEvidence(a).Line
 	}
-	if strings.Contains(a.Name, " (line ") || strings.HasSuffix(a.Name, " (duplicate)") {
-		return a.Name + " (duplicate)"
+	if line > 0 && !strings.Contains(a.Name, " (line ") {
+		return a.Name + " (line " + strconv.Itoa(line) + ")"
 	}
-	return a.Name + suffix
+	details, _ := json.Marshal([]any{a.Alg, a.Proto, a.Cert, a.Mat}) // plain values, which always encode
+	sum := sha256.Sum256(details)
+	return a.Name + " (duplicate " + hex.EncodeToString(sum[:8]) + ")"
 }
 
 func firstEvidence(a *Asset) Evidence {
@@ -263,18 +276,15 @@ func firstEvidence(a *Asset) Evidence {
 	return a.Evidence[0]
 }
 
-func union(a, b []string) []string {
-	seen := make(map[string]struct{}, len(a)+len(b))
-	out := make([]string, 0, len(a)+len(b))
-	for _, s := range append(append([]string{}, a...), b...) {
-		if s == "" {
-			continue
+// Unique returns refs in order, each once and without empty ones.
+func Unique(refs []string) []string {
+	seen := make(map[string]bool, len(refs))
+	var out []string
+	for _, ref := range refs {
+		if ref != "" && !seen[ref] {
+			seen[ref] = true
+			out = append(out, ref)
 		}
-		if _, ok := seen[s]; ok {
-			continue
-		}
-		seen[s] = struct{}{}
-		out = append(out, s)
 	}
 	return out
 }

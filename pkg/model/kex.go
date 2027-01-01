@@ -15,7 +15,7 @@ import (
 // cannot say this on their own (MAPPING.md §4.5): a protocol references a
 // hybrid group and also its parts, and IKEv2 ke mixes DH alternatives with
 // RFC 9370 additional rounds. They are vendor-neutral, so a reader of the
-// CBOM (such as an assessment) needs no knowledge of FortiOS tokens.
+// CBOM (such as an assessment) needs no knowledge of a vendor's tokens.
 const (
 	// PropKexOptions lists the options by component name, space-separated,
 	// in configured order: TLS groups, SSH key exchange methods, IKE DH
@@ -28,13 +28,18 @@ const (
 	// version is unknown.
 	PropKexPPK = "cbom-netscan:kex:ppk"
 
+	// PropKexUnknownReason says why the options are not recorded, or why
+	// KexUnknown is among them.
+	PropKexUnknownReason = "cbom-netscan:kex:unknown-reason"
+
 	// KexNone in an additional round makes the round optional (RFC 9370
 	// §2.2.1); as PropKexOptions it means no key exchange of its own.
 	KexNone = "none"
 
 	// KexUnknown stands for a configured option the tool does not
-	// recognise, or a round whose IKE version is unknown, so a reader
-	// cannot mistake an incomplete list for a complete one.
+	// recognise, a round whose IKE version is unknown, or an option that a
+	// peer may have besides the listed ones, so a reader cannot mistake an
+	// incomplete list for a complete one.
 	KexUnknown = "unknown"
 )
 

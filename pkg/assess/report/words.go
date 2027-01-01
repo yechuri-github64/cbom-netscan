@@ -28,13 +28,21 @@ type words struct {
 
 var (
 	md = words{text: text, plain: plain, dash: "–"}
-	// The HTML template escapes for HTML; a name only has to be visible. The
-	// page is about one device, so "FortiOS " is not repeated in every name.
-	web = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "–"}
+	// The HTML template escapes for HTML; a name only has to be visible.
+	web = words{text: visible, plain: asIs, dash: "–"}
 	// A terminal may not show a character outside ASCII, so the text report
 	// writes none of its own.
-	term = words{text: visible, plain: asIs, drop: "FortiOS ", dash: "-"}
+	term = words{text: visible, plain: asIs, dash: "-"}
+	// A spreadsheet can take "5-12" for a date.
+	sheet = words{text: asIs, plain: asIs, dash: " to "}
 )
+
+// forReport returns the words for a page about one device, which does not repeat
+// the device's operating system in every name.
+func (w words) forReport(r *assess.Report) words {
+	w.drop = r.OS + " "
+	return w
+}
 
 func asIs(s string) string { return s }
 
@@ -59,12 +67,18 @@ func visible(s string) string {
 	return b.String()
 }
 
-// placeholders are the words in capitals that the change table's commands
+// placeholders are the words in capitals that the commands of the change tables
 // have in place of a value only the reader knows, and what to put there.
 var placeholders = [][2]string{
 	{"TUNNEL", "the tunnel's name"},
 	{"PHASE2", "the phase 2's name"},
 	{"USER", "each user's name"},
+	{"GATEWAY", "the IKE gateway's name"},
+	{"PROFILE", "the profile's name"},
+	{"CERTIFICATE", "the certificate's name"},
+	{"GROUP", "each group to delete"},
+	{"HASH", "each hash to delete"},
+	{"KEYID", "a name you choose for the key"},
 	{"SECRET", "a secret you choose"},
 }
 
@@ -92,6 +106,10 @@ func replaceText(changes []assess.ChangeResult) string {
 	return "In the commands, replace " + listed(parts) + "."
 }
 
+// mayBeIncomplete starts what a report says when the configuration may lack
+// settings of the device (assess.Coverage.Incomplete).
+const mayBeIncomplete = "This report may be incomplete."
+
 // listed joins the items of a sentence, as "a, b and c".
 func listed(items []string) string {
 	last := len(items) - 1
@@ -112,16 +130,38 @@ func (w words) name(s string) string {
 	return w.text(strings.TrimPrefix(s, w.drop))
 }
 
+// span is a range of configuration lines, such as "151–157".
+func (w words) span(r *assess.LineRange) string {
+	if r.First == r.Last {
+		return strconv.Itoa(r.First)
+	}
+	return fmt.Sprintf("%d%s%d", r.First, w.dash, r.Last)
+}
+
+// lineSpan is a range of configuration lines, such as "lines 151–157".
+func (w words) lineSpan(r *assess.LineRange) string {
+	if r.First == r.Last {
+		return "line " + w.span(r)
+	}
+	return "lines " + w.span(r)
+}
+
+// profile names a profile with its lines, such as "IKE crypto profile strong:
+// lines 45–52".
+func (w words) profile(p assess.Profile) string {
+	return w.text(p.Name) + ": " + w.lineSpan(p.Lines)
+}
+
 // affected names a protocol or component a change applies to, with its
 // configuration lines, such as "FortiOS SSL VPN DTLS 1.0 (line 8999;
 // defaults 7.4)".
 func (w words) affected(a assess.Affected) string {
 	var parts []string
-	switch {
-	case a.Lines != nil && a.Lines.First == a.Lines.Last:
-		parts = append(parts, fmt.Sprintf("line %d", a.Lines.First))
-	case a.Lines != nil:
-		parts = append(parts, fmt.Sprintf("lines %d%s%d", a.Lines.First, w.dash, a.Lines.Last))
+	if a.Lines != nil {
+		parts = append(parts, w.lineSpan(a.Lines))
+	}
+	for _, p := range a.Profiles {
+		parts = append(parts, w.profile(p))
 	}
 	if a.Defaults != "" {
 		parts = append(parts, "defaults "+w.text(a.Defaults))
@@ -140,7 +180,7 @@ func (w words) device(d *assess.Device) string {
 	}
 	var s string
 	if d.Firmware != "" {
-		s = "FortiOS " + w.text(d.Firmware)
+		s = d.OS + " " + w.text(d.Firmware)
 		if d.Build != "" {
 			s += " build " + w.text(d.Build)
 		}
@@ -213,23 +253,35 @@ func (w words) use(f assess.Finding) string {
 	if len(f.Algorithms) > 0 {
 		parts[0] += ": " + w.algorithms(f)
 	}
-	var lines []string
+	var in []string // the profiles that have the lines, "" for f's component
+	lines := map[string][]string{}
 	seen := map[string]bool{}
-	add := func(list *[]string, s string) {
-		if !seen[s] {
-			seen[s] = true
-			*list = append(*list, s)
-		}
+	first := func(s string) bool {
+		was := seen[s]
+		seen[s] = true
+		return !was
 	}
 	for _, o := range f.Occurrences {
-		if o.Line > 0 {
-			add(&lines, strconv.Itoa(o.Line))
-		} else {
-			add(&parts, w.where(o))
+		if o.Line <= 0 {
+			if at := w.where(o); first(at) {
+				parts = append(parts, at)
+			}
+			continue
+		}
+		line, profile := strconv.Itoa(o.Line), o.Profile()
+		if first("in " + profile) {
+			in = append(in, profile)
+		}
+		if first(line + " of " + profile) {
+			lines[profile] = append(lines[profile], line)
 		}
 	}
-	if len(lines) > 0 {
-		parts = append(parts, plural(len(lines), "line ", "lines ")+strings.Join(lines, ", "))
+	for _, profile := range in {
+		s := plural(len(lines[profile]), "line ", "lines ") + strings.Join(lines[profile], ", ")
+		if profile != "" {
+			s += " (" + w.text(profile) + ")"
+		}
+		parts = append(parts, s)
 	}
 	if f.Defaults != "" {
 		parts = append(parts, "firmware defaults ("+w.text(f.Defaults)+")")
@@ -246,16 +298,36 @@ func (w words) kex(p assess.ProtocolResult) string {
 	if len(k.Offered) == 1 && k.Offered[0] == model.KexNone {
 		return "No key exchange of its own (no PFS)"
 	}
-	if len(k.Offered) == 0 {
-		if k.Reason != "" {
-			return "Not recorded: " + w.text(k.Reason)
-		}
-		if p.Type == "tls" && k.Verdict == rules.VerdictClassical {
-			// TLS 1.2 and below: classical whatever the groups are.
-			return "Not recorded; classical before TLS 1.3"
-		}
-		return "Not recorded"
+	var s string
+	switch {
+	case len(k.Offered) > 0:
+		s = w.options(k)
+	case k.Reason != "":
+		s = "Not recorded: " + w.text(k.Reason)
+	case p.Type == "tls" && len(k.Facts) > 0:
+		s = "Not recorded; classical in this firmware" // its fact is among the notes
+	case p.Type == "tls" && k.Verdict == rules.VerdictClassical:
+		s = "Not recorded; classical before TLS 1.3" // whatever the groups are
+	default:
+		s = "Not recorded"
 	}
+	switch k.PPK {
+	case "required":
+		s += "; a post-quantum preshared key is required"
+	case "optional":
+		s += "; a post-quantum preshared key is optional"
+	case "not-applied":
+		s += "; a post-quantum preshared key is set but not applied"
+	}
+	if len(k.Offered) > 0 && k.Verdict == rules.VerdictUnknown && k.Reason != "" {
+		s += " (" + w.text(k.Reason) + ")"
+	}
+	return s
+}
+
+// options lists the key exchange options that are recorded, with those of each
+// additional round.
+func (w words) options(k assess.KexResult) string {
 	sep := ", "
 	if len(k.Rounds) > 0 {
 		sep = " or "
@@ -272,17 +344,6 @@ func (w words) kex(p assess.ProtocolResult) string {
 		if slices.Contains(round, model.KexNone) {
 			s += " (optional)"
 		}
-	}
-	switch k.PPK {
-	case "required":
-		s += "; a post-quantum preshared key is required"
-	case "optional":
-		s += "; a post-quantum preshared key is optional"
-	case "not-applied":
-		s += "; a post-quantum preshared key is set but not applied"
-	}
-	if k.Verdict == rules.VerdictUnknown && k.Reason != "" {
-		s += " (" + w.text(k.Reason) + ")"
 	}
 	return s
 }
@@ -322,7 +383,7 @@ func (w words) authDetail(a assess.AuthResult) string {
 		}
 		// The algorithms are those of the certificates found; the reason
 		// names the ones that are not in the backup.
-		if a.Reason != "" && slices.Contains(a.Notes, rules.NoteCertNotInBackup) {
+		if a.Reason != "" && (slices.Contains(a.Notes, rules.NoteCertNotInBackup) || slices.Contains(a.Notes, rules.NoteCertNotInConfig)) {
 			s += "; " + w.text(a.Reason)
 		}
 	case a.Reason != "":
@@ -331,15 +392,16 @@ func (w words) authDetail(a assess.AuthResult) string {
 	return s
 }
 
-// lines is a protocol's configuration lines, then the defaults table its
-// other values come from, such as "151–157; defaults (7.4)", or a dash.
+// lines is a protocol's configuration lines, those of its profiles, and the
+// defaults table its other values come from, such as "151–157; defaults (7.4)",
+// or a dash.
 func (w words) lines(p assess.ProtocolResult) string {
 	var parts []string
-	switch {
-	case p.Lines != nil && p.Lines.First == p.Lines.Last:
-		parts = append(parts, strconv.Itoa(p.Lines.First))
-	case p.Lines != nil:
-		parts = append(parts, fmt.Sprintf("%d%s%d", p.Lines.First, w.dash, p.Lines.Last))
+	if p.Lines != nil {
+		parts = append(parts, w.span(p.Lines))
+	}
+	for _, profile := range p.Profiles {
+		parts = append(parts, w.profile(profile))
 	}
 	if p.Defaults != "" {
 		parts = append(parts, "defaults ("+w.text(p.Defaults)+")")

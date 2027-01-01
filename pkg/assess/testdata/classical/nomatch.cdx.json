@@ -779,6 +779,321 @@
           }
         ]
       }
+    },
+    {
+      "bom-ref": "crypto/0000000000000087",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 2 with an auto mode token",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 135,
+            "symbol": "fixture/PAN-OS, IKE 2 with an auto mode token"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000088",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE without a version in auto mode",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "pre-shared-key"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 136,
+            "symbol": "fixture/PAN-OS, IKE without a version in auto mode"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000089",
+      "type": "cryptographic-asset",
+      "name": "IKE 2 with an aggressive mode token and a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "signature"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 137,
+            "symbol": "fixture/IKE 2 with an aggressive mode token and a certificate"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000008a",
+      "type": "cryptographic-asset",
+      "name": "IKE without a version in aggressive mode, with a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:fortios:authmethod:value",
+          "value": "signature"
+        },
+        {
+          "name": "cbom-netscan:fortios:mode:value",
+          "value": "aggressive"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 138,
+            "symbol": "fixture/IKE without a version in aggressive mode, with a certificate"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000008b",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 2 with an auto mode token and a certificate",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:authentication:value",
+          "value": "certificate"
+        },
+        {
+          "name": "cbom-netscan:panos:exchange-mode:value",
+          "value": "auto"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 139,
+            "symbol": "fixture/PAN-OS, IKE 2 with an auto mode token and a certificate"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000008c",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IPsec with ESP",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "esp"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 140,
+            "symbol": "fixture/PAN-OS, IPsec with ESP"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000008d",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IPsec with an unknown protocol",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "unknown"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 141,
+            "symbol": "fixture/PAN-OS, IPsec with an unknown protocol"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000008e",
+      "type": "cryptographic-asset",
+      "name": "PAN-OS, IKE 2 with an AH token",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:panos:ipsec-protocol:value",
+          "value": "ah"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.xml",
+            "line": 142,
+            "symbol": "fixture/PAN-OS, IKE 2 with an AH token"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/000000000000008f",
+      "type": "cryptographic-asset",
+      "name": "RC2-CBC by OID",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        },
+        "oid": "1.2.840.113549.3.2"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 143,
+            "symbol": "fixture/RC2-CBC by OID"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000090",
+      "type": "cryptographic-asset",
+      "name": "RC4",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 144,
+            "symbol": "fixture/RC4"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000091",
+      "type": "cryptographic-asset",
+      "name": "CAST-256-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 145,
+            "symbol": "fixture/CAST-256-CBC"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/0000000000000092",
+      "type": "cryptographic-asset",
+      "name": "Twofish-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "mode": "cbc"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 146,
+            "symbol": "fixture/Twofish-CBC"
+          }
+        ]
+      }
     }
   ]
 }

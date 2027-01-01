@@ -1,7 +1,7 @@
 {
   "id": "fortios-changes",
-  "version": 5,
-  "date": "2026-12-29",
+  "version": 6,
+  "date": "2027-01-01",
   "title": "FortiOS changes",
   "about": "Changes that remove what a report finds on a FortiGate, each limited to the firmware its settings exist on, with the setting to change, what else must support it, and its sources. They are suggestions to review, not commands to paste: a change that a peer or client does not support cuts the connection it protects.",
   "changes": [
@@ -62,6 +62,26 @@
       "needs": "The browsers and tools used for administration support TLS 1.2 or later. Keep another way in, such as the console, while you change it.",
       "sources": [
         {"cite": "Fortinet, FortiOS 7.4.12 CLI Reference, config system global, admin-https-ssl-versions (options tlsv1-1 to tlsv1-3)", "url": "https://docs.fortinet.com/document/fortigate/7.4.12/cli-reference/339914554/config-system-global", "quote": "Allowed TLS versions for web administration.", "checked": "2026-12-17"}
+      ]
+    },
+    {
+      "id": "ipsec-replace-null",
+      "group": "exposed-now",
+      "title": "Replace null in IPsec proposals",
+      "when": {"findings": ["no-encryption", "no-integrity"], "findingOn": ["ipsec"]},
+      "alsoRemoves": ["des", "tdea", "md5-mac", "sha1-mac"],
+      "change": "A proposal that begins with null, such as null-sha256, does not encrypt: whoever can see the traffic can read it. One that ends in null, such as aes256-null, has no integrity check, and the IETF has ruled out encryption without one. Set AES-256 with SHA-256, a proposal from FortiOS's own default lists for IKEv1 and IKEv2. The command replaces the whole list: a proposal with null left in it is one a peer can still pick. To keep other proposals, name them in the command too, but none with null, des, 3des, md5 or sha1. If you left encryption out on purpose, for traffic that needs none, NIST allows that: then keep null-sha256.",
+      "commands": [{"lines": ["config vpn ipsec phase2-interface", "    edit PHASE2", "        set proposal aes256-sha256", "    next", "end", "# if the peer has AES-GCM: set proposal aes256gcm", "# for a policy-based tunnel: config vpn ipsec phase2"]}],
+      "needs": "The peer, or every client of a dial-up tunnel, has AES-256 with SHA-256. A FortiGate with a low-encryption (LENC) license, or a FortiGate-VM with the permanent trial license, does not: it has only DES, so it needs another license first. Change both ends together, one tunnel first; the tunnel is down while they differ. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 2410, The NULL Encryption Algorithm and Its Use With IPsec, section 4", "url": "https://www.rfc-editor.org/rfc/rfc2410.html#section-4", "quote": "The NULL encryption algorithm offers no confidentiality nor does it offer any other security service.", "checked": "2027-01-01"},
+        {"cite": "RFC 8221, section 4, on ESP", "url": "https://www.rfc-editor.org/rfc/rfc8221.html#section-4", "quote": "Encryption without authentication is not effective and MUST NOT be used.", "checked": "2027-01-01"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, Executive Summary", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "If only integrity protection is needed without encryption, the ESP protocol can use NULL encryption.", "checked": "2027-01-01"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 and IKEv2 phase 2, on null-md5 to null-sha512", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/238852/encryption-algorithms", "quote": "With null encryption, IPsec traffic can offload NPU/CP. FortiOS supports the following, however, they are not recommended:", "checked": "2027-01-01"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Low encryption models", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/721455/low-encryption-models", "quote": "LENC models cannot use or inspect high encryption protocols, such as 3DES and AES. LENC models only use 56-bit DES encryption to work with Agentless VPN and IPsec VPN, and they are unable to perform SSL inspection.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Permanent trial mode for FortiGate-VM", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/441460/permanent-trial-mode-for-fortigate-vm", "quote": "Support for low encryption operation only, except for GUI management access and FortiManager communications", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Encryption algorithms, IKEv1 phase 1 (aes256-sha256 is also among the defaults of IKEv1 phase 2 and of IKEv2 phases 1 and 2, and in the 7.0.14 and 8.0.3 guides; AES-GCM in phase 1 is listed for IKEv2 only)", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/238852/encryption-algorithms", "quote": "The default encryption algorithm is: aes128-sha256 aes256-sha256 aes128-sha1 aes256-sha1", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.0.14 CLI Reference, config vpn ipsec phase2-interface, proposal (option aes256-sha256; also in the 7.2.8, 7.4.4, 7.6.0, 7.6.9, 8.0.0 and 8.0.3 references)", "url": "https://docs.fortinet.com/document/fortigate/7.0.14/cli-reference/252893715/config-vpn-ipsec-phase2-interface", "quote": "Phase2 proposal.", "checked": "2026-12-29"}
       ]
     },
     {
@@ -146,10 +166,10 @@
       "id": "admin-ssh-replace-weak",
       "group": "exposed-now",
       "title": "Take the weak algorithms out of the admin SSH lists",
-      "when": {"findings": ["tdea", "ffc-below-2048", "sha1-signature"], "findingOn": ["ssh"]},
-      "alsoRemoves": ["md5-mac", "sha1-mac", "ec-below-384", "ffc-below-3072"],
+      "when": {"findings": ["rc4", "tdea", "ffc-below-2048", "sha1-signature"], "findingOn": ["ssh"]},
+      "alsoRemoves": ["blowfish-cast128", "md5-mac", "sha1-mac", "ec-below-384", "ffc-below-3072"],
       "firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}, {"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}],
-      "change": "NIST no longer allows 3DES, 1024-bit Diffie-Hellman or signatures with SHA-1. Offer SSH clients strong algorithms only. The commands replace the whole lists, so leave out what you had removed on purpose.",
+      "change": "The IETF has ruled out RC4 (arcfour), and NIST no longer allows 3DES, 1024-bit Diffie-Hellman or signatures with SHA-1. Offer SSH clients strong algorithms only. The commands replace the whole lists, so leave out what you had removed on purpose.",
       "commands": [
         {"firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}], "lines": ["config system global", "    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521", "    set ssh-enc-algo aes256-gcm@openssh.com aes256-ctr", "    set ssh-mac-algo hmac-sha2-256 hmac-sha2-256-etm@openssh.com hmac-sha2-512 hmac-sha2-512-etm@openssh.com", "end"]},
         {"firmware": [{"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.9"}], "lines": ["config system ssh-config", "    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521 diffie-hellman-group16-sha512 diffie-hellman-group18-sha512", "    set ssh-enc-algo aes256-gcm@openssh.com aes256-ctr", "    set ssh-mac-algo hmac-sha2-256 hmac-sha2-256-etm@openssh.com hmac-sha2-512 hmac-sha2-512-etm@openssh.com", "    set ssh-hsk-algo ecdsa-sha2-nistp384 ecdsa-sha2-nistp521 rsa-sha2-256 rsa-sha2-512", "end"]},
@@ -157,6 +177,7 @@
       ],
       "needs": "The SSH clients and the tools that log in, such as backup scripts, support these algorithms. One that remembers another host key of this device asks about the new one, or refuses it, until it is accepted. Keep another way in, such as the console, while you change it.",
       "sources": [
+        {"cite": "RFC 8758, Deprecating RC4 in Secure Shell (SSH), section 2", "url": "https://www.rfc-editor.org/rfc/rfc8758.html#section-2", "quote": "Arcfour (and RC4) has known weaknesses [RFC7465] [RFC8429] and MUST NOT be used.", "checked": "2027-01-01"},
         {"cite": "NIST SP 800-131A Rev. 2, section 9, Table 8 (SHA-1, digital signature generation; sections 2 and 5 are on 3DES and on Diffie-Hellman below 2048 bits)", "url": "https://doi.org/10.6028/NIST.SP.800-131Ar2", "quote": "Disallowed, except where specifically allowed by NIST protocol-specific guidance.", "checked": "2026-12-06"},
         {"cite": "Fortinet, FortiOS 7.0.14 CLI Reference, config system global, ssh-enc-algo, and next to it ssh-kex-algo and ssh-mac-algo (these options also in 7.0.19, 7.2.8 and 7.2.14; no ssh-hsk-algo in any of them)", "url": "https://docs.fortinet.com/document/fortigate/7.0.14/cli-reference/339914554/config-system-global", "quote": "Select one or more SSH ciphers.", "checked": "2026-12-29"},
         {"cite": "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-mac-algo, and next to it ssh-kex-algo, ssh-enc-algo and ssh-hsk-algo (these options also in 7.4.14, 7.6.0, 7.6.9, 8.0.0 and 8.0.3; 8.0.0 adds mlkem768x25519-sha256)", "url": "https://docs.fortinet.com/document/fortigate/7.4.4/cli-reference/207795941/config-system-ssh-config", "quote": "Select one or more SSH MAC algorithms.", "checked": "2026-12-29"}
@@ -334,6 +355,24 @@
       ]
     },
     {
+      "id": "ipsec-main-mode",
+      "group": "outdated",
+      "title": "Stop using IKEv1 aggressive mode with certificates",
+      "when": {"findings": ["ikev1-aggressive-cert"], "findingOn": ["ike"]},
+      "change": "In aggressive mode the two ends say who they are before anything is encrypted, so whoever can see the traffic learns it. NIST calls it much weaker than main mode, and the NCSC (UK) allows IKEv1 in main mode only. IKEv2 has no aggressive mode, so the better fix is to move the tunnel to IKEv2: that change is further up. If the tunnel has to stay on IKEv1 for now, set main mode.",
+      "commands": [{"lines": ["config vpn ipsec phase1-interface", "    edit TUNNEL", "        set mode main", "    next", "end", "# for a policy-based tunnel: config vpn ipsec phase1"]}],
+      "needs": "The peer, or every client of a dial-up tunnel, gets main mode too; the tunnel is down while the two ends differ. Main mode cannot check a peer ID (peertype one), and for peers whose address changes it works only if all phase 1s on the same interface address have the same proposals. Move a tunnel that needs more to IKEv2 instead. If the same tunnel also gets another change from this report, make them in one maintenance window.",
+      "sources": [
+        {"cite": "RFC 2408, Internet Security Association and Key Management Protocol (ISAKMP), section 4.7 (aggressive exchange)", "url": "https://www.rfc-editor.org/rfc/rfc2408.html#section-4.7", "quote": "Identity protection is not provided because identities are exchanged before a common shared secret has been established and, therefore, encryption of the identities is not possible.", "checked": "2027-01-01"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 7.2.6", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "If using IKEv1, the aggressive mode (see RFC 2409 [67] for details) should be avoided because it provides much weaker security compared to the main mode.", "checked": "2027-01-01"},
+        {"cite": "NCSC (UK), Using IPsec to protect data, Legacy Profile (IKEv1)", "url": "https://www.ncsc.gov.uk/guidance/using-ipsec-protect-data", "quote": "The use of Main Mode is mandatory. No other mode is acceptable.", "checked": "2026-12-29"},
+        {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 3.9 (main and aggressive mode)", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "With IKEv2, there is no choice of exchange methods, so this no longer needs to be explicitly configured.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 CLI Reference, config vpn ipsec phase1-interface, mode (options main and aggressive, default main)", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/cli-reference/305883427/config-vpn-ipsec-phase1-interface", "quote": "ID protection mode used to establish a secure channel.", "checked": "2026-12-29"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Mode, with certificates", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/790613/phase-1-configuration", "quote": "When the remote VPN peer has a dynamic IP address and is authenticated by a certificate, you must select Aggressive mode if there is more than one phase 1 configuration for the interface IP address and these phase 1 configurations use different proposals.", "checked": "2027-01-01"},
+        {"cite": "Fortinet, FortiOS 7.6.9 Administration Guide, Phase 1 configuration, Peer Options, Specific peer ID (peertype one)", "url": "https://docs.fortinet.com/document/fortigate/7.6.9/administration-guide/790613/phase-1-configuration", "quote": "This option is only available when Aggressive Mode is enabled.", "checked": "2026-12-29"}
+      ]
+    },
+    {
       "id": "ipsec-replace-md5-sha1",
       "group": "outdated",
       "title": "Replace MD5 or SHA-1 in IPsec proposals",
@@ -359,11 +398,11 @@
     {
       "id": "admin-ssh-replace-md5-sha1",
       "group": "outdated",
-      "title": "Replace MD5 or SHA-1 for admin SSH",
-      "when": {"findings": ["md5-mac", "sha1-mac"], "findingOn": ["ssh"]},
+      "title": "Replace MD5, SHA-1, Blowfish or CAST-128 for admin SSH",
+      "when": {"findings": ["blowfish-cast128", "md5-mac", "sha1-mac"], "findingOn": ["ssh"]},
       "alsoRemoves": ["ec-below-384", "ffc-below-3072"],
       "firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}, {"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.9"}, {"from": "8.0.0", "to": "8.0.3"}],
-      "change": "In HMAC, no practical attack on MD5 or SHA-1 is known. But NIST never approved MD5 for HMAC, and it moves away from SHA-1 by the end of 2030, in the SSH key exchange too. Offer SSH clients strong algorithms only. The commands replace the whole lists, so leave out what you had removed on purpose.",
+      "change": "In HMAC, no practical attack on MD5 or SHA-1 is known. But NIST never approved MD5 for HMAC, and it moves away from SHA-1 by the end of 2030, in the SSH key exchange too. Blowfish and CAST-128 have blocks of only 64 bits, which makes them weak once a session carries a lot of data, and OpenSSH dropped both in 2017. Offer SSH clients strong algorithms only. The commands replace the whole lists, so leave out what you had removed on purpose.",
       "commands": [
         {"firmware": [{"from": "7.0.14", "to": "7.0.19"}, {"from": "7.2.8", "to": "7.2.14"}], "lines": ["config system global", "    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521", "    set ssh-enc-algo aes256-gcm@openssh.com aes256-ctr", "    set ssh-mac-algo hmac-sha2-256 hmac-sha2-256-etm@openssh.com hmac-sha2-512 hmac-sha2-512-etm@openssh.com", "end"]},
         {"firmware": [{"from": "7.4.4", "to": "7.4.14"}, {"from": "7.6.0", "to": "7.6.9"}], "lines": ["config system ssh-config", "    set ssh-kex-algo ecdh-sha2-nistp384 ecdh-sha2-nistp521 diffie-hellman-group16-sha512 diffie-hellman-group18-sha512", "    set ssh-enc-algo aes256-gcm@openssh.com aes256-ctr", "    set ssh-mac-algo hmac-sha2-256 hmac-sha2-256-etm@openssh.com hmac-sha2-512 hmac-sha2-512-etm@openssh.com", "    set ssh-hsk-algo ecdsa-sha2-nistp384 ecdsa-sha2-nistp521 rsa-sha2-256 rsa-sha2-512", "end"]},
@@ -376,6 +415,8 @@
         {"cite": "NIST SP 800-77 Rev. 1, Guide to IPsec VPNs, section 7.2.3", "url": "https://doi.org/10.6028/NIST.SP.800-77r1", "quote": "HMAC-MD5 has never been a NIST-approved algorithm and shall not be used.", "checked": "2026-12-29"},
         {"cite": "NIST, NIST Transitioning Away from SHA-1 for All Applications (2022-12-15)", "url": "https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps", "quote": "NIST will transition away from the use of SHA-1 for applying cryptographic protection to all applications by December 31, 2030.", "checked": "2026-12-29"},
         {"cite": "RFC 9142, section 3.4, on SHA-1 in SSH key exchange", "url": "https://www.rfc-editor.org/rfc/rfc9142#section-3.4", "quote": "The diffie-hellman-group1-sha1 and diffie-hellman-group-exchange-sha1 SHOULD NOT be implemented.", "checked": "2026-12-06"},
+        {"cite": "Bhargavan and Leurent, Sweet32: Birthday attacks on 64-bit block ciphers in TLS and OpenVPN", "url": "https://sweet32.info/", "quote": "It is well-known in the cryptographic community that a short block size makes a block cipher vulnerable to birthday attacks, even if there are no cryptographic attacks against the block cipher itself.", "checked": "2027-01-01"},
+        {"cite": "OpenSSH 7.6 release notes (2017-10-03)", "url": "https://www.openssh.com/txt/release-7.6", "quote": "ssh(1)/sshd(8): remove support for the arcfour, blowfish and CAST ciphers.", "checked": "2027-01-01"},
         {"cite": "Fortinet, FortiOS 7.0.14 CLI Reference, config system global, ssh-enc-algo, and next to it ssh-kex-algo and ssh-mac-algo (these options also in 7.0.19, 7.2.8 and 7.2.14; no ssh-hsk-algo in any of them)", "url": "https://docs.fortinet.com/document/fortigate/7.0.14/cli-reference/339914554/config-system-global", "quote": "Select one or more SSH ciphers.", "checked": "2026-12-29"},
         {"cite": "Fortinet, FortiOS 7.4.4 CLI Reference, config system ssh-config, ssh-mac-algo, and next to it ssh-kex-algo, ssh-enc-algo and ssh-hsk-algo (these options also in 7.4.14, 7.6.0, 7.6.9, 8.0.0 and 8.0.3; 8.0.0 adds mlkem768x25519-sha256)", "url": "https://docs.fortinet.com/document/fortigate/7.4.4/cli-reference/207795941/config-system-ssh-config", "quote": "Select one or more SSH MAC algorithms.", "checked": "2026-12-29"}
       ]

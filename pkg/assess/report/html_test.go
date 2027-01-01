@@ -28,7 +28,7 @@ func htmlPages(t *testing.T, check func(t *testing.T, r *assess.Report, sets []*
 	if err != nil {
 		t.Fatal(err)
 	}
-	cboms, err := filepath.Glob("../../testdata/golden/fortios-*.cdx.json")
+	cboms, err := filepath.Glob("../../testdata/golden/*os-*.cdx.json")
 	if err != nil || len(cboms) == 0 {
 		t.Fatalf("no golden CBOMs: %v", err)
 	}
@@ -110,6 +110,7 @@ func TestHTMLShowsTheWholeReport(t *testing.T) {
 			return
 		}
 		has("the summary", summary(r.Protocols))
+		web := web.forReport(r)
 		rows := tableRows(t, page, "tunnels")
 		if len(rows) != len(r.Protocols) {
 			t.Fatalf("%d rows for %d protocols", len(rows), len(r.Protocols))
@@ -218,12 +219,14 @@ func checkSafe(t *testing.T, page string, sets []*rules.RuleSet) {
 			}
 		}
 	}
-	facts, err := rules.FortiOSFacts()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range facts.Facts {
-		add(f.Sources)
+	for _, table := range []func() (*rules.FactSet, error){rules.FortiOSFacts, rules.PANOSFacts} {
+		facts, err := table()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range facts.Facts {
+			add(f.Sources)
+		}
 	}
 	styles := styleElement.FindAllStringSubmatch(page, -1)
 	if len(styles) != 1 || styles[0][1] != htmlStyle {
@@ -313,18 +316,19 @@ func hostilePage(t *testing.T) (*assess.Report, []*rules.RuleSet) {
 	r.AssessedAt = evil
 	r.Device = &assess.Device{Firmware: evil, Build: evil, Model: evil, VDOMMode: evil}
 	side := assess.AuthResult{Verdict: "classical", Label: "Classical", Algorithms: []string{evil}, Certificates: []string{evil}}
+	place := assess.Place{Profiles: []assess.Profile{{Name: evil, Lines: &assess.LineRange{First: 1, Last: 2}}}, Defaults: evil}
 	for _, typ := range []string{"ike", "ipsec", "tls", evil} {
 		r.Protocols = append(r.Protocols, assess.ProtocolResult{
 			Name: "FortiOS IPsec phase1-interface " + evil, Type: typ, FromPhase1: evil, FromPhase1Ref: evil, BOMRef: evil,
 			KeyExchange:    assess.KexResult{Verdict: "hybrid", Label: "Hybrid", Offered: []string{evil}, Rounds: [][]string{{"none", evil}}, Notes: []string{"addke-responder"}, Facts: []string{evil}},
 			Authentication: assess.AuthResult{Verdict: "classical", Label: "Classical", Local: &side, Remote: &side, Reason: evil},
-			Defaults:       evil,
+			Place:          place,
 		})
 	}
 	r.Protocols[2].Authentication = side
 	r.ChangeTable = &assess.RuleSetInfo{ID: evil, Version: 1, Date: evil, SHA256: evil}
 	r.NoChange = []assess.NoChange{{Name: evil, Reason: "finding x: " + evil}}
-	r.Changes = []assess.ChangeResult{{ID: evil, Group: "exposed-now", Affected: []assess.Affected{{Name: evil, Defaults: evil}},
+	r.Changes = []assess.ChangeResult{{ID: evil, Group: "exposed-now", Affected: []assess.Affected{{Name: evil, Place: place}},
 		Commands: []assess.CommandResult{{Firmware: evil, Lines: []string{"x"}}}}}
 	r.Coverage = &assess.Coverage{SectionsRecorded: true, SectionsRead: []string{evil}, SectionsNotRead: []string{evil}, SettingsNotAssessed: []string{evil}}
 	return r, sets
@@ -345,7 +349,7 @@ func TestChangeGroupsHaveTitles(t *testing.T) {
 // What has no change is listed by reason, and each name once per reason: a
 // certificate can have a short key and a SHA-1 signature.
 func TestNoChangeByReason(t *testing.T) {
-	r := &assess.Report{ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}, NoChange: []assess.NoChange{
+	r := &assess.Report{OS: "FortiOS", ChangeTable: &assess.RuleSetInfo{ID: "fortios-changes", Version: 1}, NoChange: []assess.NoChange{
 		{Name: "FortiOS a", Reason: "finding x: built in"}, {Name: "FortiOS b", Reason: "finding x: no change"},
 		{Name: "FortiOS a", Reason: "finding y: built in"}, {Name: "FortiOS c", Reason: "finding y: built in."},
 		{Name: "FortiOS b", Reason: "finding y: built in"},
@@ -441,6 +445,7 @@ func TestHTMLVerdictsAreComplete(t *testing.T) {
 		rules.VerdictPQ: "good", rules.VerdictHybrid: "good", rules.VerdictPPK: "good",
 		rules.VerdictOtherPQ: "warn", rules.VerdictPQOptional: "warn",
 		rules.VerdictClassical: "bad", rules.VerdictUnknown: "none",
+		rules.VerdictEncryptionOptional: "bad", rules.VerdictUnencrypted: "bad",
 	}
 	for _, v := range rules.KeyExchangeVerdicts {
 		if shortMeaning[v] == "" {
@@ -460,6 +465,22 @@ func TestHTMLVerdictsAreComplete(t *testing.T) {
 	}
 	if verdictClass("something new") != "none" {
 		t.Error("an unknown verdict must not look good")
+	}
+}
+
+// Every status that a built-in rule gives has its look.
+func TestHTMLStatuses(t *testing.T) {
+	want := map[string]string{"unencrypted": "bad", "disallowed": "bad", "deprecated": "warn", "precaution": "warn"}
+	sets, err := rules.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rs := range sets {
+		for status := range rs.Statuses {
+			if want[status] == "" || statusClass(status) != want[status] {
+				t.Errorf("status %s of rule set %s looks %q, want %q", status, rs.ID, statusClass(status), want[status])
+			}
+		}
 	}
 }
 
@@ -548,7 +569,7 @@ func TestHTMLNames(t *testing.T) {
 		{"gateway", "tls", "gateway", "TLS"},
 		{"", "tls", "(unnamed)", "TLS"},
 	} {
-		if own, kind := splitName(web, c.name, c.typ); own != c.own || kind != c.kind {
+		if own, kind := splitName(web.forReport(&assess.Report{OS: "FortiOS"}), c.name, c.typ); own != c.own || kind != c.kind {
 			t.Errorf("splitName(%q, %q) = %q, %q, want %q, %q", c.name, c.typ, own, kind, c.own, c.kind)
 		}
 	}
@@ -619,7 +640,7 @@ func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
 	if !strings.Contains(page, "<summary>35 more</summary>") {
 		t.Error("the page does not fold the long list of tunnels")
 	}
-	const count = "4 of the 15 rules match, in 5 findings."
+	const count = "4 of the 22 rules match, in 5 findings."
 	if !strings.Contains(oneLine(pageText(page)), count) {
 		t.Errorf("the page lacks %q", count)
 	}
@@ -629,7 +650,7 @@ func TestTunnelsOfARuleAreOneEntry(t *testing.T) {
 			t.Errorf("the text lacks %q", want)
 		}
 	}
-	const inMarkdown = "**4 of the 15 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
+	const inMarkdown = "**4 of the 22 rules match (3 `disallowed`, 1 `deprecated`), in 45 findings.**"
 	if md := string(Markdown(r, sets)); !strings.Contains(md, inMarkdown) || strings.Count(md, "| `ikev1` | deprecated | ") != 41 {
 		t.Errorf("the Markdown report lacks %q or one of the 41 tunnels", inMarkdown)
 	}
@@ -669,7 +690,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	page := render(t, r, sets, Backup{File: "fw.conf"})
 	checkSafe(t, page, sets)
 	text := pageText(page)
-	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 15 rules matches.", "Nothing found: none of the 3 rules matches."} {
+	for _, want := range []string{"fw.conf", noProtocols, "Nothing found: none of the 22 rules matches.", "Nothing found: none of the 3 rules matches."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the page lacks %q", want)
 		}
@@ -677,7 +698,7 @@ func TestHTMLOfAnEmptyReport(t *testing.T) {
 	if strings.Contains(page, `class="bar"`) || strings.Contains(page, `id="tunnels"`) {
 		t.Error("a page without protocols has a bar or a table of them")
 	}
-	if device, result := Headline(r); device != "" || result != noProtocols {
-		t.Errorf("Headline = %q, %q", device, result)
+	if device, result, incomplete := Headline(r); device != "" || result != noProtocols || incomplete != "" {
+		t.Errorf("Headline = %q, %q, %q", device, result, incomplete)
 	}
 }

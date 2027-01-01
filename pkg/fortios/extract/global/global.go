@@ -36,10 +36,10 @@ import (
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/defaults"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/certs"
-	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/field"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/lexer"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -221,9 +221,10 @@ func (x *extractor) certRefs(cert field.Value) []string {
 	if cert.Source != field.Configured {
 		return nil
 	}
+	ix := certs.NewIndex(x.t)
 	var refs []string
 	for _, name := range cert.Tokens {
-		r := certs.Ref(x.t, x.scope, name)
+		r := ix.Ref(x.scope, name)
 		if r.Missing && r.Reported {
 			continue
 		}
@@ -242,22 +243,14 @@ func (x *extractor) certRefs(cert field.Value) []string {
 				Ev:      x.r.Evidence(cert),
 			})
 		}
-		if !slices.Contains(refs, r.Cert) {
-			refs = append(refs, r.Cert)
-		}
+		refs = append(refs, r.Cert)
 	}
 	return refs
 }
 
 func attachCerts(a *model.Asset, refs []string) {
-	for _, id := range refs {
-		if !slices.Contains(a.DependsOn, id) {
-			a.DependsOn = append(a.DependsOn, id)
-		}
-		if !slices.Contains(a.Proto.Refs, id) {
-			a.Proto.Refs = append(a.Proto.Refs, id)
-		}
-	}
+	a.DependsOn = append(a.DependsOn, refs...)
+	a.Proto.Refs = append(a.Proto.Refs, refs...)
 }
 
 // ssh emits one SSH protocol component whose cryptoRefArray points at one
@@ -276,78 +269,57 @@ func (x *extractor) ssh() {
 
 	fields := []struct {
 		name string
-		algs map[string]model.Algorithm
+		algs map[string]string
 	}{
 		{"ssh-kex-algo", sshKex},
 		{"ssh-enc-algo", sshEnc},
 		{"ssh-mac-algo", sshMac},
 		{"ssh-hsk-algo", sshHsk},
 	}
-	addRef := func(ids ...string) {
-		for _, id := range ids {
-			if !slices.Contains(p.Proto.Refs, id) {
-				p.Proto.Refs = append(p.Proto.Refs, id)
-			}
-		}
-	}
 	for _, f := range fields {
 		v := x.resolve(x.sshSection(f.name), f.name, field.Spec{Known: keys(f.algs), Pattern: sshTokenRE})
 		x.r.Record(p, v, true) // the SSH tokens live here; algorithm components are shared
-		var restricted []string
-		var kex model.KexList
+		var restricted, options []string
 		for _, tok := range v.Tokens {
 			if x.strong && !strongCryptoAllowed[f.name][tok] {
 				restricted = append(restricted, tok)
 			}
-			alg, ok := f.algs[tok]
-			if !ok {
-				alg = model.Algorithm{Primitive: "unknown"}
+			a := algo.Unrecognised(tok)
+			if name, ok := f.algs[tok]; ok {
+				a = algo.Component(name)
 			}
-			name := tok
-			if c, ok := sshCanonical[tok]; ok {
-				name = c
-			}
-			kex.Add(name)
-			a := x.algorithm(name, alg, v)
-			if h, ok := hybridProp[tok]; ok {
-				a.Properties[field.Prefix+"hybrid"] = h
-			}
+			options = append(options, a.Name)
+			x.locate(a, v)
 			var parts []string
-			for _, hp := range hybridParts[tok] {
-				parts = append(parts, x.inv.Add(x.algorithm(hp.name, hp.alg, v)).ID)
+			names := algo.Parts(a.Name)
+			for _, name := range names {
+				part := algo.Component(name)
+				x.locate(part, v)
+				parts = append(parts, x.inv.Add(part).ID)
+			}
+			if len(names) > 0 {
+				a.Properties[field.Prefix+"hybrid"] = strings.Join(names, " + ")
 			}
 			a.DependsOn = parts
-			addRef(x.inv.Add(a).ID)
-			addRef(parts...)
+			p.Proto.Refs = append(append(p.Proto.Refs, x.inv.Add(a).ID), parts...)
 		}
 		if len(restricted) > 0 {
 			p.Properties[field.Prefix+f.name+":strong-crypto-may-restrict"] = strings.Join(restricted, " ")
 			p.Properties[field.Prefix+"strong-crypto-may-restrict:reason"] = strongCryptoReason
 		}
 		if f.name == "ssh-kex-algo" {
-			field.KexOptions(p, v, kex)
+			field.KexOptions(p, v, options)
 		}
 	}
+	p.Proto.Refs = model.Unique(p.Proto.Refs)
 	x.inv.Add(p)
 }
 
-// algorithm builds an algorithm component. The bom-ref is fixed from the
-// name and location, as in the IPsec extractor, so an algorithm both use is
-// one component with one ref. Field provenance lives on the protocol
-// component, because a shared algorithm can be configured in one place and a
-// default in another; a configured value adds an evidence occurrence here.
-func (x *extractor) algorithm(name string, alg model.Algorithm, v field.Value) *model.Asset {
-	algo.Complete(name, &alg)
-	a := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeAlgorithm, name),
-		Type:       model.AssetTypeAlgorithm,
-		Name:       name,
-		OID:        algo.OID(name),
-		Alg:        &alg,
-		Properties: map[string]string{},
-	}
+// locate adds to an algorithm component where a configured value sets it. The
+// field's provenance is on the protocol component, because a shared algorithm
+// can be configured in one place and a default in another.
+func (x *extractor) locate(a *model.Asset, v field.Value) {
 	if v.Source == field.Configured {
 		a.Evidence = []model.Evidence{x.r.Evidence(v)}
 	}
-	return a
 }

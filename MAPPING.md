@@ -1,10 +1,12 @@
-# cbom-netscan mapping: CERT-In Table 9 → CycloneDX 1.6 → FortiOS
+# cbom-netscan mapping: CERT-In Table 9 → CycloneDX 1.6 → FortiOS and PAN-OS
 
 This document says what cbom-netscan puts in a CBOM, where each value comes
 from, and what it does not (yet) produce. It describes the code as of
-2026-11-09 (FortiOS extractors: system global and SSH, IPsec, certificates,
-SSL VPN). Where this document and the code disagree, the code is right and
-this document has a bug.
+2026-12-30: the FortiOS extractors (system global and SSH, IPsec, certificates,
+SSL VPN) and the PAN-OS extractor, which is a beta. Sections 2 to 9 are written
+around FortiOS; [section 10](#10-pan-os-beta) says what is different for
+PAN-OS. Where this document and the code disagree, the code is right and this
+document has a bug.
 
 Contents:
 
@@ -17,6 +19,7 @@ Contents:
 7. [Known limitations and accepted risks](#7-known-limitations-and-accepted-risks)
 8. [Open decisions](#8-open-decisions)
 9. [Sources](#9-sources)
+10. [PAN-OS (beta)](#10-pan-os-beta)
 
 ---
 
@@ -41,7 +44,8 @@ Contents:
 - "Fixtures" counts are measured on the seven FortiOS golden files in
   `pkg/testdata/golden/fortios-*.cdx.json` (synthetic backups): 171 algorithm,
   40 key, 40 protocol, and 20 certificate components. They show what the code
-  fills on realistic input, not a guarantee for every backup.
+  fills on realistic input, not a guarantee for every backup. The counts for
+  PAN-OS are in §10.2.
 
 Every component also has `evidence.occurrences[]` (file name, line, config
 path as `symbol`, and the scope, such as `vdom root`, as
@@ -60,9 +64,9 @@ planned, 1 not derivable from a backup, 1 with no defined value).
 |---|---|---|---|---|
 | Name | `name` | covered | Algorithm names chosen by cbom-netscan: `AES-256-GCM`, `HMAC-SHA256`, `MODP-2048`, `ECP-384`, `X25519`, `FFDHE-4096`, `ML-KEM-768`, `RSA-2048`, `ECDSA-P256`, `DSA-2048`, `Ed25519`, `Ed448`, `SHA256-RSA` | Named by algorithm, not by protocol token (§6.2). The configured tokens are kept on the protocol as `<field>:value`. Fixtures: 171/171 |
 | Asset Type | `cp.assetType` = `algorithm` | covered | — | Fixtures: 171/171 |
-| Primitive | `cp.algorithmProperties.primitive` | covered | Token tables in `extract/*/tokens.go`; certificate keys from the parsed key type | `key-agree` (hyphen, as in the schema), `kem`, `combiner`, `ae`, `block-cipher`, `mac`, `kdf`, `signature`, `pke` (RSA certificate keys, which can encrypt as well as sign). Fixtures: 171/171 |
+| Primitive | `cp.algorithmProperties.primitive` | covered | Token tables in `extract/*/tokens.go`, algorithms defined in `pkg/internal/algo`; certificate keys from the parsed key type | `key-agree` (hyphen, as in the schema), `kem`, `combiner`, `ae`, `block-cipher`, `mac`, `kdf`, `signature`, `pke` (RSA certificate keys, which can encrypt as well as sign). Fixtures: 171/171 |
 | Mode | `cp.algorithmProperties.mode` | covered | Token tables (`aes256-ctr` → `ctr`, `aes256gcm` → `gcm`, `3des` → `cbc`) | Set on every block-cipher and AE algorithm that has a mode; omitted where none applies (ChaCha20-Poly1305, MACs, key agreement). Fixtures: 18/171, which is every component a mode applies to |
-| Crypto Functions | `cp.algorithmProperties.cryptoFunctions[]` | covered | By primitive, in `extract/internal/algo`: block-cipher/ae/stream-cipher → encrypt+decrypt; mac → tag; kdf → keyderive; hash → digest; signature → sign+verify; pke → encrypt+decrypt+sign+verify; key-agree → keyderive; kem → encapsulate+decapsulate | Combiners, `other`, and `unknown` have none: a combiner's parts carry the functions (§8.5). Fixtures: 163/171 |
+| Crypto Functions | `cp.algorithmProperties.cryptoFunctions[]` | covered | By primitive, in `pkg/internal/algo`: block-cipher/ae/stream-cipher → encrypt+decrypt; mac → tag; kdf → keyderive; hash → digest; signature → sign+verify; pke → encrypt+decrypt+sign+verify; key-agree → keyderive; kem → encapsulate+decapsulate | Combiners, `other`, and `unknown` have none: a combiner's parts carry the functions (§8.5). Fixtures: 163/171 |
 | Classical security level | `cp.algorithmProperties.classicalSecurityLevel` | covered | NIST SP 800-57 Part 1 Rev. 5: Table 2 for RSA/DSA/MODP/FFDHE/ECC and 3DES; Table 3 (HMAC column) for HMAC and the HMAC PRFs, so HMAC-SHA1 is 128 and HMAC with SHA-256 or longer is 256; the key size for AES, ChaCha20, and the other block ciphers; NULL is 0 | Combiners and the NIST post-quantum standards (ML-KEM, ML-DSA) are left unset: a combiner has no single Table 2 number (§8.5), and Table 2 has no row for the PQC schemes. So are RC4 (broken whatever its key size) and the MACs Table 3 does not rate (MD5, RIPEMD-160, SM3, UMAC). Signature algorithms named by hash and key type have none either (`SHA256-RSA`, `ECDSA-SHA384`, `DSA-SHA256`, and the SSH host-key algorithms `rsa-sha2-256` and `rsa-sha2-512`): their strength is the key's, and the key's component (`RSA-2048`, `ECDSA-P384`) carries the level; those named by a curve (`Ed25519`, `Ed448`, `ecdsa-sha2-nistp256`, `ssh-ed25519`) have the curve's. Sizes between Table 2 rows use the weaker row (4096-bit RSA is 128). Fixtures: 134/171 |
 | OID | `cp.oid` | partial | Certificate algorithms from the certificate's ASN.1; IPsec, SSH, and TLS-group algorithms from a well-known catalog (NIST CSOR, PKCS #1, RFC 8410) | MODP/FFDHE groups, AES in CTR mode (NIST's `aes` arcs 9, 29, and 49 are AES-GMAC, RFC 9044), and Fortinet-private KEMs (Kyber, FrodoKEM, BIKE, HQC) have no OID to give. Fixtures: 76/171 |
 | List | no 1.6 field; the CBOM's set of algorithm components | covered (interpretation) | — | The PDF's layout puts "List" under Algorithms, but its description speaks of the algorithms "employed by the quantum device or system". Read here as the list of algorithm components, which every CBOM with crypto has. See §8.2 |
@@ -176,10 +180,11 @@ section; nothing else in the CBOM changes with them.
 
 ## 4. Output properties
 
-All property names start with `cbom-netscan:`. `fortios:` properties describe
-the configuration; `cert:` properties describe a parsed certificate; `kex:`
-properties list a protocol's key exchange options without FortiOS terms
-(§4.5).
+All property names start with `cbom-netscan:`. `fortios:` properties (and
+`panos:` properties, §10.3) describe the configuration; `cert:` properties
+describe a parsed certificate; `kex:`, `ipsec:`, and `auth:` properties say
+what a peer can choose and how it authenticates, without a vendor's terms
+(§4.5, §4.6).
 
 ### 4.1 Provenance: configured, default, unknown
 
@@ -308,8 +313,10 @@ merged into the first:
   `… (line N)` so a second `edit` with the same name cannot hide weaker
   crypto. N is the line of
   that second `edit`, the line the parser's `duplicate-edit-name` warning
-  for that case also gives. `merge-conflict` warnings
-  include the file and line of the second copy when it has evidence.
+  for that case also gives. A copy whose name has a line already, such as a
+  third one on the same line of a PAN-OS file, is named
+  `… (duplicate DIGEST)`, after a digest of its details. `merge-conflict`
+  warnings include the file and line of the second copy when it has evidence.
 
 A merge conflict means two extractors disagree about the same component,
 which is a bug. Tests check that extractors define shared algorithms
@@ -327,13 +334,16 @@ the RFC 9370 additional key exchanges, which are extra rounds. `ke` also
 lists a KEM that a peer may skip, because its round is optional, just like
 one that every peer must use, so a program that reads only `ke` can take
 optional ML-KEM for mandatory. These properties say it, by component name,
-in configured order, without FortiOS tokens:
+in configured order, without a vendor's tokens:
 
 | Property | On | Value |
 |---|---|---|
 | `kex:options` | TLS, SSH, IKE, and IPsec phase 2 | The options a peer can choose from: the TLS groups, SSH key exchange methods, IKE DH groups, or phase 2 PFS groups. A hybrid is listed by its own name; its parts are not options. TLS 1.2 and below list the classical groups only (§6.3); a key transport suite, if the unknown suite list (§7.2) allows one, is not listed, and is classical too. `none` for a phase 2 without PFS, whose keys come from its phase 1 alone (RFC 7296 §2.17) |
 | `kex:additional-<N>` | IKEv2 tunnels and their phase 2s with `addke<N>` set | Round N's options, e.g. `ML-KEM-768`. `none` among them means the round is optional (RFC 9370 §2.2.1), so a peer without those KEMs skips it. IKEv1 rounds do not apply and get nothing |
 | `kex:ppk` | IKEv2 tunnels | `required` or `optional`: an RFC 8784 post-quantum preshared key is mixed into the keys, when `ppk` is `require` or `allow` and a `ppk-secret` is present. It says what is configured: before 8.0.0 FortiOS does not apply the key on a tunnel with `eap enable` (`fortios:eap`), and `assess` then does not count it |
+| `kex:unknown-reason` | any protocol | Why `kex:options` is absent, or why `unknown` is among the options there or in a round. From PAN-OS only, so far; `assess` shows it as the reason of an `unknown` verdict |
+| `ipsec:phase1` = `any` | IPsec phase 2s that depend on several phase 1s | Any one of them can create the tunnel's keys, so an attacker needs only the weakest. From PAN-OS only (§10.4); a FortiOS phase 2 has one phase 1 |
+| `ipsec:phase1` = `unknown` | IPsec phase 2s that name an IKE gateway that is not in the file | A phase 1 that can create the tunnel's keys is not in the CBOM, so nothing is known about the tunnel, whatever the phase 1s are that it depends on. From PAN-OS only |
 
 `unknown` in a list stands for an option the tool does not recognise (a
 kept unknown token, or one dropped as not a valid option), so the list is
@@ -355,7 +365,7 @@ the peer's:
 | Property | Value |
 |---|---|
 | `cbom-netscan:auth:remote` | `psk`, `signature`, `eap`, or `unknown` |
-| `cbom-netscan:auth:remote-refs` | the bom-ref of what the configuration holds about the peer's credential: the pre-shared key it uses, or the CA certificate its certificate must chain to; absent when there is none |
+| `cbom-netscan:auth:remote-refs` | the bom-ref of what the configuration holds about the peer's credential: the pre-shared key it uses, or the CA certificate its certificate must chain to. Several bom-refs, separated by spaces, are CA certificates of which any one is enough (PAN-OS, §10.4). Absent when there is none |
 
 From FortiOS:
 
@@ -390,7 +400,8 @@ From FortiOS:
 Warnings go to stderr as `file:line: warning: message [code]`. They never
 contain a secret value or the content of a key or certificate. Every
 warning, from the parser or an extractor, counts toward the
-`--max-evidence` limit ([SECURITY.md](SECURITY.md#resource-limits)).
+`--max-evidence` limit ([SECURITY.md](SECURITY.md#resource-limits)). These are
+the codes for FortiOS; §10.5 has those for PAN-OS.
 
 | Code | Meaning |
 |---|---|
@@ -722,7 +733,7 @@ Using it would fill the element but needs to be documented as a convention.
 
 ### 8.5 Crypto Functions and Classical security level
 
-Filled from `extract/internal/algo.Complete`: functions by the algorithm's
+Filled from `pkg/internal/algo.Complete`: functions by the algorithm's
 primitive (not by which protocol slot used it, so AES-256-GCM in SSH and
 IPsec is one component), and classical bits from NIST SP 800-57 Part 1
 Rev. 5: Table 2, Table 3's HMAC column for HMAC (a keyed MAC needs
@@ -745,6 +756,8 @@ instead of a Table 2 classical number.
 - FortiOS field names, defaults, and versions: `docs/fortios-parser-research.md`
   (§3.1–3.12 field tables, §7 CBOM mapping, §8 edge cases), which cites the
   FortiOS CLI references and administration guides it was taken from.
+- PAN-OS element names, options, and defaults: `docs/panos-parser-research.md`,
+  which quotes the pages of Palo Alto Networks it was taken from.
 - CA/Browser Forum Baseline Requirements, §1.6.1 ("Validity Period") and
   §6.3.2: <https://github.com/cabforum/servercert/blob/main/docs/BR.md>
 - RFC 10024 (ECDHE-MLKEM hybrid groups for TLS 1.3; draft-ietf-tls-ecdhe-mlkem-05)
@@ -757,3 +770,245 @@ instead of a Table 2 classical number.
   Proc-Type header), RFC 7468 (PEM labels).
 - OpenSSH `PROTOCOL.key`:
   <https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.key>
+
+## 10. PAN-OS (beta)
+
+The `panos` command reads the XML configuration of a Palo Alto Networks
+firewall (`pkg/panos`). Beta means: it follows the documentation, and it was
+tested with hand-written and with published configuration files, but its results
+have not been compared with a running firewall yet. The research notes
+([docs/panos-parser-research.md](docs/panos-parser-research.md)) quote the
+source of every option, rule, and default, and list what a firewall still has to
+confirm (their §6).
+
+What §2 to §6 say about CycloneDX fields, names, keys, certificates, secrets,
+merging, and reproducible output holds here too. An algorithm has the same
+component, with the same name and bom-ref, in the CBOM of either maker's
+firewall. This section says what is different.
+
+### 10.1 What each part of the configuration produces
+
+| Part | Components | Research notes |
+|---|---|---|
+| `certificate`, shared and of each virtual system | One `certificate` per entry, used or not, its public key, key algorithm, and signature algorithm; a `private-key` (presence only) when the entry has one | §2.8 |
+| `certificate-profile` | None of its own. Its CA certificates are those that an IKE peer's certificate may chain to (§10.4) | §2.1 |
+| `network ike gateway`, with the entry of `ike-crypto-profiles` that it names | One `ike` protocol per gateway, or two for `ikev2-preferred`: IKEv2, and `… (IKEv1 fallback)`. Its pre-shared key and each of its post-quantum preshared keys as a `secret-key` (presence only) | §2.1–2.4 |
+| `network tunnel ipsec` with an `auto-key`, with the entry of `ipsec-crypto-profiles` that it names | One `ipsec` protocol per tunnel, depending on the `ike` protocols of its gateways | §2.4, §2.5 |
+| `ssl-tls-service-profile`, and what names one: `deviceconfig system` for the web interface (in 11.0 and 11.1 also `tls-mode`), GlobalProtect portals and gateways, and `captive-portal`, the Authentication Portal | One `tls` protocol for each of these services and each TLS version that it offers, referencing its certificate | §2.6 |
+| `deviceconfig system ssh` | One `ssh` protocol for the command line, referencing its ciphers, MACs, key exchange methods, and host key | §2.7 |
+
+The components are named `PAN-OS IKE gateway <name>`, `PAN-OS IPsec tunnel
+<name>`, `PAN-OS admin HTTPS TLS 1.2`, `PAN-OS GlobalProtect portal <name> TLS
+1.3` (or `gateway`), `PAN-OS Authentication Portal TLS 1.2`, `PAN-OS admin SSH`,
+and `PAN-OS certificate <name>`. When the file has several virtual systems, a
+TLS service or certificate that belongs to one has ` (vsys <name>)` at the end.
+
+- PAN-OS keeps algorithms in profiles. A component records the settings of the
+  profile that it uses like its own, and the `additionalContext` of such a line
+  names the profile. A profile that nothing uses gives no component: every
+  firewall has built-in ones with weak algorithms.
+- A gateway, a tunnel, or a service that is switched off is left out and listed
+  in `panos:disabled`, with a warning. So is a tunnel whose gateways are all
+  switched off.
+- The web interface and SSH are on by default, so every CBOM has them, unless
+  `disable-https` or `disable-ssh` is `yes` and no interface management profile
+  turns the service on.
+
+| Metadata property | Meaning |
+|---|---|
+| `panos:firmware` | The release that wrote the file, as exactly as the file says it: `12.1.8` from `detail-version`, which newer releases write, or otherwise from `version`, where `11.2.0` can be any 11.2 release and is recorded as `11.2` |
+| `panos:sections-inventoried`, `panos:sections-not-inventoried`, `panos:settings-not-inventoried` | As for FortiOS (§3); the parts are listed in §10.6 |
+| `panos:disabled` | What is switched off and left out, for example `IKE gateway old-site` |
+| `panos:managed-by` | What manages the firewall, when the file says so: `Panorama` or `Strata Cloud Manager` |
+| `panos:template-settings` | `yes` when the file marks settings as coming from a template, and `no` when something manages the firewall and the file marks none, so that it may lack settings (§10.6) |
+
+### 10.2 CERT-In's elements
+
+Every element has the status that §2 gives it. Measured on the three PAN-OS
+golden files in `pkg/testdata/golden/panos-*.cdx.json` (synthetic
+configurations): 70 algorithm, 19 key, 35 protocol, and 6 certificate
+components.
+
+| Elements | Fixtures | Notes |
+|---|---|---|
+| Algorithms: Name, Asset Type, Primitive | 70/70 | |
+| Mode | 15/70 | Every component a mode applies to |
+| Crypto Functions | 68/70 | The other two are combiners |
+| Classical security level | 49/70 | Unset for the reasons in §2.1, and for `ECDHE` and `DHE` (§10.4), whose group PAN-OS does not name |
+| OID | 31/70 | Unset for the reasons in §2.1. `ECDHE` and `DHE` have none either |
+| Keys: Name, Asset Type | 19/19 | 9 secret, 6 public, 4 private |
+| id, size | 6/19, 10/19 | As in §2.2 |
+| state, Creation Date, Activation Date | 0/19 | As in §2.2 |
+| Protocols: Name, Asset Type | 35/35 | 15 `tls`, 9 `ike`, 8 `ipsec`, 3 `ssh` |
+| Version | 23/35 | Every `tls` and `ike` component of these files but one; `ssh` and `ipsec` have none. A gateway or a service whose version is not known gets one component without it |
+| Cipher Suites | 30/35 | Algorithm references, never suite names (§10.6). The five without belong to services that name no profile |
+| OID of a protocol | 0/35 | As in §2.3 |
+| Certificates: all ten | 6/6 | |
+
+### 10.3 Properties
+
+Each setting has the properties of §4.1, with `panos:` in place of `fortios:`:
+`panos:<field>:source`, `:value`, `:line`, `:default-source`, and
+`:unknown-reason`. The source is `configured`, `default`, or `unknown`; nothing
+is `inferred`. A default is used only where Palo Alto Networks documents it
+(research notes §3). `panos:defaults-table` is the release family of the file, when a
+component has any default.
+
+| On | Fields |
+|---|---|
+| IKE gateways | `version`, `exchange-mode` (not on IKEv2), `ike-crypto-profile`, and from that profile `encryption`, `hash`, `dh-group`, `ake-1` to `ake-7`, `ake-enabled`; `pq-kem-enable`, `pq-kem-negotiation-mode`, `pq-ppk-enabled`, `pq-ppk-negotiation-mode`; `authentication` (`pre-shared-key` or `certificate`), `certificate`, `certificate-profile` |
+| IPsec tunnels | `ike-gateway`, `ipsec-crypto-profile`, and from that profile `ipsec-protocol` (`esp` or `ah`), `encryption`, `authentication`, `dh-group`, `ake-1` to `ake-7` |
+| TLS services | `ssl-tls-service-profile`, `tls-mode`, `enable-captive-portal`, and from the profile `min-version`, `max-version`, `certificate`, `keyxchg-algo-rsa`, `keyxchg-algo-dhe`, `keyxchg-algo-ecdhe`; `enc-algo-…`, `auth-algo-…`, and the post-quantum groups when they are set |
+| SSH | `server-profile`, and from that profile `kex`, `ciphers`, `mac`, `default-hostkey` |
+
+`ssl-tls-service-profile` is `none`, as the default, when the web interface or an
+Authentication Portal names no profile.
+
+| Property | On | Meaning |
+|---|---|---|
+| `panos:view` = `configured` | every protocol | As in §4.1: what is configured, not what is negotiated |
+| `panos:service` | TLS | `admin-https-tls`, `globalprotect-tls`, or `auth-portal-tls`. `assess` looks up firmware facts with it |
+| `panos:cipher-suites` = `unknown` | TLS | The list of suites is not known (§10.6) |
+| `panos:encryption:left-out`, `panos:dh-group:left-out`, `panos:pq-ppk:left-out` | IKE, IPsec | Options that the component cannot use and that it therefore does not reference, with the reason, for example `AES-GCM, because it needs IKEv2` |
+| `panos:post-quantum-cryptography:left-out` | TLS 1.3 | The same for the post-quantum groups of a profile that this service does not have in this release (§10.4) |
+| `panos:prf:source` = `unknown`, `panos:prf:unknown-reason` | IKE | With AES-GCM, the hash of the pseudorandom function follows from the DH group, and for group 21 and the post-quantum methods it is not documented |
+| `panos:ake:used`, `panos:ake:used-reason` | IKE and IPsec whose profile has additional key exchanges | `yes`, `no`, or `unknown`, and why when it is not `yes` |
+| `panos:ake:optional-reason` | the same | Why a peer may leave them out (§10.4) |
+| `panos:pre-shared-key`, `panos:pq-ppk-key` = `present`/`absent` | IKE | Whether the gateway has the key that its settings ask for |
+| `panos:pre-shared-key:form`, `panos:pq-ppk-key:form` (with `:line`) | their components | How the key is stored: `encrypted`, `masked`, or `plaintext`, never the value |
+| `panos:private-key` = `present`, `panos:private-key:form` | private keys | The same forms, or one of the PEM forms of §4.2 |
+| `panos:ike-transform-id` | DH groups and ML-KEM used by IKE or IPsec | As in §4.1. The other post-quantum methods have no number: IANA has none for them, and PAN-OS does not document its own |
+
+### 10.4 Key exchange and authentication
+
+IKE and IPsec:
+
+- **IKEv1 leaves options out.** AES-GCM, the DH groups 15, 16, and 21, and
+  every post-quantum method need IKEv2 (research notes §2.2, §2.4). On an IKEv1
+  component they are not referenced but named in `…:left-out`.
+- **Two phase 1s.** A tunnel depends on every phase 1 that can create its keys:
+  both components of an `ikev2-preferred` gateway, and those of each gateway
+  that it names. When there is more than one, it has `ipsec:phase1` = `any`.
+  When one of the gateways is not in the file, it is `unknown` instead, and so
+  is whether the tunnel can use additional key exchanges.
+- **Additional key exchanges** (`ake-1` to `ake-7`, RFC 9370) are in the crypto
+  profile, and count only when the gateway has `pq-kem enable yes` and uses
+  IKEv2. Then each is in `kex:additional-<N>`. For IKE the list has `none`,
+  which means that a peer may skip the round: Palo Alto Networks documents that
+  the firewall falls back when a peer does not support these RFCs. The one
+  setting that forbids it, `pq-kem negotiation-mode mandatory`, exists only in
+  11.2 (research notes §2.4). For IPsec the list has `none` when a phase 1 of the
+  tunnel cannot use the rounds, or when the profile lists it.
+- **A post-quantum method as `dh-group`**, which IPsec profiles can have from
+  11.2 and IKE profiles from 12.1, is an option like a DH group. While `pq-kem`
+  is off it is `unknown`, because it is not documented whether it is used then.
+- **Post-quantum preshared keys** (`pq-ppk`, RFC 8784) give `kex:ppk`:
+  `required` for the negotiation mode `mandatory`, `optional` for `preferred`,
+  which is the default. A key that is not activated does not count.
+- **`no-pfs`** gives `kex:options` = `none`, like a FortiOS phase 2 without PFS.
+
+TLS:
+
+- A service profile switches ECDHE and DHE on or off and does not name their
+  groups, so the options are `ECDHE` and `DHE`: components of the primitive
+  `key-agree` without a size. TLS 1.3 also has the post-quantum groups that the
+  profile switches on: on the web interface from PAN-OS 12.1.2, for
+  GlobalProtect from 12.1.8, and on the Authentication Portal from 12.2. Before
+  that they are left out. When the file names only the family 12.1, or no
+  release, the options of GlobalProtect are `unknown`.
+- `keyxchg-algo-rsa` is recorded but is no key exchange option (§4.5).
+- The versions run from `min-version` to `max-version`. A profile can allow TLS
+  1.3 from 11.1 on, and for the Authentication Portal from 12.2; before that,
+  `max` stands for TLS 1.2, and `tls1-3` is not counted. Without `max-version`
+  the default is `max` up to 11.1 and not documented after that: the versions
+  then end with TLS 1.2, unless the lowest one is TLS 1.3.
+- `tls-mode`, which 11.0 and 11.1 have for the web interface, takes the place of
+  the profile, except for `exclude-tlsv1.3`, which only turns TLS 1.3 off.
+- A service without a profile gets the versions that are documented for it: TLS
+  1.0 to 1.2 for the web interface up to 11.0, and TLS 1.2, from 12.2 also 1.3,
+  for the Authentication Portal. For the web interface from 11.1 on, and for
+  GlobalProtect, they are not documented, so one component without a version
+  stands for the service. So it is for the web interface and the Authentication
+  Portal when the file may lack their profile (§10.6).
+
+SSH: without a service profile, the server offers every algorithm that the
+release supports (research notes §2.7). When the file may lack the profile, or
+the release has no such list, the algorithms are unknown.
+
+The peer's authentication: PAN-OS has one setting for both sides, so
+`auth:remote` is the gateway's own method, `psk` or `signature`. For
+`signature`, `auth:remote-refs` lists every CA certificate of the gateway's
+certificate profile that is in the file, since the peer's certificate may chain
+to any of them. The profile's lines are among the evidence of the gateway.
+
+### 10.5 Warnings
+
+| Code | Meaning |
+|---|---|
+| `unknown-token` | As in §5 |
+| `unknown-profile` | A gateway, a tunnel, or a service names a profile that is not in the file, so its settings are unknown |
+| `unknown-gateway` | A tunnel names an IKE gateway that is not in the file, so nothing is known about its keys, even when it also names others (`ipsec:phase1` = `unknown`) |
+| `unknown-certificate` | A gateway or a profile names a certificate that is not in the file |
+| `ambiguous-name` | A gateway or the web interface names a certificate or a profile that is not shared, and several virtual systems have one with this name, so which one applies is not known |
+| `ake-not-enabled`, `ake-not-ikev2`, `ake-applies-unknown` | A crypto profile has additional key exchanges that are not counted: `pq-kem` is off, the gateway uses IKEv1 only, or one of the two is not known |
+| `ppk-not-ikev2`, `ppk-without-key` | `pq-ppk` is on and not counted: the gateway uses IKEv1 only, or it has no activated key |
+| `qkd-not-assessed` | A gateway uses quantum key distribution, which the CBOM does not cover |
+| `plaintext-psk`, `plaintext-ppk`, `plaintext-private-key` | A secret is not encrypted in the file |
+| `tls-max-version-unknown` | A profile allows the newest TLS version, and the file does not say its release; or it has no `max-version`, and the default for this release is not documented. TLS 1.3 is not listed |
+| `tls13-not-available` | A profile allows TLS 1.3 for a service that does not get it in this release, or that `tls-mode` turns it off for |
+| `pq-groups-not-available` | A profile turns on post-quantum groups for a service that does not have them in this release, or for which the file does not name the release exactly enough |
+| `tls-version-range-empty` | `min-version` is above `max-version` |
+| `disabled-not-inventoried` | What is switched off and left out |
+| `template-settings-missing` | Panorama or Strata Cloud Manager manages the firewall, and the file marks no setting as coming from there, so it may lack settings (§10.6) |
+| `section-not-inventoried`, `no-inventoried-section` | As in §5 |
+| `duplicate-entry` | A table has two entries with the same name; every copy is kept, and a setting that names it means the last one |
+| `duplicate-setting` | A setting is in the file twice; the last one is used |
+| `unexpected-content` | Text after the end of the configuration, which is ignored |
+| `cert-unparseable`, `cert-expired`, `private-key-in-certificate-field`, `unknown-algorithm`, `merge-conflict` | As in §5 |
+
+### 10.6 Limitations
+
+- Nothing has been compared with a running firewall yet. The questions that only
+  a firewall can answer are in the research notes, §6.
+- These parts hold certificates, keys, or protocols and are not read yet; a file
+  that has one gets a `section-not-inventoried` warning: `network tunnel ipsec`
+  with a `manual-key` or a `global-protect-satellite`, `network tunnel
+  global-protect-gateway` (the IPsec tunnels of GlobalProtect), `network tunnel
+  global-protect-site-to-site`, `network macsec`, the IPsec keys of OSPFv3
+  (`ospfv3 auth-profile` of a virtual router or a routing profile), MACsec on
+  the links of a cluster, `deviceconfig system management-tunnel`, `deviceconfig
+  system ssh ha`, the SSH settings before PAN-OS 10.0, `deviceconfig setting
+  quantum qkd`, `deviceconfig setting conn-pool-settings`, `deviceconfig
+  high-availability interface ha1 encryption` and `peer encryption`, `profiles
+  decryption`, `scep`, `certificate-management-protocol`, and `clientless-vpn` of
+  a GlobalProtect portal.
+- These settings use cryptography or hold a key, but set up no VPN and no TLS or
+  SSH server of the firewall. They are listed in
+  `panos:settings-not-inventoried`, without a warning: below `deviceconfig
+  setting`, the certificate of the API keys, `secure-conn-client`,
+  `secure-conn-server`, `ssl-decrypt`, and the connection to a private WildFire
+  cloud; below `deviceconfig system`, `certificate-profile`, `encrypted-dns`,
+  `hsm-settings`, the symmetric keys of `ntp-servers`, SNMPv3, and
+  `syslog-certificate`; the cookies of GlobalProtect's
+  `authentication-override`; `log-settings`; the public keys of administrators;
+  `dns-proxy encrypted-dns`; the authentication of BGP, OSPF, RIP, and MSDP;
+  `ocsp-responder`, `server-profile`, `ssl-decrypt`, `url-admin-override`, and
+  `user-id-ssl-auth`.
+- On a firewall that Panorama manages, an exported configuration lacks the
+  settings that Panorama pushes; the output of `show config merged` has them. It
+  also lacks what Strata Cloud Manager sets, and whether that command shows it is
+  not documented. A tunnel that is only set there is missing from the CBOM. When
+  the file marks no setting as coming from there, `panos:template-settings` is
+  `no`, what a service offers that names no profile is unknown, and the `assess`
+  report says that it may be incomplete.
+- The configuration of a Panorama server itself is refused.
+- A service profile names ciphers and hashes, not suites. The documents list the
+  suites that a release supports, and not which of them a profile leaves, so the
+  CBOM has `panos:cipher-suites` = `unknown`. A live scan (testssl.sh) can fill
+  it.
+- What SSH offers without a service profile is documented from 10.1 on, up to
+  12.2. For other releases it is `unknown`. The settings that SSH had before 10.0
+  are not read.
+- The file does not say whether the firewall is in FIPS-CC mode, which limits
+  the algorithms.
+- Only the first certificate of a chain is read (§7.1).

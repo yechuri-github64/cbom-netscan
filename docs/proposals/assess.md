@@ -153,6 +153,8 @@ The protocol's verdict comes from the set of options:
 | `pq-optional` | Post-quantum optional | Some options have a standardised post-quantum KEM and some have no post-quantum KEM; or `kex:ppk` = `optional` (renamed from `pq-offered`, "Hybrid offered, classical allowed", on 6 Dec) |
 | `classical` | Classical only | No option has a standardised post-quantum KEM, and at least one has no post-quantum KEM at all |
 | `unknown` | Unknown | The options are not recorded, or one is unrecognised |
+| `encryption-optional` | Encryption optional | An IPsec phase 2 with NULL encryption and a cipher among its options (added on 1 Jan 2027, §4.4) |
+| `unencrypted` | Not encrypted | An IPsec phase 2 with NULL encryption and no cipher, or with AH alone (added on 1 Jan 2027, §4.4) |
 
 If the options are not recorded or one is unrecognised, the verdict is
 `unknown`, unless `kex:ppk` is `required` (then `ppk`, since the PPK
@@ -204,8 +206,8 @@ second, as in the sample.
 In the report's summary line, `pq`, `hybrid` and `ppk` count as requiring
 post-quantum key exchange, and they and `pq-optional` as able to use it.
 `other-pq` is counted on its own, since its post-quantum part is not a
-NIST standard. Verdicts are not combined: a phase 2 takes its phase 1's
-(§4.4).
+NIST standard, and so are `unencrypted` and `encryption-optional`. Verdicts are
+not combined: a phase 2 takes its phase 1's (§4.4).
 
 ### 4.4 IPsec phase 2
 
@@ -233,6 +235,13 @@ change the verdict.
 - Several phase 1 parents must agree on IKE version, key exchange and
   authentication verdicts, or the phase 2 is `unknown`.
 
+**Corrected on 1 Jan 2027: tunnels without encryption.** A phase 2 with NULL
+encryption among its options took its phase 1's verdict too, such as "Hybrid".
+That is wrong: no key exchange protects traffic that is not encrypted. Such a
+phase 2, or one with AH alone, now has the verdict `encryption-optional` or
+`unencrypted`, whatever its phase 1 is, and keeps only the authentication of its
+phase 1. [verdicts.md](../verdicts.md#2-key-exchange) has the conditions.
+
 Getting this wrong either way is a security bug: reporting every phase 2
 under a hybrid tunnel as classical, or, as the first version did, a phase 2
 with hybrid PFS under a classical tunnel as hybrid.
@@ -248,7 +257,14 @@ shape, warnings, location) no longer apply.
 | Rule | Status | Matches |
 |---|---|---|
 | `ikev1` | deprecated | IKE protocol components of version 1 (since version 3) |
-| `ikev1-aggressive-psk` | disallowed | IKE protocol components of version 1 whose `cbom-netscan:fortios:mode:value` is `aggressive` and whose `cbom-netscan:fortios:authmethod:value` is `psk` (since version 4) |
+| `ikev1-aggressive-psk` | disallowed | IKE protocol components of version 1 whose `cbom-netscan:fortios:mode:value` is `aggressive` and whose `cbom-netscan:fortios:authmethod:value` is `psk` (since version 4), or whose `cbom-netscan:panos:exchange-mode:value` is `aggressive` and whose `cbom-netscan:panos:authentication:value` is `pre-shared-key` (since version 5) |
+| `ikev1-auto-psk` | disallowed | The same with the PAN-OS exchange mode `auto`, which accepts aggressive mode too (since version 5) |
+| `ikev1-aggressive-cert` | disallowed | The same with a certificate: `cbom-netscan:fortios:authmethod:value` is `signature`, or `cbom-netscan:panos:authentication:value` is `certificate`; on PAN-OS also in exchange mode `auto` (since version 6) |
+| `no-encryption` | unencrypted | `NULL`, which stands for null encryption in ESP (since version 6) |
+| `ah-alone` | unencrypted | IPsec protocol components whose `cbom-netscan:panos:ipsec-protocol:value` is `ah` (since version 6) |
+| `no-integrity` | disallowed | `NULL-MAC`, which stands for encryption without an integrity algorithm in ESP (since version 6) |
+| `rc4` | disallowed | `RC4` and `RC4-*` (OID 1.2.840.113549.3.4) (since version 6) |
+| `blowfish-cast128` | deprecated | `Blowfish-CBC` (OID 1.3.6.1.4.1.3029.1.2) and `CAST-128-CBC` (OID 1.2.840.113533.7.66.10) (since version 6) |
 | `des` | disallowed | `DES-CBC` (OID 1.3.14.3.2.7) (since version 3) |
 | `tdea` | disallowed | `3DES-CBC` (OID 1.2.840.113549.3.7) |
 | `md5-signature` | disallowed | Signature algorithms with MD5 (`MD5-RSA`, by OID) (since version 3) |
@@ -260,8 +276,12 @@ shape, warnings, location) no longer apply.
 | `ec-below-224` | disallowed | Elliptic curves below 224 bits, such as `secp192r1`, by the name of the curve (since version 2) |
 | `tls-1.0`, `tls-1.1`, `dtls-1.0` | disallowed | TLS protocol components of those versions; DTLS by `cbom-netscan:fortios:transport` = `dtls`, since CycloneDX 1.6 has no DTLS type |
 
-Some rules read a FortiOS property; the rule file names it, so a reader sees
-which rules depend on cbom-netscan's own output.
+Some rules read a FortiOS or PAN-OS property; the rule file names it, so a
+reader sees which rules depend on cbom-netscan's own output.
+
+The status `unencrypted` is neither of the other two: NIST allows ESP with null
+encryption for traffic that needs no encryption (SP 800-77 Rev. 1), so such a
+tunnel can be right, but a report must not pass over it.
 
 **Added on 2026-12-28: the rule set `precaution`.** In December 2026 the NSA,
 the BSI, CERT-In and ANSSI advised to move from 256-bit elliptic curves to

@@ -41,9 +41,9 @@ import (
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/defaults"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/certs"
-	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/field"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -65,51 +65,33 @@ var (
 	specCertName    = field.Spec{Pattern: regexp.MustCompile(`^[A-Za-z0-9 _.@-]{1,35}$`), Freeform: true}
 )
 
-type alg struct {
-	name  string
-	a     model.Algorithm
-	parts []alg // for hybrid (combiner) groups
-}
-
-var nist1, nist3, nist5 = 1, 3, 5
-
-func ecp(name, curve string) alg {
-	return alg{name: name, a: model.Algorithm{Primitive: "key-agree", Curve: curve}}
-}
-func ffdhe(bits string) alg {
-	return alg{name: "FFDHE-" + bits, a: model.Algorithm{Primitive: "key-agree", ParameterSetIdentifier: bits}}
-}
-func mlkem(psi string, level *int) alg {
-	return alg{name: "ML-KEM-" + psi, a: model.Algorithm{Primitive: "kem", ParameterSetIdentifier: psi, NISTQuantumLevel: level}}
-}
-
-// groups maps tls-groups tokens to algorithms. ECP-*, X25519, X448, and
-// ML-KEM-* match the IPsec extractor's names and definitions. FFDHE groups
-// (RFC 7919) are different groups from IKE's MODP groups (RFC 3526), so they
-// are named separately. Hybrid names are the IANA TLS group names listed in
-// research notes §4.
-var groups = map[string]alg{
-	"P-521":           ecp("ECP-521", "secp521r1"),
-	"P-384":           ecp("ECP-384", "secp384r1"),
-	"P-256":           ecp("ECP-256", "secp256r1"),
-	"X25519":          ecp("X25519", "x25519"),
-	"X448":            ecp("X448", "x448"),
-	"FFDHE2048":       ffdhe("2048"),
-	"FFDHE3072":       ffdhe("3072"),
-	"FFDHE4096":       ffdhe("4096"),
-	"FFDHE6144":       ffdhe("6144"),
-	"FFDHE8192":       ffdhe("8192"),
-	"ML-KEM512":       mlkem("512", &nist1),
-	"ML-KEM768":       mlkem("768", &nist3),
-	"ML-KEM1024":      mlkem("1024", &nist5),
-	"X25519-MLKEM768": {name: "X25519MLKEM768", a: model.Algorithm{Primitive: "combiner"}, parts: []alg{mlkem("768", &nist3), ecp("X25519", "x25519")}},
-	"P-256-MLKEM768":  {name: "SecP256r1MLKEM768", a: model.Algorithm{Primitive: "combiner"}, parts: []alg{mlkem("768", &nist3), ecp("ECP-256", "secp256r1")}},
-	"P-384-MLKEM1024": {name: "SecP384r1MLKEM1024", a: model.Algorithm{Primitive: "combiner"}, parts: []alg{mlkem("1024", &nist5), ecp("ECP-384", "secp384r1")}},
+// groups names the algorithm of each tls-groups token (package algo defines
+// them). ECP-*, X25519, X448, and ML-KEM-* are the IPsec extractor's too.
+// FFDHE groups (RFC 7919) are different groups from IKE's MODP groups (RFC
+// 3526), so they are named separately. Hybrid names are the IANA TLS group
+// names listed in research notes §4.
+var groups = map[string]string{
+	"P-521":           "ECP-521",
+	"P-384":           "ECP-384",
+	"P-256":           "ECP-256",
+	"X25519":          "X25519",
+	"X448":            "X448",
+	"FFDHE2048":       "FFDHE-2048",
+	"FFDHE3072":       "FFDHE-3072",
+	"FFDHE4096":       "FFDHE-4096",
+	"FFDHE6144":       "FFDHE-6144",
+	"FFDHE8192":       "FFDHE-8192",
+	"ML-KEM512":       "ML-KEM-512",
+	"ML-KEM768":       "ML-KEM-768",
+	"ML-KEM1024":      "ML-KEM-1024",
+	"X25519-MLKEM768": "X25519MLKEM768",
+	"P-256-MLKEM768":  "SecP256r1MLKEM768",
+	"P-384-MLKEM1024": "SecP384r1MLKEM1024",
 }
 
 // Extract adds SSL VPN TLS components for every scope that has the section.
 func Extract(t *tree.Tree, location string, inv *model.Inventory) {
-	x := &extractor{t: t, inv: inv, r: &field.Resolver{Loc: location, Inv: inv, Defaults: defaults.ForVersion(t.Header.Version)}}
+	x := &extractor{certs: certs.NewIndex(t), inv: inv, r: &field.Resolver{Loc: location, Inv: inv, Defaults: defaults.ForVersion(t.Header.Version)}}
 	found := false
 	for _, scope := range t.Scopes() {
 		if blocks := t.Blocks(scope, section); len(blocks) > 0 {
@@ -123,9 +105,9 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory) {
 }
 
 type extractor struct {
-	t   *tree.Tree
-	inv *model.Inventory
-	r   *field.Resolver
+	certs *certs.Index
+	inv   *model.Inventory
+	r     *field.Resolver
 }
 
 func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
@@ -187,7 +169,7 @@ func (s *sslScope) resolve(name string, sp field.Spec) field.Value {
 func (s *sslScope) serverCerts(scope tree.Scope, server field.Value) []string {
 	var refs []string
 	for _, name := range server.Tokens {
-		r := certs.Ref(s.x.t, scope, name)
+		r := s.x.certs.Ref(scope, name)
 		if r.Missing && r.Reported {
 			continue // the certificate extractor already warned
 		}
@@ -224,6 +206,7 @@ func (s *sslScope) newTLS(name, version string) *model.Asset {
 	if s.ctx != "" {
 		a.Properties[field.Prefix+"scope"] = s.ctx
 	}
+	s.x.inv.CountEvidence(max(len(s.certRefs)-1, 0))
 	return a
 }
 
@@ -368,7 +351,7 @@ func (x *extractor) groups(v field.Value) (gs groupSet) {
 			continue
 		}
 		var parts []string
-		for _, p := range g.parts {
+		for _, p := range algo.Parts(g) {
 			parts = append(parts, x.algorithm(p, v, nil))
 		}
 		id := x.algorithm(g, v, parts)
@@ -376,30 +359,22 @@ func (x *extractor) groups(v field.Value) (gs groupSet) {
 		for _, p := range parts {
 			add(&gs.all, p)
 		}
-		gs.opts.Add(g.name)
-		if g.a.Primitive == "kem" || g.a.Primitive == "combiner" {
+		gs.opts.Add(g)
+		if p := algo.Primitive(g); p == "kem" || p == "combiner" {
 			gs.pq = append(gs.pq, tok)
 		} else {
 			add(&gs.classical, id)
-			gs.classicalOpts.Add(g.name)
+			gs.classicalOpts.Add(g)
 		}
 	}
 	return gs
 }
 
-// algorithm adds (or reuses) an algorithm component with the bom-ref the
-// other extractors compute for the same name.
-func (x *extractor) algorithm(g alg, v field.Value, dependsOn []string) string {
-	def := g.a
-	algo.Complete(g.name, &def)
-	a := &model.Asset{
-		ID:        model.BOMRef(model.AssetTypeAlgorithm, g.name),
-		Type:      model.AssetTypeAlgorithm,
-		Name:      g.name,
-		OID:       algo.OID(g.name),
-		Alg:       &def,
-		DependsOn: dependsOn,
-	}
+// algorithm adds (or reuses) the component of a named algorithm and returns
+// its bom-ref, which the other extractors give it too.
+func (x *extractor) algorithm(name string, v field.Value, dependsOn []string) string {
+	a := algo.Component(name)
+	a.DependsOn = dependsOn
 	if v.Source == field.Configured {
 		a.Evidence = []model.Evidence{x.r.Evidence(v)}
 	}

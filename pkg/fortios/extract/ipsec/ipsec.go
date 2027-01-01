@@ -44,9 +44,9 @@ import (
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/defaults"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/certs"
-	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/internal/field"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/algo"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -60,12 +60,18 @@ var families = []struct{ phase1, phase2 string }{
 // location is recorded in evidence occurrences, e.g. the backup's file name.
 func Extract(t *tree.Tree, location string, inv *model.Inventory) {
 	x := &extractor{
-		t:   t,
-		inv: inv,
-		r:   &field.Resolver{Loc: location, Inv: inv, Defaults: defaults.ForVersion(t.Header.Version)},
+		certs: certs.NewIndex(t),
+		inv:   inv,
+		r:     &field.Resolver{Loc: location, Inv: inv, Defaults: defaults.ForVersion(t.Header.Version)},
 	}
 	found := false
 	for _, scope := range t.Scopes() {
+		x.peers = map[string]*tree.Entry{}
+		for _, e := range t.Get(scope, "user peer") {
+			if x.peers[e.Name] == nil {
+				x.peers[e.Name] = e
+			}
+		}
 		for _, fam := range families {
 			tunnels := map[string]*model.Asset{}
 			for _, e := range t.Get(scope, fam.phase1) {
@@ -84,9 +90,10 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory) {
 }
 
 type extractor struct {
-	t   *tree.Tree
-	inv *model.Inventory
-	r   *field.Resolver
+	certs *certs.Index
+	peers map[string]*tree.Entry // the scope's "user peer" entries, by name
+	inv   *model.Inventory
+	r     *field.Resolver
 }
 
 // entry is one phase1 or phase2 edit being processed.
@@ -203,22 +210,20 @@ func (x *extractor) peerCA(scope tree.Scope, en entry, a *model.Asset) string {
 	if !hasValue(peer) {
 		return ""
 	}
-	for _, e := range x.t.Get(scope, "user peer") {
-		if e.Name != peer.Values[0] {
-			continue
-		}
-		ca := e.Attr("ca")
-		if attrIs(e.Attr("mandatory-ca-verify"), "disable") || !hasValue(ca) {
-			return ""
-		}
-		r := certs.CARef(x.t, scope, ca.Values[0])
-		if r.Missing || r.Ambiguous {
-			return ""
-		}
-		a.Properties[field.Prefix+"peer-ca"] = ca.Values[0]
-		return r.Cert
+	e := x.peers[peer.Values[0]]
+	if e == nil {
+		return ""
 	}
-	return ""
+	ca := e.Attr("ca")
+	if attrIs(e.Attr("mandatory-ca-verify"), "disable") || !hasValue(ca) {
+		return ""
+	}
+	r := x.certs.CARef(scope, ca.Values[0])
+	if r.Missing || r.Ambiguous {
+		return ""
+	}
+	a.Properties[field.Prefix+"peer-ca"] = ca.Values[0]
+	return r.Cert
 }
 
 // attrIs reports whether a is a set line with the single value v.
@@ -261,30 +266,20 @@ func (r *refs) apply(p *model.Protocol, ikev2 bool) {
 	}
 }
 
-// algorithm adds (or reuses) the component for a and returns its bom-ref.
-// The bom-ref is fixed from the type and name, not from the first
-// evidence, so every tunnel gets the same ref for the same algorithm. A
-// configured value adds an evidence occurrence; a default adds none.
-func (x *extractor) algorithm(a alg, v field.Value) string {
-	alg := a.a
-	algo.Complete(a.name, &alg)
-	asset := &model.Asset{
-		ID:         model.BOMRef(model.AssetTypeAlgorithm, a.name),
-		Type:       model.AssetTypeAlgorithm,
-		Name:       a.name,
-		OID:        algo.OID(a.name),
-		Alg:        &alg,
-		Properties: map[string]string{},
-	}
-	for _, props := range []map[string]string{addkeProps[a.name], dhProps[a.name], modeProps[a.name]} {
+// algorithm adds (or reuses) the component of a named algorithm and returns
+// its bom-ref, which every tunnel using that algorithm shares. A configured
+// value adds an evidence occurrence; a default adds none.
+func (x *extractor) algorithm(name string, v field.Value) string {
+	a := algo.Component(name)
+	for _, props := range []map[string]string{addkeProps[name], dhProps[name], modeProps[name]} {
 		for k, v := range props {
-			asset.Properties[k] = v
+			a.Properties[k] = v
 		}
 	}
 	if v.Source == field.Configured {
-		asset.Evidence = []model.Evidence{x.r.Evidence(v)}
+		a.Evidence = []model.Evidence{x.r.Evidence(v)}
 	}
-	return x.inv.Add(asset).ID
+	return x.inv.Add(a).ID
 }
 
 // splitProposal returns the cipher and hash of a proposal token.
@@ -321,10 +316,10 @@ func (x *extractor) proposals(v field.Value, phase1 bool, rs *refs) {
 			continue
 		}
 		if !prfOnly {
-			rs.add(&rs.integ, x.algorithm(macAlg(h.integ), v))
+			rs.add(&rs.integ, x.algorithm(h.integ, v))
 		}
 		if phase1 {
-			rs.add(&rs.prf, x.algorithm(prfAlg(h.prf), v))
+			rs.add(&rs.prf, x.algorithm(h.prf, v))
 		}
 	}
 }
@@ -340,7 +335,7 @@ func (x *extractor) dhGroups(v field.Value, rs *refs) model.KexList {
 			continue
 		}
 		rs.add(&rs.ke, x.algorithm(g, v))
-		opts.Add(g.name)
+		opts.Add(g)
 	}
 	return opts
 }
@@ -392,7 +387,7 @@ func (x *extractor) addke(en entry, a *model.Asset, rs *refs, applies string) {
 			switch k, ok := addkeAlgs[tok]; {
 			case ok:
 				rs.add(&rs.ke, x.algorithm(k, v))
-				opts.Add(k.name)
+				opts.Add(k)
 			case addkeNone[tok]:
 				opts.Add(model.KexNone)
 			default:
@@ -520,7 +515,7 @@ func (x *extractor) phase1(scope tree.Scope, section string, e *tree.Entry) *mod
 // the backup (for example a built-in one) gives a warning.
 func (x *extractor) certificates(scope tree.Scope, cert field.Value, tunnel *model.Asset, rs *refs) {
 	for _, name := range cert.Tokens {
-		r := certs.Ref(x.t, scope, name)
+		r := x.certs.Ref(scope, name)
 		if r.Missing && r.Reported {
 			continue // the certificate extractor already warned
 		}
@@ -539,13 +534,11 @@ func (x *extractor) certificates(scope tree.Scope, cert field.Value, tunnel *mod
 				Ev:      x.r.Evidence(cert),
 			})
 		}
-		if !slices.Contains(tunnel.DependsOn, r.Cert) {
-			tunnel.DependsOn = append(tunnel.DependsOn, r.Cert)
-		}
-		if r.KeyAlg != "" {
-			rs.add(&rs.auth, r.KeyAlg)
-		}
+		tunnel.DependsOn = append(tunnel.DependsOn, r.Cert)
+		rs.auth = append(rs.auth, r.KeyAlg) // empty when the certificate does not parse
 	}
+	rs.auth = model.Unique(rs.auth)
+	x.inv.CountEvidence(max(len(tunnel.DependsOn)-1, 0))
 }
 
 // psk records whether a pre-shared key is set and returns the bom-ref of a

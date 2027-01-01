@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | CBOMs | 4 read, 1 not read |
-| Rule set | `pqc` version 5 (2026-12-29), SHA-256 `e4b8b697f6289d2122c3a50393e591cc51f33bd80fba15384abf285540328f14` |
+| Rule set | `pqc` version 7 (2027-01-01), SHA-256 `a2331892c785334ad285bb4f8eb57106ff938646ad9fbbfdb64ef0d62bda13f9` |
 | Fact table | `fortios-facts` version 1 (2026-12-26), SHA-256 `fb6415800b8fa37bdc6f912cc8fe2ea6406fdef1de2c7a98c24999af8ffcd299` |
 | Tool | cbom-netscan test |
 
 ## How to read it
 
-- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.
+- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 that always encrypts takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.
 - **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.
 - **A NIST category with "if chosen"** is that of the post-quantum options a peer may or may not pick; only Post-quantum and Hybrid promise their category.
 - **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.
@@ -18,7 +18,7 @@
 
 ## Devices
 
-| Device | Protocols | Classical only or unknown | Status |
+| Device | Protocols | Classical only, unknown or without encryption | Status |
 |---|---|---|---|
 | cboms/fortios-certs-sslvpn-7.6.cdx.json | 7 | 4 | Read |
 | cboms/fortios-ipsec-multivdom-7.6.cdx.json | 3 | 3 | Read |
@@ -28,13 +28,13 @@
 
 ## Totals
 
-| Protocol | All | Post-quantum | Hybrid | Post-quantum, not NIST-standardised | Classical + post-quantum preshared key | Post-quantum optional | Classical only | Unknown |
-|---|---|---|---|---|---|---|---|---|
-| IPsec phase 1 (IKE) | 6 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
-| IPsec phase 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| TLS | 6 | 0 | 0 | 0 | 0 | 2 | 4 | 0 |
-| SSH | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| **All** | **16** | **0** | **1** | **0** | **0** | **2** | **13** | **0** |
+| Protocol | All | Post-quantum | Hybrid | Post-quantum, not NIST-standardised | Classical + post-quantum preshared key | Post-quantum optional | Classical only | Unknown | Encryption optional | Not encrypted |
+|---|---|---|---|---|---|---|---|---|---|---|
+| IPsec phase 1 (IKE) | 6 | 0 | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
+| IPsec phase 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
+| TLS | 6 | 0 | 0 | 0 | 0 | 2 | 4 | 0 | 0 | 0 |
+| SSH | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
+| **All** | **16** | **0** | **1** | **0** | **0** | **2** | **13** | **0** | **0** | **0** |
 
 ## Protocols, worst first
 
@@ -66,6 +66,8 @@
 - **Post-quantum optional**: Some options include a NIST-standardised post-quantum KEM and some do not, so a handshake can end up classical: with a peer that has no post-quantum support, or by the peers' choice among the options. Also when an RFC 8784 post-quantum preshared key is optional.
 - **Classical only**: No option includes a NIST-standardised post-quantum KEM, and at least one has no post-quantum KEM at all. A post-quantum KEM that is not a NIST standard is named in a note.
 - **Unknown**: The CBOM does not record which options a peer can choose, or an option is not recognised.
+- **Encryption optional**: An IPsec tunnel with NULL encryption, which encrypts nothing, as one of its options. If the two ends settle on it, whoever can see the traffic can read it today, whatever the key exchange is.
+- **Not encrypted**: An IPsec tunnel for which the CBOM lists no cipher but NULL encryption, which encrypts nothing, or that uses AH alone, which has no encryption. Whoever can see the traffic can read it today, whatever the key exchange is.
 
 Notes:
 
@@ -81,6 +83,6 @@ Firmware facts, for what a backup does not show:
 Authentication:
 
 - **Post-quantum**: Every authentication key, and every certificate signature up to a self-signed certificate recorded in the CBOM, is a NIST-standardised post-quantum signature. For IKE this must hold in both directions, and a peer's own certificate is never in a configuration, so an IKE tunnel is not pq from one device's configuration.
-- **Classical**: At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate must chain to.
+- **Classical**: At least one authentication key or certificate signature is a classical public-key algorithm, such as RSA, ECDSA or EdDSA. For IKE, in either direction, including the key of a CA the peer's certificate can chain to.
 - **Pre-shared key**: A pre-shared key: symmetric, so not broken by Shor's algorithm. Its strength depends on the key, which the CBOM does not show. For IKE, the peer uses a pre-shared key that the configuration records, and this device a pre-shared key or a post-quantum certificate chain (the peer's side is never post-quantum from one configuration).
 - **Unknown**: No authentication is recorded, for example a certificate that is not in the backup; an algorithm is not recognised; a post-quantum certificate's chain is not recorded; or, for IKE, the peer's side is not known, as for a peer certificate, which is never in a configuration, or EAP.

@@ -6,6 +6,8 @@ package model_test
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
@@ -198,6 +200,56 @@ func TestAdd_SplitDuplicateNamedByEntryLine(t *testing.T) {
 	})
 	if second.Name != "FortiOS IPsec phase1-interface vpn (line 7)" {
 		t.Errorf("second name = %q, want the edit line 7", second.Name)
+	}
+}
+
+// TestAdd_CopiesOnOneLine: copies of one entry that are on one line, with
+// different details, are named after the details. Each has a short name of its
+// own however many there are, an equal copy is not a new component, and a name
+// that is taken does not hide a copy.
+func TestAdd_CopiesOnOneLine(t *testing.T) {
+	const gateway = "PAN-OS IKE gateway gw"
+	add := func(inv *model.Inventory, name, version string) *model.Asset {
+		return inv.Add(&model.Asset{Type: model.AssetTypeProtocol, Name: name, Line: 1, Proto: &model.Protocol{Type: "ike", Version: version}})
+	}
+	inv, stored := model.NewInventory(), map[string]*model.Asset{}
+	for i := range 1000 {
+		a := add(inv, gateway, strconv.Itoa(i))
+		if stored[a.Name] != nil || len(a.Name) > len(gateway+" (line 1) (duplicate 0123456789abcdef)") {
+			t.Fatalf("copy %d is named %q", i, a.Name)
+		}
+		stored[a.Name] = a
+	}
+	for i := range 1000 {
+		if a := add(inv, gateway, strconv.Itoa(i)); stored[a.Name] != a || a.Proto.Version != strconv.Itoa(i) {
+			t.Fatalf("copy %d again is %q with version %s", i, a.Name, a.Proto.Version)
+		}
+	}
+	if len(inv.Assets) != 1000 {
+		t.Errorf("%d components, want 1000", len(inv.Assets))
+	}
+
+	// The name does not depend on the copies before it, only on the details.
+	inv = model.NewInventory()
+	add(inv, gateway, "0")
+	add(inv, gateway, "1")
+	last := add(inv, gateway, "999")
+	if stored[last.Name] == nil || stored[last.Name].Proto.Version != "999" {
+		t.Errorf("without the copies before it, the last one is named %q", last.Name)
+	}
+	// Another entry has the name that the last copy would get.
+	inv = model.NewInventory()
+	other := add(inv, last.Name, "other")
+	add(inv, gateway, "0")
+	add(inv, gateway, "1")
+	if a := add(inv, gateway, "999"); a == other || a.Proto.Version != "999" || other.Proto.Version != "other" || add(inv, gateway, "999") != a || len(inv.Assets) != 4 {
+		t.Errorf("a taken name: the copy is %q with version %s, and there are %d components", a.Name, a.Proto.Version, len(inv.Assets))
+	}
+}
+
+func TestUnique(t *testing.T) {
+	if got := model.Unique([]string{"b", "", "a", "b", "", "c", "a"}); !slices.Equal(got, []string{"b", "a", "c"}) {
+		t.Errorf("Unique = %q, want b, a and c", got)
 	}
 }
 

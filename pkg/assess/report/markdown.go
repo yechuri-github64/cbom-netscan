@@ -65,6 +65,9 @@ func Markdown(r *assess.Report, sets []*rules.RuleSet) []byte {
 	w("  citing its source, and nothing more. A component that no rule matches is\n")
 	w("  not thereby strong.\n")
 	w("- **Treat it as confidential**, like the CBOM: it lists weak spots.\n")
+	if c := r.Coverage; c != nil && c.Incomplete != "" {
+		w("- **%s** %s\n", mayBeIncomplete, c.Incomplete)
+	}
 	if c := r.Coverage; c != nil && len(c.SectionsNotRead) > 0 {
 		w("- **Not covered:** the configuration also has %s, which %s cryptography\n", sectionList(c.SectionsNotRead), plural(len(c.SectionsNotRead), "holds", "hold"))
 		w("  this version does not read yet. Nothing in %s is assessed here; see\n", plural(len(c.SectionsNotRead), "it", "them"))
@@ -131,6 +134,9 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 	if s := replaceText(r.Changes); s != "" {
 		w("%s\n", s)
 	}
+	if len(r.Changes) > 0 && r.ChangeTable.Note != "" {
+		w("\n%s\n", plain(r.ChangeTable.Note))
+	}
 	n := 0
 	for _, group := range rules.ChangeGroups {
 		first := true
@@ -152,7 +158,7 @@ func changeSection(b *strings.Builder, r *assess.Report) {
 			w("- **Needs:** %s\n", plain(c.Needs))
 			for _, cmd := range c.Commands {
 				if cmd.Firmware != "" {
-					w("- **On FortiOS %s:**\n", text(cmd.Firmware))
+					w("- **On %s %s:**\n", text(r.OS), text(cmd.Firmware))
 				}
 				w("\n```\n%s\n```\n\n", strings.Join(cmd.Lines, "\n"))
 			}
@@ -189,7 +195,7 @@ func sectionList(names []string) string {
 
 // section puts a section name such as "firewall ssl-ssh-profile" in a code
 // span when it is made only of lower-case letters, digits, "-", "." and
-// spaces, as FortiOS section names are; anything else is escaped text.
+// spaces, as section names are; anything else is escaped text.
 func section(name string) string {
 	for _, r := range name {
 		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz0123456789-. ", r) {

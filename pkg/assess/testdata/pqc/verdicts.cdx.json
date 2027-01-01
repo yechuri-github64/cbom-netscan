@@ -4911,6 +4911,376 @@
           "value": "ML-KEM-768"
         }
       ]
+    },
+    {
+      "bom-ref": "a:AES-256-CBC",
+      "type": "cryptographic-asset",
+      "name": "AES-256-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:AES-256-GCM",
+      "type": "cryptographic-asset",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:NULL",
+      "type": "cryptographic-asset",
+      "name": "NULL",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:made-up-cipher",
+      "type": "cryptographic-asset",
+      "name": "made-up-cipher",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:HMAC-SHA256",
+      "type": "cryptographic-asset",
+      "name": "HMAC-SHA256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        }
+      }
+    },
+    {
+      "bom-ref": "a:NULL-MAC",
+      "type": "cryptographic-asset",
+      "name": "NULL-MAC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac"
+        }
+      }
+    },
+    {
+      "bom-ref": "p:p2-null-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 null under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:NULL"
+            ],
+            "integ": [
+              "a:HMAC-SHA256"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 960,
+            "symbol": "fixture/p2 null under hybrid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-aes-or-null-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 aes or null under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:AES-256-CBC",
+              "a:NULL"
+            ],
+            "integ": [
+              "a:HMAC-SHA256"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 970,
+            "symbol": "fixture/p2 aes or null under hybrid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-aes-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 aes under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:AES-256-CBC",
+              "a:AES-256-GCM"
+            ],
+            "integ": [
+              "a:HMAC-SHA256"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 980,
+            "symbol": "fixture/p2 aes under hybrid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-aes-without-integrity-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 aes without integrity under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:AES-256-CBC"
+            ],
+            "integ": [
+              "a:NULL-MAC"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 990,
+            "symbol": "fixture/p2 aes without integrity under hybrid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-null-or-unrecognised-under-hybrid",
+      "type": "cryptographic-asset",
+      "name": "p2 null or unrecognised cipher under hybrid",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:NULL",
+              "a:made-up-cipher"
+            ],
+            "integ": [
+              "a:HMAC-SHA256"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 1000,
+            "symbol": "fixture/p2 null or unrecognised cipher under hybrid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2v1-null-under-v1-psk",
+      "type": "cryptographic-asset",
+      "name": "p2v1 null under v1 psk",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "cryptoRefArray": [
+            "a:NULL",
+            "a:HMAC-SHA256",
+            "a:MODP-2048"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 1010,
+            "symbol": "fixture/p2v1 null under v1 psk"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "MODP-2048"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2v1-null-or-aes-under-v1-psk",
+      "type": "cryptographic-asset",
+      "name": "p2v1 null or aes under v1 psk",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "cryptoRefArray": [
+            "a:NULL",
+            "a:AES-256-GCM",
+            "a:HMAC-SHA256"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 1020,
+            "symbol": "fixture/p2v1 null or aes under v1 psk"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-null-orphan",
+      "type": "cryptographic-asset",
+      "name": "p2 null without its phase 1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:NULL"
+            ],
+            "integ": [
+              "a:HMAC-SHA256"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 1030,
+            "symbol": "fixture/p2 null without its phase 1"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "bom-ref": "p:p2-null-two-parents",
+      "type": "cryptographic-asset",
+      "name": "p2 null with two phase 1s that differ",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ipsec",
+          "ikev2TransformTypes": {
+            "encr": [
+              "a:NULL",
+              "a:AES-256-GCM"
+            ],
+            "integ": [
+              "a:HMAC-SHA256"
+            ]
+          }
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fixture.conf",
+            "line": 1040,
+            "symbol": "fixture/p2 null with two phase 1s that differ"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "cbom-netscan:kex:options",
+          "value": "none"
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -5290,6 +5660,55 @@
       "ref": "p:p2-hybrid-pfs-under-childless",
       "dependsOn": [
         "p:p1-classical-childless"
+      ]
+    },
+    {
+      "ref": "p:p2-null-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-aes-or-null-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-aes-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-aes-without-integrity-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2-null-or-unrecognised-under-hybrid",
+      "dependsOn": [
+        "p:ike-mandatory-round"
+      ]
+    },
+    {
+      "ref": "p:p2v1-null-under-v1-psk",
+      "dependsOn": [
+        "p:ikev1-psk"
+      ]
+    },
+    {
+      "ref": "p:p2v1-null-or-aes-under-v1-psk",
+      "dependsOn": [
+        "p:ikev1-psk"
+      ]
+    },
+    {
+      "ref": "p:p2-null-two-parents",
+      "dependsOn": [
+        "p:ike-mandatory-round",
+        "p:p1-classical"
       ]
     }
   ]

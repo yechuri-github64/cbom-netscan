@@ -73,9 +73,10 @@ type fleetRow struct {
 	p   assess.ProtocolResult
 }
 
-// fleetRows are the protocols of the devices that were read, by device and
-// then worst first: unknown, classical only, and so on up to post-quantum,
-// since an audit of harvest-now exposure starts with what is not protected.
+// fleetRows are the protocols of the devices that were read, by device and then
+// worst first: not encrypted, unknown, classical only, and so on up to
+// post-quantum, since an audit of harvest-now exposure starts with what is not
+// protected.
 func fleetRows(devs []FleetDevice) []fleetRow {
 	order := func(v string) int { return slices.Index(rules.KeyExchangeVerdicts, v) }
 	var rows []fleetRow
@@ -176,24 +177,21 @@ func FleetCSV(devs []FleetDevice, rs *rules.RuleSet) []byte {
 				continue
 			}
 			p := r.p
-			lines := ""
-			switch {
-			case p.Lines != nil && p.Lines.First == p.Lines.Last:
-				lines = strconv.Itoa(p.Lines.First)
-			case p.Lines != nil:
-				lines = fmt.Sprintf("%d to %d", p.Lines.First, p.Lines.Last)
+			var lines []string
+			if p.Lines != nil {
+				lines = append(lines, sheet.span(p.Lines))
+			}
+			for _, profile := range p.Profiles {
+				lines = append(lines, sheet.profile(profile))
 			}
 			if p.Defaults != "" {
-				if lines != "" {
-					lines += "; "
-				}
-				lines += "defaults " + p.Defaults
+				lines = append(lines, "defaults "+p.Defaults)
 			}
 			write([]string{
 				d.Name, p.Name, d.Scopes[p.BOMRef], p.Type, p.Version,
 				p.KeyExchange.Verdict, p.KeyExchange.Label, category(guaranteedCategory(p.KeyExchange.Verdict, p.KeyExchange.NISTCategory)), category(p.KeyExchange.NISTCategory),
-				strings.Join(p.KeyExchange.Notes, " "), p.FromPhase1, p.KeyExchange.Reason,
-				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, lines,
+				strings.Join(p.KeyExchange.Notes, " "), strings.Join(p.Phase1s(), " or "), p.KeyExchange.Reason,
+				p.Authentication.Verdict, p.Authentication.Label, p.Authentication.Reason, strings.Join(lines, "; "),
 				d.Report.CBOM.SHA256, ruleSet,
 				strings.Join(p.KeyExchange.Facts, " "), strings.Join(p.Authentication.Notes, " "), factTable(d.Report),
 			})
@@ -309,9 +307,14 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 	}
 	fmt.Fprintf(b, "| CBOMs | %s |\n", cboms)
 	fmt.Fprintf(b, "| Rule set | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(rs.ID), rs.Version, text(rs.Date), hexOnly(rs.SHA256))
-	// Every report of a run consults the same table.
-	if i := slices.IndexFunc(devs, func(d FleetDevice) bool { return d.Report != nil && d.Report.FactTable != nil }); i >= 0 {
-		ft := devs[i].Report.FactTable
+	// Every report about the same operating system consults the same table.
+	tables := map[string]bool{}
+	for _, dev := range devs {
+		if dev.Report == nil || dev.Report.FactTable == nil || tables[dev.Report.FactTable.ID] {
+			continue
+		}
+		ft := dev.Report.FactTable
+		tables[ft.ID] = true
 		fmt.Fprintf(b, "| Fact table | `%s` version %d (%s), SHA-256 `%s` |\n", idOnly(ft.ID), ft.Version, text(ft.Date), hexOnly(ft.SHA256))
 	}
 	tool := "cbom-netscan"
@@ -323,30 +326,44 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 		fmt.Fprintf(b, "| Assessed | %s |\n", text(m.AssessedAt))
 	}
 	b.WriteString("\n## How to read it\n\n")
-	b.WriteString("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
+	b.WriteString("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 that always encrypts takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
 	b.WriteString("- **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.\n")
 	b.WriteString("- **A NIST category with \"if chosen\"** " + ifChosenMeaning + "\n")
-	b.WriteString("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n\n")
+	b.WriteString("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n")
+	if slices.ContainsFunc(devs, mayLack) {
+		b.WriteString("- **\"May be incomplete\"** marks a device that something else manages, such as Panorama, and whose configuration has no settings from there. The report of the device says more.\n")
+	}
+	b.WriteString("\n")
+}
+
+// mayLack reports whether the configuration of a device may lack settings that
+// the device has.
+func mayLack(dev FleetDevice) bool {
+	return dev.Report != nil && dev.Report.Coverage != nil && dev.Report.Coverage.Incomplete != ""
 }
 
 // fleetDeviceTable lists every device, so that none is missing from the
 // summary unseen.
 func fleetDeviceTable(b *bytes.Buffer, devs []FleetDevice) {
-	b.WriteString("## Devices\n\n| Device | Protocols | Classical only or unknown | Status |\n|---|---|---|---|\n")
+	b.WriteString("## Devices\n\n| Device | Protocols | Classical only, unknown or without encryption | Status |\n|---|---|---|---|\n")
 	for _, dev := range devs {
+		note := ""
+		if mayLack(dev) {
+			note = ", may be incomplete"
+		}
 		switch {
 		case dev.Report == nil:
 			fmt.Fprintf(b, "| %s | — | — | Not read: %s |\n", text(dev.Name), text(dev.Err))
 		case len(dev.Report.Protocols) == 0:
-			fmt.Fprintf(b, "| %s | 0 | — | No protocol in the CBOM |\n", text(dev.Name))
+			fmt.Fprintf(b, "| %s | 0 | — | No protocol in the CBOM%s |\n", text(dev.Name), note)
 		default:
 			weak := 0
 			for _, p := range dev.Report.Protocols {
-				if p.KeyExchange.Verdict == rules.VerdictClassical || p.KeyExchange.Verdict == rules.VerdictUnknown {
+				if v := p.KeyExchange.Verdict; v == rules.VerdictClassical || v == rules.VerdictUnknown || rules.InClear(v) {
 					weak++
 				}
 			}
-			fmt.Fprintf(b, "| %s | %d | %d | Read |\n", text(dev.Name), len(dev.Report.Protocols), weak)
+			fmt.Fprintf(b, "| %s | %d | %d | Read%s |\n", text(dev.Name), len(dev.Report.Protocols), weak, note)
 		}
 	}
 	b.WriteString("\n")
@@ -422,13 +439,10 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 	b.WriteString("\n")
 }
 
-// fleetVerdict is a protocol's key exchange label, the phase 1 it comes
-// from, and the reason for an unknown verdict.
+// fleetVerdict is a protocol's key exchange label, a phase 2's phase 1, and the
+// reason for an unknown verdict.
 func fleetVerdict(p assess.ProtocolResult) string {
-	verdict := plain(p.KeyExchange.Label)
-	if p.FromPhase1 != "" {
-		verdict += ", from phase 1 " + text(p.FromPhase1)
-	}
+	verdict := plain(p.KeyExchange.Label) + ofPhase1(p.KeyExchange.Verdict, md.join(p.Phase1s(), " or "))
 	if p.KeyExchange.Verdict == rules.VerdictUnknown && p.KeyExchange.Reason != "" {
 		verdict += " (" + text(p.KeyExchange.Reason) + ")"
 	}
@@ -476,12 +490,10 @@ func fleetMeanings(b *bytes.Buffer, all []assess.ProtocolResult, d *rules.PQCDat
 		}
 	}
 	if len(facts) > 0 {
-		// The same embedded table assess.Run consulted.
-		table, _ := rules.FortiOSFacts()
 		slices.Sort(facts)
 		b.WriteString("\nFirmware facts, for what a backup does not show:\n\n")
 		for _, id := range facts {
-			fmt.Fprintf(b, "- %s\n", factText(table, id))
+			fmt.Fprintf(b, "- %s\n", factText(id))
 		}
 	}
 	b.WriteString("\nAuthentication:\n\n")

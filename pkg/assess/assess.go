@@ -5,6 +5,7 @@
 package assess
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -44,6 +45,10 @@ type Report struct {
 	Protocols []ProtocolResult `json:"protocols,omitempty"`
 	Findings  []Finding        `json:"findings"`
 	Warnings  []Warning        `json:"warnings"`
+
+	// OS is the operating system that the change table and the fact table
+	// are for, such as "FortiOS".
+	OS string `json:"-"`
 }
 
 // Tool names the program that wrote the report.
@@ -64,6 +69,7 @@ type CBOMInfo struct {
 // Device is the device a CBOM describes: for a FortiOS backup, what its
 // #config-version= header says.
 type Device struct {
+	OS       string `json:"os"` // such as "FortiOS"
 	Model    string `json:"model,omitempty"`
 	Firmware string `json:"firmware,omitempty"`
 	Build    string `json:"build,omitempty"`
@@ -84,8 +90,12 @@ type Coverage struct {
 	// SettingsNotAssessed hold cryptographic settings, such as the TLS
 	// options of log forwarding, that the CBOM records by section name only.
 	SettingsNotAssessed []string `json:"settingsNotAssessed"`
-	Protocols           int      `json:"protocols"`    // protocol components in the CBOM
-	Certificates        int      `json:"certificates"` // certificate components in the CBOM
+	// Incomplete says why the configuration may lack settings that the device
+	// has, or is "": something manages the device, and what comes from there
+	// is not in the configuration.
+	Incomplete   string `json:"incomplete,omitempty"`
+	Protocols    int    `json:"protocols"`    // protocol components in the CBOM
+	Certificates int    `json:"certificates"` // certificate components in the CBOM
 }
 
 // RuleSetInfo names an applied rule set exactly.
@@ -95,7 +105,9 @@ type RuleSetInfo struct {
 	Date    string `json:"date"`
 	Title   string `json:"title"`
 	// Advice marks a rule set whose findings are precautions, not weaknesses.
-	Advice bool   `json:"advice,omitempty"`
+	Advice bool `json:"advice,omitempty"`
+	// Note is what a change table says about all its commands.
+	Note   string `json:"note,omitempty"`
 	SHA256 string `json:"sha256"`
 }
 
@@ -111,7 +123,8 @@ type Finding struct {
 	Algorithms  []string     `json:"algorithms,omitempty"`
 	Occurrences []Occurrence `json:"occurrences"`
 	// Defaults names the firmware defaults table some of the component's
-	// values come from, such as "7.4", next to any configuration lines.
+	// values come from, such as "7.4", next to any configuration lines. For
+	// an algorithm, it is the one that a protocol has it from.
 	Defaults string   `json:"defaults,omitempty"`
 	Sources  []string `json:"sources"` // the rule's citations
 
@@ -146,6 +159,8 @@ type Meta struct {
 // by rule set, then by rule as the rule set lists them, then by component
 // name and bom-ref, so the same CBOM always gives the same report.
 func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
+	on := originOf(c)
+	tables := cmp.Or(on.platform, fortiOS) // another tool's CBOM has nothing they apply to
 	r := &Report{
 		ReportFormat: ReportFormat,
 		Tool:         Tool{Name: "cbom-netscan", Version: m.ToolVersion},
@@ -157,8 +172,9 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			Timestamp:    c.Timestamp,
 			Generator:    c.Generator,
 		},
-		Device:   deviceOf(c),
-		Coverage: coverageOf(c),
+		OS:       tables.os,
+		Device:   deviceOf(c, on.platform),
+		Coverage: coverageOf(c, on.platform),
 		RuleSets: []RuleSetInfo{},
 		Changes:  []ChangeResult{},
 		NoChange: []NoChange{},
@@ -176,7 +192,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 	for _, rs := range sets {
 		r.RuleSets = append(r.RuleSets, RuleSetInfo{ID: rs.ID, Version: rs.Version, Date: rs.Date, Title: rs.Title, Advice: rs.Advice, SHA256: rs.SHA256})
 		if rs.PQC != nil {
-			facts, err := rules.FortiOSFacts()
+			facts, err := tables.facts()
 			if err != nil {
 				// Embedded and tested, so this does not happen; without the
 				// table, verdicts are what the CBOM alone supports.
@@ -185,7 +201,7 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			} else {
 				r.FactTable = &RuleSetInfo{ID: facts.ID, Version: facts.Version, Date: facts.Date, Title: facts.Title, SHA256: facts.SHA256}
 			}
-			r.Protocols = runPQC(c, rs, facts)
+			r.Protocols = runPQC(c, rs, on, facts)
 			continue
 		}
 		for i := range rs.Rules {
@@ -219,31 +235,34 @@ func Run(c *CBOM, sets []*rules.RuleSet, m Meta) *Report {
 			}
 		}
 	}
-	if cs, err := rules.FortiOSChanges(); err != nil {
+	targets := targetsOf(c, r.Findings)
+	addDefaults(r.Findings, targets)
+	if cs, err := tables.changes(); err != nil {
 		r.Warnings = append(r.Warnings, Warning{Code: "change-table", Message: "the change table could not be loaded: " + err.Error()})
 	} else {
-		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, SHA256: cs.SHA256}
-		r.Changes, r.NoChange = changesFor(c, r, cs)
+		r.ChangeTable = &RuleSetInfo{ID: cs.ID, Version: cs.Version, Date: cs.Date, Title: cs.Title, Note: cs.Note, SHA256: cs.SHA256}
+		r.Changes, r.NoChange = changesFor(c, r, on, cs, targets)
 	}
 	return r
 }
 
 // deviceOf reads the device from the CBOM's metadata properties, or returns
 // nil when it records none.
-func deviceOf(c *CBOM) *Device {
-	p := func(key string) string { return c.Properties["cbom-netscan:fortios:"+key] }
-	d := &Device{Model: p("model"), Firmware: p("firmware"), Build: p("build"), VDOMMode: p("vdom-mode")}
+func deviceOf(c *CBOM, p *platform) *Device {
+	get := func(key string) string { return p.property(c.Properties, key) }
+	d := &Device{Model: get("model"), Firmware: get("firmware"), Build: get("build"), VDOMMode: get("vdom-mode")}
 	if *d == (Device{}) {
 		return nil
 	}
+	d.OS = p.os
 	return d
 }
 
 // coverageOf reads which sections the CBOM covers from its metadata
 // properties, and counts its protocols and certificates.
-func coverageOf(c *CBOM) *Coverage {
+func coverageOf(c *CBOM, p *platform) *Coverage {
 	list := func(key string) ([]string, bool) {
-		v, ok := c.Properties["cbom-netscan:fortios:"+key]
+		v, ok := p.lookup(c.Properties, key)
 		out := []string{}
 		for _, s := range strings.Split(v, ",") {
 			if s = strings.TrimSpace(s); s != "" {
@@ -258,6 +277,7 @@ func coverageOf(c *CBOM) *Coverage {
 	cov.SectionsNotRead, ok2 = list("sections-not-inventoried")
 	cov.SettingsNotAssessed, ok3 = list("settings-not-inventoried")
 	cov.SectionsRecorded = ok1 || ok2 || ok3
+	cov.Incomplete = p.incomplete(c.Properties)
 	for _, comp := range c.Components {
 		switch comp.AssetType {
 		case "protocol":

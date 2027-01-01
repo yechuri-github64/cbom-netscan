@@ -36,7 +36,7 @@ func newFleetCmd(version string) *cobra.Command {
 		Use:   "fleet <cbom.json | directory>...",
 		Short: "Summarise the post-quantum verdicts of many CBOMs in one table",
 		Long: `Reads several CycloneDX 1.6 CBOMs, usually one per device written by
-"cbom-netscan fortios", applies the pqc rule set to each, and writes one
+cbom-netscan fortios or panos, applies the pqc rule set to each, and writes one
 table with a row per protocol: the device, the protocol and its scope (VDOM),
 the key exchange and authentication verdicts, notes and configuration lines,
 with totals by protocol type and verdict. Markdown, the default, is for

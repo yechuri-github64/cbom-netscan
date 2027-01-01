@@ -39,6 +39,9 @@ is plain text, escaped by html/template; class names come only from html.go.
 {{- with .Answer}}
 <section class="answer" id="answer">
 <h2>{{.Summary}}</h2>
+{{- with .Incomplete}}
+<p><strong>{{.}}</strong></p>
+{{- end}}
 <p>Traffic recorded today can be decrypted later if a large quantum computer can break its key exchange. This page says what the configuration allows, not what a peer negotiates.</p>
 {{- if .Verdicts}}
 <svg class="bar" role="img" aria-label="{{.Bar}}">{{range .Verdicts}}<rect class="{{.Class}}" x="{{.X}}" y="-4" width="{{.Width}}" height="20"/>{{end}}</svg>
@@ -70,7 +73,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 <tr>
 <th scope="row"><span class="own">{{.Name}}</span>{{with .Kind}}<small>{{.}}</small>{{end}}</th>
 <td data-label="Key exchange"><span class="verdict">{{template "icon" .Class}}{{.Verdict}}</span>
-{{- with .From}}<small>from phase 1 {{.}}</small>{{end}}
+{{- if .From}}<small>{{if .OwnVerdict}}phase 2 of{{else}}from phase 1{{end}} {{.From}}</small>{{end}}
 {{- with .Category}}<small>NIST category {{.}}</small>{{end}}
 {{- template "notes" .Notes}}</td>
 <td data-label="What a peer can choose" class="options">{{.Options}}{{with .Groups}}<small>{{.}}</small>{{end}}</td>
@@ -79,7 +82,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 {{- with .Local}}<small>This device: {{.}}</small>{{end}}
 {{- with .Remote}}<small>Peer: {{.}}</small>{{end}}
 {{- template "notes" .AuthNotes}}</td>
-<td data-label="Config lines" class="lines">{{.Lines}}{{with .Defaults}}<small>{{.}} defaults</small>{{end}}</td>
+<td data-label="Config lines" class="lines">{{.Lines}}{{range .Profiles}}<small class="profile">{{.Name}}: <span>{{.Lines}}</span></small>{{end}}{{with .Defaults}}<small>{{.}} defaults</small>{{end}}</td>
 </tr>
 {{- end}}
 </tbody>
@@ -129,6 +132,9 @@ is plain text, escaped by html/template; class names come only from html.go.
 <h2>What to change</h2>
 {{- if or .Groups .NoChange}}
 <p>These are suggestions to review, not a script to paste: a change that a peer or client does not support cuts the connection it protects. Make changes in a maintenance window, with console or out-of-band access.{{with .Replace}} {{.}}{{end}}</p>
+{{- with .Note}}
+<p>{{.}}</p>
+{{- end}}
 {{- else}}
 <p>Nothing: no protocol or finding calls for a change.</p>
 {{- end}}
@@ -144,7 +150,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 </dl>
 {{- range .Commands}}
 {{- with .Firmware}}
-<p class="on">On FortiOS {{.}}:</p>
+<p class="on">On {{$.OS}} {{.}}:</p>
 {{- end}}
 <pre tabindex="0"><code>{{.Lines}}</code></pre>
 {{- end}}

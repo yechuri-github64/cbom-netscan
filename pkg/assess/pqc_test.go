@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
 // want is the expected verdict for one protocol of the verdict fixture.
@@ -102,6 +103,17 @@ var wantPQC = map[string]want{
 	"p2 no pfs under ppk":               {kex: "ppk", notes: []string{"ppk"}, fromPhase1: "ike ppk required", auth: "psk"},
 	"p2 orphan":                         {kex: "unknown", auth: "unknown"},
 	"p2 two parents":                    {kex: "unknown", auth: "unknown"},
+	// A phase 2 that can send its traffic without encryption: that is its
+	// verdict, whatever the phase 1 is, which still authenticates.
+	"p2 null under hybrid":                        {kex: "unencrypted", fromPhase1: "ike mandatory round", auth: "classical"},
+	"p2 aes or null under hybrid":                 {kex: "encryption-optional", fromPhase1: "ike mandatory round", auth: "classical"},
+	"p2 aes under hybrid":                         {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},
+	"p2 aes without integrity under hybrid":       {kex: "hybrid", cat: 3, notes: []string{"addke-responder"}, fromPhase1: "ike mandatory round", auth: "classical"},
+	"p2 null or unrecognised cipher under hybrid": {kex: "encryption-optional", fromPhase1: "ike mandatory round", auth: "classical"},
+	"p2v1 null under v1 psk":                      {kex: "unencrypted", fromPhase1: "ikev1 psk", auth: "psk"},
+	"p2v1 null or aes under v1 psk":               {kex: "encryption-optional", fromPhase1: "ikev1 psk", auth: "psk"},
+	"p2 null without its phase 1":                 {kex: "unencrypted", auth: "unknown"},
+	"p2 null with two phase 1s that differ":       {kex: "encryption-optional", auth: "unknown"},
 	// IKEv1: the better of its phase 1 and its own PFS exchange (RFC 2409
 	// §5.5), and a pre-shared key is an input to the keys (RFC 8784 §1).
 	"p1v1 classical cert":             {kex: "classical", auth: "classical"},
@@ -236,9 +248,10 @@ func TestPQCVerdicts(t *testing.T) {
 // (docs/PLAN.md: every verdict gets a fixture with its expected result before
 // it ships), and the expectations use no ID the rule set does not define.
 func TestPQCCoverage(t *testing.T) {
-	// The fixture records no firmware version, so the note that depends on one
-	// has its cases in TestPPKWithEAP.
-	kex, auth, notes := map[string]bool{}, map[string]bool{}, map[string]bool{rules.NotePPKEAP: true}
+	// The fixture records FortiOS settings and no firmware version. The note
+	// that depends on one has its cases in TestPPKWithEAP, and those for PAN-OS
+	// in TestPANOSFallback and TestPANOSCertificates.
+	kex, auth, notes := map[string]bool{}, map[string]bool{}, map[string]bool{rules.NotePPKEAP: true, rules.NoteAddKEFallback: true, rules.NoteCertNotInConfig: true}
 	for name, w := range wantPQC {
 		kex[w.kex], auth[w.auth] = true, true
 		for _, n := range append(slices.Clone(w.notes), w.authNotes...) {
@@ -260,6 +273,36 @@ func TestPQCCoverage(t *testing.T) {
 		}
 		if len(list.got) != len(list.ids) {
 			t.Errorf("fixture expectations use %d %ss, the rule set defines %d", len(list.got), list.what, len(list.ids))
+		}
+	}
+}
+
+// Which algorithm a repeated bom-ref means is not known, so neither is whether a
+// tunnel that uses one encrypts its traffic.
+func TestPQCRepeatedCipher(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		algs []string // the algorithms that have the bom-ref of the tunnel's cipher
+		want string
+	}{
+		{"a cipher", []string{"AES-256-GCM"}, "classical"},
+		{"no encryption", []string{"NULL"}, "unencrypted"},
+		{"one or the other", []string{"AES-256-GCM", "NULL"}, "unknown"},
+	} {
+		for _, slots := range []bool{true, false} {
+			b := &propBuilder{}
+			b.alg("ECP-384", "key-agree", "")
+			b.alg("RSA-2048", "pke", "1.2.840.113549.1.1.1")
+			for _, name := range tc.algs {
+				b.alg(name, propCiphers[name].primitive, "")
+				b.comps[len(b.comps)-1]["bom-ref"] = "a:cipher"
+			}
+			b.proto(propProto{name: "ike", typ: "ike", ver: "2", options: []string{"ECP-384"}})
+			b.proto(propProto{name: "tunnel", typ: "ipsec", options: []string{model.KexNone}, parent: "ike", ciphers: []string{"cipher"}, slots: slots})
+			k := protocolNamed(t, Run(b.cbom(t), []*rules.RuleSet{pqcRuleSet(t)}, Meta{}), "tunnel").KeyExchange
+			if k.Verdict != tc.want {
+				t.Errorf("%s (IKEv2 slots: %t): %s (%s), want %s", tc.name, slots, k.Verdict, k.Reason, tc.want)
+			}
 		}
 	}
 }

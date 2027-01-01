@@ -4,8 +4,8 @@
 #
 # no-network.sh BINARY
 #
-# Runs cbom-netscan on every FortiOS test backup and assesses every golden
-# CBOM, under strace, and fails if any run makes a network system call
+# Runs cbom-netscan on every FortiOS and PAN-OS test backup and assesses every
+# golden CBOM, under strace, and fails if any run makes a network system call
 # (socket, connect, bind, sendto, and the rest of strace's %network class).
 # The tool only reads files; this shows it on the test inputs. It does not
 # claim that the binary leaves out Go's net package: crypto/x509 imports it.
@@ -113,10 +113,29 @@ trace ok fortios --no-header "$tmp/headerless.txt" -o "$out"
 [ -s "$out" ] || { echo "::error::fortios --no-header wrote no CBOM" >&2; exit 1; }
 done[fortios]=1
 
-# check: the example backup and one with certificates and warnings, to a
-# file and to the default file name in the current folder.
+panos_ok=0
+while IFS= read -r -d '' f; do
+	next cdx.json
+	trace ok panos "$f" -o "$out"
+	[ -s "$out" ] || { echo "::error::panos $f wrote no CBOM" >&2; exit 1; }
+	panos_ok=$((panos_ok + 1))
+done < <(find pkg/panos -path '*/testdata/*' -name '*.xml' -print0 | sort -z)
+golden=$(find pkg/testdata/golden -name 'panos-*.cdx.json' | wc -l)
+if [ "$panos_ok" -eq 0 ] || [ "$panos_ok" -lt "$golden" ]; then
+	echo "::error::only $panos_ok PAN-OS test files gave a CBOM; the $golden golden CBOMs come from at least as many" >&2
+	exit 1
+fi
+first=$(find pkg/panos -path '*/testdata/*' -name '*.xml' -print | sort | head -n 1)
+next cdx.json
+stdin=$first
+trace ok panos --reproducible - -o "$out"
+unset stdin
+done[panos]=1
+
+# check: the example backup, one with certificates and warnings, and a PAN-OS
+# one, to a file and to the default file name in the current folder.
 example=docs/example/branch-fw01.conf
-for f in "$example" pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf; do
+for f in "$example" pkg/fortios/extract/sslvpn/testdata/certs-sslvpn-7.6.conf "$first"; do
 	next html
 	trace ok check "$f" -o "$out"
 	[ -s "$out" ] || { echo "::error::check $f wrote no report" >&2; exit 1; }
@@ -179,5 +198,5 @@ for cmd in $("$bin" --help | awk '/^Available Commands:/{on=1; next} on && /^$/{
 	fi
 done
 
-echo "$runs runs of cbom-netscan ($ok exited 0, $fortios_ok test backups gave a CBOM), $bad with network system calls"
+echo "$runs runs of cbom-netscan ($ok exited 0, $((fortios_ok + panos_ok)) test backups gave a CBOM), $bad with network system calls"
 [ "$bad" -eq 0 ]

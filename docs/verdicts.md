@@ -1,7 +1,7 @@
 # `pqc` verdicts: the decision table
 
-This page holds the whole logic of the `pqc` rule set, `pqc` version 6
-(2026-12-30), on one page, so that people who know IKE, TLS and SSH can
+This page holds the whole logic of the `pqc` rule set, `pqc` version 7
+(2027-01-01), on one page, so that people who know IKE, TLS and SSH can
 check it without reading Go. The code is `pkg/assess/pqc.go`. The labels,
 notes and their sources are data in `pkg/assess/rules/pqc.json`; a test
 fails if this page misses a verdict, label or note of the rule set.
@@ -34,9 +34,9 @@ it.
 ## 2. Key exchange
 
 The order of the verdicts, best first, is
-`pq > hybrid > other-pq > ppk > pq-optional > classical`; `unknown` is
-outside it. The rows are checked from the top, and the first that holds
-applies.
+`pq > hybrid > other-pq > ppk > pq-optional > classical > encryption-optional > unencrypted`;
+`unknown` is outside it. The rows are checked from the top, and the first that
+holds applies. The last two verdicts are for an IPsec phase 2 only (below).
 
 | # | Condition | Verdict |
 |---|---|---|
@@ -119,8 +119,25 @@ option has no NIST category. Only `pq` and `hybrid` promise theirs: with any
 other verdict a peer may also pick an option without a NIST KEM, so reports
 write "3 if chosen".
 
-**IPsec phase 2** takes its phase 1's verdict (RFC 7296 §2.17: a child
-SA's keys are derived from SK_d and the nonces, which are public, plus
+**IPsec without encryption.** A key exchange keeps nothing secret that is then
+sent without encryption (RFC 2410 §4, NIST SP 800-77 Rev. 1 §4.4), so a phase 2
+that can do that has a verdict of its own, and not its phase 1's:
+
+| The phase 2 | Verdict |
+|---|---|
+| uses AH alone (`cbom-netscan:panos:ipsec-protocol:value` = `ah`) | `unencrypted` |
+| has NULL encryption (an algorithm named `NULL`) and no cipher | `unencrypted` |
+| has NULL encryption, and also a cipher or an algorithm that is not recognised | `encryption-optional` |
+
+It then has no NIST category, no notes and no reason, and it holds whatever its
+phase 1 is, even when that is not in the CBOM. Only row 1 comes before it, because
+which algorithm a repeated bom-ref means is not known. The authentication is still
+that of the phase 1, and the phase 1 keeps its own verdict, since IKE always
+encrypts its own messages. A phase 2 whose ciphers the CBOM does not record has
+its phase 1's verdict, which is about the key exchange only.
+
+**An IPsec phase 2 that encrypts** takes its phase 1's verdict (RFC 7296 §2.17:
+a child SA's keys are derived from SK_d and the nonces, which are public, plus
 with PFS a fresh Diffie-Hellman secret, which is classical, so against a
 quantum attacker they are as strong as SK_d; in IKEv1 the Quick Mode PFS
 exchange is classical). Its own PFS groups are shown but do not change
@@ -249,8 +266,12 @@ from the code. In the order of §2 they also check that:
 - weakening a PPK from `required` to `optional` to none never improves a
   verdict, and an optional PPK only turns `classical` into `pq-optional`;
 - the order in which options are listed does not change the result;
-- a phase 2 has its phase 1's verdict, and one with a choice of phase 1s has
-  the verdict that the oracle gives for all their options together.
+- a phase 2 that always encrypts has its phase 1's verdict, and one with a choice
+  of phase 1s has the verdict that the oracle gives for all their options
+  together;
+- a phase 2 with NULL encryption among its algorithms, or with AH alone, has
+  `encryption-optional` or `unencrypted`, whatever its phase 1s are and wherever
+  the CBOM lists its algorithms.
 
 ## 5. Labels
 
@@ -263,9 +284,11 @@ from the code. In the order of §2 they also check that:
 | `pq-optional` | Post-quantum optional |
 | `classical` | Classical only |
 | `unknown` | Unknown |
+| `encryption-optional` | Encryption optional |
+| `unencrypted` | Not encrypted |
 
 Authentication: `pq` Post-quantum, `classical` Classical, `psk`
 Pre-shared key, `unknown` Unknown. The meaning of each label, and the
-quoted sources (FIPS 203 and 204, RFC 7296, 8784 and 9370, the NIST
-selected-algorithms page, the Cryptography Incident Review Group), are
-printed in every report and kept in `pkg/assess/rules/pqc.json`.
+quoted sources (FIPS 203 and 204, RFC 2410, 7296, 8784 and 9370, NIST SP
+800-77, the NIST selected-algorithms page, the Cryptography Incident Review
+Group), are printed in every report and kept in `pkg/assess/rules/pqc.json`.

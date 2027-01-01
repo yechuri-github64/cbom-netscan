@@ -111,7 +111,8 @@ type htmlVerdict struct {
 type htmlRow struct {
 	Name, Kind       string
 	Class, Verdict   string
-	From, Category   string
+	From, Category   string // From is the phase 1 of a phase 2
+	OwnVerdict       bool   // the verdict is not that of From
 	Options, Groups  string
 	Notes            []int
 	Auth, AuthDetail string
@@ -226,18 +227,22 @@ var shortMeaning = map[string]string{
 	rules.VerdictPQOptional: "Some options are post-quantum and some are not, so a connection can end up classical.",
 	rules.VerdictClassical:  "A quantum computer could break it: no option uses a NIST post-quantum algorithm.",
 	rules.VerdictUnknown:    "The options a peer can pick are not recorded, or not recognised.",
+
+	rules.VerdictEncryptionOptional: "A peer can pick no encryption, and then whoever can see the traffic can read it today.",
+	rules.VerdictUnencrypted:        "Nothing encrypts the traffic, so whoever can see it can read it today.",
 }
 
 // verdictClass is the look of a key exchange verdict: good when every
 // connection is protected, warn when some may be or the protection is not a
-// NIST standard, bad when none is, and none when it is not known.
+// NIST standard, bad when none is or one may not even be encrypted, and none
+// when it is not known.
 func verdictClass(verdict string) string {
 	switch verdict {
 	case rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictPPK:
 		return "good"
 	case rules.VerdictOtherPQ, rules.VerdictPQOptional:
 		return "warn"
-	case rules.VerdictClassical:
+	case rules.VerdictClassical, rules.VerdictEncryptionOptional, rules.VerdictUnencrypted:
 		return "bad"
 	}
 	return "none"
@@ -436,8 +441,8 @@ func (p *htmlPage) pqc(rs *rules.RuleSet, protocols []assess.ProtocolResult) {
 	p.Meanings = append(p.Meanings, kex, auth)
 }
 
-// worstFirst sorts protocols by verdict, and puts each phase 2 after its
-// phase 1, whose verdict it takes.
+// worstFirst sorts protocols by verdict, and puts each phase 2 that takes its
+// phase 1's verdict after that.
 func worstFirst(protocols []assess.ProtocolResult) []assess.ProtocolResult {
 	phase1 := map[string]int{}
 	for i, p := range protocols {
@@ -504,9 +509,10 @@ func newHTMLRow(w words, p assess.ProtocolResult) htmlRow {
 	k, a := p.KeyExchange, p.Authentication
 	row := htmlRow{
 		Class: verdictClass(k.Verdict), Verdict: k.Label,
-		Category: categoryText(k.Verdict, k.NISTCategory),
-		Options:  w.kex(p),
-		Auth:     a.Label,
+		OwnVerdict: rules.InClear(k.Verdict),
+		Category:   categoryText(k.Verdict, k.NISTCategory),
+		Options:    w.kex(p),
+		Auth:       a.Label,
 	}
 	row.Name, row.Kind = splitName(w, p.Name, p.Type)
 	var from []string

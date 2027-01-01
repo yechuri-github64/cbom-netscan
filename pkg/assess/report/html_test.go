@@ -445,6 +445,7 @@ func TestHTMLVerdictsAreComplete(t *testing.T) {
 		rules.VerdictPQ: "good", rules.VerdictHybrid: "good", rules.VerdictPPK: "good",
 		rules.VerdictOtherPQ: "warn", rules.VerdictPQOptional: "warn",
 		rules.VerdictClassical: "bad", rules.VerdictUnknown: "none",
+		rules.VerdictEncryptionOptional: "bad", rules.VerdictUnencrypted: "bad",
 	}
 	for _, v := range rules.KeyExchangeVerdicts {
 		if shortMeaning[v] == "" {

@@ -60,10 +60,10 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Changed
 
-- The rule set `pqc` is now version 6. Its new notes `addke-fallback` and
+- The rule set `pqc` is now version 7. Its new notes `addke-fallback` and
   `cert-not-in-config` are for PAN-OS, and what it says about a classical
-  authentication fits a peer with more than one possible CA. No verdict changes
-  for a FortiGate.
+  authentication fits a peer with more than one possible CA. For a FortiGate, only
+  a tunnel that can run without encryption gets another verdict (see Security).
 - A finding about TLS 1.0, TLS 1.1 or DTLS 1.0 gives the line of the setting for
   the lowest version. It gave every line of the service before.
 - A finding about an algorithm that comes from a default of the firmware says
@@ -107,6 +107,13 @@ follow [Semantic Versioning](https://semver.org/); while the version is
 
 ### Security
 
+- **Check your reports if a tunnel may use null encryption.** From 0.4.0 to 0.8.0,
+  an IPsec phase 2 with null among its proposals, such as `null-sha256`, had the
+  verdict of its phase 1, such as "Hybrid", and no finding. But whoever can see
+  traffic that is not encrypted can read it today, whatever the key exchange is.
+  Such a tunnel now has the verdict "Not encrypted", or "Encryption optional"
+  when a peer can pick encryption too, and a finding with the change to make. A
+  CBOM that you already have is enough: run `assess` or `fleet` on it again.
 - A small crafted backup could keep cbom-netscan busy for a very long time,
   because it read a certificate again for each tunnel that uses it. With 250
   copies of one certificate and 3,000 tunnels, a backup of 363 KB took 18 s

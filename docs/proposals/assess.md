@@ -153,6 +153,8 @@ The protocol's verdict comes from the set of options:
 | `pq-optional` | Post-quantum optional | Some options have a standardised post-quantum KEM and some have no post-quantum KEM; or `kex:ppk` = `optional` (renamed from `pq-offered`, "Hybrid offered, classical allowed", on 6 Dec) |
 | `classical` | Classical only | No option has a standardised post-quantum KEM, and at least one has no post-quantum KEM at all |
 | `unknown` | Unknown | The options are not recorded, or one is unrecognised |
+| `encryption-optional` | Encryption optional | An IPsec phase 2 with NULL encryption and a cipher among its options (added on 1 Jan 2027, §4.4) |
+| `unencrypted` | Not encrypted | An IPsec phase 2 with NULL encryption and no cipher, or with AH alone (added on 1 Jan 2027, §4.4) |
 
 If the options are not recorded or one is unrecognised, the verdict is
 `unknown`, unless `kex:ppk` is `required` (then `ppk`, since the PPK
@@ -204,8 +206,8 @@ second, as in the sample.
 In the report's summary line, `pq`, `hybrid` and `ppk` count as requiring
 post-quantum key exchange, and they and `pq-optional` as able to use it.
 `other-pq` is counted on its own, since its post-quantum part is not a
-NIST standard. Verdicts are not combined: a phase 2 takes its phase 1's
-(§4.4).
+NIST standard, and so are `unencrypted` and `encryption-optional`. Verdicts are
+not combined: a phase 2 takes its phase 1's (§4.4).
 
 ### 4.4 IPsec phase 2
 
@@ -232,6 +234,13 @@ change the verdict.
   `ppk` carries into the phase 2.
 - Several phase 1 parents must agree on IKE version, key exchange and
   authentication verdicts, or the phase 2 is `unknown`.
+
+**Corrected on 1 Jan 2027: tunnels without encryption.** A phase 2 with NULL
+encryption among its options took its phase 1's verdict too, such as "Hybrid".
+That is wrong: no key exchange protects traffic that is not encrypted. Such a
+phase 2, or one with AH alone, now has the verdict `encryption-optional` or
+`unencrypted`, whatever its phase 1 is, and keeps only the authentication of its
+phase 1. [verdicts.md](../verdicts.md#2-key-exchange) has the conditions.
 
 Getting this wrong either way is a security bug: reporting every phase 2
 under a hybrid tunnel as classical, or, as the first version did, a phase 2

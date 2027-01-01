@@ -346,19 +346,19 @@ Three rule sets are built in, and all apply by default:
 - `pqc` gives each protocol (IPsec phase 1 and 2, TLS version, SSH) a key
   exchange verdict (post-quantum, hybrid, post-quantum but not
   NIST-standardised, classical with a required post-quantum preshared key,
-  post-quantum optional, classical only, or unknown) with its NIST
-  category, and an authentication verdict. Key exchange comes first: it
-  decides whether traffic recorded today can be decrypted once a quantum
-  computer exists. Only ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204 and
-  205) count as NIST post-quantum; pre-hash ML-DSA and the stateful
-  hash-based LMS and XMSS (SP 800-208) are not counted yet. Other
-  post-quantum KEMs, such as sntrup761 or FrodoKEM, are
-  named in a note, and
-  give their own verdict when every option has one. A phase 2 takes
-  its phase 1's verdict: in IKEv2 its first child SA's keys come from the
-  IKE SA alone, and IKEv1 has no post-quantum key exchange. When the CBOM
-  does not say which options a peer can choose, or contradicts itself, the
-  verdict is unknown, never a guess.
+  post-quantum optional, classical only, encryption optional, not encrypted, or
+  unknown) with its NIST category, and an authentication verdict. Key exchange
+  comes first: it decides whether traffic recorded today can be decrypted once a
+  quantum computer exists. Only ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204 and
+  205) count as NIST post-quantum; pre-hash ML-DSA and the stateful hash-based
+  LMS and XMSS (SP 800-208) are not counted yet. Other post-quantum KEMs, such as
+  sntrup761 or FrodoKEM, are named in a note, and give their own verdict when
+  every option has one. A phase 2 takes its phase 1's verdict: in IKEv2 its first
+  child SA's keys come from the IKE SA alone, and IKEv1 has no post-quantum key
+  exchange. Only a phase 2 that can send its traffic without encryption has a
+  verdict of its own, "Not encrypted" or "Encryption optional": no key exchange
+  protects that traffic. When the CBOM does not say which options a peer can
+  choose, or contradicts itself, the verdict is unknown, never a guess.
 - `classical` flags IPsec tunnels that can run without encryption: with null as
   the encryption, or with AH alone (status `unencrypted`). That is allowed for
   traffic that needs no encryption, so the report says what it found, and you

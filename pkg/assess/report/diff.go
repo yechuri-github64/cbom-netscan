@@ -108,8 +108,8 @@ func diffVerdicts(b *bytes.Buffer, vs []assess.VerdictChange) {
 // notInCBOM is the cell of a protocol that is only in the other CBOM.
 const notInCBOM = "not in this CBOM"
 
-// verdictKex is a key exchange result: label, category, PPK, the phase 1
-// it comes from, and the reason for an unknown verdict.
+// verdictKex is a key exchange result: label, category, PPK, a phase 2's
+// phase 1, and the reason for an unknown verdict.
 func verdictKex(v *assess.VerdictDetail) string {
 	if v == nil {
 		return notInCBOM
@@ -124,9 +124,7 @@ func verdictKex(v *assess.VerdictDetail) string {
 	case "not-applied":
 		s += ", PPK not applied"
 	}
-	if v.FromPhase1 != "" {
-		s += ", from phase 1 " + text(v.FromPhase1)
-	}
+	s += ofPhase1(v.KeyExchange, text(v.FromPhase1))
 	if v.Reason != "" {
 		s += " (" + text(v.Reason) + ")"
 	}

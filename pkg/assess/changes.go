@@ -349,7 +349,8 @@ func matchTarget(w rules.ChangeWhen, rule string, comp *Component) bool {
 // noChanges lists what the report finds that no change covers: protocols
 // whose key exchange is not post-quantum or hybrid, findings, and, once,
 // authentication. A phase 2 is left to its phase 1, whose verdict it takes,
-// and listed itself only when it has none. A finding that a change covers in
+// and listed itself only when it has none; one that can send its traffic without
+// encryption is left to the finding that says so. A finding that a change covers in
 // one place and not in another is listed by the names of the places left, and
 // a built-in certificate that nothing uses always by its own name.
 func noChanges(r *Report, on origin, done handled, targets []target, firmware, fipsCC string) []NoChange {
@@ -363,9 +364,16 @@ func noChanges(r *Report, on origin, done handled, targets []target, firmware, f
 	}
 	out := []NoChange{}
 	authOpen := false
+	classical := slices.ContainsFunc(r.RuleSets, func(s RuleSetInfo) bool { return s.ID == "classical" })
 	for i, p := range r.Protocols {
 		if p.Authentication.Verdict != rules.VerdictPQ {
 			authOpen = true
+		}
+		if rules.InClear(p.KeyExchange.Verdict) {
+			if !classical {
+				out = append(out, NoChange{Name: p.Name, Reason: "the tunnel can run without encryption; the rule set classical, which this report does not apply, finds that and has the change"})
+			}
+			continue
 		}
 		if p.Type == "ipsec" && p.FromPhase1Ref != "" || done.protocols[i] {
 			continue

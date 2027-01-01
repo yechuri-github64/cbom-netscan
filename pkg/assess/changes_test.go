@@ -7,6 +7,7 @@ package assess
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -590,6 +591,40 @@ func TestChangesOfUnencryptedTunnels(t *testing.T) {
 		r := Run(cbom, []*rules.RuleSet{classical(t)}, Meta{})
 		if got := changesOf(r); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: changes:\n got %s\nwant %s", tc.system, strings.Join(got, "\n     "), strings.Join(tc.want, "\n     "))
+		}
+	}
+}
+
+// The verdict on a tunnel without encryption comes from the rule set pqc, and its
+// change from a finding of classical. A report without classical lists the tunnel
+// without a change and says why, so that none is passed over.
+func TestUnencryptedTunnelWithoutClassical(t *testing.T) {
+	cbom := assetsCBOM(t, "cbom-netscan",
+		at(algAsset("NULL", "other", "", ""), 10, 20), at(algAsset("AES-256-CBC", "block-cipher", "", ""), 20, 30),
+		at(protoAsset("clear", "ipsec", "none", "NULL"), 9, 10),
+		at(protoAsset("either", "ipsec", "none", "NULL", "AES-256-CBC"), 19, 20),
+		at(protoAsset("encrypted", "ipsec", "none", "AES-256-CBC"), 29, 30),
+	)
+	const why = "the tunnel can run without encryption; the rule set classical, which this report does not apply, finds that and has the change"
+	for _, tc := range []struct {
+		name string
+		sets []*rules.RuleSet
+		want map[string]string // the tunnels without a change, and why
+		has  []string          // the changes
+	}{
+		{"pqc", []*rules.RuleSet{pqcRuleSet(t)}, map[string]string{"clear": why, "either": why}, nil},
+		{"pqc and classical", []*rules.RuleSet{pqcRuleSet(t), classical(t)}, map[string]string{},
+			[]string{"ipsec-replace-null: clear 10-10, either 20-20: vpn ipsec phase2-interface"}},
+	} {
+		r := Run(cbom, tc.sets, Meta{})
+		got := map[string]string{}
+		for _, n := range r.NoChange {
+			if n.Name != "encrypted" && n.Name != "Authentication" {
+				got[n.Name] = n.Reason
+			}
+		}
+		if !maps.Equal(got, tc.want) || !slices.Equal(changesOf(r), tc.has) {
+			t.Errorf("%s: without a change %q, changes %q; want %q and %q", tc.name, got, changesOf(r), tc.want, tc.has)
 		}
 	}
 }

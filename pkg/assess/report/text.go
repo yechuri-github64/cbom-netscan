@@ -5,6 +5,7 @@
 package report
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -192,6 +193,8 @@ func textRow(r htmlRow) [3]string {
 		kind = "Phase 2 of " + r.From
 	case strings.HasPrefix(kind, "IPsec phase2"):
 		kind = "Phase 2"
+	case r.From != "" && r.OwnVerdict:
+		kind = cmp.Or(kind, "Phase 2") + " of " + r.From
 	case r.From != "":
 		kind = strings.TrimPrefix(kind+", from phase 1 "+r.From, ", ")
 	}

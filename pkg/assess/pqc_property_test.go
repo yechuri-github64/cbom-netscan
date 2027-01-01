@@ -5,8 +5,10 @@
 package assess
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -25,6 +27,9 @@ type propProto struct {
 	parent         string      // a phase 2's phase 1
 	parents        []propProto // or several, any one of which can create its keys
 	incomplete     bool        // another one is not in the CBOM
+	ciphers        []string    // a phase 2's encryption and integrity algorithms
+	slots          bool        // they are in the IKEv2 transform types, not in one list
+	ah             bool        // it uses AH alone
 }
 
 func (p propProto) clone(suffix string) propProto {
@@ -74,7 +79,20 @@ func (b *propBuilder) proto(p propProto) {
 	switch {
 	case p.typ == "ike":
 		pp["ikev2TransformTypes"] = map[string]any{"ke": named, "auth": []string{"a:RSA-2048"}}
-	case len(named) > 0:
+	case p.slots:
+		slots := map[string][]string{"ke": named}
+		for _, n := range p.ciphers {
+			slot := "encr"
+			if propCiphers[n].primitive == "mac" {
+				slot = "integ"
+			}
+			slots[slot] = append(slots[slot], "a:"+n)
+		}
+		pp["ikev2TransformTypes"] = slots
+	case len(named)+len(p.ciphers) > 0:
+		for _, n := range p.ciphers {
+			named = append(named, "a:"+n)
+		}
 		pp["cryptoRefArray"] = named
 	}
 	props := []map[string]string{{"name": model.PropKexOptions, "value": strings.Join(p.options, " ")}}
@@ -83,6 +101,9 @@ func (b *propBuilder) proto(p propProto) {
 	}
 	if p.ppk != "" {
 		props = append(props, map[string]string{"name": model.PropKexPPK, "value": p.ppk})
+	}
+	if p.ah {
+		props = append(props, map[string]string{"name": "cbom-netscan:panos:ipsec-protocol:value", "value": "ah"})
 	}
 	if len(p.parents) > 0 {
 		phase1 := map[string]string{"name": model.PropIPsecPhase1, "value": model.AnyPhase1}
@@ -139,6 +160,31 @@ var propTable = map[string]optClass{
 	"X25519MLKEM768":  {classical: true, cat: 3},
 	"sntrup761x25519": {classical: true, other: true},
 	"made-up":         {unrec: true},
+}
+
+// propCiphers are the algorithms that can protect a phase 2's traffic, and
+// whether one encrypts it, or may: one that is not recognised.
+var propCiphers = map[string]struct {
+	primitive string
+	encrypts  bool
+}{
+	"AES-256-CBC": {"block-cipher", true}, "AES-256-GCM": {"ae", true}, "ChaCha20": {"stream-cipher", true}, "made-up-cipher": {"unknown", true},
+	"NULL": {"other", false}, "HMAC-SHA256": {"mac", false}, "NULL-MAC": {"mac", false},
+}
+
+// inClear is the verdict of a phase 2 that can send its traffic without
+// encryption, from docs/verdicts.md §2, or "" when it always encrypts or nothing
+// about that is recorded.
+func (p propProto) inClear() string {
+	switch {
+	case p.ah:
+		return "unencrypted"
+	case !slices.Contains(p.ciphers, "NULL"):
+		return ""
+	case slices.ContainsFunc(p.ciphers, func(c string) bool { return propCiphers[c].encrypts }):
+		return "encryption-optional"
+	}
+	return "unencrypted"
 }
 
 type oracleResult struct {
@@ -344,6 +390,9 @@ func TestPQCProperties(t *testing.T) {
 	b.alg("sntrup761x25519", "combiner", "", "sntrup761", "X25519")
 	b.alg("made-up", "unknown", "")
 	b.alg("RSA-2048", "pke", "1.2.840.113549.1.1.1")
+	for _, name := range slices.Sorted(maps.Keys(propCiphers)) {
+		b.alg(name, propCiphers[name].primitive, "")
+	}
 	classical := []string{"X25519", "ECP-384", "MODP-2048"}
 	tlsPool := []string{"X25519", "ECP-384", "ML-KEM-768", "ML-KEM-1024", "X25519MLKEM768", "sntrup761x25519", "FRODO-976"}
 	ikePool := []string{"ECP-384", "MODP-2048", "X25519", "ML-KEM-768"}
@@ -354,6 +403,26 @@ func TestPQCProperties(t *testing.T) {
 		return s[:lo+rng.IntN(hi-lo+1)]
 	}
 	pick := func(vs ...string) string { return vs[rng.IntN(len(vs))] }
+	// protect gives a phase 2 what protects its traffic: nothing recorded, AH,
+	// ciphers, NULL encryption, or both.
+	protect := func(p propProto) propProto {
+		integrity := []string{"HMAC-SHA256", "NULL-MAC"}
+		ciphers := []string{"AES-256-CBC", "AES-256-GCM", "ChaCha20", "made-up-cipher"}
+		switch rng.IntN(8) {
+		case 0:
+		case 1:
+			p.ah, p.ciphers = true, []string{"HMAC-SHA256"}
+		case 2:
+			p.ciphers = append([]string{"NULL"}, subset(integrity, 1, 2)...)
+		case 3:
+			p.ciphers = append(append([]string{"NULL"}, subset(ciphers, 1, 2)...), subset(integrity, 0, 2)...)
+		default:
+			p.ciphers = append(subset(ciphers, 1, 3), subset(integrity, 0, 2)...)
+		}
+		rng.Shuffle(len(p.ciphers), func(i, j int) { p.ciphers[i], p.ciphers[j] = p.ciphers[j], p.ciphers[i] })
+		p.slots = len(p.ciphers) > 0 && rng.IntN(2) == 0
+		return p
+	}
 
 	type check struct {
 		kind          string
@@ -433,7 +502,7 @@ func TestPQCProperties(t *testing.T) {
 					v.rounds = [][]string{subset(roundPool, 1, 2)}
 				}
 			}
-			variant("phase2", p, v)
+			variant("phase2", p, protect(v))
 		}
 	}
 
@@ -444,8 +513,8 @@ func TestPQCProperties(t *testing.T) {
 			ikes = append(ikes, p)
 		}
 	}
-	for i := range 3000 {
-		p := propProto{name: fmt.Sprintf("choice-%d", i), typ: "ipsec", options: []string{model.KexNone}}
+	for i := range 5000 {
+		p := protect(propProto{name: fmt.Sprintf("choice-%d", i), typ: "ipsec", options: []string{model.KexNone}})
 		for range 2 + rng.IntN(2) {
 			if q := ikes[rng.IntN(len(ikes))]; !slices.ContainsFunc(p.parents, func(o propProto) bool { return o.name == q.name }) {
 				p.parents = append(p.parents, q)
@@ -487,21 +556,30 @@ func TestPQCProperties(t *testing.T) {
 	}
 
 	// The generator must reach every verdict, or the checks prove little.
-	seen, seenAny := map[string]int{}, map[string]int{}
+	seen, seenPhase2, seenAny := map[string]int{}, map[string]int{}, map[string]int{}
 	for _, p := range bases {
 		seen[got[p.name].KeyExchange.Verdict]++
+	}
+	for _, p := range all {
+		if p.typ == "ipsec" {
+			seenPhase2[got[p.name].KeyExchange.Verdict]++
+		}
 	}
 	for _, p := range choices {
 		k := got[p.name].KeyExchange
 		if p.incomplete {
 			// Whatever the others are, it could be the missing one.
-			if a := got[p.name].Authentication; k.Verdict != "unknown" || k.NISTCategory != 0 || a.Verdict != "unknown" || got[p.name].FromPhase1 != "" {
-				t.Errorf("one of %+v, or one that is missing: got %s cat %d, authentication %s, from %q; want unknown", p.parents, k.Verdict, k.NISTCategory, a.Verdict, got[p.name].FromPhase1)
+			want := cmp.Or(p.inClear(), "unknown")
+			if a := got[p.name].Authentication; k.Verdict != want || k.NISTCategory != 0 || a.Verdict != "unknown" || got[p.name].FromPhase1 != "" {
+				t.Errorf("one of %+v, or one that is missing, ciphers %q: got %s cat %d, authentication %s, from %q; want %s, and unknown", p.parents, p.ciphers, k.Verdict, k.NISTCategory, a.Verdict, got[p.name].FromPhase1, want)
 			}
 			continue
 		}
 		seenAny[k.Verdict]++
 		want, ppk := oracleAny(p.parents)
+		if v := p.inClear(); v != "" {
+			want = oracleResult{verdict: v}
+		}
 		notes := slices.Sorted(slices.Values(k.Notes))
 		if k.Verdict != want.verdict || k.NISTCategory != want.cat || k.PPK != ppk || !slices.Equal(notes, want.notes) || len(got[p.name].OrPhase1) != len(p.parents)-1 {
 			if failures++; failures <= 20 {
@@ -511,8 +589,9 @@ func TestPQCProperties(t *testing.T) {
 		}
 	}
 	for _, v := range rules.KeyExchangeVerdicts {
-		if seen[v] == 0 || seenAny[v] < 5 {
-			t.Errorf("no generated case, or too few with a choice of phase 1s, is %s (got %v, %v); widen the generator", v, seen, seenAny)
+		// Only a phase 2 can be without encryption.
+		if (seen[v] > 0) == rules.InClear(v) || seenPhase2[v] < 5 || seenAny[v] < 5 {
+			t.Errorf("no generated case, or too few of a phase 2 or of one with a choice of phase 1s, is %s (got %v, %v, %v); widen the generator", v, seen, seenPhase2, seenAny)
 		}
 	}
 
@@ -572,8 +651,12 @@ func TestPQCProperties(t *testing.T) {
 				}
 			}
 		case "phase2":
-			if p2 := got[c.variant.name]; vk.Verdict != bk.Verdict || p2.FromPhase1 != c.base.name {
-				t.Errorf("%s (from phase 1 %q): a phase 2 must have its phase 1's verdict", desc, p2.FromPhase1)
+			p2, want := got[c.variant.name], cmp.Or(c.variant.inClear(), bk.Verdict)
+			if vk.Verdict != want || p2.FromPhase1 != c.base.name {
+				t.Errorf("%s (from phase 1 %q), ciphers %q, AH %t: want %s", desc, p2.FromPhase1, c.variant.ciphers, c.variant.ah, want)
+			}
+			if rules.InClear(want) && (vk.NISTCategory != 0 || len(vk.Notes) != 0 || vk.Reason != "") {
+				t.Errorf("%s: category %d, notes %q, reason %q; a tunnel without encryption has none", desc, vk.NISTCategory, vk.Notes, vk.Reason)
 			}
 		}
 	}

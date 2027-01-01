@@ -1,9 +1,9 @@
 {
   "id": "pqc",
-  "version": 6,
-  "date": "2026-12-30",
+  "version": 7,
+  "date": "2027-01-01",
   "title": "Post-quantum key exchange and authentication",
-  "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count.",
+  "about": "For each protocol, whether a future quantum computer could break its key exchange, which decides whether traffic recorded today stays confidential, and its authentication, which matters only from that day on. Only ML-KEM, ML-DSA and SLH-DSA, the post-quantum algorithms of FIPS 203, 204 and 205, count. An IPsec tunnel that can send its traffic without encryption is named as such, because no key exchange protects that traffic.",
   "notJudged": [
     "Symmetric ciphers and hashes, for quantum risk.",
     "What a peer actually negotiates: the CBOM records the configuration.",
@@ -542,6 +542,26 @@
         "ecdsa-sha2-"
       ]
     },
+    "unencrypted": [
+      {
+        "algorithm": {
+          "names": [
+            "NULL"
+          ]
+        }
+      },
+      {
+        "protocol": {
+          "type": "ipsec",
+          "properties": [
+            {
+              "name": "cbom-netscan:panos:ipsec-protocol:value",
+              "token": "ah"
+            }
+          ]
+        }
+      }
+    ],
     "keyExchangeVerdicts": [
       {
         "id": "pq",
@@ -577,6 +597,16 @@
         "id": "unknown",
         "label": "Unknown",
         "meaning": "The CBOM does not record which options a peer can choose, or an option is not recognised."
+      },
+      {
+        "id": "encryption-optional",
+        "label": "Encryption optional",
+        "meaning": "An IPsec tunnel with NULL encryption, which encrypts nothing, as one of its options. If the two ends settle on it, whoever can see the traffic can read it today, whatever the key exchange is."
+      },
+      {
+        "id": "unencrypted",
+        "label": "Not encrypted",
+        "meaning": "An IPsec tunnel for which the CBOM lists no cipher but NULL encryption, which encrypts nothing, or that uses AH alone, which has no encryption. Whoever can see the traffic can read it today, whatever the key exchange is."
       }
     ],
     "authenticationVerdicts": [
@@ -816,7 +846,7 @@
       },
       {
         "id": "phase2",
-        "about": "An IPsec phase 2 takes its phase 1's verdict. In IKEv2 its first child SA is created in IKE_AUTH, with keys from SK_d alone, so its own PFS and additional key exchanges protect only later child SAs. In IKEv1 Quick Mode mixes its PFS exchange into each SA's keys, but that exchange is classical, since additional key exchanges exist for IKEv2 only, so it cannot raise the verdict. A required PPK is mixed into SK_d, so it carries into every child SA.",
+        "about": "An IPsec phase 2 that always encrypts takes its phase 1's verdict. In IKEv2 its first child SA is created in IKE_AUTH, with keys from SK_d alone, so its own PFS and additional key exchanges protect only later child SAs. In IKEv1 Quick Mode mixes its PFS exchange into each SA's keys, but that exchange is classical, since additional key exchanges exist for IKEv2 only, so it cannot raise the verdict. A required PPK is mixed into SK_d, so it carries into every child SA.",
         "sources": [
           {
             "cite": "RFC 7296, §2.17",
@@ -853,6 +883,24 @@
             "url": "https://www.rfc-editor.org/rfc/rfc8784#section-3",
             "quote": "That is, we use the standard IKEv2 key derivation process, except that the three resulting subkeys SK_d, SK_pi, and SK_pr (marked with primes in the formula above) are then run through the prf+ again, this time using the PPK as the key.",
             "checked": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "no-encryption",
+        "about": "A key exchange keeps nothing secret that is then sent without encryption, so an IPsec phase 2 with NULL encryption among its options, or with AH alone, has a verdict of its own. Where its phase 1 is post-quantum, that protects only the IKE messages.",
+        "sources": [
+          {
+            "cite": "RFC 2410, §4",
+            "url": "https://www.rfc-editor.org/rfc/rfc2410#section-4",
+            "quote": "The NULL encryption algorithm offers no confidentiality nor does it offer any other security service.",
+            "checked": "2027-01-01"
+          },
+          {
+            "cite": "NIST SP 800-77 Rev. 1, §4.4",
+            "url": "https://doi.org/10.6028/NIST.SP.800-77r1",
+            "quote": "It offers only integrity algorithms and provides no confidentiality.",
+            "checked": "2027-01-01"
           }
         ]
       },

@@ -73,7 +73,7 @@ is plain text, escaped by html/template; class names come only from html.go.
 <tr>
 <th scope="row"><span class="own">{{.Name}}</span>{{with .Kind}}<small>{{.}}</small>{{end}}</th>
 <td data-label="Key exchange"><span class="verdict">{{template "icon" .Class}}{{.Verdict}}</span>
-{{- with .From}}<small>from phase 1 {{.}}</small>{{end}}
+{{- if .From}}<small>{{if .OwnVerdict}}phase 2 of{{else}}from phase 1{{end}} {{.From}}</small>{{end}}
 {{- with .Category}}<small>NIST category {{.}}</small>{{end}}
 {{- template "notes" .Notes}}</td>
 <td data-label="What a peer can choose" class="options">{{.Options}}{{with .Groups}}<small>{{.}}</small>{{end}}</td>

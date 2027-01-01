@@ -73,9 +73,10 @@ type fleetRow struct {
 	p   assess.ProtocolResult
 }
 
-// fleetRows are the protocols of the devices that were read, by device and
-// then worst first: unknown, classical only, and so on up to post-quantum,
-// since an audit of harvest-now exposure starts with what is not protected.
+// fleetRows are the protocols of the devices that were read, by device and then
+// worst first: not encrypted, unknown, classical only, and so on up to
+// post-quantum, since an audit of harvest-now exposure starts with what is not
+// protected.
 func fleetRows(devs []FleetDevice) []fleetRow {
 	order := func(v string) int { return slices.Index(rules.KeyExchangeVerdicts, v) }
 	var rows []fleetRow
@@ -325,7 +326,7 @@ func fleetHeader(b *bytes.Buffer, devs []FleetDevice, rs *rules.RuleSet, m Fleet
 		fmt.Fprintf(b, "| Assessed | %s |\n", text(m.AssessedAt))
 	}
 	b.WriteString("\n## How to read it\n\n")
-	b.WriteString("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
+	b.WriteString("- **Each row is one protocol of one device** as its configuration records it, not what a peer negotiates. A phase 2 that always encrypts takes its phase 1's verdict, so a tunnel with several phase 2s appears once per phase 2 as well.\n")
 	b.WriteString("- **It is not a compliance verdict.** It applies the `pqc` rule set and nothing more. The report of each device (`cbom-netscan assess`) gives the key exchange options, the sources of the rules, and the classical findings.\n")
 	b.WriteString("- **A NIST category with \"if chosen\"** " + ifChosenMeaning + "\n")
 	b.WriteString("- **Treat it as confidential**, like the CBOMs: it lists a fleet's weak spots.\n")
@@ -344,7 +345,7 @@ func mayLack(dev FleetDevice) bool {
 // fleetDeviceTable lists every device, so that none is missing from the
 // summary unseen.
 func fleetDeviceTable(b *bytes.Buffer, devs []FleetDevice) {
-	b.WriteString("## Devices\n\n| Device | Protocols | Classical only or unknown | Status |\n|---|---|---|---|\n")
+	b.WriteString("## Devices\n\n| Device | Protocols | Classical only, unknown or without encryption | Status |\n|---|---|---|---|\n")
 	for _, dev := range devs {
 		note := ""
 		if mayLack(dev) {
@@ -358,7 +359,7 @@ func fleetDeviceTable(b *bytes.Buffer, devs []FleetDevice) {
 		default:
 			weak := 0
 			for _, p := range dev.Report.Protocols {
-				if p.KeyExchange.Verdict == rules.VerdictClassical || p.KeyExchange.Verdict == rules.VerdictUnknown {
+				if v := p.KeyExchange.Verdict; v == rules.VerdictClassical || v == rules.VerdictUnknown || rules.InClear(v) {
 					weak++
 				}
 			}
@@ -438,13 +439,10 @@ func fleetProtocolTable(b *bytes.Buffer, rows []fleetRow) {
 	b.WriteString("\n")
 }
 
-// fleetVerdict is a protocol's key exchange label, the phase 1 it comes
-// from, and the reason for an unknown verdict.
+// fleetVerdict is a protocol's key exchange label, a phase 2's phase 1, and the
+// reason for an unknown verdict.
 func fleetVerdict(p assess.ProtocolResult) string {
-	verdict := plain(p.KeyExchange.Label)
-	if from := p.Phase1s(); len(from) > 0 {
-		verdict += ", from phase 1 " + md.join(from, " or ")
-	}
+	verdict := plain(p.KeyExchange.Label) + ofPhase1(p.KeyExchange.Verdict, md.join(p.Phase1s(), " or "))
 	if p.KeyExchange.Verdict == rules.VerdictUnknown && p.KeyExchange.Reason != "" {
 		verdict += " (" + text(p.KeyExchange.Reason) + ")"
 	}

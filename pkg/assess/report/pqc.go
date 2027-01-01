@@ -57,10 +57,7 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 		if am := mark(p.Authentication.Notes); len(am) > 0 {
 			auth += " (note " + strings.Join(am, ", ") + ")"
 		}
-		verdict := plain(p.KeyExchange.Label)
-		if from := p.Phase1s(); len(from) > 0 {
-			verdict += ", from phase 1 " + md.join(from, " or ")
-		}
+		verdict := plain(p.KeyExchange.Label) + ofPhase1(p.KeyExchange.Verdict, md.join(p.Phase1s(), " or "))
 		if len(marks) > 0 {
 			verdict += " (note " + strings.Join(marks, ", ") + ")"
 		}
@@ -117,11 +114,25 @@ func pqcSection(b *strings.Builder, rs *rules.RuleSet, protocols []assess.Protoc
 	}
 }
 
+// ofPhase1 says, after a phase 2's key exchange verdict, which phase 1 it comes
+// from. A tunnel that can send its traffic without encryption has a verdict of its
+// own, so there it says only whose phase 2 it is. phase1 is "" for other protocols.
+func ofPhase1(verdict, phase1 string) string {
+	switch {
+	case phase1 == "":
+		return ""
+	case rules.InClear(verdict):
+		return ", phase 2 of " + phase1
+	}
+	return ", from phase 1 " + phase1
+}
+
 // summary is the one-line result: how many protocols can use and how many
 // require post-quantum key exchange, how many use only post-quantum KEMs
-// that are not all NIST standards, and how many are unknown.
+// that are not all NIST standards, how many tunnels are not encrypted or need
+// not be, and how many are unknown.
 func summary(ps []assess.ProtocolResult) string {
-	var can, require, other, unknown int
+	var can, require, other, clear, optional, unknown int
 	for _, p := range ps {
 		switch p.KeyExchange.Verdict {
 		case rules.VerdictPQ, rules.VerdictHybrid, rules.VerdictPPK:
@@ -131,6 +142,10 @@ func summary(ps []assess.ProtocolResult) string {
 			can++
 		case rules.VerdictOtherPQ:
 			other++
+		case rules.VerdictUnencrypted:
+			clear++
+		case rules.VerdictEncryptionOptional:
+			optional++
 		case rules.VerdictUnknown:
 			unknown++
 		}
@@ -146,6 +161,12 @@ func summary(ps []assess.ProtocolResult) string {
 	}
 	if other > 0 {
 		s += fmt.Sprintf(" %d more %s post-quantum key exchange that is not a NIST standard.", other, plural(other, "uses", "use"))
+	}
+	if clear > 0 {
+		s += fmt.Sprintf(" %d %s not encrypted.", clear, plural(clear, "is", "are"))
+	}
+	if optional > 0 {
+		s += fmt.Sprintf(" %d can run without encryption.", optional)
 	}
 	if unknown > 0 {
 		s += fmt.Sprintf(" %d %s unknown.", unknown, plural(unknown, "is", "are"))

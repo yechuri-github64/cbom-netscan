@@ -5,9 +5,17 @@
 package cli
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
+	"encoding/xml"
+	"errors"
 	"fmt"
 	"maps"
+	"math/big"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -262,6 +270,255 @@ func TestPANOS_WeakFirewall(t *testing.T) {
 		}
 		if len(r.NoChange) != 2 || r.NoChange[0].Name != "PAN-OS admin SSH" || r.NoChange[1].Name != "Authentication" {
 			t.Errorf("%s: no change for %q", release, r.NoChange)
+		}
+	}
+}
+
+// element is an element of a PAN-OS configuration.
+type element struct {
+	XMLName  xml.Name
+	Attrs    []xml.Attr `xml:",any,attr"`
+	Text     string     `xml:",chardata"`
+	Children []*element `xml:",any"`
+}
+
+// child is the child that a word of a command names: the element, or else the
+// entry or the member of that name.
+func (e *element) child(word string) *element {
+	for _, c := range e.Children {
+		switch {
+		case c.XMLName.Local == word,
+			c.XMLName.Local == "entry" && len(c.Attrs) > 0 && c.Attrs[0].Value == word,
+			c.XMLName.Local == "member" && c.Text == word:
+			return c
+		}
+	}
+	return nil
+}
+
+// at is the element at a path, or nil.
+func (e *element) at(path []string) *element {
+	for _, word := range path {
+		if e = e.child(word); e == nil {
+			return nil
+		}
+	}
+	return e
+}
+
+// memberLists are the elements that hold a list of members.
+var memberLists = []string{"encryption", "authentication", "hash", "dh-group", "ake-1", "ciphers", "kex", "mac"}
+
+// set does what PAN-OS's documentation says of the command: it adds the values to
+// a list, and gives any other element a new value. What is not there is made,
+// except a gateway, since a change is always for one that there is, and esp next
+// to ah, since a profile has only one of them.
+func (e *element) set(path, values []string) error {
+	tables := []string{"ssl-tls-service-profile", "ike-crypto-profiles", "ipsec-crypto-profiles", "server-profiles", "keys"}
+	for _, word := range path {
+		next := e.child(word)
+		if next == nil {
+			switch {
+			case e.XMLName.Local == "gateway":
+				return fmt.Errorf("there is no gateway %s", word)
+			case word == "esp" && e.child("ah") != nil:
+				return errors.New("the profile still has ah")
+			}
+			next = &element{XMLName: xml.Name{Local: word}}
+			if slices.Contains(tables, e.XMLName.Local) {
+				next = &element{XMLName: xml.Name{Local: "entry"}, Attrs: []xml.Attr{{Name: xml.Name{Local: "name"}, Value: word}}}
+			}
+			e.Children = append(e.Children, next)
+		}
+		e = next
+	}
+	for _, v := range values {
+		switch {
+		// The one group of an IPSec crypto profile is a text, not a list.
+		case !slices.Contains(memberLists, e.XMLName.Local) || strings.TrimSpace(e.Text) != "":
+			e.Text, e.Children = v, nil
+		case e.child(v) == nil:
+			e.Children = append(e.Children, &element{XMLName: xml.Name{Local: "member"}, Text: v})
+		}
+	}
+	return nil
+}
+
+// panosCommands applies the commands of a change to the configuration. names are
+// what to write for its placeholders. A comment says which values "each of" stands
+// for; what comes after "only if" is for a setting that is not there yet. It
+// returns an error for a command that does not fit the configuration.
+func panosCommands(config *element, lines []string, names map[string]string, done map[string]bool) error {
+	each := map[string][]string{}
+	for _, line := range lines {
+		if placeholder, list, ok := strings.Cut(strings.TrimPrefix(line, "# "), ": each of "); ok {
+			list, _, _ = strings.Cut(list, " that the list has")
+			each[placeholder] = strings.Fields(strings.NewReplacer(",", " ", " and ", " ").Replace(list))
+		}
+	}
+	missing := false
+	for _, line := range lines {
+		if strings.HasPrefix(line, "#") {
+			missing = missing || strings.HasPrefix(line, "# only if ")
+			continue
+		}
+		words := strings.Fields(line)
+		for i, w := range words {
+			if name, ok := names[w]; ok {
+				words[i] = name
+			}
+		}
+		verb, path := words[0], words[1:]
+		if path[0] != "shared" {
+			path = append([]string{"devices", "localhost.localdomain"}, path...)
+		}
+		path, values := path[:len(path)-1], path[len(path)-1:]
+		if i := slices.Index(path, "["); i > 0 {
+			path, values = path[:i], path[i+1:]
+		}
+		command := strings.Join(words, " ")
+		if done[command] {
+			continue // for another tunnel with the same profile
+		}
+		done[command] = true
+		switch of, ok := each[values[0]]; {
+		case verb == "set" && missing && config.at(path) != nil:
+		case verb == "set":
+			if err := config.set(path, values); err != nil {
+				return fmt.Errorf("%s: %v", command, err)
+			}
+		case verb != "delete" || config.at(path) == nil:
+			return fmt.Errorf("%s: there is nothing at this path", command)
+		default:
+			if !ok {
+				of = values
+			}
+			from := config.at(path)
+			var gone []*element
+			for _, v := range of {
+				if c := from.child(v); c != nil {
+					gone = append(gone, c)
+				}
+			}
+			from.Children = slices.DeleteFunc(from.Children, func(c *element) bool { return slices.Contains(gone, c) })
+			switch {
+			case len(gone) == 0:
+				return fmt.Errorf("%s: there is nothing to delete", command)
+			case len(from.Children) == 0 && slices.Contains(memberLists, from.XMLName.Local):
+				return fmt.Errorf("%s: the list is empty then", command)
+			}
+		}
+	}
+	return nil
+}
+
+// Every change does what it says: after the suggested commands, the finding is
+// gone, and none of them brings another. Before PAN-OS 11.2, IKEv1 is left: the
+// change for it has no commands there.
+func TestPANOS_ChangesDoneAreGone(t *testing.T) {
+	type report struct {
+		Findings  []struct{ Rule string }
+		Protocols []struct {
+			Name        string
+			KeyExchange struct{ Verdict string }
+		}
+		Changes []struct {
+			ID, Group string
+			Affected  []struct {
+				Name     string
+				Profiles []struct{ Name string }
+			}
+			Commands []struct{ Lines []string }
+		}
+	}
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{SerialNumber: big.NewInt(1)}, &x509.Certificate{SerialNumber: big.NewInt(1)}, key.Public(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	strong := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+	for release, left := range map[string][]string{"10.1.14": {"ikev1"}, "11.1.6": {"ikev1"}, "11.2.7": nil, "12.1.4": nil, "12.2.1": nil} {
+		read := func(config string) (r report, rules []string) {
+			dir := t.TempDir()
+			in, cbom := filepath.Join(dir, "lab.xml"), filepath.Join(dir, "lab.cdx.json")
+			writeFile(t, in, config)
+			if _, stderr, err := run(t, "panos", in, "-o", cbom); err != nil {
+				t.Fatalf("PAN-OS %s: %v\n%s\n%s", release, err, stderr, config)
+			}
+			js, stderr, err := run(t, "assess", "-f", "json", cbom)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, stderr)
+			}
+			if err := json.Unmarshal([]byte(js), &r); err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range r.Findings {
+				if !slices.Contains(rules, f.Rule) {
+					rules = append(rules, f.Rule)
+				}
+			}
+			return r, rules
+		}
+		backup := weakFirewall(t, release)
+		first, before := read(backup)
+		config := &element{}
+		if err := xml.Unmarshal([]byte(backup), config); err != nil {
+			t.Fatal(err)
+		}
+		for _, ch := range first.Changes {
+			if ch.Group == "post-quantum" && ch.ID != "ipsec-ikev2" {
+				continue
+			}
+			done := map[string]bool{}
+			for _, a := range ch.Affected {
+				if ch.ID == "certificate-replace-weak" {
+					if err := config.set([]string{"shared", "certificate", "web", "public-key"}, []string{strong}); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				gateway, _, _ := strings.Cut(strings.TrimPrefix(a.Name, "PAN-OS IKE gateway "), " (IKEv1 fallback)")
+				names := map[string]string{"GATEWAY": gateway, "KEYID": "key1", "SECRET": "-AQ==c3ludGhldGljLXNlY3JldC0wMg=="}
+				table := "" // of the profile that the change is in
+				for _, p := range a.Profiles {
+					kind, name, _ := strings.Cut(p.Name, " profile ")
+					table = map[string]string{"IKE crypto": "ike-crypto-profiles", "IPsec crypto": "ipsec-crypto-profiles",
+						"SSL/TLS service": "ssl-tls-service-profile", "SSH service": "server-profiles"}[kind]
+					names["PROFILE"] = name
+				}
+				if table == "server-profiles" {
+					names["PROFILE"] = "strong" // a new one, as the change says
+				}
+				given := 0
+				for _, cmd := range ch.Commands {
+					if text := strings.Join(cmd.Lines, "\n"); strings.Contains(text, " PROFILE ") && !strings.Contains(text, table+" PROFILE ") {
+						continue // for the other phase
+					}
+					given++
+					if err := panosCommands(config, cmd.Lines, names, done); err != nil {
+						t.Errorf("PAN-OS %s: %s for %s: %v", release, ch.ID, a.Name, err)
+					}
+				}
+				if given != 1 && !(ch.ID == "ipsec-ikev2" && len(left) > 0) {
+					t.Errorf("PAN-OS %s: %s has %d blocks of commands for %s, want 1", release, ch.ID, given, a.Name)
+				}
+			}
+		}
+		text, err := xml.Marshal(config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last, after := read(string(text))
+		if len(before) < 16 || !slices.Equal(after, left) {
+			t.Errorf("PAN-OS %s: of the findings %q there are left %q, want %q; the configuration is now\n%s", release, before, after, left, text)
+		}
+		for _, p := range last.Protocols {
+			if v := p.KeyExchange.Verdict; v == rules.VerdictUnencrypted || v == rules.VerdictEncryptionOptional {
+				t.Errorf("PAN-OS %s: %s is still %s", release, p.Name, v)
+			}
 		}
 	}
 }

@@ -34,9 +34,10 @@ type ProtocolResult struct {
 	Version        string     `json:"version,omitempty"`
 	KeyExchange    KexResult  `json:"keyExchange"`
 	Authentication AuthResult `json:"authentication"`
-	// FromPhase1 and FromPhase1Ref name the phase 1 whose verdict an IPsec
-	// phase 2 takes (§4.4), when it does. Where any one of several can create
-	// its keys, OrPhase1 are the others, and the verdict is that of all.
+	// FromPhase1 and FromPhase1Ref name the phase 1 whose verdicts an IPsec
+	// phase 2 takes (§4.4), when it does. One that can send its traffic without
+	// encryption takes only that of authentication. Where any one of several can
+	// create its keys, OrPhase1 are the others, and the verdicts are those of all.
 	FromPhase1    string         `json:"fromPhase1,omitempty"`
 	FromPhase1Ref string         `json:"fromPhase1Ref,omitempty"`
 	OrPhase1      []ComponentRef `json:"orPhase1,omitempty"`
@@ -45,7 +46,7 @@ type ProtocolResult struct {
 	comp *Component // the protocol's component in the CBOM
 }
 
-// Phase1s are the names of the phase 1s that an IPsec phase 2 takes its verdict
+// Phase1s are the names of the phase 1s that an IPsec phase 2 takes its verdicts
 // from; any one of them can create its keys.
 func (p *ProtocolResult) Phase1s() []string {
 	names := []string{p.FromPhase1}
@@ -315,7 +316,11 @@ func runPQC(c *CBOM, rs *rules.RuleSet, on origin, facts *rules.FactSet) []Proto
 // touchesDuplicate reports whether p, or anything it references, uses a
 // bom-ref that more than one component has: which one is meant is unknown.
 func (r *pqcRun) touchesDuplicate(p *Component) bool {
-	for _, list := range [][]string{{p.Ref}, p.Refs, p.IKEKE, p.IKEAuth, p.DependsOn} {
+	lists := [][]string{{p.Ref}, p.Refs, p.IKEKE, p.IKEAuth, p.DependsOn}
+	if p.ProtoType == "ipsec" {
+		lists = append(lists, p.IKEEncr) // whether it encrypts counts too
+	}
+	for _, list := range lists {
 		if slices.ContainsFunc(list, r.c.Duplicated) {
 			return true
 		}
@@ -919,7 +924,53 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 }
 
 // phase2 gives an IPsec phase 2 its verdicts (§4.4) and returns the phase 1s
-// it takes them from, if any. A phase 2 takes its phase 1's verdict. In
+// it takes them from, if any. Where it can send its traffic without encryption,
+// that is its key exchange verdict, even when nothing is known of the phase 1:
+// no key exchange protects that traffic.
+func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, []*Component) {
+	k, auth, phase1s := r.fromPhase1(p)
+	if v := r.inClear(p); v != "" {
+		k.Verdict, k.Reason, k.NISTCategory, k.Notes = v, "", 0, []string{}
+	}
+	return k, auth, phase1s
+}
+
+// ciphers are the primitives of an algorithm that encrypts, or may: one that the
+// CBOM's tool did not recognise is unknown.
+var ciphers = []string{"ae", "block-cipher", "stream-cipher", "unknown"}
+
+// inClear returns the verdict of an IPsec phase 2 that can send its traffic
+// without encryption, or "" when the CBOM lists no such option. Which algorithm a
+// repeated bom-ref means is not known, so that verdict stays unknown.
+func (r *pqcRun) inClear(p *Component) string {
+	if r.touchesDuplicate(p) {
+		return ""
+	}
+	if r.d.EncryptsNothing(p.subject()) {
+		return rules.VerdictUnencrypted
+	}
+	none, other := false, false
+	for _, ref := range slices.Concat(p.Refs, p.IKEEncr) {
+		c := r.c.Get(ref)
+		switch {
+		case c == nil:
+		case r.d.EncryptsNothing(c.subject()):
+			none = true
+		case slices.Contains(ciphers, c.Primitive):
+			other = true
+		}
+	}
+	switch {
+	case none && other:
+		return rules.VerdictEncryptionOptional
+	case none:
+		return rules.VerdictUnencrypted
+	}
+	return ""
+}
+
+// fromPhase1 gives an IPsec phase 2 that encrypts its verdicts, and returns the
+// phase 1s it takes them from. A phase 2 takes its phase 1's verdict. In
 // IKEv2 its first child SA is created in IKE_AUTH with keys from SK_d alone
 // (RFC 7296 §2.17), so its own PFS and additional rounds protect only later
 // child SAs. In IKEv1 its own PFS exchange is classical (RFC 9370 exists for
@@ -932,7 +983,7 @@ func (c *kexCalc) addNotes(s kexSummary, mandatoryRound bool) {
 // an exchange that uses the phase 2's own key exchange. That takes a peer
 // that does it too, which one configuration does not show, so it is noted
 // and never raises the verdict.
-func (r *pqcRun) phase2(p *Component) (KexResult, AuthResult, []*Component) {
+func (r *pqcRun) fromPhase1(p *Component) (KexResult, AuthResult, []*Component) {
 	unknownAuth := func(reason string) AuthResult {
 		return AuthResult{Verdict: rules.VerdictUnknown, Algorithms: []string{}, Reason: reason}
 	}

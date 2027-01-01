@@ -82,6 +82,9 @@ func TestPQCValidateRefuses(t *testing.T) {
 		{"classical OID is a post-quantum signature", func(d object) {
 			classical(d)["oids"] = append(classical(d)["oids"].([]any), pqcItem(d, "signatures", 0)["oid"])
 		}, "a post-quantum signature"},
+		{"nothing without encryption", func(d object) { pqcPart(d)["unencrypted"] = []any{} }, "pqc.unencrypted is empty"},
+		{"matcher without a condition", func(d object) { pqcPart(d)["unencrypted"] = append(pqcList(d, "unencrypted"), object{}) },
+			"pqc.unencrypted: matcher 3: set exactly one of"},
 		{"key-exchange verdict missing", func(d object) {
 			vs := pqcList(d, "keyExchangeVerdicts")
 			pqcPart(d)["keyExchangeVerdicts"] = vs[:len(vs)-1]
@@ -110,7 +113,7 @@ func TestPQCValidateRefuses(t *testing.T) {
 		{"basis without about", func(d object) { pqcItem(d, "basis", 1)["about"] = "" },
 			`basis "phase2" needs an id and an about`},
 		{"basis source checked after the rule set's date", func(d object) { firstSource(pqcItem(d, "basis", 2))["checked"] = "2099-01-01" },
-			"basis auth-directions: source 1 was checked after the file's date"},
+			"basis no-encryption: source 1 was checked after the file's date"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

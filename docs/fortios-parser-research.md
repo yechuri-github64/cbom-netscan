@@ -395,6 +395,7 @@ CDX-1.6 cryptoProperties: assetType {algorithm, certificate, protocol, related-c
 18. `unset` lines and `set x ""` both mean empty. Distinguish empty from absent.
 19. The FIPS-CC mode disables PQC TLS groups (Agentless VPN), so config may list groups that aren't effective.
 20. Doc errors to not propagate: "0x1302" for pure ML-KEM, and RFC 9242 labelled "Hybrid".
+21. Longest names, in characters (CLI ref 7.6.5): VDOM 31 (293564491), `phase1-interface` 15, `phase1`, `phase2` and `phase2-interface` 35, `vpn certificate ca` 79, `local` and `remote` 35. Other tables allow more, such as 511 in `user adgrp` (345929480) and `webfilter ftgd-local-rating` (519592710). Limit only the names that the CBOM repeats.
 
 ## 9. Doc conflicts
 | Topic | Conflict |

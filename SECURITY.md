@@ -64,6 +64,12 @@ writing a CBOM, a backup that would need more than:
 | CBOM components | `--max-components` | 100,000 |
 | Evidence occurrences plus warnings | `--max-evidence` | 500,000 |
 
+Two limits for FortiOS have no flag. The name of a VDOM, tunnel or certificate,
+which the CBOM repeats for each of its settings, may be up to 255 characters
+long, and so may a config path; FortiOS allows 79 in such a name at most. Names
+of 255 characters can double the memory given below. And at most 500,000
+entries may be repeated or have no `next`.
+
 Components and evidence are limited separately because repeating one name
 in a backup adds evidence and warnings without adding components. Once a
 limit is reached nothing more is stored, so memory stops growing, and the

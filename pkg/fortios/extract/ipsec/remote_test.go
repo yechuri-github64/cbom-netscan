@@ -77,6 +77,15 @@ func TestRemoteAuth(t *testing.T) {
 		t.Errorf("peer CA: remote %q, refs %q, component %+v", a.Properties[model.PropAuthRemote], refs(a), caCert)
 	}
 	prop(t, a, "peer-ca", "Lab_CA")
+	// The first of two user peers with one name counts.
+	prop(t, find(t, extract(t, hdr767+ca+userPeer("")+userPeer("        set ca \"Other_CA\"\n")+tunnel(sig)), name), "peer-ca", "Lab_CA")
+	// A user peer of another VDOM does not.
+	vdoms := strings.Replace(hdr767, "vdom=0", "vdom=1", 1) + "config global\n" + ca + "end\nconfig vdom\nedit a\n" + userPeer("") + tunnel(sig) + "next\nedit b\n" + tunnel(sig) + "end\n"
+	inv = extract(t, vdoms)
+	prop(t, find(t, inv, name+" (vdom a)"), "peer-ca", "Lab_CA")
+	if b := find(t, inv, name+" (vdom b)"); refs(b) != "" {
+		t.Errorf("user peer of another VDOM: refs %q, want none", refs(b))
+	}
 	for what, cfg := range map[string]string{
 		"CA not in the backup":         userPeer("") + tunnel(sig),
 		"mandatory-ca-verify disabled": ca + userPeer("        set mandatory-ca-verify disable\n") + tunnel(sig),

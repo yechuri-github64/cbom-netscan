@@ -221,9 +221,10 @@ func (x *extractor) certRefs(cert field.Value) []string {
 	if cert.Source != field.Configured {
 		return nil
 	}
+	ix := certs.NewIndex(x.t)
 	var refs []string
 	for _, name := range cert.Tokens {
-		r := certs.Ref(x.t, x.scope, name)
+		r := ix.Ref(x.scope, name)
 		if r.Missing && r.Reported {
 			continue
 		}
@@ -242,22 +243,14 @@ func (x *extractor) certRefs(cert field.Value) []string {
 				Ev:      x.r.Evidence(cert),
 			})
 		}
-		if !slices.Contains(refs, r.Cert) {
-			refs = append(refs, r.Cert)
-		}
+		refs = append(refs, r.Cert)
 	}
 	return refs
 }
 
 func attachCerts(a *model.Asset, refs []string) {
-	for _, id := range refs {
-		if !slices.Contains(a.DependsOn, id) {
-			a.DependsOn = append(a.DependsOn, id)
-		}
-		if !slices.Contains(a.Proto.Refs, id) {
-			a.Proto.Refs = append(a.Proto.Refs, id)
-		}
-	}
+	a.DependsOn = append(a.DependsOn, refs...)
+	a.Proto.Refs = append(a.Proto.Refs, refs...)
 }
 
 // ssh emits one SSH protocol component whose cryptoRefArray points at one

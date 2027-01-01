@@ -66,9 +66,10 @@ writing a CBOM, a backup that would need more than:
 | Evidence occurrences plus warnings | `--max-evidence` | 500,000 |
 
 Components and evidence are limited separately because repeating one name
-in a backup adds evidence and warnings without adding components. Once a
-limit is reached nothing more is stored, so memory stops growing, and the
-run ends with an error.
+in a backup adds evidence and warnings without adding components. Each
+certificate that a tunnel or service uses counts as evidence, also when one
+line names many. Once a limit is reached nothing more is stored, so memory
+stops growing, and the run ends with an error.
 
 The defaults keep peak memory around 3 GB. Peak memory varies between runs
 (with garbage-collection timing), so these are ranges over at least three runs

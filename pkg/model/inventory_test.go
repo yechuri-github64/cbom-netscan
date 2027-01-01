@@ -6,6 +6,7 @@ package model_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
@@ -198,6 +199,12 @@ func TestAdd_SplitDuplicateNamedByEntryLine(t *testing.T) {
 	})
 	if second.Name != "FortiOS IPsec phase1-interface vpn (line 7)" {
 		t.Errorf("second name = %q, want the edit line 7", second.Name)
+	}
+}
+
+func TestUnique(t *testing.T) {
+	if got := model.Unique([]string{"b", "", "a", "b", "", "c", "a"}); !slices.Equal(got, []string{"b", "a", "c"}) {
+		t.Errorf("Unique = %q, want b, a and c", got)
 	}
 }
 

@@ -363,17 +363,17 @@ func TestSecretsNeverInInventory(t *testing.T) {
 
 func TestRef(t *testing.T) {
 	tr, inv := extract(t, config(t), now)
-	r := certs.Ref(tr, tree.ScopeSingle, "gw-ecdsa")
+	r := certs.NewIndex(tr).Ref(tree.ScopeSingle, "gw-ecdsa")
 	if r.Missing || byID(t, inv, r.Cert).Name != local+"gw-ecdsa" || byID(t, inv, r.KeyAlg).Name != "ECDSA-P256" {
 		t.Errorf("Ref(gw-ecdsa) = %+v", r)
 	}
-	if r := certs.Ref(tr, tree.ScopeSingle, "broken"); r.Missing || r.Cert == "" || r.KeyAlg != "" {
+	if r := certs.NewIndex(tr).Ref(tree.ScopeSingle, "broken"); r.Missing || r.Cert == "" || r.KeyAlg != "" {
 		t.Errorf("Ref(broken) = %+v; want the certificate without a key algorithm", r)
 	}
 	// Only local certificates can identify this device; CA and remote names
 	// and unknown names are missing.
 	for _, name := range []string{"lab-root-ca", "long-lived", "Fortinet_Factory"} {
-		if r := certs.Ref(tr, tree.ScopeSingle, name); !r.Missing || r.Cert != "" {
+		if r := certs.NewIndex(tr).Ref(tree.ScopeSingle, name); !r.Missing || r.Cert != "" {
 			t.Errorf("Ref(%s) = %+v, want missing", name, r)
 		}
 	}
@@ -412,18 +412,58 @@ end
 	if shared.Evidence[0].Context != "global" || rootOnly.Evidence[0].Context != "vdom root" {
 		t.Errorf("evidence contexts = %q, %q", shared.Evidence[0].Context, rootOnly.Evidence[0].Context)
 	}
-	if r := certs.Ref(tr, tree.VDOM("root"), "shared"); r.Cert != shared.ID {
+	if r := certs.NewIndex(tr).Ref(tree.VDOM("root"), "shared"); r.Cert != shared.ID {
 		t.Errorf("root → shared = %+v, want the global certificate", r)
 	}
-	if r := certs.Ref(tr, tree.VDOM("root"), "root-only"); r.Cert != rootOnly.ID {
+	if r := certs.NewIndex(tr).Ref(tree.VDOM("root"), "root-only"); r.Cert != rootOnly.ID {
 		t.Errorf("root → root-only = %+v", r)
 	}
-	if r := certs.Ref(tr, tree.VDOM("branch"), "root-only"); !r.Missing {
+	if r := certs.NewIndex(tr).Ref(tree.VDOM("branch"), "root-only"); !r.Missing {
 		t.Errorf("branch → root-only = %+v, want missing (another VDOM's certificate)", r)
 	}
 }
 
 // TestNoCertificates: a backup without certificate tables adds nothing.
+// TestIndexReadsOnce: a name that was looked up before is not read again, not
+// even for another VDOM that uses the same global certificate. Reading takes
+// far longer than finding, and a crafted backup can have thousands of tunnels
+// that each name hundreds of certificates.
+func TestIndexReadsOnce(t *testing.T) {
+	tr, _ := extract(t, strings.Replace(hdr, "vdom=0", "vdom=1", 1)+`config global
+config vpn certificate local
+    edit "shared"
+        set certificate "`+pemFile(t, "gw-ecdsa.pem")+`"
+    next
+end
+end
+config vdom
+edit root
+config vpn certificate local
+    edit "shared"
+        set range global
+    next
+end
+end
+config vdom
+edit branch
+end
+`, now)
+	ix := certs.NewIndex(tr)
+	scopes := []tree.Scope{tree.VDOM("root"), tree.VDOM("branch"), tree.ScopeGlobal}
+	want, asked := ix.Ref(scopes[0], "shared"), 0
+	if want.Missing || want.KeyAlg == "" {
+		t.Fatalf("Ref(shared) = %+v, want the global certificate", want)
+	}
+	if allocs := testing.AllocsPerRun(len(scopes), func() {
+		if r := ix.Ref(scopes[asked%len(scopes)], "shared"); r != want {
+			t.Errorf("%v: Ref(shared) = %+v, want %+v", scopes[asked%len(scopes)], r, want)
+		}
+		asked++
+	}); allocs != 0 {
+		t.Errorf("a name that was looked up before is read again (%v allocations)", allocs)
+	}
+}
+
 func TestNoCertificates(t *testing.T) {
 	_, inv := extract(t, hdr+"config system global\nend\n", now)
 	if len(inv.Assets) != 0 || len(inv.Warnings) != 0 {
@@ -507,7 +547,7 @@ func TestVDOMGlobalReferences(t *testing.T) {
 	}
 	global := find(t, inv, "FortiOS certificate local Fortinet_Factory (global)")
 	for _, vdom := range []string{"root", "branch"} {
-		r := certs.Ref(tr, tree.VDOM(vdom), "Fortinet_Factory")
+		r := certs.NewIndex(tr).Ref(tree.VDOM(vdom), "Fortinet_Factory")
 		if r.Missing || r.Cert != global.ID || byID(t, inv, r.KeyAlg).Name != "RSA-2048" {
 			t.Errorf("Ref from vdom %s = %+v, want the global certificate", vdom, r)
 		}
@@ -517,7 +557,8 @@ func TestVDOMGlobalReferences(t *testing.T) {
 // TestNoPEMEntries: only a VDOM entry with range global and no PEM is a
 // reference. A VDOM entry without range global, or a global entry, with no
 // PEM still warns; a reference whose global certificate is missing gets its
-// own warning; a VDOM entry with range global and a PEM is a certificate.
+// own warning, also when a global CA certificate has its name; a VDOM entry
+// with range global and a PEM is a certificate.
 func TestNoPEMEntries(t *testing.T) {
 	cfg := strings.Replace(hdr, "vdom=0", "vdom=1", 1) + `config vdom
 edit root
@@ -527,6 +568,11 @@ config global
 config vpn certificate local
     edit "global-empty"
         set range global
+    next
+end
+config vpn certificate ca
+    edit "dangling"
+        set ca "` + pemFile(t, "lab-root-ca.pem") + `"
     next
 end
 end
@@ -558,16 +604,16 @@ end
 	}
 	find(t, inv, local+"own-global (vdom root)")
 	for _, a := range inv.Assets {
-		if strings.Contains(a.Name, "dangling") {
+		if strings.HasPrefix(a.Name, local+"dangling") {
 			t.Errorf("dangling reference became component %s", a.Name)
 		}
 	}
 	// The dangling reference is missing and already reported by Extract, so
 	// callers do not warn again; a name with no entry at all is not reported.
-	if r := certs.Ref(tr, tree.VDOM("root"), "dangling"); !r.Missing || !r.Reported {
+	if r := certs.NewIndex(tr).Ref(tree.VDOM("root"), "dangling"); !r.Missing || !r.Reported {
 		t.Errorf("Ref(dangling) = %+v, want missing and reported", r)
 	}
-	if r := certs.Ref(tr, tree.VDOM("root"), "no-such-cert"); !r.Missing || r.Reported {
+	if r := certs.NewIndex(tr).Ref(tree.VDOM("root"), "no-such-cert"); !r.Missing || r.Reported {
 		t.Errorf("Ref(no-such-cert) = %+v, want missing and not reported", r)
 	}
 }
@@ -895,12 +941,12 @@ func TestRefAmbiguous(t *testing.T) {
 		entry("same", "gw-ecdsa.pem") + entry("same", "gw-ecdsa.pem") +
 		entry("single", "vpn-rsa.pem") + "end\n"
 	tr, inv := extract(t, cfg, now)
-	r := certs.Ref(tr, tree.ScopeSingle, "dup")
+	r := certs.NewIndex(tr).Ref(tree.ScopeSingle, "dup")
 	if !r.Ambiguous || r.Missing || byID(t, inv, r.Cert).Name != local+"dup" || byID(t, inv, r.KeyAlg).Name != "ECDSA-P256" {
 		t.Errorf("Ref(dup) = %+v; want ambiguous, linked to the first copy (ECDSA)", r)
 	}
 	for _, name := range []string{"same", "single"} {
-		if r := certs.Ref(tr, tree.ScopeSingle, name); r.Ambiguous || r.Missing {
+		if r := certs.NewIndex(tr).Ref(tree.ScopeSingle, name); r.Ambiguous || r.Missing {
 			t.Errorf("Ref(%s) = %+v; want found and not ambiguous", name, r)
 		}
 	}
@@ -963,7 +1009,7 @@ func TestRefAmbiguousWrapping(t *testing.T) {
 		return "    edit \"wrapped\"\n        set certificate \"" + text + "\"\n    next\n"
 	}
 	tr, _ := extract(t, hdr+"config vpn certificate local\n"+entry(pem)+entry(b.String())+"end\n", now)
-	if r := certs.Ref(tr, tree.ScopeSingle, "wrapped"); r.Ambiguous || r.Missing {
+	if r := certs.NewIndex(tr).Ref(tree.ScopeSingle, "wrapped"); r.Ambiguous || r.Missing {
 		t.Errorf("Ref(wrapped) = %+v; want found and not ambiguous", r)
 	}
 }

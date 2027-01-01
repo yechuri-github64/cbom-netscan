@@ -20,9 +20,9 @@
 // of its own, and the global certificate gets an evidence occurrence and a
 // referenced-from property for each VDOM that lists it.
 //
-// Ref lets other extractors (IPsec, SSL VPN) reference a local certificate by
-// name. It computes the same bom-refs Extract uses, so extractor order does
-// not matter.
+// An Index lets other extractors (IPsec, SSL VPN, admin HTTPS) reference a
+// certificate by name. It computes the same bom-refs Extract uses, so
+// extractor order does not matter.
 package certs
 
 import (
@@ -69,6 +69,7 @@ var (
 func Extract(t *tree.Tree, location string, inv *model.Inventory, now time.Time) {
 	// First pass: VDOM entries that point at a global certificate. Their
 	// occurrences go on the global component, keyed by table kind and name.
+	ix := NewIndex(t)
 	refs := map[string][]model.Evidence{}
 	for _, scope := range t.Scopes() {
 		for _, tb := range tables {
@@ -77,7 +78,7 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory, now time.Time)
 					continue
 				}
 				ev := model.Evidence{Location: location, Line: e.Attr("range").Line, Symbol: tb.path + "/" + e.Name + "/range", Context: scope.Context()}
-				if findGlobal(t, tb.kind, e.Name) == nil {
+				if !ix.global(tb.kind, e.Name) {
 					inv.AddWarning(model.Warning{
 						Code:    "cert-reference-missing",
 						Message: fmt.Sprintf("vpn certificate %s %q in %s has range global, but the backup has no global certificate of that name", tb.kind, e.Name, ev.Context),
@@ -119,21 +120,6 @@ func globalRef(scope tree.Scope, tb table, e *tree.Entry) bool {
 	return r != nil && !r.Unset && len(r.Values) == 1 && r.Values[0] == "global"
 }
 
-// findGlobal returns the global entry of the given kind and name, or nil.
-func findGlobal(t *tree.Tree, kind, name string) *tree.Entry {
-	for _, tb := range tables {
-		if tb.kind != kind {
-			continue
-		}
-		for _, e := range t.Get(tree.ScopeGlobal, tb.path) {
-			if e.Name == name {
-				return e
-			}
-		}
-	}
-	return nil
-}
-
 // Refs are the bom-refs another component needs to point at a certificate.
 type Refs struct {
 	Cert    string // certificate component
@@ -151,73 +137,114 @@ type Refs struct {
 	Ambiguous bool
 }
 
+// Index finds the certificates of a backup by name. It reads a certificate
+// when its name is first looked up, and only then: in a large or crafted
+// backup, thousands of tunnels can each name hundreds of certificates.
+type Index struct {
+	named map[place]*copies
+}
+
+// place is a name in one certificate table of one scope.
+type place struct {
+	scope      tree.Scope
+	path, name string
+}
+
+// copies are the edit blocks of one place, in file order, and what was read
+// from them.
+type copies struct {
+	entries []*tree.Entry
+	read    bool
+	refs    Refs // Missing when every one only refers to a global certificate
+}
+
+// NewIndex indexes the certificate tables of every scope of t.
+func NewIndex(t *tree.Tree) *Index {
+	ix := &Index{named: map[place]*copies{}}
+	for _, scope := range t.Scopes() {
+		for _, tb := range tables {
+			for _, e := range t.Get(scope, tb.path) {
+				at := place{scope, tb.path, e.Name}
+				if ix.named[at] == nil {
+					ix.named[at] = &copies{}
+				}
+				ix.named[at].entries = append(ix.named[at].entries, e)
+			}
+		}
+	}
+	return ix
+}
+
+// global reports whether the global scope has a certificate entry of the
+// given kind and name.
+func (ix *Index) global(kind, name string) bool {
+	return slices.ContainsFunc(tables, func(tb table) bool {
+		return tb.kind == kind && ix.named[place{tree.ScopeGlobal, tb.path, name}] != nil
+	})
+}
+
 // Ref finds the local certificate name for a component in scope, looking in
 // scope first and then in the global scope (multi-VDOM backups keep shared
 // certificates there). A VDOM entry that only refers to the global
-// certificate (range global, no PEM) resolves to the global one. It returns the bom-refs Extract gives that
-// certificate, without adding anything to an inventory.
-func Ref(t *tree.Tree, scope tree.Scope, name string) Refs {
-	return ref(t, scope, name, "local")
-}
+// certificate (range global, no PEM) resolves to the global one. It returns
+// the bom-refs Extract gives that certificate, without adding anything to an
+// inventory.
+func (ix *Index) Ref(scope tree.Scope, name string) Refs { return ix.find(scope, name, "local") }
 
 // CARef is Ref for a CA certificate (vpn certificate ca), such as the CA a
 // user peer's certificate must chain to.
-func CARef(t *tree.Tree, scope tree.Scope, name string) Refs {
-	return ref(t, scope, name, "ca")
-}
+func (ix *Index) CARef(scope tree.Scope, name string) Refs { return ix.find(scope, name, "ca") }
 
-func ref(t *tree.Tree, scope tree.Scope, name, kind string) Refs {
-	scopes := []tree.Scope{scope}
-	if scope.Kind == tree.KindVDOM {
-		scopes = append(scopes, tree.ScopeGlobal)
-	}
-	reference := false // a VDOM entry names a global certificate
-	for _, s := range scopes {
+func (ix *Index) find(scope tree.Scope, name, kind string) Refs {
+	missing := Refs{Missing: true}
+	for {
 		for _, tb := range tables {
-			if tb.kind != kind {
+			c := ix.named[place{scope, tb.path, name}]
+			if tb.kind != kind || c == nil {
 				continue
 			}
-			for _, e := range t.Get(s, tb.path) {
-				if e.Name != name {
-					continue
-				}
-				if globalRef(s, tb, e) {
-					reference = true
-					continue
-				}
-				r := Refs{
-					Cert:      model.BOMRef(model.AssetTypeCertificate, certName(s, tb, e)),
-					Ambiguous: differentCopies(t.Get(s, tb.path), tb, name),
-				}
-				if p, err := certinfo.Parse(pemText(e.Attr(tb.pemField))); err == nil {
-					r.KeyAlg = model.BOMRef(model.AssetTypeAlgorithm, p.KeyAlgorithm())
-				}
-				return r
+			if !c.read {
+				c.refs, c.read = readRefs(c.entries, scope, tb), true
 			}
+			if !c.refs.Missing {
+				return c.refs
+			}
+			missing.Reported = true // a VDOM entry names a global certificate
 		}
+		if scope.Kind != tree.KindVDOM {
+			return missing
+		}
+		scope = tree.ScopeGlobal
 	}
-	return Refs{Missing: true, Reported: reference}
 }
 
-// differentCopies reports whether more than one entry in es has this name
-// and they do not all carry the same certificate (see certValue).
-func differentCopies(es []*tree.Entry, tb table, name string) bool {
-	var copies []*tree.Entry
+// readRefs gives the refs of the first of es, the entries of one name in a
+// table, that is a certificate of its own.
+func readRefs(es []*tree.Entry, scope tree.Scope, tb table) Refs {
 	for _, e := range es {
-		if e.Name == name {
-			copies = append(copies, e)
+		if globalRef(scope, tb, e) {
+			continue
 		}
+		r := Refs{
+			Cert:      model.BOMRef(model.AssetTypeCertificate, certName(scope, tb, e)),
+			Ambiguous: different(es, tb),
+		}
+		if p, err := certinfo.Parse(pemText(e.Attr(tb.pemField))); err == nil {
+			r.KeyAlg = model.BOMRef(model.AssetTypeAlgorithm, p.KeyAlgorithm())
+		}
+		return r
 	}
-	if len(copies) < 2 {
+	return Refs{Missing: true}
+}
+
+// different reports whether es do not all carry the same certificate (see
+// certValue).
+func different(es []*tree.Entry, tb table) bool {
+	if len(es) < 2 {
 		return false
 	}
-	first := certValue(copies[0], tb)
-	for _, e := range copies[1:] {
-		if certValue(e, tb) != first {
-			return true
-		}
-	}
-	return false
+	first := certValue(es[0], tb)
+	return slices.ContainsFunc(es[1:], func(e *tree.Entry) bool { return certValue(e, tb) != first })
 }
 
 // certValue identifies the certificate an entry carries: its DER when the PEM

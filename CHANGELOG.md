@@ -99,6 +99,15 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   both, whichever the change is for.
 - The change table `fortios-changes` is now version 5.
 
+### Security
+
+- A small crafted backup could keep cbom-netscan busy for a very long time,
+  because it read a certificate again for each tunnel that uses it. With 250
+  copies of one certificate and 3,000 tunnels, a backup of 363 KB took 18 s
+  (`fortios`), and takes 0.4 s now. Each certificate that a tunnel or service
+  uses also counts toward `--max-evidence` now: a backup of 15 MB could have
+  3 million of them, which needed 900 MB of memory.
+
 ## [0.8.0] - 2026-12-29
 
 One command now turns a FortiGate backup into a report.

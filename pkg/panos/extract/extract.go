@@ -152,19 +152,6 @@ func add(slot *[]string, ids ...string) {
 	}
 }
 
-// unique returns ids in order, each once.
-func unique(ids []string) []string {
-	seen := make(map[string]bool, len(ids))
-	var out []string
-	for _, id := range ids {
-		if !seen[id] {
-			seen[id] = true
-			out = append(out, id)
-		}
-	}
-	return out
-}
-
 // apply writes the references to p: into the slots of the IKEv2 transform
 // types when ikev2 is set, otherwise into one list.
 func (r *refs) apply(p *model.Protocol, ikev2 bool) {

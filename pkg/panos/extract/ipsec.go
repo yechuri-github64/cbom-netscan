@@ -76,7 +76,7 @@ func (x *extractor) tunnel(n *tree.Node) {
 		}
 		a.DependsOn = append(a.DependsOn, ph.ref)
 	}
-	a.DependsOn = unique(a.DependsOn)
+	a.DependsOn = model.Unique(a.DependsOn)
 	switch {
 	case missing:
 		a.Properties[model.PropIPsecPhase1] = model.UnknownPhase1

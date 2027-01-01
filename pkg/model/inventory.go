@@ -223,7 +223,7 @@ func (inv *Inventory) merge(existing, a *Asset) {
 			inv.conflict(existing, a, fmt.Sprintf("property %s was set to %q and to %q; kept %q", k, lo, hi, lo))
 		}
 	}
-	existing.DependsOn = union(existing.DependsOn, a.DependsOn)
+	existing.DependsOn = Unique(slices.Concat(existing.DependsOn, a.DependsOn))
 	if !reflect.DeepEqual(existing.Alg, a.Alg) || !reflect.DeepEqual(existing.Proto, a.Proto) ||
 		!reflect.DeepEqual(existing.Cert, a.Cert) || !reflect.DeepEqual(existing.Mat, a.Mat) {
 		inv.conflict(existing, a, "two copies have different algorithm, protocol, certificate, or material details; kept the first")
@@ -270,18 +270,15 @@ func firstEvidence(a *Asset) Evidence {
 	return a.Evidence[0]
 }
 
-func union(a, b []string) []string {
-	seen := make(map[string]struct{}, len(a)+len(b))
-	out := make([]string, 0, len(a)+len(b))
-	for _, s := range append(append([]string{}, a...), b...) {
-		if s == "" {
-			continue
+// Unique returns refs in order, each once and without empty ones.
+func Unique(refs []string) []string {
+	seen := make(map[string]bool, len(refs))
+	var out []string
+	for _, ref := range refs {
+		if ref != "" && !seen[ref] {
+			seen[ref] = true
+			out = append(out, ref)
 		}
-		if _, ok := seen[s]; ok {
-			continue
-		}
-		seen[s] = struct{}{}
-		out = append(out, s)
 	}
 	return out
 }

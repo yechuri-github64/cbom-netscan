@@ -91,7 +91,7 @@ var groups = map[string]string{
 
 // Extract adds SSL VPN TLS components for every scope that has the section.
 func Extract(t *tree.Tree, location string, inv *model.Inventory) {
-	x := &extractor{t: t, inv: inv, r: &field.Resolver{Loc: location, Inv: inv, Defaults: defaults.ForVersion(t.Header.Version)}}
+	x := &extractor{certs: certs.NewIndex(t), inv: inv, r: &field.Resolver{Loc: location, Inv: inv, Defaults: defaults.ForVersion(t.Header.Version)}}
 	found := false
 	for _, scope := range t.Scopes() {
 		if blocks := t.Blocks(scope, section); len(blocks) > 0 {
@@ -105,9 +105,9 @@ func Extract(t *tree.Tree, location string, inv *model.Inventory) {
 }
 
 type extractor struct {
-	t   *tree.Tree
-	inv *model.Inventory
-	r   *field.Resolver
+	certs *certs.Index
+	inv   *model.Inventory
+	r     *field.Resolver
 }
 
 func (x *extractor) scope(scope tree.Scope, blocks []*tree.Block) {
@@ -169,7 +169,7 @@ func (s *sslScope) resolve(name string, sp field.Spec) field.Value {
 func (s *sslScope) serverCerts(scope tree.Scope, server field.Value) []string {
 	var refs []string
 	for _, name := range server.Tokens {
-		r := certs.Ref(s.x.t, scope, name)
+		r := s.x.certs.Ref(scope, name)
 		if r.Missing && r.Reported {
 			continue // the certificate extractor already warned
 		}
@@ -206,6 +206,7 @@ func (s *sslScope) newTLS(name, version string) *model.Asset {
 	if s.ctx != "" {
 		a.Properties[field.Prefix+"scope"] = s.ctx
 	}
+	s.x.inv.CountEvidence(max(len(s.certRefs)-1, 0))
 	return a
 }
 

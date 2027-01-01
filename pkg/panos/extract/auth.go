@@ -93,7 +93,7 @@ func (x *extractor) issuers(label string, name value) issuers {
 			refs = append(refs, c.Cert)
 		}
 	}
-	is.refs = strings.Join(unique(refs), " ")
+	is.refs = strings.Join(model.Unique(refs), " ")
 	x.peerIssuers[profile] = is
 	return is
 }
@@ -217,7 +217,7 @@ func (p *ppk) apply(x *extractor, a *model.Asset, version string, onlyIKEv1 bool
 		return
 	}
 	a.Properties[prefix+"pq-ppk-key"] = "present"
-	a.DependsOn = unique(append(a.DependsOn, p.active...))
+	a.DependsOn = model.Unique(append(a.DependsOn, p.active...))
 	switch mode := p.mode.text(); {
 	case version != "2" || len(p.active) == 0:
 		a.Properties[model.PropKexPPK] = model.KexUnknown

@@ -107,6 +107,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   (`fortios`), and takes 0.4 s now. Each certificate that a tunnel or service
   uses also counts toward `--max-evidence` now: a backup of 15 MB could have
   3 million of them, which needed 900 MB of memory.
+- The same was possible with many copies of one crafted name: 2,000 tunnels
+  (132 KB) took 21 s, and take 0.5 s now.
 
 ## [0.8.0] - 2026-12-29
 

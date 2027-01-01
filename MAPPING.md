@@ -313,8 +313,10 @@ merged into the first:
   `… (line N)` so a second `edit` with the same name cannot hide weaker
   crypto. N is the line of
   that second `edit`, the line the parser's `duplicate-edit-name` warning
-  for that case also gives. `merge-conflict` warnings
-  include the file and line of the second copy when it has evidence.
+  for that case also gives. A copy whose name has a line already, such as a
+  third one on the same line of a PAN-OS file, is named
+  `… (duplicate DIGEST)`, after a digest of its details. `merge-conflict`
+  warnings include the file and line of the second copy when it has evidence.
 
 A merge conflict means two extractors disagree about the same component,
 which is a bug. Tests check that extractors define shared algorithms

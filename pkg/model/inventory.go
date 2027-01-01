@@ -5,6 +5,9 @@
 package model
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
@@ -249,18 +252,21 @@ func splitDuplicate(existing, a *Asset) bool {
 }
 
 // disambiguate names a split duplicate after the line of the entry that
-// defines it (Asset.Line), or else its first evidence occurrence.
+// defines it (Asset.Line), or else its first evidence occurrence. Without a
+// line, or with a name that has one already, as for a third copy on one line,
+// it is named after its details: a counter would have to pass every earlier
+// copy, and a crafted backup can have thousands.
 func disambiguate(a *Asset) string {
-	suffix := " (duplicate)"
-	if a.Line > 0 {
-		suffix = " (line " + strconv.Itoa(a.Line) + ")"
-	} else if ev := firstEvidence(a); ev.Line > 0 {
-		suffix = " (line " + strconv.Itoa(ev.Line) + ")"
+	line := a.Line
+	if line == 0 {
+		line = firstEvidence(a).Line
 	}
-	if strings.Contains(a.Name, " (line ") || strings.HasSuffix(a.Name, " (duplicate)") {
-		return a.Name + " (duplicate)"
+	if line > 0 && !strings.Contains(a.Name, " (line ") {
+		return a.Name + " (line " + strconv.Itoa(line) + ")"
 	}
-	return a.Name + suffix
+	details, _ := json.Marshal([]any{a.Alg, a.Proto, a.Cert, a.Mat}) // plain values, which always encode
+	sum := sha256.Sum256(details)
+	return a.Name + " (duplicate " + hex.EncodeToString(sum[:8]) + ")"
 }
 
 func firstEvidence(a *Asset) Evidence {

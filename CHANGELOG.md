@@ -124,6 +124,12 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   (132 KB) took 21 s, and take 0.5 s now.
 - And with a very long list of SSH algorithms or certificates: 40,000 names of
   algorithms (258 KB) took 7 s, and take 0.7 s now.
+- A small crafted backup could also need a lot of memory. The CBOM repeats the
+  name of a VDOM, tunnel or certificate for each of its settings, and nothing
+  limited the length of such a name: 78 KB with a long VDOM name needed about
+  700 MB. A backup is now refused when one of these names, or a config path, is
+  longer than 255 characters (FortiOS allows 79 in such a name at most), or
+  when more than 500,000 entries are repeated or have no `next`.
 
 ## [0.8.0] - 2026-12-29
 

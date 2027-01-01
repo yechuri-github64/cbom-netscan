@@ -109,6 +109,8 @@ follow [Semantic Versioning](https://semver.org/); while the version is
   3 million of them, which needed 900 MB of memory.
 - The same was possible with many copies of one crafted name: 2,000 tunnels
   (132 KB) took 21 s, and take 0.5 s now.
+- And with a very long list of SSH algorithms or certificates: 40,000 names of
+  algorithms (258 KB) took 7 s, and take 0.7 s now.
 
 ## [0.8.0] - 2026-12-29
 

@@ -276,18 +276,10 @@ func (x *extractor) ssh() {
 		{"ssh-mac-algo", sshMac},
 		{"ssh-hsk-algo", sshHsk},
 	}
-	addRef := func(ids ...string) {
-		for _, id := range ids {
-			if !slices.Contains(p.Proto.Refs, id) {
-				p.Proto.Refs = append(p.Proto.Refs, id)
-			}
-		}
-	}
 	for _, f := range fields {
 		v := x.resolve(x.sshSection(f.name), f.name, field.Spec{Known: keys(f.algs), Pattern: sshTokenRE})
 		x.r.Record(p, v, true) // the SSH tokens live here; algorithm components are shared
-		var restricted []string
-		var kex model.KexList
+		var restricted, options []string
 		for _, tok := range v.Tokens {
 			if x.strong && !strongCryptoAllowed[f.name][tok] {
 				restricted = append(restricted, tok)
@@ -296,7 +288,7 @@ func (x *extractor) ssh() {
 			if name, ok := f.algs[tok]; ok {
 				a = algo.Component(name)
 			}
-			kex.Add(a.Name)
+			options = append(options, a.Name)
 			x.locate(a, v)
 			var parts []string
 			names := algo.Parts(a.Name)
@@ -309,17 +301,17 @@ func (x *extractor) ssh() {
 				a.Properties[field.Prefix+"hybrid"] = strings.Join(names, " + ")
 			}
 			a.DependsOn = parts
-			addRef(x.inv.Add(a).ID)
-			addRef(parts...)
+			p.Proto.Refs = append(append(p.Proto.Refs, x.inv.Add(a).ID), parts...)
 		}
 		if len(restricted) > 0 {
 			p.Properties[field.Prefix+f.name+":strong-crypto-may-restrict"] = strings.Join(restricted, " ")
 			p.Properties[field.Prefix+"strong-crypto-may-restrict:reason"] = strongCryptoReason
 		}
 		if f.name == "ssh-kex-algo" {
-			field.KexOptions(p, v, kex)
+			field.KexOptions(p, v, options)
 		}
 	}
+	p.Proto.Refs = model.Unique(p.Proto.Refs)
 	x.inv.Add(p)
 }
 

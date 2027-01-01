@@ -1267,17 +1267,19 @@ func missingCertificates(p *Component, certs []*Component) (missing []string, wh
 	if key == "" {
 		return nil, ""
 	}
-	words := strings.Fields(on.property(p.Properties, key+":value"))
+	found := map[string]int{} // the words of the certificates' names, and how often
 	for _, c := range certs {
-		name, ok := strings.CutPrefix(c.Name, on.certificate)
-		if !ok {
-			continue
-		}
-		name = strings.TrimSuffix(name, scopeSuffix(name))
-		for _, w := range strings.Fields(name) {
-			if i := slices.Index(words, w); i >= 0 {
-				words = slices.Delete(words, i, i+1)
+		if name, ok := strings.CutPrefix(c.Name, on.certificate); ok {
+			for _, w := range strings.Fields(strings.TrimSuffix(name, scopeSuffix(name))) {
+				found[w]++
 			}
+		}
+	}
+	for _, w := range strings.Fields(on.property(p.Properties, key+":value")) {
+		if found[w] == 0 {
+			missing = append(missing, w)
+		} else {
+			found[w]--
 		}
 	}
 	switch {
@@ -1292,7 +1294,7 @@ func missingCertificates(p *Component, certs []*Component) (missing []string, wh
 		}
 		where += s
 	}
-	return words, where
+	return missing, where
 }
 
 // scopeSuffix returns the trailing " (...)" groups of a certificate
@@ -1459,8 +1461,10 @@ func (r *pqcRun) algAuth(algs []*Component, incomplete error) AuthResult {
 	a := AuthResult{Algorithms: []string{}}
 	var classical, unknownAlg bool
 	var unknownName string
+	named := map[string]bool{}
 	for _, c := range algs {
-		if n := clip(c.Name, 80); !slices.Contains(a.Algorithms, n) {
+		if n := clip(c.Name, 80); !named[n] {
+			named[n] = true
 			a.Algorithms = append(a.Algorithms, n)
 		}
 		switch class, cat := r.algClass(c); class {

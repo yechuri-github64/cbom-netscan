@@ -5,9 +5,12 @@
 package extract_test
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/growth"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -114,6 +117,31 @@ func TestSSHProfile(t *testing.T) {
 			t.Errorf("primitive = %q, want unknown", got)
 		}
 	})
+}
+
+// TestLongSSHList: a long list of names is read in one pass, each name once.
+func TestLongSSHList(t *testing.T) {
+	names := func(n int) string {
+		var b strings.Builder
+		for i := range n {
+			b.WriteString("kex" + strconv.Itoa(i) + " ")
+		}
+		return b.String()
+	}
+	growth.Linear(t, 5_000, func(n int) func() {
+		cfg := firewall("12.1.7", useSSH, server+"kex = [ "+names(n)+"]", server+"ciphers = [ "+names(n)+"]")
+		return func() { run(t, cfg) }
+	})
+
+	ssh := run(t, firewall("12.1.7", useSSH, server+"kex = [ "+names(50)+names(99)+"]", server+"ciphers = [ "+names(99)+"]")).asset("PAN-OS admin SSH")
+	if got, want := ssh.Properties[model.PropKexOptions]+" ", names(99); got != want {
+		t.Errorf("the key exchange options are %s, want %s", got, want)
+	}
+	refs := slices.Clone(ssh.Proto.Refs)
+	slices.Sort(refs)
+	if n := len(slices.Compact(refs)); n < 99 || n != len(ssh.Proto.Refs) {
+		t.Errorf("%d references to %d algorithms", len(ssh.Proto.Refs), n)
+	}
 }
 
 // TestSSHHostKeys: the default host key type of the profile.

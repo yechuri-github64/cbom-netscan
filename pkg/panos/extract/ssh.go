@@ -65,22 +65,23 @@ func (x *extractor) ssh() {
 	} {
 		v := or(x.read(list.field, list.known, in, profile.Members(list.field)...), list.fallback)
 		x.record(a, v)
-		var kex model.KexList
+		var options []string
 		for _, it := range v.items {
 			algorithm, ok := list.known[it.text]
 			if !ok {
-				add(&a.Proto.Refs, x.addAlgorithm(algo.Unrecognised(it.text), it))
-				kex.Add(it.text)
+				a.Proto.Refs = append(a.Proto.Refs, x.addAlgorithm(algo.Unrecognised(it.text), it))
+				options = append(options, it.text)
 				continue
 			}
-			add(&a.Proto.Refs, x.algorithm(algorithm, it)...)
-			kex.Add(algorithm)
+			a.Proto.Refs = append(a.Proto.Refs, x.algorithm(algorithm, it)...)
+			options = append(options, algorithm)
 		}
 		if list.field == "kex" {
-			kexOptions(a, v, kex)
+			kexOptions(a, v, options)
 		}
 	}
 	x.hostKeys(a, or(x.hostKeyTypes(profile, in), defaultHostKey))
+	a.Proto.Refs = model.Unique(a.Proto.Refs)
 	x.inv.Add(a)
 }
 
@@ -127,11 +128,11 @@ func (x *extractor) hostKeys(a *model.Asset, v value) {
 	for _, it := range v.items {
 		switch t := hostKeyType(it.text); {
 		case t == nil:
-			add(&a.Proto.Refs, x.addAlgorithm(algo.Unrecognised(it.text), it))
+			a.Proto.Refs = append(a.Proto.Refs, x.addAlgorithm(algo.Unrecognised(it.text), it))
 		case t.rsa > 0:
-			add(&a.Proto.Refs, x.addAlgorithm(certinfo.RSAKey(t.rsa), it))
+			a.Proto.Refs = append(a.Proto.Refs, x.addAlgorithm(certinfo.RSAKey(t.rsa), it))
 		default:
-			add(&a.Proto.Refs, x.algorithm(t.algorithm, it)...)
+			a.Proto.Refs = append(a.Proto.Refs, x.algorithm(t.algorithm, it)...)
 		}
 	}
 }

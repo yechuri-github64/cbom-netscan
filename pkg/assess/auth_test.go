@@ -6,10 +6,12 @@ package assess
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/yechuri-github64/cbom-netscan/pkg/assess/rules"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/growth"
 )
 
 // protocolNamed returns the verdicts of one protocol of a report.
@@ -51,6 +53,65 @@ func TestRSAHostKey(t *testing.T) {
 			t.Errorf("%s: the host key %s matches %q, want %q", c.file, c.key, short, c.short)
 		}
 	}
+}
+
+// TestMissingCertificates: each certificate that a protocol depends on covers
+// its name once, wherever the settings list it.
+func TestMissingCertificates(t *testing.T) {
+	for _, c := range []struct{ listed, found, missing string }{
+		{"a b c", "a|b|c", ""},
+		{"a b c", "c|a", "b"},
+		{"a b c", "", "a b c"},
+		{"b a b", "b", "a b"},                            // listed twice, one certificate
+		{"b a b", "b|b (line 7)", "a"},                   // and two
+		{"a", "a (vdom branch) (line 7)|a (global)", ""}, // more certificates than names
+		{"my cert x", "my cert", "x"},                    // a name with a space
+		{"a 7)", "a (line 7)", "7)"},                     // the line is not part of the name
+	} {
+		var certs []*Component
+		for _, name := range strings.Split(c.found, "|") {
+			certs = append(certs, &Component{Name: fortiOS.certificate + name}, &Component{Name: "FortiOS certificate ca a"})
+		}
+		p := &Component{from: fortiOS, Properties: map[string]string{fortiOS.prefix + "certificate:value": c.listed, fortiOS.prefix + "certificate:line": "9"}}
+		if missing, where := missingCertificates(p, certs); strings.Join(missing, " ") != c.missing || where != "line 9" {
+			t.Errorf("%q with the certificates %q: %q is missing at %q, want %q at line 9", c.listed, c.found, missing, where, c.missing)
+		}
+	}
+}
+
+// TestManyCertificates: the certificates and the algorithms of a protocol are
+// gone through once, however many a crafted configuration gives it.
+func TestManyCertificates(t *testing.T) {
+	component := func(name string) func(n int) []*Component {
+		return func(n int) (comps []*Component) {
+			for i := range n {
+				comps = append(comps, &Component{Name: name + strconv.Itoa(i), Primitive: "signature"})
+			}
+			return comps
+		}
+	}
+	growth.Linear(t, 10_000, func(n int) func() {
+		certs := component(fortiOS.certificate + "c")(n)
+		var names strings.Builder
+		for i := range n {
+			names.WriteString(" c" + strconv.Itoa(n-i))
+		}
+		p := &Component{from: fortiOS, Properties: map[string]string{fortiOS.prefix + "certificate:value": names.String()}}
+		return func() {
+			if missing, _ := missingCertificates(p, certs); !slices.Equal(missing, []string{"c" + strconv.Itoa(n)}) {
+				t.Errorf("%d of %d certificates are missing, want 1", len(missing), n)
+			}
+		}
+	})
+	r := &pqcRun{d: pqcRuleSet(t).PQC}
+	growth.Linear(t, 20_000, func(n int) func() {
+		algs := component("alg")(n)
+		return func() {
+			if a := r.algAuth(append(algs, algs[:9]...), nil); len(a.Algorithms) != n || a.Verdict != rules.VerdictUnknown {
+				t.Errorf("%d of %d algorithms, %s, want each once, unknown", len(a.Algorithms), n, a.Verdict)
+			}
+		}
+	})
 }
 
 // A peer that may present a certificate of any one of several CAs is no better

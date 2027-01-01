@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/global"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/extract/ipsec"
 	"github.com/yechuri-github64/cbom-netscan/pkg/fortios/tree"
+	"github.com/yechuri-github64/cbom-netscan/pkg/internal/growth"
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
@@ -546,4 +548,32 @@ func TestKexOptions(t *testing.T) {
 		"curve25519-sha256@libssh.org unknown")
 	// No defaults table and nothing set: the options are unknown.
 	kex(extract(t, "#config-version=FGVMH6-7.2.4-FW-build1396-230131:opmode=0:vdom=0:user=admin\n"), "")
+}
+
+// TestLongSSHList: a long list of names is read in one pass, each name once.
+func TestLongSSHList(t *testing.T) {
+	names := func(n int) string {
+		var b strings.Builder
+		for i := range n {
+			b.WriteString(" kex" + strconv.Itoa(i))
+		}
+		return b.String()
+	}
+	growth.Linear(t, 5_000, func(n int) func() {
+		tr, err := tree.Parse(strings.NewReader(hdr76 + "config system ssh-config\n    set ssh-kex-algo" + names(n) + "\n    set ssh-hsk-algo" + names(n) + "\nend\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return func() { global.Extract(tr, "fw.conf", model.NewInventory()) }
+	})
+
+	ssh := find(extract(t, hdr76+"config system ssh-config\n    set ssh-kex-algo"+names(50)+names(99)+"\n    set ssh-hsk-algo"+names(99)+"\nend\n"), "FortiOS admin SSH")
+	if got, want := " "+ssh.Properties[model.PropKexOptions], names(99); got != want {
+		t.Errorf("the key exchange options are%s, want%s", got, want)
+	}
+	refs := slices.Clone(ssh.Proto.Refs)
+	slices.Sort(refs)
+	if n := len(slices.Compact(refs)); n < 99 || n != len(ssh.Proto.Refs) {
+		t.Errorf("%d references to %d algorithms", len(ssh.Proto.Refs), n)
+	}
 }

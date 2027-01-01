@@ -102,6 +102,21 @@ func TestListsDisjoint(t *testing.T) {
 	}
 }
 
+// TestNameLimit guards against a table in the CBOM whose names the parser does
+// not limit: the CBOM repeats them, so long ones need a lot of memory.
+func TestNameLimit(t *testing.T) {
+	noEntries := []string{"system global", "system fips-cc", "system ssh-config", "vpn ssl settings"}
+	for _, p := range coverage.Inventoried {
+		if slices.Contains(noEntries, p) {
+			continue
+		}
+		_, err := tree.Parse(strings.NewReader(hdr + "config " + p + "\nedit " + strings.Repeat("n", 256) + "\nnext\nend\n"))
+		if err == nil || !strings.Contains(err.Error(), "a name is longer than") {
+			t.Errorf("config %s: %v, want the error for a long name", p, err)
+		}
+	}
+}
+
 func slicesCompactSorted(s []string) []string {
 	c := slices.Clone(s)
 	slices.Sort(c)

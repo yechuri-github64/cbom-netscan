@@ -12,6 +12,18 @@ import (
 	"github.com/yechuri-github64/cbom-netscan/pkg/model"
 )
 
+// maxName is how long a config path may be, and the name of a VDOM, tunnel or
+// certificate, in bytes. The CBOM and the warnings repeat them for every
+// setting below, so without a limit a small backup could need a lot of memory.
+// FortiOS allows 79 characters in them at most
+// (docs/fortios-parser-research.md §8).
+const maxName = 255
+
+// maxWarnings is how many warnings build keeps, about entries that are in a
+// table twice or have no next. Each needs many times the memory of the lines
+// it is about, and FortiOS writes neither.
+var maxWarnings = 500_000
+
 // frame is one open config block or edit entry on the parse stack.
 // Exactly one of block and entry is set.
 type frame struct {
@@ -91,6 +103,36 @@ type builder struct {
 	editNames map[*Block]map[string]int
 }
 
+// warn keeps a warning about line, and fails when there are too many.
+func (b *builder) warn(line int, symbol, code, msg string) error {
+	if len(b.warns) >= maxWarnings {
+		return errAt(line, "more than %d entries are repeated or have no next", maxWarnings)
+	}
+	b.warns = append(b.warns, model.Warning{
+		Code:    code,
+		Message: msg,
+		Ev:      model.Evidence{Line: line, Symbol: symbol},
+	})
+	return nil
+}
+
+// checkName refuses a name or a config path that is too long. The error does
+// not quote it.
+func checkName(line int, name string) error {
+	if len(name) > maxName {
+		return errAt(line, "a name is longer than %d characters, the most that cbom-netscan reads", maxName)
+	}
+	return nil
+}
+
+// namesRepeated reports whether the CBOM repeats the names in the table at
+// path. Other tables may have longer names, such as the 511 characters that
+// FortiOS allows in user adgrp.
+func namesRepeated(path string) bool {
+	return path == "vdom" || strings.HasPrefix(path, "vpn ipsec ") ||
+		strings.HasPrefix(path, "vpn certificate ") || strings.HasPrefix(path, "certificate ")
+}
+
 // top is the innermost open block or entry, or nil at the top level.
 func (b *builder) top() *frame {
 	if len(b.stack) == 0 {
@@ -125,6 +167,9 @@ func (b *builder) config(line int, args []string) error {
 		return errAt(line, "config without a path")
 	}
 	blk := &Block{Path: strings.Join(args, " "), Line: line}
+	if err := checkName(line, blk.Path); err != nil {
+		return err
+	}
 	switch top := b.top(); {
 	case top == nil:
 		b.roots = append(b.roots, blk)
@@ -150,17 +195,21 @@ func (b *builder) edit(line int, args []string) error {
 		return errAt(line, "edit needs exactly one name, got %d", len(args))
 	}
 	e := &Entry{Name: args[0], Line: line}
+	if namesRepeated(top.block.Path) {
+		if err := checkName(line, e.Name); err != nil {
+			return err
+		}
+	}
 	names := b.editNames[top.block]
 	if names == nil {
 		names = map[string]int{}
 		b.editNames[top.block] = names
 	}
 	if first, dup := names[e.Name]; dup {
-		b.warns = append(b.warns, model.Warning{
-			Code:    "duplicate-edit-name",
-			Message: fmt.Sprintf("config %q has a second edit %q (line %d); the first was at line %d", top.block.Path, e.Name, line, first),
-			Ev:      model.Evidence{Line: line, Symbol: top.block.Path + "/" + e.Name},
-		})
+		if err := b.warn(line, top.block.Path+"/"+e.Name, "duplicate-edit-name",
+			fmt.Sprintf("config %q has a second edit %q (line %d); the first was at line %d", top.block.Path, e.Name, line, first)); err != nil {
+			return err
+		}
 	} else {
 		names[e.Name] = line
 	}
@@ -227,11 +276,10 @@ func (b *builder) end(line int, args []string) error {
 	if top.entry != nil {
 		vdomWrapper := len(b.stack) == 2 && b.stack[0].block.Path == "vdom"
 		if !vdomWrapper {
-			b.warns = append(b.warns, model.Warning{
-				Code:    "implied-next",
-				Message: fmt.Sprintf("end closes edit %q (line %d) without a next; treated as next then end", top.entry.Name, top.entry.Line),
-				Ev:      model.Evidence{Line: line, Symbol: "edit " + top.entry.Name},
-			})
+			if err := b.warn(line, "edit "+top.entry.Name, "implied-next",
+				fmt.Sprintf("end closes edit %q (line %d) without a next; treated as next then end", top.entry.Name, top.entry.Line)); err != nil {
+				return err
+			}
 		}
 		b.stack = b.stack[:len(b.stack)-1]
 	}
